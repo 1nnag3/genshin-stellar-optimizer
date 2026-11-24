@@ -190,10 +190,10 @@ DEFAULT_WEAPONS = {
     'Sucrose': 'Thrilling Tales of Dragon Slayers',
 }
 SETS_BY_ELEMENT = {
-    CRYO: ['DDS', 'HotF', 'Starspark', 'ATK2', 'NO', 'ToM', 'GD', 'MH'],
-    ELECTRO: ['DDS', 'HotF', 'ATK2', 'NO', 'ToM', 'TF', 'GD'],
-    ANEMO: ['SP', 'HotF', 'VV', 'ATK2', 'NO', 'ToM', 'GD'],
-    HYDRO: ['HotF', 'ToM', 'NO', 'ATK2', 'GD'],
+    CRYO: ['DDS', 'HotF', 'Starspark', 'ATK2', 'NO', 'ToM', 'GD', 'MH', 'INS'],
+    ELECTRO: ['DDS', 'HotF', 'ATK2', 'NO', 'ToM', 'TF', 'GD', 'INS'],
+    ANEMO: ['SP', 'HotF', 'VV', 'ATK2', 'NO', 'ToM', 'GD', 'INS'],
+    HYDRO: ['HotF', 'ToM', 'NO', 'ATK2', 'GD', 'INS'],
 }
 
 

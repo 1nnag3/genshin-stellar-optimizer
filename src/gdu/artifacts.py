@@ -25,6 +25,15 @@ def budget(name: str = "high") -> dict:
     return b
 
 
+def four_star_scales(set_key: str):
+    """(main stat, fixed substat, liquid substat) multipliers for a 4-star set such as Instructor; (1, 1, 1) for 5-star sets."""
+    s = _artifacts()["sets"].get(set_key) or {}
+    if s.get("rarity", 5) != 4:
+        return 1., 1., 1.
+    f = _artifacts()["four_star"]
+    return f["main_scale"], f["sub_value_scale"], f["sub_value_scale"] * f["liquid_scale"]
+
+
 def set_static(set_key: str) -> Dict[str, float]:
     return dict(_artifacts()["sets"][set_key]["piece2"])
 
@@ -119,6 +128,7 @@ def team_set_effects(tl: Timeline, gear) -> Dict[str, np.ndarray]:
     furnace = np.zeros(n, dtype=bool)
     millelith = np.zeros(n, dtype=bool)
     noblesse = np.zeros(n, dtype=bool)
+    instructor = np.zeros(n, dtype=bool)
     for i, name in enumerate(tl.names):
         key = gear[i].artifact_set
         if key == "HotF":
@@ -129,7 +139,13 @@ def team_set_effects(tl: Timeline, gear) -> Dict[str, np.ndarray]:
             millelith |= window_mask(t, hits, sets["ToM"]["piece4"]["duration_s"])
         elif key == "NO":
             noblesse |= window_mask(t, casts(tl, name, "burst"), sets["NO"]["piece4"]["duration_s"])
+        elif key == "INS":
+            # After the holder triggers a reaction (same events as Heart of the Furnace), the whole party gets EM for 8 s.
+            starts = stellar_times(tl, i) + tl.triggers.get(name, [])
+            instructor |= window_mask(t, starts, sets["INS"]["piece4"]["duration_s"])
     out["stellar"][furnace] += sets["HotF"]["piece4"]["team_stellar_bonus"]
     out["atk"][millelith] += sets["ToM"]["piece4"]["team_atk_pct"]
     out["atk"][noblesse] += sets["NO"]["piece4"]["team_atk_pct"]
+    if "INS" in sets:
+        out["em"][instructor] += sets["INS"]["piece4"]["team_em"]
     return out

@@ -4,7 +4,7 @@ from itertools import product
 import numpy as np
 from .constants import *
 from .data import character, artifacts, mechanics, HOLDERS
-from .artifacts import budget, roll_value, set_effects, set_static, team_set_effects
+from .artifacts import budget, four_star_scales, roll_value, set_effects, set_static, team_set_effects
 from .weapons import weapon_data, weapon_static, weapon_effects, window_mask, casts
 from .damage import stellar_hit, talent_hit, crit_multiplier, res_multiplier, def_multiplier
 
@@ -120,8 +120,9 @@ def base_stats(name, gear, tl, roll_budget='high'):
     b = budget(roll_budget)
     if sum(gear.rolls.values()) > b['liquid'] or any(v < 0 or v > b['max_per_type'] for v in gear.rolls.values()):
         raise ValueError(f'Artifact liquid budget violated for {name}: {gear.rolls}')
-    s['flat'] += 311.
-    s['hp_flat'] += 4780.
+    main_k, fixed_k, liquid_k = four_star_scales(gear.artifact_set)   # 4-star sets (Instructor) have lower stats
+    s['flat'] += 311. * main_k
+    s['hp_flat'] += 4780. * main_k
     for k, v in set_static(gear.artifact_set).items():
         if k in ('anemo', 'electro'):
             if c['element'] == k:
@@ -129,12 +130,12 @@ def base_stats(name, gear, tl, roll_budget='high'):
         else:
             s[k] = s.get(k, 0.) + v
     for main in (gear.sands, gear.goblet, gear.circlet):
-        s[main] += a['main_stats'][main]
+        s[main] += a['main_stats'][main] * main_k
     for k, tiers in a['substat_rolls']['tiers'].items():
         stat = 'flat' if k == 'atk_flat' else k
-        s[stat] = s.get(stat, 0.) + sum(tiers) / len(tiers) * b['fixed_per_type']
+        s[stat] = s.get(stat, 0.) + sum(tiers) / len(tiers) * b['fixed_per_type'] * fixed_k
     for k, count in gear.rolls.items():
-        s['flat' if k == 'atk_flat' else k] += count * roll_value(k)
+        s['flat' if k == 'atk_flat' else k] += count * roll_value(k) * liquid_k
     return s
 
 
