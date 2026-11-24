@@ -27,7 +27,7 @@ class OdetteActions:
         dur = frame("odette", "coda_s") * self.ts
         ticks = self.sc.coda_dot_ticks
         for i in range(ticks):
-            self.push(t + (i + 0.5) * dur / max(ticks, 1), self.hit_simple, "Odette", "Coda DoT", TALENT, CRYO, "skill", self.mv("Odette", "coda_dot"), "odette_e")
+            self.push(t + (i + 0.5) * dur / max(ticks, 1), self.hit_simple, "Odette", "Coda DoT", TALENT, CRYO, "skill", self.mv("Odette", "coda_dot"), "odette_coda")
         self.push(t + dur - 0.01, self.odette_coda_end)
         self.push(t, self.odette_particles)
         return t + dur
@@ -47,11 +47,11 @@ class OdetteActions:
         self.odette_summon = t
         self.odette_double_sc = False
         self.odette_double_token += 1
-        self.push(t + 2.0, self.odette_double_hit, self.odette_double_token, 0)
+        self.push(t + 2.2, self.odette_double_hit, self.odette_double_token, 0)  # meropide.cn: ~2.2 s after the button
 
     def odette_skill(self, t):
         self.odette_summon_double(t)
-        self.add_hit(t, "Odette", "Skill", TALENT, CRYO, "skill", mv_atk=self.mv("Odette", "skill"), apply_tag="odette_e")
+        self.add_hit(t, "Odette", "Skill", TALENT, CRYO, "skill", mv_atk=self.mv("Odette", "skill"), apply_tag="odette_coda")
         self.odette_particles()
 
     def odette_burst(self, t):

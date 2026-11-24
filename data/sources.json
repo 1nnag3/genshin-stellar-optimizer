@@ -77,6 +77,19 @@
     "prydwen_sandrone": {
       "url": "https://www.prydwen.gg/genshin-impact/characters/sandrone",
       "used_for": "Independent base stat confirmation (13226 / 342 / 752 / 19.2% CR)"
+    },
+    "meropide": {
+      "url": "https://meropide.cn/chs/",
+      "retrieved": "2026-11-24",
+      "used_for": "Hand-reviewed mechanics research (Chinese): particles, element application sequences, hidden timings, Stellar reaction rules (7 s Polestar Field, ~1 s Radiance grace, 4 s windows, Vortex levels and sources), damage formula coefficients, weapon/artifact notes and Stygian boss states. Audit: results/unified/meropide_audit_2026_11_24/report.md",
+      "pages": {
+        "stellar_reactions": "https://meropide.cn/chs/reference/星烁反应/",
+        "damage_formula": "https://meropide.cn/chs/reference/伤害公式/",
+        "theorycraft_index": "https://meropide.cn/chs/theorycraft/",
+        "character_research": "https://meropide.cn/chs/characters/<Chinese name>/theorycraft/ (米提亚 Mitya, 瓦列里 Valeriy, 薇斯纳 Vesna, 奥黛塔 Odette, 阿罗夏 Alyosha, 桑多涅 Sandrone, 沃雅妮莎 Vody, 旅行者（冰） Cryo Traveler)",
+        "stygian": "https://meropide.cn/chs/stygian/"
+      },
+      "caveat": "English character pages can return NoSuchKey; the Chinese pages work. Read with a normal browser. Tsaritsa, Danica and Shellspinner had no pages on 2026-11-24."
     }
   },
   "unreachable": {

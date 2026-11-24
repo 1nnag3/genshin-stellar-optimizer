@@ -76,7 +76,9 @@ def test_star_stays_quiet_in_stellar_conduct_radiance():
     assert len(s.tl.rows)==before and s.cmc_frost==0
     s.pole.active = lambda t:False
     s.cmc_crystal(1)
-    assert s.cmc_frost==1 and len(s.tl.rows)==before+1
+    s.drive(1.2)  # the second crystal lands 0.1 s after the first
+    # meropide.cn: each volley is two crystals, one Frostglow each.
+    assert s.cmc_frost==2 and len(s.tl.rows)==before+2
 
 
 def test_javelin_uses_stellar_conduct_values_in_the_field():

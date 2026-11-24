@@ -43,8 +43,9 @@ class QiqiActions:
             self.qiqi_glimpse_until = t + 12.
 
     def qiqi_active_hit(self, t, name, kind):
-        if 'Qiqi' in self.members and t < self.qiqi_until and self.owner_on_field(name, t) and t - self.qiqi_coord_last >= 2.2 - 1e-8:
-            self.qiqi_coord_last = t
+        # meropide.cn: the 2.2 s cooldown is kept separately for each character.
+        if 'Qiqi' in self.members and t < self.qiqi_until and self.owner_on_field(name, t) and t - self.qiqi_coord_last.get(name, -1e9) >= 2.2 - 1e-8:
+            self.qiqi_coord_last[name] = t
             self.push(t + .05, self.qiqi_herald_attack)
 
     def qiqi_glimpse_hit(self, t, name, row):

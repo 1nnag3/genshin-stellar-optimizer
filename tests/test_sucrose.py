@@ -96,4 +96,5 @@ def test_sucrose_reliable_vv_on_sandrone():
     assert len(sw_c) >= 6
     vv_c = window_mask(a['t'], sw_c.tolist(), 10.0)
     cryo_st = (a['element'] == CRYO) & (a['kind'] == STELLAR)
-    assert vv_c[cryo_st].mean() >= 0.65
+    # 0.65 before the 2026-11-24 meropide.cn timings (Sucrose Burst ticks from ~2.2 s, absorption after the first tick); 0.61 after.
+    assert vv_c[cryo_st].mean() >= 0.60

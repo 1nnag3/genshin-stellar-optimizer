@@ -22,7 +22,8 @@ class YaeActions:
             if self.pole.active(t):
                 self.add_hit(t, "Yae", "A1 strike", STELLAR, ELECTRO, "skill", mv_atk=strike_mv["a1_strike_sc_mv"])
             else:
-                self.add_hit(t, "Yae", "A1 strike", TALENT, ELECTRO, "skill", mv_atk=strike_mv["a1_strike_mv"], apply_tag="yae_sakura")
+                # meropide.cn: outside Radiance this 40% ATK hit has no damage tag, isn't Sakura damage and applies no Electro.
+                self.add_hit(t, "Yae", "A1 strike", TALENT, ELECTRO, "none", mv_atk=strike_mv["a1_strike_mv"])
             alive.sort(key=lambda s: s["until"])
             alive.pop(0)
         token = {"until": t + frame("yae", "sakura_duration_s")}

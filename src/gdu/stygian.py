@@ -4,7 +4,8 @@ Each boss turns a team's per-hit damage into a kill time (or the damage done by 
 resistance state the boss can be in, then a small state machine decides which state each hit lands in.
 
 Sources (retrieved 2026-11-09): stygian.moe boss pages (RES tables, shields, stuns, backlash), the Fandom 7.0 cycle page
-(Chimeric Winged Lion text), and the user's Dire HP list. Wavebinder uses gdu/bosses.py. Numbers no source gives are
+(Chimeric Winged Lion text), the user's Dire HP list, and meropide.cn boss research (2026-11-24: Domovoy stacks, Lion
+ward RES, Guardian shield cycle). Wavebinder uses gdu/bosses.py. Numbers no source gives are
 fields named in each dataclass and marked "assumed".
 """
 from __future__ import annotations
@@ -146,6 +147,10 @@ def lion(ev, gear, b=Lion(), limit=120.):
     ward_res = {ELECTRO: .5, ANEMO: .5, 'other': .1}
     d_w = damage_under(ev, gear, ward_res)
     d_st = damage_under(ev, gear, {CRYO: -1.2, ANEMO: -1.2, 'other': -.6})
+    # meropide.cn: in the shielded state Electro RES is immune and Anemo 50% (that RES also sets the break backlash), and after
+    # the stun the boss is in its normal state (10% RES), not the shielded one.
+    d_w = np.where(a['element'] == ELECTRO, 0., d_w)
+    d_n = damage_under(ev, gear, {'other': .1})
     # The ward breaks at the shockwave that takes its last 16U; each needs Radiance, which these teams always have.
     if b.fast_break:
         first = t[st & (a['in_field'] == 1)]
@@ -168,7 +173,7 @@ def lion(ev, gear, b=Lion(), limit=120.):
     pre = t < br
     burst = b.true_stellar * d_w[pre & st].sum() + b.true_other * d_w[pre & ~st].sum()
     after = (t >= br) & (t < limit)
-    dmg = np.where(t < br + b.stun_s, d_st, d_w)
+    dmg = np.where(t < br + b.stun_s, d_st, d_n)
     kill, total = _kill(np.concatenate([[br], t[after]]), np.concatenate([[burst], dmg[after]]), b.hp)
     return dict(kill=kill, damage=total, ward_break=br)
 
@@ -185,7 +190,9 @@ class Domovoy:
     sculpt_first: float = 8.
     sculpt_every: float = 16.
     window_s: float = 3.  # how long a sculpture can be exploded (assumed)
-    explosion: float = 1_000_000.
+    explosion: float = 999_998.  # two statues x 499,999 fixed damage (meropide.cn)
+    stacks_per_wave: int = 2  # each statue's explosion is one RES stack, two statues per wave (meropide.cn)
+    stack_s: float = 30.  # stacks last ~30 s; a new stack refreshes them (meropide.cn)
 
 
 def domovoy(ev, gear, b=Domovoy(), limit=120.):
@@ -201,7 +208,17 @@ def domovoy(ev, gear, b=Domovoy(), limit=120.):
         if len(hits):
             times.append(float(hits[0]))
         x += b.sculpt_every
-    stacks = np.minimum(b.max_stacks, np.searchsorted(np.array(times), t, side='right')) if times else np.zeros(len(t), dtype=int)
+    stacks = np.zeros(len(t), dtype=int)
+    level = 0
+    last = -1e9
+    for k, x in enumerate(times):
+        if x - last > b.stack_s:
+            level = 0
+        level = min(b.max_stacks, level + b.stacks_per_wave)
+        last = x
+        upto = times[k + 1] if k + 1 < len(times) else np.inf
+        live = (t >= x) & (t < upto) & (t <= x + b.stack_s)
+        stacks[live] = level
     d = np.choose(stacks, levels)
     kill, total = _kill(np.concatenate([t, times]), np.concatenate([d, [b.explosion] * len(times)]), b.hp)
     return dict(kill=kill, damage=total, explosions=len(times))
@@ -226,6 +243,7 @@ class Guardian:
     break_res_s: float = 10.
     timeout_s: float = 20.
     heal: float = .10
+    normal_after_s: float = 5.  # meropide.cn: paralysis, then a normal phase, then the next shield; this phase's length is assumed
 
 
 def guardian(ev, gear, b=Guardian(), limit=120.):
@@ -266,7 +284,7 @@ def guardian(ev, gear, b=Guardian(), limit=120.):
         take = min(v, hp - floor)
         hp -= take
         dealt += take
-        if shields < b.max_shields and hp <= b.shield_at * b.hp:
+        if shields < b.max_shields and hp <= b.shield_at * b.hp and x >= low_until + (b.normal_after_s if low_until > 0 else 0.):
             shields += 1
             shield = b.hp_shield * b.hp
             opened = x

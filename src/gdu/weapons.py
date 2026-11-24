@@ -406,7 +406,7 @@ def weapon_effects(tl: Timeline, owner_idx: int, name: str, weapon_name: str, fu
     elif weapon_name == "Lion's Roar":
         out["talent"][own & (a["kind"] == TALENT)] += e["talent_dmg_vs_electro"] * 0.5
     elif weapon_name == "The Stringless":
-        out["talent"][own & (a["kind"] == TALENT) & (a["group"] >= 1)] += e["skill_burst_dmg"]
+        out["talent"][own & (a["kind"] == TALENT) & np.isin(a["group"], [1, 2])] += e["skill_burst_dmg"]
     elif weapon_name == 'Beyond the Chrysalis':
         entries = [x for x, y, who in tl.on_field if who == name]
         for start in entries:

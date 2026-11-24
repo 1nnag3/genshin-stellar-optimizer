@@ -56,7 +56,8 @@ class Scenario:
     lament: str = "plus_one"
     toast: str = "on_trigger"
     accolade: str = "triple_only"
-    field_duration: float = 6.0
+    field_duration: float = 7.0  # meropide.cn measured ~7 s at 60 fps (was 6.0, Mobalytics)
+    field_grace: float = 1.0  # Radiance buff lingers ~1 s after the Field (meropide.cn)
     timing_scale: float = 1.0
     odette_double_every: int = 1
     sweep_icd: Tuple[int, float] = (3, 2.5)
@@ -64,12 +65,12 @@ class Scenario:
     tsaritsa_particles: int = 4
     danica_particles: int = 3
     danica_entry_particles: int = 2
-    alyosha_particles: int = 3
+    alyosha_particles: int = 5  # meropide.cn: the Skill hit gives 5 (was 3, assumed)
     # Seconds by which Stellar damage shortens Tsaritsa's Love Seal each rotation. The tooltip confirms the mechanic but not the amount;
     # 3.6 s reproduces The Genshin Scientist's 19 s KQM-invest Sandrone rotation (results/unified/replicate_gs/). Default since 2026-11-09.
     seal_reduction: float = 3.6
     danica_a4_stacks: int = 3
-    coda_dot_ticks: int = 2
+    coda_dot_ticks: int = 3  # meropide.cn: three 172.51% hits before the Stellar finale (was 2)
     fight_seconds: float = 120.0
     enemy_res: float = 0.10
     allow_battle_pass: bool = True
@@ -134,6 +135,10 @@ class Scenario:
 LOCKED_C1_BEAMS = (6, 6)
 
 BASELINE = Scenario()
+
+# Application sequences that differ from the standard 3 hits / 2.5 s, as (hits, seconds).
+# vesna_wind: pinions, Windborne swords and spirit blades share at most 1 application per 2 s (meropide.cn).
+SPECIAL_ICD = {'vesna_wind': (10 ** 6, 2.0)}
 # Unmeasured for Stellar, so the other reading stays available as a named sensitivity.
 HIGHEST_ONLY = Scenario(name="jubilee_highest", base_bonus="highest")
 
@@ -335,7 +340,7 @@ class Simulator(
         self.has_mitya = "Mitya" in self.names
         lament = scenario.lament if "Tsaritsa" in self.names else "off"
         instant = "Tsaritsa" in self.names and not self.has_mitya and lament != "off"
-        self.pole = Polestar(scenario.field_duration, lament=lament, instant_on_prism=instant)
+        self.pole = Polestar(scenario.field_duration, lament=lament, instant_on_prism=instant, grace=getattr(scenario, "field_grace", 0.0))
         self.aura = Aura()
         self.vortex = StellarVortex()
         self.swirl_until = -1e9
@@ -396,6 +401,7 @@ class Simulator(
         self.mitya_cr_times: List[float] = []
         self.mitya_c1_last = -1e9
         self.gd_credit = 0.
+        self.gd_spent_last = False
         self.val_momentum = 0.
         self.val_first_skill_done = False
         self.val_stacks = 0
@@ -452,7 +458,7 @@ class Simulator(
         self.vesna_free = False
         self.vortex_enhance_last = -1e9
         self.qiqi_until = -1e9
-        self.qiqi_coord_last = -1e9
+        self.qiqi_coord_last = {}  # per character (meropide.cn)
         self.qiqi_glimpse = 0
         self.qiqi_glimpse_until = -1e9
         self.diona_treasure_until = -1e9
@@ -961,7 +967,8 @@ class Simulator(
             self.add_flat(t, name, 5., 'CMC C1')
         if weapon == "Song of the Vigil" and triggered and self.proc_ready(name, weapon, e["energy_icd"], t):
             self.add_flat(t, name, e["self_reaction_energy"], weapon)
-        if weapon == "Frostbreath" and triggered and self.proc_ready(name, weapon, e["energy_icd"], t):
+        # meropide.cn: the Energy for the others doesn't trigger while the holder is off field.
+        if weapon == "Frostbreath" and triggered and self.owner_on_field(name, t) and self.proc_ready(name, weapon, e["energy_icd"], t):
             for other in self.names:
                 if other != name:
                     self.add_flat(t, other, e["others_energy"], weapon)
@@ -1000,11 +1007,11 @@ class Simulator(
         if tag == "free":
             ok = True
         else:
-            icd = self.icd.setdefault(tag, ICD(*self.sc.sweep_icd))
+            icd = self.icd.setdefault(tag, ICD(*SPECIAL_ICD.get(tag, self.sc.sweep_icd)))
             ok = icd.check(t)
         if not ok:
             return False
-        was_active = self.pole.active(t)
+        was_field = self.pole.field(t)
         ename = {CRYO: 'cryo', ELECTRO: 'electro', HYDRO: 'hydro', ANEMO: 'anemo'}[element]
         reaction, contributors = self.aura.application(ename, 1., t, name, self.sc.freezeable)
         row['applied'] = 1.
@@ -1024,7 +1031,7 @@ class Simulator(
                 triggered = True
                 self.on_stellar_trigger(t, name, row)
         # The hit that creates a field is not recorded, so only a field that already existed counts.
-        if was_active and element in (CRYO, ELECTRO):
+        if was_field and element in (CRYO, ELECTRO):
             self.pole.record(t)
         return triggered
 
@@ -1041,10 +1048,22 @@ class Simulator(
         if name == "Yae":
             self.yae_c1_until = t + self.cfg["Yae"]["constellations"]["c1_duration_s"]
         if self.has_mitya:
-            self.beacon_gen_until = t + (self.cfg["Mitya"]["passives"]["a1_overload_window_s"] if self.plan.mitya_mode == "overload" else 3.0)
-            if self.beacon_next < t:
-                self.beacon_next = t
-                self.push(t, self.make_beacon)
+            if self.plan.mitya_mode == "overload":
+                self.beacon_gen_until = t + self.cfg["Mitya"]["passives"]["a1_overload_window_s"]
+                if self.beacon_next < t:
+                    self.beacon_next = t
+                    self.push(t, self.make_beacon)
+            else:
+                # Steady state (meropide.cn, Mitya research): after the first Stellar Superconduct in a while, the first Beacon
+                # comes ~0.8 s later and a second 1.5 s after that (two in all). Later triggers keep the 1.5 s cadence going.
+                first = frame("mitya", "steady_first_beacon_s")
+                gap = frame("mitya", "beacon_interval_s")
+                if self.beacon_next < t:
+                    self.beacon_next = t + first
+                    self.beacon_gen_until = t + first + gap
+                    self.push(t + first, self.make_beacon)
+                else:
+                    self.beacon_gen_until = max(self.beacon_gen_until, t + first + gap)
         if "Alyosha" in self.members and self.members["Alyosha"].cons >= 1 and t - self.aly_c1_last >= self.cfg["Alyosha"]["constellations"]["c1_icd"]:
             self.aly_c1_last = t
             self.add_flat(t, "Alyosha", self.cfg["Alyosha"]["constellations"]["c1_energy"], "Alyosha C1")
