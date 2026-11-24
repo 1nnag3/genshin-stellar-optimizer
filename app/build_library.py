@@ -1,7 +1,8 @@
 """Builds the app's team library: the best saved build for every team the project has ever scored.
 
 Walks every saved build in results/unified (historical copies and rescore copies excluded), rescores it under the
-current engine with the account's weapons, and keeps the best build per team state (characters, constellations,
+current engine with the account's weapons (a weapon you don't own is swapped for the best one you do; such builds are
+marked 'adapted'), and keeps the best build per team state (characters, constellations,
 signatures). Saved files store gear in either member order, so both pairings are tried and the best legal one kept.
 
 Run it again after the engine or data change (the app shows the library's date):
@@ -48,7 +49,7 @@ def score(r):
     from gdu.unified_pipeline import lower_priority
     lower_priority()
     from gdu.evaluate import Gear
-    from gdu.optimizer import FightContext, normalize_gear
+    from gdu.optimizer import FightContext, normalize_gear, weapon_room
     from gdu.rotation import BASELINE, Member, Plan
     from gdu.weapons import account_weapons
     sc = replace(BASELINE, account=True, free_beams=True, name='account')
@@ -62,16 +63,35 @@ def score(r):
         try:
             mem = [Member(*m) for m, _ in pairs]
             gear = [normalize_gear(Gear(**g)) for _, g in pairs]
-            if len({g.weapon for g in gear}) < 4 or any(g.weapon not in account_weapons(m.name, m.signature, sc) for m, g in zip(mem, gear)):
-                continue
-            v = FightContext(mem, plan, sc).dps(gear)
+            ctx = FightContext(mem, plan, sc)
+            adapted = False
+            # A weapon you can't use (not owned, or more copies than you own) is swapped for the best one you can,
+            # one member at a time, keeping the rest of the build. Such builds are marked 'adapted'.
+            for i, m in enumerate(mem):
+                legal = account_weapons(m.name, m.signature, sc)
+                if gear[i].weapon in legal and weapon_room(gear[i].weapon, gear, i, sc):
+                    continue
+                options = []
+                for w in legal:
+                    trial = list(gear)
+                    trial[i] = replace(gear[i], weapon=w)
+                    if weapon_room(w, trial, i, sc):
+                        options.append((ctx.dps(trial), trial))
+                if not options:
+                    raise ValueError('no legal weapon')
+                gear = max(options, key=lambda o: o[0])[1]
+                adapted = True
+            v = ctx.dps(gear)
         except Exception:
             continue
         if best is None or v > best[0]:
-            best = (v, [[m.name, m.cons, m.signature] for m in mem], [g.__dict__ for g in gear])
+            best = (v, [[m.name, m.cons, m.signature] for m in mem], [g.__dict__ for g in gear], adapted)
     if best is None:
         return None
-    return dict(dps=best[0], members=best[1], gear=best[2], plan=r['plan'])
+    out = dict(dps=best[0], members=best[1], gear=best[2], plan=r['plan'])
+    if best[3]:
+        out['adapted'] = True
+    return out
 
 
 if __name__ == '__main__':
