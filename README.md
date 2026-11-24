@@ -40,7 +40,7 @@ Open this folder in Claude Code, Codex or Gemini CLI. `AGENTS.md` explains the l
 
 | Page | What it answers |
 | --- | --- |
-| **Team Calculator** | Dummy DPS and Stygian boss estimates. **Theorycrafted Gear** searches modeled builds. **Equipped Gear** scores the loadouts in your GOOD snapshot and includes presets for the Flins and Neuvillette 7.2 Dire teams. |
+| **Team Calculator** | Dummy DPS and Stygian boss estimates. **Theorycrafted Gear** searches modeled builds; **Fight** switches between Stygian (120 s from 0 Energy, the default), 120 s from full Energy and 60 s from full Energy. **Equipped Gear** scores the loadouts in your GOOD snapshot; teams you've recorded clears for in your calibration file also appear as presets. |
 | **Cheapest Clear** | The cheapest gold investment that clears a chosen boss with a chosen carry. |
 | **Pull Plan** | What to pull and when, against your gold schedule. |
 | **My Account** | What you own, edited by hand or imported from GOOD. |
@@ -65,8 +65,9 @@ Without an import, Account mode falls back to Generic weapons so a fresh checkou
 
 ## How the model works
 
-- **The fight.** Each team is simulated hit by hit for 120 seconds, starting from zero Energy, against a level-100 dummy with 10% RES (`src/gdu/rotation.py`). The simulation covers Energy and particles, cooldowns, field time, auras, the Stellar reactions (`reactions.py`), buffs and damage (`evaluate.py`, `damage.py`).
+- **The fight.** Each team is simulated hit by hit against a level-100 dummy with 10% RES (`src/gdu/rotation.py`). The default is a Stygian fight, 120 seconds from zero Energy; `Scenario.fight_seconds` and `start_full_energy` change it, and DPS is damage over the fight's length. The simulation covers Energy and particles, cooldowns, field time, auras, the Stellar reactions (`reactions.py`), buffs and damage (`evaluate.py`, `damage.py`).
 - **The search.** The optimizer (`optimizer.py`) searches weapons, artifact sets and main stats, a KQM-style substat budget, rotations and Burst timing.
+- **Talents.** Multipliers are level-10 values scaled by the game's standard talent table; Account mode uses your imported levels (C3/C5 add 3).
 - **Your account.** Account mode uses only the characters and weapons you own (`src/gdu/owned.py`); see the two modes above.
 - **Bosses and other teams.** Boss mechanics sit on top of the hit list (`stygian.py`, `bosses.py`, `moongecko.py`, `wolf.py`). Separate simulators cover Flins (`lunar.py`), Mavuika (`mavuika.py`) and Neuvillette (`hydro.py`).
 - **Calibration** against community calcs is in `src/gdu/calibration.py`. Your own real-play factor (real clear time ÷ modelled kill time, per team type) goes in `app/data/calibration.json`; copy `calibration.sample.json` and fill in one measured clear. Without it, estimated times are the modelled times.
@@ -85,6 +86,8 @@ Without an import, Account mode falls back to Generic weapons so a fresh checkou
 ├── data/unified/        kit, weapon, artifact and mechanics data, each value labelled with its source and confidence
 ├── scripts/             general tools: searches, data re-scoring, checks; see scripts/README.md
 ├── tests/               the test suite (tests/legacy/ covers the original engine)
+├── tools/               maintenance tools (e.g. split_statements.py, a layout-only reformatter)
+├── studies/             your own studies of your account or plan (local only, not tracked)
 └── results/             study outputs, written when you run scripts (not tracked)
 ```
 
