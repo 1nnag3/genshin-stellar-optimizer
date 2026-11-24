@@ -97,8 +97,10 @@ Without an import, Account mode falls back to Generic weapons so a fresh checkou
 ## Running the studies and tests
 
 ```powershell
-python -m pytest -q
+python -m pytest -n 8 -q
 ```
+
+`-n 8` runs the tests on 8 processes (pytest-xdist), about 3½ minutes instead of much longer one at a time. Use a smaller number on a smaller machine, or leave `-n` off to run them one by one.
 
 ```powershell
 python scripts/best_team_by_gold.py --help

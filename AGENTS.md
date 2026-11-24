@@ -13,7 +13,7 @@ pip install -r requirements.txt
 ```
 
 ```bash
-python -m pytest -q
+python -m pytest -n 8 -q
 ```
 
 ```bash
@@ -97,5 +97,5 @@ Without an import, Account mode falls back to Generic weapons so a fresh checkou
 
 - **Windows consoles** can fail to print `→` and other non-ASCII characters (cp1252). Use ASCII in `print`, or set `PYTHONIOENCODING=utf-8`.
 - **Process pools** can't be started from code piped into `python -` on Windows. Put the code in a `.py` file with an `if __name__ == '__main__':` guard.
-- **Tests:** run them with `python -m pytest` so `pythonpath` from `pyproject.toml` applies.
+- **Tests:** run them with `python -m pytest -n 8` so `pythonpath` from `pyproject.toml` applies and the tests run on 8 processes (pytest-xdist; CI uses `-n auto`). Tests must not share files they write: use `tmp_path`.
 - **Comparing teams:** use the same scenario (`BASELINE` vs account mode `replace(BASELINE, account=True, free_beams=True)`) and the same 120 s fight. Community calcs usually loop one rotation with no opening, which reads 5–10% higher.
