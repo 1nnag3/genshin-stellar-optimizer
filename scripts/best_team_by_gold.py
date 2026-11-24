@@ -21,7 +21,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT/'scripts'),str(ROOT/'src')]
 import carry_ladder as L
-from gdu.account import has_protection,valeriy_allowed
+from gdu.account import has_protection
 from gdu.unified_pipeline import lower_priority
 from search_pruning import Plateau,within
 OUT = ROOT/'results/unified/best_team_by_gold'
@@ -32,7 +32,7 @@ GOLD = 8  # gold budget (--gold); every team found costs exactly this much
 
 def ok(m):
     names = {n for n,_,_ in m}
-    return has_protection(names) and valeriy_allowed(m) and not any(s and n in NO_SIG for n,_,s in m) and not names&BANNED
+    return has_protection(names) and not any(s and n in NO_SIG for n,_,s in m) and not names&BANNED
 
 
 def seeds(carry):

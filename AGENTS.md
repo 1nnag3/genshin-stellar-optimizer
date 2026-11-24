@@ -60,7 +60,7 @@ Every result is in one of two modes. Reports and scripts say which.
 | | **Generic** (a hypothetical account) | **Account** (your GOOD import) |
 | --- | --- | --- |
 | Used for | 8-gold targets, rankings, "how good is this team in general" | your pull plan, your teams, Equipped Gear |
-| Characters | nothing owned; free four-stars at fixed constellations | your characters and constellations; new pulls cost gold |
+| Characters | nothing owned; free four-stars at fixed constellations (Valeriy C6 beside Mitya C2+, Alyosha C6 beside Odette C2+, otherwise C2) | your characters and constellations; new pulls cost gold |
 | Talents | level 10 | your talent levels; characters you'd newly pull at 10 |
 | Weapons | every four-star at R5, weapon-banner-only four-stars at R1, standard five-stars at R1 | only weapons you own, at your refinement and copy count |
 | Signatures | bought with the character (1 gold) | owned, or bought as part of the plan (1 gold) |

@@ -2,7 +2,8 @@
 
 Main-ranking gold rules, with nothing owned. New limited characters cost 1 plus constellations plus 1 for the signature, and Yae costs
 her constellation (C1 or C2) plus the signature. Alyosha, Cryo Traveler, Faruzan and Diona are C6 and free, and Qiqi is C2 and free.
-Valeriy C6 is free but only with on-field Mitya at exactly C2. Sandrone never gets Cryo Traveler or Faruzan, as the player ruled
+Sucrose is C6 and free and joins every carry except Vesna. Valeriy (Mitya only) and Alyosha are free: C6 beside Mitya C2+ or
+Odette C2+ respectively, otherwise C2 (gdu.account.partner_cons). Sandrone never gets Cryo Traveler or Faruzan, as the player ruled
 them out, but may use C6 Diona or C6 Beidou. Tsaritsa stops at C5 as a carry, since her on-field C6 isn't modeled. Sandrone's beam plan is unrestricted.
 
 Each level screens every legal team with one quick plan, grades the best on a small plan grid, refines the closest, and then spends
@@ -18,7 +19,7 @@ for name in ('OMP_NUM_THREADS','OPENBLAS_NUM_THREADS','MKL_NUM_THREADS','NUMEXPR
     os.environ[name] = '1'
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'src'))
-from gdu.account import compositions,valeriy_allowed
+from gdu.account import PARTNER_C6,compositions,partner_rule_ok
 from gdu.characters import Allocation,char_gold
 from gdu.constants import ELEMENT
 from gdu.evaluate import Gear
@@ -39,6 +40,8 @@ SEEDS = {'Sandrone':[('sandrone_scratch/state.json','dict'),('sandrone/ranked.js
 
 
 def options(carry,name):
+    if name in PARTNER_C6:
+        return [(name,2,False),(name,6,False)]   # legal() keeps the one the partner rule gives
     if name in FREE:
         return [(name,FREE[name],False)]
     if name=='Yae':
@@ -49,7 +52,7 @@ def options(carry,name):
 
 def legal(members):
     d = {n:c for n,c,_ in members}
-    return valeriy_allowed(members) and ('Alyosha' not in d or d.get('Odette',-1)>=2)
+    return partner_rule_ok(members)
 
 
 def allocations(carry,golds):

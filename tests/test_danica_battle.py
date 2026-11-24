@@ -156,7 +156,7 @@ def test_plan_key_and_trials():
     assert {(x.danica_field_s,x.danica_q_after_e2) for x in trials}>={(6.,True),(20.,False)} and all(x.order[-1]=='Danica' for x in trials)
 
 
-def test_compositions_need_cryo_and_exclude_valeriy():
+def test_compositions_need_cryo_include_sucrose_not_valeriy():
     trios = compositions('Danica')
     assert trios and all(any(ELEMENT[n]==CRYO for n in t) for t in trios)
-    assert all(set(t)<=set(DANICA_POOL) for t in trios) and not any('Valeriy' in t for t in trios)
+    assert all(set(t)<=set(DANICA_POOL) for t in trios) and not any('Valeriy' in t for t in trios) and any('Sucrose' in t for t in trios)

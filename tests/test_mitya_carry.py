@@ -222,3 +222,27 @@ def test_fight_runs_at_low_energy():
     g = initial_gear(ctx)
     tl = ctx.ev(g).tl
     assert tl.arrays['t'].max()<120. and ctx.dps(g)>0
+
+
+def test_generic_pools_follow_the_free_four_star_rules():
+    """Sucrose joins every carry except Vesna; Valeriy only joins Mitya, at any constellation in Generic mode."""
+    from gdu.account import SANDRONE_POOL,TSARITSA_POOL,DANICA_POOL,VESNA_POOL
+    assert all('Sucrose' in p for p in (SANDRONE_POOL,TSARITSA_POOL,DANICA_POOL,MITYA_POOL)) and 'Sucrose' not in VESNA_POOL
+    assert 'Valeriy' in MITYA_POOL and not any('Valeriy' in p for p in (SANDRONE_POOL,TSARITSA_POOL,DANICA_POOL,VESNA_POOL))
+    import sys
+    from pathlib import Path
+    sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'scripts'))
+    import carry_ladder as L
+    assert L.legal((('Mitya',6,False),('Valeriy',6,False),('Odette',0,False),('Sucrose',6,False)))
+
+
+def test_generic_partner_rule_for_valeriy_and_alyosha():
+    """Valeriy C6 only beside Mitya C2+, Alyosha C6 only beside Odette C2+; otherwise C2 (user, 2026-11-24)."""
+    from gdu.account import partner_rule_ok,with_partner_cons
+    from gdu.characters import char_gold
+    assert partner_rule_ok((('Mitya',2,False),('Valeriy',6,False))) and not partner_rule_ok((('Mitya',1,False),('Valeriy',6,False)))
+    assert partner_rule_ok((('Mitya',0,False),('Valeriy',2,False))) and not partner_rule_ok((('Mitya',6,True),('Valeriy',2,False)))
+    assert partner_rule_ok((('Odette',0,False),('Alyosha',2,False))) and partner_rule_ok((('Tsaritsa',0,False),('Alyosha',2,False)))
+    assert not partner_rule_ok((('Odette',1,False),('Alyosha',6,False)))
+    assert with_partner_cons([['Odette',2,False],['Alyosha',2,False]])[1] == ['Alyosha',6,False]
+    assert char_gold('Alyosha',2,False) == 0 and char_gold('Valeriy',2,False) == 0

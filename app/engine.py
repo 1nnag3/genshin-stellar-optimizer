@@ -38,7 +38,8 @@ FIGHTS = {'stygian': ('Stygian: 120 s from 0 Energy', 120., False),
 # Generic mode: a hypothetical account (scripts/carry_ladder.py's rules): nothing owned, gold from scratch, talents 10.
 GENERIC = replace(BASELINE, free_beams=True, name='generic')
 # Free characters' fixed constellations in Generic mode (gdu.characters.char_gold).
-GENERIC_FIXED = {'CMC': 6, 'Alyosha': 6, 'Faruzan': 6, 'Diona': 6, 'Beidou': 6, 'Sucrose': 6}
+# Alyosha and Valeriy are C6 beside Odette C2+ / Mitya C2+, otherwise C2 (gdu.account.partner_cons; shown here at C6).
+GENERIC_FIXED = {'CMC': 6, 'Alyosha': 6, 'Valeriy': 6, 'Faruzan': 6, 'Diona': 6, 'Beidou': 6, 'Sucrose': 6}
 
 
 def scenario_of(build):
@@ -578,6 +579,9 @@ def tune_rotation(build):
 def generic_gold(members):
     """Gold from scratch under the Generic rules, or (None, reason)."""
     from gdu.characters import char_gold
+    from gdu.account import partner_rule_ok
+    if not partner_rule_ok(members):
+        return None, 'Valeriy is C6 only with Mitya C2+, and Alyosha C6 only with Odette C2+; otherwise C2.'
     try:
         return sum(char_gold(n, c, s) for n, c, s in members), None
     except ValueError as error:

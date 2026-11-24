@@ -13,18 +13,20 @@ from .characters import Allocation
 
 TARGETS = {'Sandrone': 453764., 'Vesna': 399748.}
 # What the account owns comes from app/data/account.json (written by the app's GOOD import; gdu.owned), or the shipped
-# sample when there is none. Valeriy is only assumed beside on-field Mitya C2 (MITYA_POOL, valeriy_allowed).
+# sample when there is none. Account studies may also apply the player's own rule that Valeriy only joins on-field Mitya C2
+# (valeriy_allowed); Generic searches don't.
 from .owned import characters as _owned_characters
 OWNED = _owned_characters()
 FREE_FIXED = {'Qiqi', 'Diona', 'Alyosha', 'CMC', 'Faruzan', 'Valeriy', 'Beidou', 'Sucrose'}
 PULLABLE = ('Danica', 'Tsaritsa', 'Mitya')
 # Every limited five-star stops at C2. Standard-banner constellations are never assumed beyond what is owned.
 LIMITED_CAP = 2
-SANDRONE_POOL = ('Odette', 'Yae', 'Alyosha', 'Qiqi', 'Diona', 'Danica', 'Tsaritsa', 'Mitya', 'Vody', 'Beidou')
+# Free four-stars: Sucrose joins every carry except Vesna, and Valeriy only joins Mitya (user, 2026-11-24).
+SANDRONE_POOL = ('Odette', 'Yae', 'Alyosha', 'Qiqi', 'Diona', 'Danica', 'Tsaritsa', 'Mitya', 'Vody', 'Beidou', 'Sucrose')
 VESNA_POOL = ('Odette', 'Tsaritsa', 'CMC', 'Faruzan', 'Vody', 'Qiqi', 'Diona')
 # Sandrone and Vesna do their damage on field, so a Seal would waste them.
-TSARITSA_POOL = ('Odette', 'Yae', 'Alyosha', 'Qiqi', 'Diona', 'Danica', 'Mitya', 'CMC', 'Faruzan', 'Vody')
-DANICA_POOL = ('Odette', 'Yae', 'Alyosha', 'Qiqi', 'Diona', 'Tsaritsa', 'Mitya', 'CMC', 'Faruzan', 'Vody')
+TSARITSA_POOL = ('Odette', 'Yae', 'Alyosha', 'Qiqi', 'Diona', 'Danica', 'Mitya', 'CMC', 'Faruzan', 'Vody', 'Sucrose')
+DANICA_POOL = ('Odette', 'Yae', 'Alyosha', 'Qiqi', 'Diona', 'Tsaritsa', 'Mitya', 'CMC', 'Faruzan', 'Vody', 'Sucrose')
 MITYA_POOL = ('Odette', 'Yae', 'Alyosha', 'Qiqi', 'Diona', 'Danica', 'Tsaritsa', 'CMC', 'Faruzan', 'Vody', 'Valeriy', 'Sucrose')
 SIGNATURE_CAN_BE_BOUGHT = {'Sandrone', 'Vesna', 'Odette', 'Yae', 'Vody', 'Danica', 'Tsaritsa', 'Mitya'}
 
@@ -105,8 +107,27 @@ def has_protection(names) -> bool:
     return bool(PROTECTORS & {n[0] if isinstance(n, (tuple, list)) else n for n in names})
 
 
+# Generic mode (user, 2026-11-24): Valeriy is C6 only beside Mitya C2+, and Alyosha C6 only beside Odette C2+; otherwise each is C2.
+PARTNER_C6 = {'Valeriy': 'Mitya', 'Alyosha': 'Odette'}
+
+
+def partner_cons(name, members) -> int:
+    """Valeriy's or Alyosha's constellation in Generic mode, from their partner's constellation in the same team."""
+    d = {m[0]: m[1] for m in members}
+    return 6 if d.get(PARTNER_C6[name], -1) >= 2 else 2
+
+
+def partner_rule_ok(members) -> bool:
+    return all(m[1] == partner_cons(m[0], members) for m in members if m[0] in PARTNER_C6)
+
+
+def with_partner_cons(members):
+    """The team with Valeriy's and Alyosha's constellations set by the Generic partner rule."""
+    return [[m[0], partner_cons(m[0], members), m[2]] if m[0] in PARTNER_C6 else list(m) for m in members]
+
+
 def valeriy_allowed(members) -> bool:
-    """The player only assumes Valeriy C6 alongside on-field Mitya at exactly C2."""
+    """The player's own account rule: Valeriy C6 only alongside on-field Mitya at exactly C2. Not used in Generic mode."""
     d = {n: c for n, c, _ in members}
     return 'Valeriy' not in d or d.get('Mitya') == 2
 
