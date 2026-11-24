@@ -1,4 +1,4 @@
-"""Team Calculator scoring for the loadouts in one GOOD snapshot."""
+"""Team Calculator scoring for the loadouts in one GOOD snapshot, and the "Artifacts vs optimal" table rows."""
 from dataclasses import asdict
 
 import engine as E
@@ -142,6 +142,43 @@ def score(export, lineup):
     if loadouts.keys() not in (set(FLINS), set(NEUVILLETTE)):
         out['build'] = stellar_build   # the engine build (exact equipped stats) for Tune rotation
     return out
+
+
+def _rolls_text(rolls):
+    """'CRIT DMG 10 · CRIT Rate 6 · ER% 4': the free rolls on top of the two fixed rolls of every substat."""
+    return ' · '.join(f'{E.STAT_SHORT.get(stat, stat)} {count}' for stat, count in rolls.items()) or '—'
+
+
+def _main_text(stat, name):
+    if stat == 'elemental':
+        return f'{E.element(name)} DMG'
+    return E.STAT_SHORT.get(stat, stat)
+
+
+def artifact_gap_rows(result, gap):
+    """Table rows for the 'Artifacts vs optimal' tab, from score() and engine.artifact_gap() output."""
+    real = {row['character']: row for row in result['builds']}
+    rows = []
+    for row in gap['rows']:
+        name = row['name']
+        mine = real.get(E.display(name), {})
+        optimal = row['optimal']
+        mains = ' / '.join(_main_text(optimal[slot], name) for slot in ('sands', 'goblet', 'circlet'))
+        your_mains = ' / '.join(str(mine.get(slot, '—')) for slot in ('sands', 'goblet', 'circlet'))
+        # The percentages come first so they stay on screen; the artifact descriptions follow.
+        out = {
+            'Character': E.display(name),
+            'Team DPS: yours vs optimal': round(row['team_change'], 1),
+            'Own DPS: yours vs optimal': round(row['own_change'], 1),
+        }
+        if 'reverse_change' in row:
+            out['Team DPS, yours on all-optimal team'] = round(row['reverse_change'], 1)
+        out['Your artifacts'] = f"{mine.get('sets', '—')} · {your_mains}"
+        out['Optimal artifacts'] = f"4pc {E.readable_set(optimal['set'])} · {mains}"
+        out['Optimal rolls'] = _rolls_text(optimal['rolls'])
+        out['Team DPS with optimal'] = round(row['optimal_team_dps'])
+        rows.append(out)
+    return rows
 
 
 def recorded_dire(export):

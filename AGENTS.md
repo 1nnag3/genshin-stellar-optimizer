@@ -46,7 +46,7 @@ ACCOUNT.write_text(json.dumps(chars, indent=1)); WEAPONS.write_text(json.dumps(w
 | `src/gdo/` | The original Sandrone-only engine, kept only for cross-checks |
 | `data/unified/` | Kit, weapon, artifact and mechanics data. Every value carries `source` and `confidence` labels |
 | `app/` | The Streamlit app. `app/engine.py` is the layer the pages call; `app/equipped_calc.py` scores real equipped gear |
-| `src/gdu/owned.py`, `src/gdu/equipped.py`, `src/gdu/inventory.py` | The account, from a GOOD export: owned characters and weapons (planning), the equipped weapons and artifacts (Equipped Gear), and the team-wide optimizer over your real artifacts |
+| `src/gdu/owned.py`, `src/gdu/equipped.py`, `src/gdu/inventory.py`, `src/gdu/artifact_gap.py` | The account, from a GOOD export: owned characters and weapons (planning), the equipped weapons and artifacts (Equipped Gear), the team-wide optimizer over your real artifacts, and each character's real artifacts against the theorycrafted optimum |
 | `tools/` | Maintenance tools, e.g. `split_statements.py` (the readability pass below) |
 | `scripts/` | General tools: searches, data re-scoring and checks. Each docstring says what it reads and writes; `scripts/README.md` indexes them |
 | `tests/` | Tests for the engine and app; `tests/legacy/` covers the original engine. `conftest.py` pins a made-up example account so the tests never depend on an imported one |

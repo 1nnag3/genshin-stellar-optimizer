@@ -590,6 +590,24 @@ def optimise_from_inventory(members, allow_others=True, progress=None):
     return out
 
 
+def artifact_gap(build, progress=None):
+    """Each character's real artifacts against the theorycrafted optimum for that spot (gdu.artifact_gap).
+
+    build: an Equipped Gear build (every member with exact stats). Only one character's artifacts change at a time; the
+    team, constellations, talents, weapons, rotation and fight stay as scored. Each search is seeded with the saved
+    Theorycrafted build of the same team when there is one."""
+    from gdu import artifact_gap as AG
+    mem, plan, gear = _ctx_gear(build)
+    starts = {}
+    try:
+        theory, _ = find_build(build['members'])
+        _, _, theory_gear = _ctx_gear(theory)
+        starts = {m[0]: [g] for m, g in zip(sorted(theory['members']), theory_gear) if g.artifact_stats is None}
+    except Exception:
+        starts = {}
+    return AG.compare(mem, plan, scenario_of(build), gear, starts=starts, workers=8, progress=progress)
+
+
 def tune_rotation(build):
     """Re-tune only the rotation for a build's fixed gear (e.g. exactly what is equipped)."""
     from gdu import inventory as INV
