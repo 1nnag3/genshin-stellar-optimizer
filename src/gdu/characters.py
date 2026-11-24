@@ -58,10 +58,7 @@ class Allocation:
     def label(self) -> str:
         parts = []
         for n, c, s in self.members:
-            if n == "Alyosha":
-                parts.append("Alyosha C6R0")
-            else:
-                parts.append(f"{n} C{c}R{int(s)}")
+            parts.append(f"{n} C{c}R{int(s)}")
         return " / ".join(parts)
 
 
