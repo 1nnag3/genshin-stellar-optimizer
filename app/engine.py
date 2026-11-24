@@ -382,12 +382,32 @@ def optimise(members, deep=True, fight='stygian'):
     return out
 
 
+def weapon_label(weapon, generic=False):
+    """'Name R5'. Generic: the Generic refinement rules. Account: the refinement you own; a weapon you don't own is a
+    signature bought in the plan (R1). Without an imported account, Account mode uses the Generic rules too."""
+    from gdu import owned
+    from gdu.weapons import refinement, weapon_data
+    try:
+        own = {} if generic else owned.weapons()
+        r = own.get(weapon, 1) if own else refinement(weapon_data(weapon))
+    except KeyError:
+        return weapon
+    return f'{weapon} R{r}'
+
+
+def weapons_line(members, gear, generic=False):
+    """'Vesna: Beyond the Chrysalis R1 · Odette: New Bough R1 · …' for a table cell."""
+    return ' · '.join(f"{short_display(m[0])}: {weapon_label(g['weapon'] if isinstance(g, dict) else g.weapon, generic)}"
+                      for m, g in zip(members, gear))
+
+
 def breakdown(b):
     """DPS per character and the gear, for display."""
     mem, plan, gear = _ctx_gear(b)
     ev = FightContext(mem, plan, scenario_of(b)).ev(gear)
     per = dict(zip(ev.tl.names, ev.character_damage(gear).sum(axis=1) / LIMIT_S))
-    return [dict(character=m.name, constellation=f'C{m.cons}', weapon=g.weapon, artifacts=SET_NAMES.get(g.artifact_set, g.artifact_set),
+    generic = b.get('mode') == 'generic'
+    return [dict(character=m.name, constellation=f'C{m.cons}', weapon=weapon_label(g.weapon, generic), artifacts=SET_NAMES.get(g.artifact_set, g.artifact_set),
                  sands=STAT_SHORT.get(g.sands, g.sands), goblet=STAT_SHORT.get(g.goblet, g.goblet),
                  circlet=STAT_SHORT.get(g.circlet, g.circlet), dps=float(per.get(m.name, 0.)))
             for m, g in zip(mem, gear)]
@@ -536,7 +556,8 @@ def best_account_teams(acc=None, top=10, require_protector=True, include_unsaved
             build, source = find_build(members)
         except Exception:
             continue
-        rows.append(dict(members=members, team=label(members), carry=carry_of(members), dps=build['dps'], source=source))
+        rows.append(dict(members=members, team=label(members), carry=carry_of(members), dps=build['dps'], source=source,
+                         weapons=weapons_line(build['members'], build['gear'])))
     rows.sort(key=lambda r: -r['dps'])
     return dict(rows=rows[:top], checked=len(rows), skipped=skipped, total=len(teams))
 

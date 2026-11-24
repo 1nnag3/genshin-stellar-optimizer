@@ -36,7 +36,7 @@ with mine:
         st.caption(f"{result['checked']} teams with a damage dealer scored (Stygian dummy, quick estimates for teams "
                    'without a saved build; optimise a team for its exact number).')
         st.dataframe(pd.DataFrame([{'#': i + 1, 'Team': r['team'], 'Carry': E.display(r['carry']), 'DPS': round(r['dps']),
-                                    'Build': r['source']} for i, r in enumerate(rows)]),
+                                    'Weapons': r.get('weapons', ''), 'Build': r['source']} for i, r in enumerate(rows)]),
                      hide_index=True, width='stretch', column_config={'DPS': st.column_config.NumberColumn(format='%d')})
         pick = st.selectbox('Team', range(len(rows)), format_func=lambda i: f"#{i + 1}  {rows[i]['team']}")
         team = rows[pick]['members']
@@ -45,6 +45,7 @@ with mine:
             with st.spinner('Optimizing…'):
                 out = E.optimise(team)
             st.success(f"{rows[pick]['team']}: {out['dps']:,.0f} DPS (saved; Team Calculator shows it).")
+            st.caption('Weapons: ' + E.weapons_line(out['members'], out['gear']))
         if y.button('Optimize with my artifacts', help='Picks real pieces from your GOOD export, team-wide, plus weapons and rotation. 2–5 minutes.'):
             try:
                 with st.spinner('Searching your artifacts…'):
@@ -59,7 +60,7 @@ with mine:
                     st.dataframe(pd.DataFrame([{'To': E.display(p['character']), 'Slot': p['slot'], 'Set': p['set'],
                                                 'Main stat': E.STAT.get(p['main'], p['main']), 'From': p['from_']}
                                                for p in moves]), hide_index=True, width='stretch')
-                st.caption('Weapons: ' + ', '.join(f"{E.display(m[0])}: {g['weapon']}" for m, g in zip(out['members'], out['gear'])))
+                st.caption('Weapons: ' + E.weapons_line(out['members'], out['gear']))
 
 with generic:
     st.write('The best team for one carry at a gold budget, from scratch (Generic mode): the same search the reports use. '
@@ -85,6 +86,7 @@ with generic:
     if res:
         carry, gold, data = res
         rows = sorted(data.values(), key=lambda r: -r['dps'])[:10]
-        st.dataframe(pd.DataFrame([{'#': i + 1, 'Team': E.label(r['members']), 'DPS': round(r['dps'])} for i, r in enumerate(rows)]),
+        st.dataframe(pd.DataFrame([{'#': i + 1, 'Team': E.label(r['members']), 'DPS': round(r['dps']),
+                                    'Weapons': E.weapons_line(r['members'], r['gear'], generic=True)} for i, r in enumerate(rows)]),
                      hide_index=True, width='stretch', column_config={'DPS': st.column_config.NumberColumn(format='%d')})
         st.caption(f'{gold} gold, {E.display(carry)}. Open Team Calculator → Generic and pick a team to see its build and boss times.')

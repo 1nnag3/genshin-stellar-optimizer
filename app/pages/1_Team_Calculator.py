@@ -165,7 +165,7 @@ def equipped_view():
                     st.dataframe(pd.DataFrame([{'To': E.display(p['character']), 'Slot': p['slot'], 'Set': p['set'],
                                                 'Main stat': E.STAT.get(p['main'], p['main']), 'From': p['from_']}
                                                for p in moves]), hide_index=True, width='stretch')
-                st.caption('Weapons: ' + ', '.join(f"{E.display(m[0])}: {g['weapon']}" for m, g in zip(out['members'], out['gear'])))
+                st.caption('Weapons: ' + E.weapons_line(out['members'], out['gear']))
     bosses, gear, rotation = st.tabs(['Bosses', 'Gear', 'Rotation'])
     with bosses:
         C.boss_table(result['bosses'], show_coverage=choice == 'Custom Stellar team')
