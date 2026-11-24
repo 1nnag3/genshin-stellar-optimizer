@@ -1,0 +1,106 @@
+"""Team Calculator scoring for the loadouts in one GOOD snapshot."""
+from dataclasses import asdict
+
+import engine as E
+from gdu import calibration, equipped, hydro, lunar
+from gdu.data import weapons
+from gdu.rotation import Member, Plan, default_plan
+
+
+FLINS = ('Flins', 'Ineffa', 'Columbina', 'Sucrose')
+NEUVILLETTE = ('Neuvillette', 'Furina', 'Citlali', 'Escoffier')
+SANDRONE = ('Sandrone', 'Odette', 'Yae', 'Vody')
+# Recorded clears and the exact Flins / Neuvillette loadouts they used come from your calibration file
+# (app/data/calibration.json, git-ignored); without one these presets are simply not offered.
+RECORDED_DIRE = tuple((tuple(r['team']), r['boss'], r['seconds']) for r in calibration.personal().get('recorded_clears', []))
+SETUPS = {carry: tuple(tuple(x) for x in rows) for carry, rows in calibration.personal().get('equipped_presets', {}).items()}
+TEAM_TYPE = {'Flins': 'lunar', 'Neuvillette': 'hydro'}
+
+
+def check_preset(carry, loadouts):
+    if carry not in SETUPS:
+        raise ValueError(f'No {carry} preset in your calibration file (app/data/calibration.json).')
+    for name, cons, weapon, rank, set_name in SETUPS[carry]:
+        row = loadouts[name]
+        if (row.constellation, row.weapon['key'], row.weapon.get('refinement')) != (cons, weapon, rank) or row.sets[set_name] < 4:
+            raise ValueError(f'The {carry} preset expects {name} C{cons}, {weapon} R{rank} and four pieces of {set_name}.')
+
+
+def boss_row(name, outcome, share, team_type='stellar'):
+    kill = outcome['kill']
+    real = calibration.real_time(kill, team_type=team_type)
+    return dict(version='7.2', boss=name, model=kill, real=real, share=min(1., share),
+                verdict='Fails' if real is None else 'Clears' if real <= E.LIMIT_S else 'Tight', note='')
+
+
+def stellar(loadouts):
+    table = weapons()
+    names = {equipped.norm(w['name']): w['name'] for w in table['alternatives']}
+    names.update({equipped.norm(w): w for w in table['signature_weapons']})
+    rows = sorted(loadouts.values(), key=lambda row: row.name)
+    gear = [equipped.stellar_gear(row, names) for row in rows]
+    members = [Member(r.name, r.constellation, g.weapon == E.signature(r.name)) for r, g in zip(rows, gear)]
+    serialized = [[m.name, m.cons, m.signature] for m in members]
+    key = E.key(serialized)
+    saved = E.my_builds().get(key) or E.library()['teams'].get(key)
+    if saved:
+        plan = Plan(**{k: v for k, v in saved['plan'].items() if k in Plan.__dataclass_fields__})
+    elif {'Sandrone', 'Vesna'} & loadouts.keys():
+        plan = default_plan(members)
+    else:
+        plan = E.carry_start_plan(members)
+    build = dict(members=serialized, plan=asdict(plan), gear=[asdict(g) for g in gear])
+    by_owner = {r['character']: r['dps'] for r in E.breakdown(build)}
+    return by_owner, E.boss_times(build), build['plan']
+
+
+def score(export, lineup):
+    equipped.validate_good(export)
+    if len(lineup) != 4 or len(set(lineup)) != 4:
+        raise ValueError('Choose four different characters.')
+    loadouts = {n: equipped.loadout(export, n) for n in lineup}
+    if loadouts.keys() == set(FLINS):
+        check_preset('Flins', loadouts)
+        fight = lunar.Fight(sets={'Ineffa': 'SMS', 'Columbina': 'Aubade'})
+        builds = {n: lunar.Build(r.main('sands'), r.main('goblet'), r.main('circlet'), artifact_stats=r.stats)
+                  for n, r in loadouts.items()}
+        boss = calibration.wavebinder()
+        result = calibration.wavebinder_lunar(fight, builds, boss, damage_scale=1.)
+        by_owner = dict(zip(FLINS, fight.damage(builds, by_owner=True).sum(axis=1) / E.LIMIT_S))
+        bosses = [boss_row('Wavebinder: Stormfang', result, result['damage'] / boss.hp, 'lunar')]
+        plan = asdict(fight.plan)
+    elif loadouts.keys() == set(NEUVILLETTE):
+        check_preset('Neuvillette', loadouts)
+        assumptions = hydro.Assume(crab_hit_share=calibration.EMPEROR_CRAB_HIT_SHARE)
+        fight = hydro.Team(NEUVILLETTE[1:], assumptions, artifact_stats={n: r.stats for n, r in loadouts.items()},
+                           starcaller_refinement=loadouts['Citlali'].weapon['refinement'])
+        result = fight.fight()
+        by_owner = fight.dummy_dps(by_owner=True)
+        bosses = [boss_row('Emperor of Fire and Iron', result, result['share'], 'hydro')]
+        plan = asdict(assumptions)
+    else:
+        by_owner, bosses, plan = stellar(loadouts)
+    builds = [dict(character=E.display(n), constellation=r.constellation, weapon=r.weapon['key'],
+                   refinement=r.weapon['refinement'], pieces=len(r.pieces),
+                   sets=', '.join(f'{count}× {name}' for name, count in r.sets.items()),
+                   sands=r.main('sands'), goblet=r.main('goblet'), circlet=r.main('circlet'), dps=float(by_owner[n]))
+              for n, r in loadouts.items()]
+    return dict(dps=sum(r['dps'] for r in builds), builds=builds, bosses=bosses, plan=plan)
+
+
+def recorded_dire(export):
+    equipped.validate_good(export)
+    for key in ('weapons', 'artifacts'):
+        assigned_ids = [item['id'] for item in export.get(key, []) if item.get('location') and item.get('id')]
+        if len(set(assigned_ids)) != len(assigned_ids):
+            raise ValueError(f'The export contains a duplicate equipped item ID in {key}.')
+    rows = []
+    for lineup, name, seconds in RECORDED_DIRE:
+        try:
+            bosses = score(export, lineup)['bosses']
+            boss = next(row for row in bosses if row['boss'] == name)
+            model, real, note = boss['model'], boss['real'], boss['note']
+        except ValueError as error:
+            model, real, note = None, None, str(error)
+        rows.append(dict(team=lineup[0], boss=name, actual=seconds, model=model, real=real, note=note))
+    return rows

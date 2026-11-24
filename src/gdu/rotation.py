@@ -1,0 +1,1245 @@
+"""Event simulation of one fight under Stygian Onslaught style rules.
+
+Every character starts at 0 energy and enemies drop nothing. Energy is tracked live and capped
+at the Burst cost, and a Burst only happens when the energy is there. DPS is total damage in
+the fight window divided by its length, so the cold start counts.
+
+Output is a Timeline: one row per damage instance with the buffs active when it hit. Energy
+Recharge and energy-giving weapons shape the Timeline. All other gear is applied afterwards,
+so one Timeline can be scored against many builds.
+"""
+from __future__ import annotations
+
+import heapq
+from dataclasses import dataclass, field
+from typing import Dict, List, Optional, Sequence, Tuple
+
+import numpy as np
+
+from .data import character, frame, frames, mechanics, talent, weapons as _weapons, HOLDERS, talent_ratio
+from .reactions import Aura, ICD, Polestar, StellarVortex, ReactionEvents
+from .energy import EnergyLedger
+from .constants import *
+from .new_characters import NewCharacterActions
+from .kits import (
+    AlyoshaActions,
+    BeidouActions,
+    CarryActions,
+    DanicaActions,
+    MityaActions,
+    OdetteActions,
+    SandroneActions,
+    SucroseActions,
+    TsaritsaActions,
+    ValeriyActions,
+    VodyActions,
+    YaeActions,
+)
+
+# === Scenario & Plan ==========================================================
+
+# Weapons whose passive gives energy, so they change which Bursts happen.
+ENERGY_WEAPONS = {
+    "Silverdawn", "Whitelake Frostfeather", "Song of the Vigil", "Frostbreath",
+    "Favonius Greatsword", "Favonius Sword", "Favonius Codex", "Favonius Warbow", "Favonius Lance",
+}
+
+# Cashflow Supervision is here because its ATK SPD changes Wriothesley's timeline.
+ENERGY_WEAPONS |= {'Cashflow Supervision', 'Beyond the Chrysalis', 'Exaiphanes Blade', 'Amenoma Kageuchi', 'Prototype Amber'}
+
+
+@dataclass(frozen=True)
+class Scenario:
+    """Uncertain mechanics and timing. Every field is exercised in sensitivity runs."""
+    name: str = "baseline"
+    base_bonus: str = "stack"
+    lament: str = "plus_one"
+    toast: str = "on_trigger"
+    accolade: str = "triple_only"
+    field_duration: float = 6.0
+    timing_scale: float = 1.0
+    odette_double_every: int = 1
+    sweep_icd: Tuple[int, float] = (3, 2.5)
+    crown_icd_free: bool = False
+    tsaritsa_particles: int = 4
+    danica_particles: int = 3
+    danica_entry_particles: int = 2
+    alyosha_particles: int = 3
+    # Seconds by which Stellar damage shortens Tsaritsa's Love Seal each rotation. The tooltip confirms the mechanic but not the amount;
+    # 3.6 s reproduces The Genshin Scientist's 19 s KQM-invest Sandrone rotation (results/unified/replicate_gs/). Default since 2026-11-09.
+    seal_reduction: float = 3.6
+    danica_a4_stacks: int = 3
+    coda_dot_ticks: int = 2
+    fight_seconds: float = 120.0
+    enemy_res: float = 0.10
+    allow_battle_pass: bool = True
+    tsaritsa_cons_scale: float = 1.0
+    tsaritsa_love_scale: float = 1.0
+    danica_cryo_res_scale: float = 1.0
+    danica_flat_scale: float = 1.0
+    elevation: str = 'additive'
+    tsaritsa_swirl_a4: str = 'reaction_only'
+    particle_factor: float = 1.0
+    cryo_interval_factor: float = 1.0
+    fav_mode: str = 'credit'
+    seed: int = 0
+    freezeable: bool = False
+    # Swirl re-applies the swirled element to the swirled target (gauge swirl_reapply_units). Off by default: sources disagree
+    # (results/unified/stygian_moe_clears). Tested against real clears as a hypothesis.
+    swirl_reapply: bool = False
+    # Every character starts with a full Burst (Spiral Abyss). Off by default: Stygian and dummy fights start at 0 Energy.
+    start_full_energy: bool = False
+    owned_talents: bool = True   # account mode: owned characters use their imported talent levels (False: all level 10)
+    swirl_reapply_units: float = 1.0
+    quill_reactions: bool = True
+    quill_special: bool = False
+    sandrone_c1: bool = True
+    sandrone_prism_threshold: str = 'strict'
+    weapon_phase: float = 0.
+    # Seconds on the hovermech before a Burst cancels the Skill. Mobalytics gives 0.3s to fully clear Decoding Power.
+    sandrone_e_before_q: float = .3
+    # 'inclusive': the beam being fired counts its own C2 stack. 'after': it counts only earlier beams.
+    sandrone_c2_stack: str = 'inclusive'
+    # Account search: owned limited weapons are available, each weapon has one holder, and these are unavailable.
+    account: bool = False
+    banned_weapons: Tuple[str,...] = ()
+    # True lets the search choose Sandrone's C1+ beam plan instead of using LOCKED_C1_BEAMS.
+    free_beams: bool = False
+    # Tsaritsa Honor. The Seal reduction per Normal Attack is unpublished, so this value is an assumption.
+    honor_seal_per_na: float = .5
+    # True: the Seal's Accolade split gives all three allies' shares to Tsaritsa. False: she keeps only her own.
+    honor_accolade_share: bool = True
+    # 'replace' follows the talent text and the Crown's table. 'add' keeps the Cryo instance and adds the Stellar one.
+    honor_na_stellar: str = 'replace'
+    # True: Sealed allies' off-field attacks stop. The text only says that they cannot be switched in.
+    honor_seal_stops_allies: bool = False
+    # On-field Mitya and Valeriy. Both timings are unpublished, so these values are assumptions.
+    gd_beacon_s: float = .35
+    val_shell_s: float = 1.
+    # Scales Offensive Directive's flat bonus, for testing how much the unmeasured reading matters.
+    val_flat_scale: float = 1.
+    # Danica's Burst raises On-Field E2 by 70.3%. 'additive' adds it to the multiplier, 'multiplier' scales the hit by 1.703.
+    danica_e2_boost: str = 'additive'
+    # Stygian boss key from gdu.bosses.BOSSES. Empty: the standard 10% RES dummy with no mechanics.
+    boss: str = ''
+
+    def __post_init__(self):
+        object.__setattr__(self, 'sweep_icd', tuple(self.sweep_icd))
+        object.__setattr__(self, 'banned_weapons', tuple(self.banned_weapons))
+        if not 0 < self.fight_seconds <= 600:
+            raise ValueError('fight_seconds must be between 0 and 600 (Stygian fights are 120 s)')
+
+
+# The player's chosen C1+ rotation. Set to None to let the search choose beam plans again.
+LOCKED_C1_BEAMS = (6, 6)
+
+BASELINE = Scenario()
+# Unmeasured for Stellar, so the other reading stays available as a named sensitivity.
+HIGHEST_ONLY = Scenario(name="jubilee_highest", base_bonus="highest")
+
+
+@dataclass
+class Plan:
+    """What the team does during one rotation."""
+    order: Sequence[str]
+    ca_beams: Sequence[int]
+    q_every: Dict[str, int] = field(default_factory=dict)
+    sandrone_q_after: int = 0
+    vesna_q_early: bool = True
+    vesna_extra_normals: int = 0
+    opening_order: Sequence[str] = ()
+    opening_prime: str = ''
+    # When Sandrone Bursts: 'ca' after a Charged Attack, 'skill' right after a Skill, 'start' before her first Charged Attack.
+    sandrone_q_mode: str = 'ca'
+    # 'honor' puts Tsaritsa on field in Blessing of Honor. honor_pre and honor_tail count Normal Attack steps before her Burst and after Doom.
+    tsaritsa_mode: str = 'love'
+    honor_pre: int = 0
+    honor_tail: int = 0
+    # 'overload' puts Mitya on field with an Overloaded core. He stays for mitya_field_s, detonating at mitya_min_beacons.
+    mitya_mode: str = 'steady'
+    mitya_field_s: float = 12.
+    mitya_min_beacons: int = 3
+    # 'battle' puts Danica on field in Battle Maid for danica_field_s, Bursting either before or after her first E2.
+    danica_mode: str = 'defense'
+    danica_field_s: float = 12.
+    danica_q_after_e2: bool = True
+    # 'Wriothesley', 'Cyno' or 'CMC' puts that character on field for carry_field_s (kits/carries.py).
+    carry_mode: str = ''
+    carry_field_s: float = 12.
+    cyno_wait_endseer: bool = True
+    cmc_q_end: bool = True
+    # 'n1ca' repeats N1 > Charged Attack (as KQM-style Traveler rotations do); 'n5' repeats the five-hit string.
+    cmc_combo: str = 'n5'
+    # Seconds of N1 > Charged Attack after the support Traveler's Skill and Burst, from the second rotation on (0 = none).
+    cmc_support_ca_s: float = 0.
+    # Extra Talent Foreign Permafrost: once per 15 s, the support Traveler spends 3 Ice-Condensed Blade stacks on Charged Attack: Freezing Ice.
+    cmc_freezing_ice: bool = True
+
+
+@dataclass
+class Member:
+    name: str
+    cons: int = 0
+    signature: bool = False
+
+
+# === Timeline =================================================================
+
+
+class Timeline:
+    def __init__(self):
+        self.rows: List[dict] = []
+        self.casts: List[Tuple[str, str, float]] = []
+        self.on_field: List[Tuple[float, float, str]] = []
+        self.triggers: Dict[str, List[float]] = {}
+        self.particles: List[Tuple[float, str, float]] = []
+        self.flat_energy: List[Tuple[float, str, float, str]] = []
+        self.energy_requests: List[Tuple[float, str]] = []
+        self.burst_missed: List[Tuple[float, str]] = []
+        self.energy_by_source: Dict[Tuple[str, str], float] = {}
+        self.energy_wasted: Dict[str, float] = {}
+        self.fight: float = 120.0
+        self.field_duration: float = 6.0
+        self.cycle_starts: List[float] = []
+        self.t_end: float = 0.0
+        self.names: List[str] = []
+        self.members: Dict[str, Member] = {}
+        self.plan: Optional[Plan] = None
+        self.polestar_samples: List[Tuple[float, float, bool]] = []
+        self.arrays: Dict[str, np.ndarray] = {}
+        self.window: Tuple[float, float] = (0.0, 0.0)
+        self.labels: Optional[np.ndarray] = None
+        self.notes: List[str] = []
+        self.energy_events = []
+        self.end_energy = {}
+        self.resource_events = []
+        self.swirl_events = []
+        self.actions = []
+
+    def finalize(self):
+        keys = {
+            "t", "owner", "kind", "element", "group", "mv_atk", "mv_em", "mult", "toast", "onfield",
+            "in_field", "react", "polestar", "stellar", "atk", "dan_ratio", "dan_cap", "em", "cr", "cd", "stellar_cd",
+            "elevation", "res", "common", "sakura", "yae_enhanced", "beam",
+            "s_odette", "a_odette", "s_tsaritsa", "a_tsaritsa", "s_danica", "a_danica", "s_yae", "a_yae",
+            "s_alyosha", "a_alyosha", "s_sandrone", "a_sandrone",
+        }
+        rows = sorted((r for r in self.rows if 0 <= r['t'] < self.fight), key=lambda r: r["t"])
+        keys |= {
+            'applied', 'mv_hp', 'reaction', 'quill', 'swirl_radiance', 'vody_hp',
+            'cmc_em', 'cmc_stellar', 'far_bonus', 'far_flat', 'cryo_aura',
+            'vody_active', 'vody_heal', 'vody_horn', 'wandering', 'active_owner',
+            'a1_factor', 'glimpse', 'val_ratio', 'dan_e2_c6', 'suc_share', 'suc_c6',
+        }
+        for key in keys:
+            self.arrays[key] = np.array([r.get(key, 0.0) for r in rows], dtype=float)
+        self.labels = np.array([r["label"] for r in rows], dtype=object)
+        self.contributors = [r.get('contributors', ()) for r in rows]
+        # Per-character snapshot arrays, built in one pass over the rows (same values as one list per key and character).
+        pkeys = (
+            'stellar', 'atk', 'em', 'cr', 'cd', 'stellar_cd', 'elevation', 'res', 'common',
+            'dan_ratio', 'dan_cap', 'polestar', 'react', 'in_field', 'onfield', 'quill',
+            'cmc_em', 'cmc_stellar', 'far_bonus', 'vody_active', 'vody_heal', 'vody_horn',
+            'wandering', 'swirl_radiance', 'cryo_aura', 'suc_share', 'suc_c6',
+        )
+        n = len(self.names)
+        table = np.array(
+            [[[st.get(k, 0.) for k in pkeys] for st in (r.get('states') or [r] * n)] for r in rows],
+            dtype=float,
+        ).reshape(len(rows), n, len(pkeys))
+        for j, key in enumerate(pkeys):
+            self.arrays['p_' + key] = np.ascontiguousarray(table[:, :, j].T)
+        # Damage counts from the first hit until the fight window ends.
+        self.window = (0.0, self.fight)
+        self.arrays["steady"] = (self.arrays["t"] < self.fight).astype(float)
+        self.rows = []
+
+    @property
+    def duration(self) -> float:
+        return self.window[1] - self.window[0]
+
+    @property
+    def avg_rotation(self) -> float:
+        """Average length of the rotations that started inside the fight window."""
+        starts = [s for s in self.cycle_starts if s < self.fight]
+        if len(starts) < 2:
+            return self.fight
+        return (starts[-1] - starts[0]) / (len(starts) - 1)
+
+
+# === Simulator ================================================================
+
+
+class Simulator(
+    ReactionEvents,
+    NewCharacterActions,
+    YaeActions,
+    OdetteActions,
+    TsaritsaActions,
+    DanicaActions,
+    MityaActions,
+    AlyoshaActions,
+    SandroneActions,
+    ValeriyActions,
+    BeidouActions,
+    CarryActions,
+    SucroseActions,
+):
+    def __init__(
+        self,
+        members: Sequence[Member],
+        plan: Plan,
+        scenario: Scenario = BASELINE,
+        energy_profile: Optional[Dict[str, Tuple[float, Optional[str]]]] = None,
+    ):
+        """energy_profile maps each character to (Energy Recharge, weapon if it gives energy).
+
+        Without a profile, energy is unlimited. That is only for testing kit behaviour.
+        """
+        self.members = {m.name: m for m in members}
+        self.names = [m.name for m in members]
+        self.owner_id = {n: i for i, n in enumerate(self.names)}
+        self.plan = plan
+        self.sc = scenario
+        self.tl = Timeline()
+        self.tl.fight = scenario.fight_seconds
+        self.tl.field_duration = scenario.field_duration
+        self.tl.scenario = scenario
+        self.tl.weapon_phase = scenario.weapon_phase
+        self.tl.names = self.names
+        self.energy: Optional[Dict[str, float]] = None if energy_profile is None else {n: 0.0 for n in self.names}
+        self.er = {n: energy_profile[n][0] for n in self.names} if energy_profile else {}
+        self.weapon = {n: energy_profile[n][1] for n in self.names} if energy_profile else {}
+        self.cr_profile = {n: energy_profile[n][2] if len(energy_profile[n]) > 2 else .5 for n in self.names} if energy_profile else {}
+        self.artifact_profile = {n: energy_profile[n][3] if len(energy_profile[n]) > 3 else '' for n in self.names} if energy_profile else {}
+        self.ledger = EnergyLedger({n: character(n)['energy_cost'] for n in self.names}, self.er, scenario.fight_seconds) if energy_profile is not None else None
+        if self.ledger and scenario.start_full_energy:
+            self.ledger.state.update(self.ledger.capacity)
+        if self.ledger:
+            self.energy = self.ledger.state
+        self.rng = {n: np.random.default_rng(scenario.seed + sum((i + 1) * ord(x) for i, x in enumerate(n))) for n in self.names}
+        self.fav_credit = {n: 0. for n in self.names}
+        self.weapon_stacks = {n: [] for n in self.names}
+        self.chrysalis_stage = 0
+        self.effects = {w["name"]: w.get("effect", {}) for w in _weapons()["alternatives"]}
+        self.effects.update({k: v.get("effect", {}) for k, v in _weapons()["signature_weapons"].items()})
+        if getattr(scenario, "account", False):
+            from .weapons import account_effect
+            self.effects = {k: account_effect(k, v, scenario) for k, v in self.effects.items()}
+        self.proc_last: Dict[Tuple[str, str], float] = {}
+        self.fav_hits: Dict[str, int] = {n: 0 for n in self.names}
+        self.tl.members = self.members
+        self.tl.plan = plan
+        self.heap: List = []
+        self.seq = 0
+        self.has_mitya = "Mitya" in self.names
+        lament = scenario.lament if "Tsaritsa" in self.names else "off"
+        instant = "Tsaritsa" in self.names and not self.has_mitya and lament != "off"
+        self.pole = Polestar(scenario.field_duration, lament=lament, instant_on_prism=instant)
+        self.aura = Aura()
+        self.vortex = StellarVortex()
+        self.swirl_until = -1e9
+        self.wandering_until = -1e9
+        self.icd: Dict[str, ICD] = {}
+        self.onfield_segments: List[Tuple[float, float, str]] = []
+        self.cfg = {n: character(n) for n in self.names}
+        self.ts = scenario.timing_scale
+        self.cooldown_ready: Dict[Tuple[str, str], float] = {}
+        # Runtime state
+        self.yae_sakuras: List[dict] = []
+        self.yae_ready = False
+        self.yae_last_enh = -1e9
+        self.yae_c1_until = -1e9
+        self.yae_part_last = -1e9
+        self.odette_summon = -1e9
+        self.odette_double_token = 0
+        self.odette_double_sc = False
+        self.odette_last_coord = -1e9
+        self.snow_until = -1e9
+        self.odette_part_last = -1e9
+        self.danica_anchor_until = -1e9
+        self.danica_coord_last = -1e9
+        self.danica_buff_until = -1e9
+        self.danica_entry_count = 0
+        self.danica_c4_last = -1e9
+        self.danica_c1_last = -1e9
+        self.dan_excitement = 0
+        self.dan_e2_count = 0
+        self.dan_a4_stacks = 0
+        self.dan_battle_on = False
+        self.dan_e2_buff_until = -1e9
+        self.toast: Dict[str, int] = {n: 0 for n in self.names}
+        self.toast_consumed = 0
+        self.ts_accolade_until = -1e9
+        self.ts_q_until = -1e9
+        self.ts_c2_until = -1e9
+        self.ts_seal_until = -1e9
+        self.ts_sealed_from = 1e9
+        self.ts_crown_token = 0
+        self.ts_crown_q = -1e9
+        self.ts_share_until = -1e9
+        self.ts_honor_from = 1e9
+        self.ts_c6h_last = -1e9
+        self.ts_c6h_from = 1e9
+        self.ts_c6h_until = -1e9
+        self.ts_c6h_pending = False
+        self.ts_honor_until = -1e9
+        self.ts_honor_c2_until = -1e9
+        self.mitya_core_until = -1e9
+        self.mitya_core_token = 0
+        self.beacons = 0
+        self.beacon_excess = 0
+        self.beacon_gen_until = -1e9
+        self.beacon_next = -1e9
+        self.beacon_last = -1e9
+        self.beacon_consumed = 0
+        self.mitya_cr_times: List[float] = []
+        self.mitya_c1_last = -1e9
+        self.gd_credit = 0.
+        self.val_momentum = 0.
+        self.val_first_skill_done = False
+        self.val_stacks = 0
+        self.val_directive_until = -1e9
+        self.val_directive_extra = 0.
+        self.val_shell_until = -1e9
+        self.val_shell_token = 0
+        self.val_a1_gained = 0.
+        self.val_c1_last = -1e9
+        self.val_em_until = -1e9
+        self.val_debuff_until = -1e9
+        self.bd_until = -1e9
+        self.bd_arc_last = -1e9
+        self.bd_polaris_last = -1e9
+        self.aly_until = -1e9
+        self.aly_mark = False
+        self.aly_precision = 0
+        self.aly_precision_until = -1e9
+        self.aly_c1_last = -1e9
+        self.aly_tugarin_token = 0
+        self.san_c4_last = -1e9
+        self.san_tactics = 0
+        self.san_decoding_until = -1e9
+        self.san_part_last = -1e9
+        self.res_last = -1e9
+        self.has_two_electro = sum(ELEMENT[n] == ELECTRO for n in self.names) >= 2
+        self.has_two_cryo = sum(ELEMENT[n] == CRYO for n in self.names) >= 2
+        self.now = 0.0
+        self.processed_until = 0.0
+        self.target = 'Vesna' if 'Vesna' in self.names else 'Sandrone'
+        self.far_until = -1e9
+        self.far_shred_until = -1e9
+        self.far_c6_last = -1e9
+        self.far_particle_last = -1e9
+        self.suc_init()
+        self.cmc_star_until = -1e9
+        self.cmc_frost = 0
+        self.cmc_em_until = -1e9
+        self.cmc_bonus_until = -1e9
+        self.cmc_bonus = 0.
+        self.vody_until = -1e9
+        self.vody_heal_until = -1e9
+        self.vody_horn_until = -1e9
+        self.vody_shred_until = -1e9
+        self.vody_quill_until = -1e9
+        self.vody_anemo_until = -1e9
+        self.lead = 0
+        self.chorus = 0
+        self.vody_token = 0
+        self.cmc_token = 0
+        self.vesna_a1 = 0
+        self.vesna_stance_until = -1e9
+        self.vesna_essence = 0.
+        self.vesna_free = False
+        self.vortex_enhance_last = -1e9
+        self.qiqi_until = -1e9
+        self.qiqi_coord_last = -1e9
+        self.qiqi_glimpse = 0
+        self.qiqi_glimpse_until = -1e9
+        self.diona_treasure_until = -1e9
+        self.diona_field_until = -1e9
+        self.init_carries()
+
+    # ---- helpers -------------------------------------------------------------
+    def push(self, t: float, fn, *args):
+        self.seq += 1
+        heapq.heappush(self.heap, (t, self.seq, fn, args))
+
+    def owner_on_field(self, name: str, t: float) -> bool:
+        for a, b, who in self.onfield_segments:
+            if a <= t < b and who == name:
+                return True
+        return False
+
+    def active_char(self, t: float) -> Optional[str]:
+        for a, b, who in self.onfield_segments:
+            if a <= t < b:
+                return who
+        return None
+
+    def mv(self, name, key):
+        cfg = self.cfg[name]
+        cons = self.members[name].cons
+        if name in ('Odette', 'Tsaritsa') and not self.pole.active(self.now) and self.now < self.swirl_until:
+            keys = {
+                'coda_sc': 'coda_stellar_swirl', 'plume_sc': 'plume_stellar_swirl', 'wing_sc': 'wing_stellar_swirl',
+                'crown_sc': 'crown_swirl', 'crown_q_sc': 'support_burst_bonus_crown_swirl', 'triumph_sc': 'triumph_swirl',
+                'evernight_sc': 'honor_burst_swirl', 'doom_1': 'doom_swirl_1', 'doom_2': 'doom_swirl_2', 'doom_3': 'doom_swirl_3',
+                'honor_sc_1': 'honor_swirl_1', 'honor_sc_2': 'honor_swirl_2', 'honor_sc_3': 'honor_swirl_3',
+                'honor_sc_4': 'honor_swirl_4', 'honor_sc_5': 'honor_swirl_5',
+            }
+            if key in keys:
+                value = cfg['swirl_kit']['multipliers'][keys[key]]
+                group = cfg.get('talent_group', {}).get(key)
+                return value * talent_ratio(cfg, group, cons, self.talent_levels(name))
+        return talent(cfg, key, cons, self.talent_levels(name))
+
+    def talent_levels(self, name):
+        """The account's talent levels for an owned character (account mode), else None (level 10).
+
+        New pulls and owned characters not built yet are assumed levelled to 10 (user, 2026-11-23)."""
+        if not (getattr(self.sc, 'account', False) and getattr(self.sc, 'owned_talents', True)):
+            return None
+        cache = self.__dict__.setdefault('_talent_levels', {})
+        if name not in cache:
+            from .owned import talents
+            cache[name] = talents().get(name)
+        return cache[name]
+
+    def radiance(self, t):
+        return self.pole.active(t) or t < self.swirl_until
+
+    def cast(self, name, ability, t):
+        if 0 <= t < self.tl.fight:
+            self.tl.casts.append((name, ability, t))
+            if self.energy is not None and self.weapon.get(name) in ('Amenoma Kageuchi', 'Prototype Amber'):
+                self.push(t, self.weapon_cast_hook, name, ability)
+
+    def weapon_cast_hook(self, name, ability):
+        t = self.now
+        weapon = self.weapon.get(name)
+        if weapon == 'Prototype Amber' and ability == 'burst':
+            for delay in (2., 4., 6.):
+                self.push(t + delay, self.add_flat, t + delay, name, 6., weapon)
+        if weapon == 'Amenoma Kageuchi':
+            seeds = [x for x in self.weapon_stacks[name] if t - x < 30.]
+            if ability in ('skill', 'windborne', 'coda') and self.proc_ready(name, 'seed', 5., t):
+                seeds = (seeds + [t])[-3:]
+            if ability == 'burst':
+                self.push(t + 2., self.add_flat, t + 2., name, 12. * len(seeds), weapon)
+                seeds = []
+            self.weapon_stacks[name] = seeds
+
+    def wait_ready(self, name, ability, t):
+        return max(t, self.cooldown_ready.get((name, ability), -1e9))
+
+    def set_cd(self, name, ability, t, cd):
+        self.cooldown_ready[(name, ability)] = t + cd
+
+    # ---- splendor --------------------------------------------------------------
+    def splendor_total(self):
+        c = self.members["Odette"].cons
+        cfg = self.cfg["Odette"]
+        extra = cfg["constellations"]["c1_extra_stacks"] if c >= 1 else 0
+        return cfg["passives"]["a1_stacks"] + extra
+
+    def splendor(self, name: str, t: float) -> float:
+        """Stacks held by a character at time t. Odette drains to others while off-field."""
+        if "Odette" not in self.members or t > self.odette_summon + 20.0:
+            return 0.0
+        total = self.splendor_total()
+        rate = 2.0 if self.members["Odette"].cons >= 1 else 1.0
+        off = 0.0
+        for a, b, who in self.onfield_segments:
+            if who == "Odette":
+                continue
+            lo, hi = max(a, self.odette_summon), min(b, t)
+            if hi > lo:
+                off += hi - lo
+        moved = min(total, rate * off)
+        return total - moved if name == "Odette" else moved
+
+    # === Buff Snapshot ========================================================
+    def snapshot(self, name, t, element):
+        ssc = self.pole.active(t)
+        ssw = not ssc and t < self.swirl_until
+        in_field = ssc or ssw
+        react, pole_bonus, _ = self.pole.state(t)
+        if not ssc:
+            react = 1.
+            pole_bonus = 0.
+        s = dict(react=react, polestar=pole_bonus, in_field=float(in_field))
+        stellar, atk, em, cr, cd, sc_cd, elev, res, common = 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0
+        on_field = self.owner_on_field(name, t)
+        dan_ratio, dan_cap = 0.0, 0.0
+        cons = {n: self.members[n].cons for n in self.names}
+        sources = {}
+
+        def mark(tag, s_before, a_before):
+            sources[f"s_{tag}"] = stellar - s_before
+            sources[f"a_{tag}"] = atk - a_before
+
+        s0, a0 = stellar, atk
+
+        # Odette
+        if "Odette" in self.members:
+            stacks = self.splendor(name, t)
+            cfg = self.cfg["Odette"]
+            stellar += stacks * cfg["passives"]["a1_per_stack"]
+            if cons["Odette"] >= 2:
+                atk += stacks * cfg["constellations"]["c2_atk_per_stack"]
+                if in_field and t <= self.odette_summon + 20.0 and element in ((CRYO, ELECTRO) if ssc else (CRYO, ANEMO)):
+                    res += cfg["constellations"]["c2_res"]
+            if t <= self.snow_until:
+                if name == "Odette":
+                    stellar += cfg["burst_self_bonus"]
+                elif cons["Odette"] >= 4:
+                    stellar += cfg["burst_self_bonus"] * cfg["constellations"]["c4_other_ratio"]
+            if cons["Odette"] >= 6 and stacks > 0:
+                elev += cfg["constellations"]["c6_elevation"]
+                if name == "Odette":
+                    elev += cfg["constellations"]["c6_self_elevation"]
+
+        mark("odette", s0, a0)
+        s0, a0 = stellar, atk
+
+        # Tsaritsa
+        if "Tsaritsa" in self.members:
+            cfg = self.cfg["Tsaritsa"]
+            c = cons["Tsaritsa"]
+            sealed = self.ts_sealed_from <= t <= self.ts_seal_until
+            if t <= self.ts_accolade_until:
+                mult = cfg["constellations"]["c4_accolade_mult"] if c >= 4 else 1.0
+                base_cd = cfg["passives"]["a1_accolade_cd"]
+                base_atk = cfg["constellations"]["c1_cryo_atk"] * self.sc.tsaritsa_cons_scale if c >= 1 else 0.0
+                base_em = cfg["constellations"]["c1_other_em"] * self.sc.tsaritsa_cons_scale if c >= 1 else 0.0
+                sharing = sealed or t <= self.ts_share_until
+                factor = 1.0
+                if name == "Tsaritsa":
+                    factor = 0.0 if sealed else 1.0
+                elif sealed:
+                    mode = self.sc.accolade
+                    triple = c >= 1 and mode in ("triple_only", "share_plus_triple")
+                    if triple:
+                        factor = cfg["constellations"]["c1_sealed_mult"]
+                    if mode in ("share_only", "share_plus_triple") or c == 0:
+                        factor += 1.0 / 3.0
+                # Honor: three allies are Sealed, so Tsaritsa is the only one left to receive their Accolades.
+                # C0 dispels the Sealed allies' own copy and C1 lets them keep it. The split ends 8s after the Seal.
+                if self.sc.honor_accolade_share and self.ts_honor_from <= t <= self.ts_honor_until + cfg["passives"]["a1_share_after_seal_s"]:
+                    factor = 4.0 if name == "Tsaritsa" else 1.0 if c >= 1 else 0.0
+                cd += base_cd * mult * factor
+                if ELEMENT[name] == CRYO:
+                    atk += base_atk * mult * factor
+                else:
+                    em += base_em * mult * factor
+            if t <= self.ts_q_until:
+                stellar += cfg["burst_love_stellar_bonus"] * self.sc.tsaritsa_love_scale
+            if c >= 2:
+                elev += cfg["constellations"]["c2_elevation"] * self.sc.tsaritsa_cons_scale
+                if t <= self.ts_c2_until:
+                    sc_cd += cfg["constellations"]["c2_love_stellar_cd"] * self.sc.tsaritsa_cons_scale
+            if c >= 6 and t <= self.ts_c2_until:
+                elev += cfg["constellations"]["c6_elevation"]
+            if c >= 6 and name == "Tsaritsa" and self.ts_c6h_from <= t <= self.ts_c6h_until:
+                elev += cfg["constellations"]["c6_honor_self_elevation"]
+
+        mark("tsaritsa", s0, a0)
+        s0, a0 = stellar, atk
+
+        # Danica
+        if "Danica" in self.members and t <= self.danica_anchor_until:
+            cfg = self.cfg["Danica"]
+            c = cons["Danica"]
+            if name == 'Danica':
+                atk += cfg['passives']['a4_entry_atk'] * min(self.sc.danica_a4_stacks, self.danica_entry_count)
+            res_e = cfg["passives"]["a1_electro_res"]
+            res_c = 0.0
+            if in_field:
+                res_e += cfg["passives"]["a1_rad_electro_res"]
+                res_c += cfg["passives"]["a1_rad_cryo_res"] * self.sc.danica_cryo_res_scale
+            res += res_e if element == ELECTRO else res_c
+            if t <= self.danica_buff_until and not self.battle():
+                m = (cfg["constellations"]["c1_defense_mult"] if c >= 1 else 1.0) * self.sc.danica_flat_scale
+                dan_ratio = cfg["burst_atk_ratio"] * m
+                dan_cap = cfg["burst_atk_cap"] * m
+            if c >= 6:
+                stellar += cfg["constellations"]["c6_stellar_bonus"]
+
+        # Mitya
+        if "Mitya" in self.members and t <= self.mitya_core_until:
+            cfg = self.cfg["Mitya"]
+            c = cons["Mitya"]
+            overloaded = self.plan.mitya_mode == "overload"
+            if not overloaded:
+                em += self.beacons * cfg["passives"]["a1_em_per_beacon"]
+            if c >= 1 and on_field:
+                cd += cfg["constellations"]["c1_active_cd"]
+            if c >= 2:
+                if overloaded:
+                    em += cfg["constellations"]["c2_overload_active_em"] if on_field else 0.0
+                else:
+                    em += cfg["constellations"]["c2_team_em"]
+                if in_field:
+                    res += cfg["constellations"]["c2_res"]
+            if name == "Mitya":
+                recent = [x for x in self.mitya_cr_times if t - x <= cfg["passives"]["a4_duration_s"]]
+                cr += min(len(recent), cfg["passives"]["a4_max_stacks"]) * cfg["passives"]["a4_cr_per_beacon"]
+        if "Mitya" in self.members and cons["Mitya"] >= 6:
+            elev += self.cfg["Mitya"]["constellations"]["c6_elevation"]
+
+        mark("danica", s0, a0)
+        s0, a0 = stellar, atk
+
+        # Yae
+        if "Yae" in self.members and cons["Yae"] >= 1 and t <= self.yae_c1_until:
+            cfg = self.cfg["Yae"]
+            stellar += cfg["constellations"]["c1_bonus"]
+            if element == ELECTRO:
+                common += cfg["constellations"]["c1_bonus"]
+
+        mark("yae", s0, a0)
+        s0, a0 = stellar, atk
+
+        # Alyosha, on-field character only
+        if "Alyosha" in self.members and on_field and t <= self.aly_precision_until and self.aly_precision > 0:
+            cfg = self.cfg["Alyosha"]
+            stack = self.aly_precision
+            atk += stack * self.mv("Alyosha", "precision_atk")
+            if in_field:
+                stellar += stack * cfg["passives"]["fray_stellar_bonus"]
+            if stack >= cfg["constellations"]["c6_stacks"]:
+                em += cfg["constellations"]["c6_active_em"]
+
+        mark("alyosha", s0, a0)
+        s0, a0 = stellar, atk
+
+        # Sandrone
+        if "Sandrone" in self.members:
+            cfg = self.cfg["Sandrone"]
+            c = cons["Sandrone"]
+            if c >= 1 and t <= self.san_decoding_until and self.sc.sandrone_c1:
+                stellar += cfg["constellations"]["c1_stellar_bonus"]
+            if c >= 6 and name == "Sandrone":
+                elev += cfg["constellations"]["c6_elevation"]
+        mark("sandrone", s0, a0)
+        sources["dan_flat_ratio"] = dan_ratio
+
+        # Cryo resonance against a Cryo-affected target
+        if self.has_two_cryo and self.aura.element == "cryo":
+            cr += mechanics()["general"]["cryo_resonance_cr"]
+
+        if 'Qiqi' in self.members and in_field:
+            cfg = self.cfg['Qiqi']
+            if t < self.qiqi_until:
+                stellar += cfg['passives']['herald_reaction_bonus']
+            if name == 'Qiqi' and cons['Qiqi'] >= 2:
+                atk += cfg['constellations']['c2_atk']
+        if 'Diona' in self.members and on_field and t < self.diona_field_until and cons['Diona'] >= 6:
+            cfg = self.cfg['Diona']
+            em += cfg['constellations']['c6_em']
+            if in_field:
+                stellar += cfg['constellations']['c6_reaction_bonus']
+
+        if 'Vesna' in self.members:
+            vc = cons['Vesna']
+            if name == 'Vesna' and ssw:
+                count = sum(ELEMENT[n] in (CRYO, ANEMO) for n in self.names)
+                atk += .06 * count * (3 if vc >= 4 else 1)
+                em += 25 * (4 - count) * (3 if vc >= 4 else 1)
+            if name == 'Vesna' and t < self.vesna_stance_until:
+                if vc >= 1:
+                    stellar += .20
+                if vc >= 2:
+                    atk += .40
+            if name == 'Vesna' and vc >= 6:
+                elev += .20
+        if 'Beidou' in self.members and cons['Beidou'] >= 6 and t <= self.bd_until:
+            bcfg = self.cfg['Beidou']['constellations']
+            if element == ELECTRO:
+                res += bcfg['c6_electro_res']
+            if ssc:
+                if element == CRYO:
+                    res += bcfg['c6_rad_cryo_res']
+                if on_field:
+                    em += bcfg['c6_rad_active_em']
+        if 'Valeriy' in self.members:
+            vcfg = self.cfg['Valeriy']['constellations']
+            if cons['Valeriy'] >= 2 and t <= self.val_em_until:
+                em += vcfg['c2_team_em']
+            if cons['Valeriy'] >= 6 and element == ELECTRO and t <= self.val_debuff_until:
+                cr += vcfg['c6_electro_cr']
+                sc_cd += vcfg['c6_stellar_cd']
+        cmc_em = 0.
+        cmc_bonus = 0.
+        far_bonus = 0.
+        if 'CMC' in self.members:
+            if on_field and t < self.cmc_em_until:
+                cmc_em = 120. if in_field else 60.
+            if t < self.cmc_bonus_until and name != 'CMC':
+                cmc_bonus = self.cmc_bonus
+            em += cmc_em
+            stellar += cmc_bonus
+        if 'Faruzan' in self.members:
+            if element == ANEMO:
+                if t < self.far_shred_until:
+                    res += .30
+                if t < self.far_until:
+                    far_bonus = .324 * (85 / 72)
+        suc_share = 0.
+        suc_c6 = 0.
+        if 'Sucrose' in self.members and name != 'Sucrose':
+            # Sucrose A1 (+50 EM to the swirled element's members), A4 (share of her EM, resolved in evaluate), C6 (absorbed element DMG).
+            if t < self.suc_a1_until.get(ELEMENT[name], -1e9):
+                em += self.cfg['Sucrose']['passives']['a1_em']
+            if t < self.suc_share_until:
+                suc_share = 1.
+        if 'Sucrose' in self.members and t < self.suc_c6_until and element == self.suc_c6_elem:
+            suc_c6 = self.cfg['Sucrose']['constellations']['c6_absorbed_dmg']
+        vactive = 'Vody' in self.members and t < self.vody_until
+        wandering = (self.vortex.active is not None and self.vortex.active.get('wandering', False)) or t < self.wandering_until
+        if 'Vody' in self.members:
+            vc = cons['Vody']
+            if element == ANEMO and t < self.vody_anemo_until:
+                res += .35
+            elif element in (CRYO, HYDRO) and t < self.vody_shred_until:
+                res += .30
+            if vc >= 2 and t < self.vody_horn_until and (on_field or vc >= 6):
+                if wandering:
+                    sc_cd += .60
+                elif element in (CRYO, HYDRO):
+                    cd += .50
+            if vc >= 6 and vactive:
+                elev += .25
+                if element in (CRYO, HYDRO):
+                    common += .60
+
+        if 'Wriothesley' in self.members or 'Cyno' in self.members or self._hx:
+            d = self.carry_buffs(name, t, element, on_field, ssc)
+            stellar += d['stellar']
+            atk += d['atk']
+            em += d['em']
+            cr += d['cr']
+            cd += d['cd']
+            common += d['common']
+        s.update(
+            stellar=stellar, atk=atk, em=em, cr=cr, cd=cd, stellar_cd=sc_cd,
+            elevation=elev, res=res, common=common, dan_ratio=dan_ratio, dan_cap=dan_cap,
+            onfield=float(on_field), cmc_em=cmc_em, cmc_stellar=cmc_bonus,
+            far_bonus=far_bonus, suc_share=suc_share, suc_c6=suc_c6,
+            swirl_radiance=float(ssw), vody_active=float(vactive),
+            vody_heal=float(t < self.vody_heal_until), vody_horn=float(t < self.vody_horn_until),
+            wandering=float(wandering), cryo_aura=float(self.aura.element == 'cryo'),
+            **sources,
+        )
+        return s
+
+    # === Hit Recording ========================================================
+    def add_hit(self, t, name, label, kind, element, group, mv_atk=0.0, mv_em=0.0, mult=1.0, extra=None, apply_tag=None):
+        """Record one damage instance and process its element application.
+
+        Aura, Polestar and Beacon state all assume time only moves forward, so a hit dated
+        in the future is queued rather than processed early.
+        """
+        if t >= self.tl.fight:
+            return None
+        if t > self.now + 1e-9:
+            self.push(t, self.add_hit, t, name, label, kind, element, group, mv_atk, mv_em, mult, extra, apply_tag)
+            return None
+        if self.sc.honor_seal_stops_allies and name != 'Tsaritsa' and self.ts_honor_from <= t <= self.ts_honor_until:
+            return None
+        assert t >= self.processed_until - 1e-9, f"hit at {t} processed after {self.processed_until}"
+        self.processed_until = max(self.processed_until, t)
+        self._cur = (name, label, kind)
+        snap = self.snapshot(name, t, element)
+        if extra and "common" in extra:
+            extra = {**extra, "common": extra["common"] + snap["common"]}
+        row = dict(
+            t=t, owner=self.owner_id[name], kind=kind, element=element, group=GROUP[group],
+            label=f"{name}: {label}", mv_atk=mv_atk, mv_em=mv_em, mult=mult, toast=0.0,
+            reaction=float(not self.pole.active(t) and t < self.swirl_until),
+            active_owner=self.owner_id.get(self.active_char(t), -1),
+            **snap,
+        )
+        row['val_ratio'] = self.val_directive(t, name, label, kind, element)
+        self.val_momentum_hit(t, name, element)
+        if extra:
+            row.update(extra)
+        triggered = False
+        if kind == TALENT and apply_tag is not None:
+            triggered = self.apply_element(t, name, element, apply_tag, row)
+        if kind == STELLAR:
+            self.on_stellar_damage(t, name, row)
+        row['states'] = [self.snapshot(n, t, element) for n in self.names]
+        self._cur = None
+        if extra:
+            row['states'][self.owner_id[name]].update({k: v for k, v in extra.items() if k in row['states'][self.owner_id[name]]})
+        row['quill'] = self.consume_quill(name, t, kind, element)
+        row['states'][self.owner_id[name]]['quill'] = row['quill']
+        if kind == TALENT and element == ANEMO and t < self.far_until and self.proc_ready(name, 'Faruzan A4', .8, t):
+            row['far_flat'] = 1.
+        self.tl.rows.append(row)
+        if kind == STELLAR and 'CMC' in self.members:
+            self.cmc_blade_gain(t)
+        self.after_hit(t, name, element, kind, group, triggered)
+        self.energy_hooks(t, name, kind, triggered)
+        return row
+
+    # ---- energy ------------------------------------------------------------------
+    def gain_energy(self, name: str, base: float, source: str, is_particle: bool):
+        """Add energy, capped at the Burst cost. Flat energy ignores Energy Recharge."""
+        if self.now < self.tl.fight:
+            key = (name, source)
+            self.tl.energy_by_source[key] = self.tl.energy_by_source.get(key, 0.0) + base
+        if self.energy is None:
+            return
+        value = base * self.er[name] if is_particle else base
+        used = self.ledger.gain(self.now, name, base, source, is_particle)
+        self.tl.energy_wasted[name] = self.tl.energy_wasted.get(name, 0.0) + value - used
+
+    def add_flat(self, t, name, amount, source):
+        self.tl.flat_energy.append((t, name, amount, source))
+        self.gain_energy(name, amount, source, False)
+
+    def receive_particle(self, source, count, element):
+        general = mechanics()["general"]
+        holder = self.active_char(self.now)
+        for n in self.names:
+            value = 2. if element == NEUTRAL else general["particle_energy"]["same"] if ELEMENT[n] == element else general["particle_energy"]["other"]
+            factor = 1.0 if n == holder else general["off_field_particle_multiplier_4p"]
+            self.gain_energy(n, count * value * factor, source, True)
+
+    def proc_ready(self, name, tag, icd, t):
+        if t - self.proc_last.get((name, tag), -1e9) >= icd:
+            self.proc_last[(name, tag)] = t
+            return True
+        return False
+
+    def energy_hooks(self, t, name, kind, triggered):
+        """Actual on-field Favonius opportunity; no elemental or off-field Favonius particles."""
+        if self.energy is None:
+            return
+        weapon = self.weapon.get(name)
+        if not weapon:
+            return
+        e = self.effects.get(weapon, {})
+        if e.get("favonius") and self.owner_on_field(name, t) and t - self.proc_last.get((name, 'favonius'), -1e9) >= 6.:
+            cr = float(np.clip(self.cr_profile[name] + self.snapshot(name, t, ELEMENT[name])['cr'], 0, 1))
+            aset = self.artifact_profile[name]
+            if aset == 'Starspark' and ELEMENT[name] == CRYO:
+                cr += .20 + (.20 if kind == STELLAR else 0.)
+            if aset == 'DDS' and self.pole.active(t):
+                cr += .16
+            if aset == 'SP' and any(0 <= t - x <= 10. for x in self.tl.triggers.get(name, [])):
+                cr += .16
+            cr = min(cr, 1.)
+            if self.sc.fav_mode == 'credit':
+                self.fav_credit[name] += cr
+                success = self.fav_credit[name] >= 1. - 1e-9
+            else:
+                success = self.rng[name].random() < cr
+            if success:
+                self.proc_last[(name, 'favonius')] = t
+                self.fav_credit[name] = 0.
+                self.emit_particle(t, f'Favonius ({name})', NEUTRAL, 3.)
+        if weapon == 'Whitelake Frostfeather':
+            hit = self.tl.rows[-1] if self.tl.rows else None
+            if hit and hit['group'] == 1 and t - self.proc_last.get((name, 'white_stack'), -1e9) >= .1 - 1e-8:
+                self.proc_last[(name, 'white_stack')] = t
+                self.weapon_stacks[name] = [x for x in self.weapon_stacks[name] if t - x < 8] + [t]
+            if len(self.weapon_stacks[name]) >= 3 and (kind == STELLAR or triggered) and self.proc_ready(name, weapon, 3.5, t):
+                self.add_flat(t, name, 4, weapon)
+        if weapon == "Silverdawn" and (kind == STELLAR or triggered):
+            if self.proc_ready(name, weapon, e["energy_icd"], t):
+                self.add_flat(t, name, e["energy"], weapon)
+        if weapon == 'Beyond the Chrysalis' and name == 'Vesna' and kind == STELLAR and self.owner_on_field(name, t):
+            self.chrysalis_stage = min(2, self.chrysalis_stage + 1)
+            if self.chrysalis_stage >= 2 and self.proc_ready(name, weapon, 4., t):
+                self.add_flat(t, name, 5., weapon)
+        if weapon == 'Exaiphanes Blade' and name == 'CMC' and self.proc_ready(name, weapon, 5., t):
+            self.add_flat(t, name, 5., weapon)  # R5
+        if name == 'CMC' and kind == STELLAR and self.proc_ready(name, 'CMC C1', .5, t):
+            self.add_flat(t, name, 5., 'CMC C1')
+        if weapon == "Song of the Vigil" and triggered and self.proc_ready(name, weapon, e["energy_icd"], t):
+            self.add_flat(t, name, e["self_reaction_energy"], weapon)
+        if weapon == "Frostbreath" and triggered and self.proc_ready(name, weapon, e["energy_icd"], t):
+            for other in self.names:
+                if other != name:
+                    self.add_flat(t, other, e["others_energy"], weapon)
+
+    def try_burst(self, name: str, t: float, max_wait: float = 2.5) -> Optional[float]:
+        """Cast time if the Burst can happen now, else None.
+
+        A character holds the field up to max_wait for a Burst coming off cooldown. If energy
+        falls short, the rotation carries on without the Burst.
+        """
+        ready = self.cooldown_ready.get((name, "burst"), -1e9)
+        if ready > t + max_wait:
+            return None
+        # Energy is checked before any waiting. A character without the energy moves on at once,
+        # and the rotation never has to step back to a time already simulated.
+        self.drive(t)
+        if ready > t and self.energy is not None and self.energy[name] < self.cfg[name]['energy_cost'] - 1e-9:
+            if t < self.tl.fight:
+                self.ledger.spend(t, name)
+                self.tl.burst_missed.append((t, name))
+            return None
+        when = max(t, ready)
+        if when >= self.tl.fight:
+            return None
+        self.drive(when)
+        if self.energy is not None:
+            if not self.ledger.spend(when, name):
+                self.tl.burst_missed.append((when, name))
+                return None
+        self.cast(name, "burst", when)
+        self.set_cd(name, "burst", when, self.cfg[name]["burst_cd"])
+        self.tl.energy_requests.append((when, name))
+        return when
+
+    def apply_element(self, t, name, element, tag, row):
+        if tag == "free":
+            ok = True
+        else:
+            icd = self.icd.setdefault(tag, ICD(*self.sc.sweep_icd))
+            ok = icd.check(t)
+        if not ok:
+            return False
+        was_active = self.pole.active(t)
+        ename = {CRYO: 'cryo', ELECTRO: 'electro', HYDRO: 'hydro', ANEMO: 'anemo'}[element]
+        reaction, contributors = self.aura.application(ename, 1., t, name, self.sc.freezeable)
+        row['applied'] = 1.
+        triggered = reaction == 'stellar_conduct'
+        if triggered:
+            self.on_stellar_trigger(t, name, row)
+        if name == 'Sucrose' and reaction and (reaction == 'stellar_swirl' or reaction.startswith('swirl_')):
+            self.suc_on_swirl(t, reaction)
+        if reaction == 'stellar_swirl':
+            self.on_swirl_trigger(t, name, contributors)
+        elif reaction and reaction.startswith('swirl_'):
+            self.add_reaction_hit(t, name, ORDINARY_SWIRL, HYDRO if reaction.endswith('hydro') else ELECTRO, .6, (name,))
+        if self.sc.swirl_reapply and reaction and (reaction == 'stellar_swirl' or reaction.startswith('swirl_')):
+            back = 'cryo' if reaction == 'stellar_swirl' else reaction[len('swirl_'):]
+            r2, _ = self.aura.application(back, self.sc.swirl_reapply_units, t, name if back == 'cryo' else None, self.sc.freezeable)
+            if r2 == 'stellar_conduct':
+                triggered = True
+                self.on_stellar_trigger(t, name, row)
+        # The hit that creates a field is not recorded, so only a field that already existed counts.
+        if was_active and element in (CRYO, ELECTRO):
+            self.pole.record(t)
+        return triggered
+
+    def on_stellar_trigger(self, t, name, row):
+        self.tl.triggers.setdefault(name, []).append(t)
+        # Stellar-Conduct triggers only; tl.triggers also holds Stellar Swirl triggers (reactions.on_swirl_trigger).
+        self.tl.__dict__.setdefault('conduct_triggers', []).append(t)
+        if 'Cyno' in self.members:
+            self.cy_on_trigger(t, name)
+        self.diona_treasure(t)
+        self.pole.trigger(t)
+        if "Yae" in self.members and t - self.yae_last_enh >= self.cfg["Yae"]["passives"]["enhance_icd"]:
+            self.yae_ready = True
+        if name == "Yae":
+            self.yae_c1_until = t + self.cfg["Yae"]["constellations"]["c1_duration_s"]
+        if self.has_mitya:
+            self.beacon_gen_until = t + (self.cfg["Mitya"]["passives"]["a1_overload_window_s"] if self.plan.mitya_mode == "overload" else 3.0)
+            if self.beacon_next < t:
+                self.beacon_next = t
+                self.push(t, self.make_beacon)
+        if "Alyosha" in self.members and self.members["Alyosha"].cons >= 1 and t - self.aly_c1_last >= self.cfg["Alyosha"]["constellations"]["c1_icd"]:
+            self.aly_c1_last = t
+            self.add_flat(t, "Alyosha", self.cfg["Alyosha"]["constellations"]["c1_energy"], "Alyosha C1")
+        if self.has_two_electro and t - self.res_last >= mechanics()["general"]["electro_resonance_period_s"]:
+            self.res_last = t
+            self.emit_particle(t, "electro_resonance", ELECTRO)
+        if self.members.get("Danica") and self.members["Danica"].cons >= 2 and self.sc.toast == "on_trigger" and self.toast.get(name, 0) > 0 and t <= self.danica_anchor_until:
+            self.consume_toast(name, row)
+
+    def consume_toast(self, name, row):
+        b = self.cfg["Danica"]["battle"]
+        c = self.cfg["Danica"]["constellations"]
+        if name == "Danica" and self.battle() and self.dan_battle_on:
+            # V3: Cleaner form uses up to c2_battle_max_stacks for c2_battle_toast_ratio x ATK (read as pro rata per stack).
+            cap = b.get("c2_battle_max_stacks")
+            stacks = self.toast[name] if cap is None else min(cap, self.toast[name])
+            self.toast[name] -= stacks
+            self.toast_consumed += stacks
+            row["toast"] = b["c2_battle_toast_ratio"] * (stacks / cap if cap else stacks)
+        else:
+            self.toast[name] -= 1
+            self.toast_consumed += 1
+            row["toast"] = c["c2_toast_ratio"]
+        if c.get("c2_consumed_per_bonus") and self.toast_consumed >= c["c2_consumed_per_bonus"]:
+            self.toast_consumed = 0
+            active = self.active_char(row["t"])
+            if active:
+                self.toast[active] += 1
+
+    def on_stellar_damage(self, t, name, row):
+        self.qiqi_glimpse_hit(t, name, row)
+        if name == "Yae":
+            self.yae_c1_until = t + self.cfg["Yae"]["constellations"]["c1_duration_s"]
+        if self.members.get("Danica") and self.members["Danica"].cons >= 2 and self.sc.toast == "on_stellar_hit" and self.toast.get(name, 0) > 0 and t <= self.danica_anchor_until:
+            self.consume_toast(name, row)
+        if self.members.get("Danica") and self.members["Danica"].cons >= 4 and self.owner_on_field(name, t) and t <= self.danica_anchor_until:
+            if t - self.danica_c4_last >= self.cfg["Danica"]["constellations"]["c4_icd"]:
+                self.danica_c4_last = t
+                for n in self.names:
+                    if n != name:
+                        self.add_flat(t, n, self.cfg["Danica"]["constellations"]["c4_energy"], "Danica C4")
+        if "Odette" in self.members and self.members["Odette"].cons >= 4:
+            if t - self.odette_last_coord >= self.cfg["Odette"]["constellations"]["c4_icd"]:
+                self.odette_last_coord = t
+                mv = self.cfg["Odette"]["constellations"]["c4_coord_mv"] * (1.5 if not self.pole.active(t) and t < self.swirl_until else 1.0)
+                self.push(t + 0.05, self.hit_simple, "Odette", "C4 coordinated attack", STELLAR, CRYO, "skill", mv)
+        if name == "Sandrone" and self.members["Sandrone"].cons >= 4:
+            if t - self.san_c4_last >= self.cfg["Sandrone"]["constellations"]["c4_icd"]:
+                self.san_c4_last = t
+                self.push(t + 0.05, self.hit_simple, "Sandrone", "C4 coordinated attack", STELLAR, CRYO, "na", self.cfg["Sandrone"]["constellations"]["c4_coord_mv" if self.pole.active(t) else "c4_coord_mv_sw"])
+
+    def after_hit(self, t, name, element, kind, group, triggered):
+        self.bd_arc(t, name, group)
+        self.qiqi_active_hit(t, name, kind)
+        if 'Faruzan' in self.members and t < self.far_until and self.owner_on_field(name, t) and t - self.far_c6_last >= 3. - 1e-8:
+            self.far_c6_last = t
+            self.push(t + .03, self.far_collapse, 'C6 Collapse')
+        if "Danica" in self.members and t <= self.danica_anchor_until and self.owner_on_field(name, t) and name != "Danica":
+            if t - self.danica_coord_last >= frame("danica", "coord_icd_s"):
+                self.danica_coord_last = t
+                self.push(t + 0.1, self.hit_simple, "Danica", "Anchor coordinated attack", TALENT, ELECTRO, "skill", self.mv("Danica", "coord"), "danica_coord")
+
+    def hit_simple(self, name, label, kind, element, group, mv_atk, tag=None, mv_em=0.0, mult=1.0):
+        t = self.now
+        self.add_hit(t, name, label, kind, element, group, mv_atk=mv_atk, mv_em=mv_em, mult=mult, apply_tag=tag)
+
+    def emit_particle(self, t, source, element, count=1.0):
+        arrival = t + frame("particle_delay_s")
+        if arrival < self.tl.fight:
+            count *= self.sc.particle_factor
+            self.tl.particles.append((arrival, source, count, element))
+            self.push(arrival, self.receive_particle, source, count, element)
+
+    # ---- rotation --------------------------------------------------------------
+    def run(self) -> Timeline:
+        order = list(self.plan.order)
+        t = 0.0
+        swap = frame("swap_cooldown_s")
+        last_swap = -1e9
+        cycle = 0
+        while t < self.sc.fight_seconds:
+            self.tl.cycle_starts.append(t)
+            cycle_order = list(self.plan.opening_order) if cycle == 0 and self.plan.opening_order else order
+            if cycle == 0 and self.plan.opening_prime:
+                cycle_order = [self.plan.opening_prime] + cycle_order
+            for name in cycle_order:
+                start = max(t, last_swap + swap)
+                if name == "Tsaritsa":
+                    start = max(start, self.ts_seal_plan if hasattr(self, "ts_seal_plan") else start)
+                if start >= self.tl.fight:
+                    t = self.tl.fight
+                    break
+                if start > t and self.onfield_segments:
+                    # Whoever is on field keeps the field while waiting for a swap or Seal.
+                    a, _, who = self.onfield_segments[-1]
+                    self.onfield_segments[-1] = (a, start, who)
+                    self.tl.on_field[-1] = (a, start, who)
+                self.drive(start - 1e-9)
+                # The turn stays open while it is planned, because a Burst decision mid-turn
+                # runs the simulation forward and needs to see who is on field.
+                self.onfield_segments.append((start, float("inf"), name))
+                self.tl.on_field.append((start, float("inf"), name))
+                if name != 'Vesna':
+                    self.chrysalis_stage = 0
+                end = self.plan_turn(name, start, cycle)
+                self.tl.actions.append(dict(character=name, start=start, end=min(end, self.tl.fight), cycle=cycle))
+                self.onfield_segments[-1] = (start, end, name)
+                self.tl.on_field[-1] = (start, end, name)
+                last_swap, t = start, end
+            cycle += 1
+        self.tl.cycle_starts.append(t)
+        self.tl.t_end = t
+        self.drive(self.tl.fight - 1e-8)
+        self.tl.energy_events = self.ledger.events if self.ledger else []
+        self.tl.end_energy = dict(self.energy or {})
+        self.tl.finalize()
+        return self.tl
+
+    def drive(self, until):
+        until = min(until, self.tl.fight - 1e-9)
+        while self.heap and self.heap[0][0] <= until:
+            t, _, fn, args = heapq.heappop(self.heap)
+            self.now = t
+            fn(*args)
+
+    def q_this_cycle(self, name, cycle) -> bool:
+        every = self.plan.q_every.get(name, 1)
+        if every == 0:
+            return False
+        if every == 1:
+            return True
+        return cycle % every == 0
+
+    def plan_turn(self, name, t, cycle):
+        if name == 'CMC' and self.plan.carry_mode == 'CMC':
+            return self.turn_cmc_field(t, cycle)
+        return getattr(self, f"turn_{name.lower()}")(t, cycle)
+
+    # Yae ------------------------------------------------------------------------
+
+
+def default_order(names: Sequence[str]) -> List[str]:
+    """Rotation order. Odette precedes the flex slots so Splendor drains early. Mitya feeds Sandrone last."""
+    rank = {"Yae": 0, "Odette": 1, "Alyosha": 2, "Danica": 3, "Tsaritsa": 4, "Mitya": 5, "Sandrone": 9, 'CMC': 3, 'Faruzan': 4, 'Vody': 6, 'Vesna': 9, 'Diona': 2, 'Qiqi': 7, 'Valeriy': 5, 'Beidou': 3, 'Wriothesley': 9, 'Cyno': 9, 'Sucrose': 6}
+    return sorted(names, key=lambda n: rank[n])
+
+
+def default_plan(members: Sequence[Member]) -> Plan:
+    names = [m.name for m in members]
+    if 'Vesna' in names:
+        return Plan(order=default_order(names), ca_beams=[], q_every={n: (0 if n == 'Vody' else 2 if n == 'Odette' else 1) for n in names})
+    san = next(m for m in members if m.name == "Sandrone")
+    beams = (list(LOCKED_C1_BEAMS) if LOCKED_C1_BEAMS else [4, 4]) if san.cons >= 1 else [3, 3, 3]
+    q_every = {"Sandrone": 1, "Tsaritsa": 1, "Danica": 1, "Mitya": 1, "Alyosha": 1, "Yae": 0, "Qiqi": 1, "Diona": 1, "Vody": 0, "Beidou": 1, "Sucrose": 1}
+    odette = next((m for m in members if m.name == "Odette"), None)
+    q_every["Odette"] = 1 if odette and odette.cons >= 4 else 0
+    return Plan(order=default_order(names), ca_beams=beams, q_every={n: q_every.get(n, 1) for n in names})
+
+
+def honor_plan(members: Sequence[Member]) -> Plan:
+    """Supports set up, then Tsaritsa holds the field in Blessing of Honor. Odette Bursts every second rotation at first."""
+    names = [m.name for m in members]
+    rank = {"Yae": 0, "Odette": 1, "Alyosha": 2, "Danica": 3, "CMC": 3, "Faruzan": 4, "Mitya": 5, "Vody": 6, "Qiqi": 7, "Diona": 2, "Tsaritsa": 9, 'Sucrose': 6}
+    q_every = {n: 0 if n == "Yae" else 2 if n == "Odette" else 1 for n in names}
+    return Plan(order=sorted(names, key=lambda n: rank[n]), ca_beams=[], q_every=q_every, tsaritsa_mode="honor", honor_pre=2, honor_tail=5)
+
+
+def mitya_plan(members: Sequence[Member]) -> Plan:
+    """Supports set up, then Mitya holds the field with an Overloaded core."""
+    names = [m.name for m in members]
+    rank = {"Yae": 0, "Odette": 1, "Alyosha": 2, "Danica": 3, "CMC": 3, "Tsaritsa": 4, "Faruzan": 4, "Valeriy": 5, "Vody": 6, "Qiqi": 7, "Diona": 2, "Mitya": 9, 'Sucrose': 6}
+    q_every = {n: 0 if n == "Yae" else 2 if n == "Odette" else 1 for n in names}
+    return Plan(order=sorted(names, key=lambda n: rank[n]), ca_beams=[], q_every=q_every, mitya_mode="overload", mitya_field_s=12., mitya_min_beacons=3)
+
+
+def danica_plan(members: Sequence[Member]) -> Plan:
+    """Supports set up, then Danica holds the field in Battle Maid."""
+    names = [m.name for m in members]
+    rank = {"Yae": 0, "Odette": 1, "Alyosha": 2, "CMC": 3, "Tsaritsa": 4, "Faruzan": 4, "Mitya": 5, "Vody": 6, "Qiqi": 7, "Diona": 2, "Danica": 9, 'Sucrose': 6}
+    q_every = {n: 0 if n == "Yae" else 2 if n == "Odette" else 1 for n in names}
+    return Plan(order=sorted(names, key=lambda n: rank[n]), ca_beams=[], q_every=q_every, danica_mode="battle", danica_field_s=12., danica_q_after_e2=True)
+
+
+CARRY_PLAN_NAMES = ('Wriothesley', 'Cyno', 'CMC')
+
+
+def carry_plan(members: Sequence[Member], carry: str) -> Plan:
+    """Supports set up, then Wriothesley, Cyno or the Cryo Traveler holds the field for carry_field_s."""
+    names = [m.name for m in members]
+    rank = {"Yae": 0, "Odette": 1, "Alyosha": 2, "Danica": 3, "CMC": 3, "Tsaritsa": 4, "Faruzan": 4, "Mitya": 5, "Valeriy": 5, "Vody": 6, "Qiqi": 7, "Diona": 2, "Beidou": 3, 'Sucrose': 6}
+    q_every = {n: 0 if n == "Yae" else 2 if n == "Odette" else 1 for n in names}
+    order = sorted([n for n in names if n != carry], key=lambda n: rank[n]) + [carry]
+    return Plan(order=order, ca_beams=[], q_every=q_every, carry_mode=carry, carry_field_s=12.)
+
+
+def simulate(members: Sequence[Member], plan: Optional[Plan] = None, scenario: Scenario = BASELINE, energy_profile: Optional[Dict] = None) -> Timeline:
+    plan = plan or default_plan(members)
+    return Simulator(members, plan, scenario, energy_profile).run()

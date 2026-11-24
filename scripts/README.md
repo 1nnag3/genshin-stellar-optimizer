@@ -1,0 +1,31 @@
+# Scripts
+
+General tools for the engine, run from the project folder (`python scripts/<name>.py`). Each script's docstring says what it does, what it reads, where it writes, and how to run it. Searches use 8 worker processes at below-normal priority.
+
+Studies of one particular account or pull plan don't belong here. Keep them in `studies/` next to this folder: it's git-ignored, and scripts there can import these tools.
+
+## Searches (Generic mode unless a script says otherwise)
+
+| Script | What it does |
+| --- | --- |
+| `carry_ladder.py` | Best team per carry at each gold level from scratch (Generic mode). Also the search library the other scripts import: `grid`, `refine_job`, `ils`, `quick`, `allocations` |
+| `carry_ladder_hi.py`, `carry_ladder_table.py` | Higher gold levels for the ladder, and its summary table |
+| `v3_targets.py` | Best protected team at exactly 8 gold per carry (Sandrone, Vesna, on-field Tsaritsa). Options: `--ban Odette` to leave a character out, `--tsaritsa-c6`, `--patience` for the early stop |
+| `team_fixed.py`, `team_check.py` | Score and refine fixed lists of teams (e.g. a community tier list) |
+| `search_pruning.py` | Shared pruning helpers: keep near-leaders, build gold levels from upgrades, `Plateau` early stop |
+
+## Data changes and checks
+
+| Script | What it does |
+| --- | --- |
+| `rescore_data_change.py` | After a kit-data change, re-scores only the saved builds it can affect (before/after on the same gear) instead of re-searching |
+| `extract_unified_kits.py`, `unify_setup.py` | Build `data/unified/` from the source data |
+| `validate.py`, `verify_unified_outputs.py` | Consistency checks on the engine and its outputs |
+| `replicate_gs_sandrone.py` | Reproduces a community calculation sheet (The Genshin Scientist's C0 Sandrone) as a cross-check |
+
+## The original ranking pipeline
+
+| Script | What it does |
+| --- | --- |
+| `run_unified.py`, `run_stages.py` | Rank every legal 8-gold Sandrone and Vesna team (stages `a`, `b`, `deep`, `energy`, `scenarios`, `report`) |
+| `make_report.py`, `make_tables.py`, `build_unified_workbook.mjs` | Turn those rankings into a report, tables and a workbook |

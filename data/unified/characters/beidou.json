@@ -1,0 +1,52 @@
+{
+  "name": "Beidou",
+  "element": "electro",
+  "weapon_type": "claymore",
+  "rarity": 4,
+  "game_id": 10000024,
+  "source": "gachabase_live",
+  "confidence": "verified_live",
+  "base": {
+    "hp": 13050,
+    "atk": 225,
+    "def": 648,
+    "em": 0
+  },
+  "ascension": {
+    "stat": "elemental",
+    "value": 0.24
+  },
+  "energy_cost": 80,
+  "burst_cd": 20.0,
+  "skill_cd": 7.5,
+  "talent_level": 10,
+  "talents_lv10": {
+    "skill_base": 2.19,
+    "skill_bonus": 2.88,
+    "burst": 2.19,
+    "arc": 1.728
+  },
+  "talent_group": {
+    "skill_base": "skill",
+    "skill_bonus": "skill",
+    "burst": "burst",
+    "arc": "burst"
+  },
+  "burst_duration_s": 15.0,
+  "arc_icd_s": 1.0,
+  "polaris": {
+    "stacks_held": 2,
+    "cd_per_stack": 4.0,
+    "energy_per_stack": 8,
+    "energy_icd_s": 15.0
+  },
+  "constellations": {
+    "c3_target": "skill",
+    "c5_target": "burst",
+    "c6_electro_res": 0.15,
+    "c6_rad_cryo_res": 0.15,
+    "c6_rad_active_em": 200
+  },
+  "signature": null,
+  "notes": "Off-field support. Each turn holds Tidecaller for two Polaris stacks, which gives the full counter bonus without being hit. C1 shield, C2 extra targets and C4 are not modeled: one target, and enemies never hit her."
+}

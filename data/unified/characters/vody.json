@@ -1,0 +1,116 @@
+{
+  "name": "Vody",
+  "element": "hydro",
+  "weapon_type": "catalyst",
+  "rarity": 5,
+  "base": {
+    "atk": 108,
+    "hp": 14818,
+    "def": 484
+  },
+  "ascension": {
+    "stat": "hp_pct",
+    "value": 0.288
+  },
+  "energy_cost": 60,
+  "burst_cd": 15,
+  "skill_cd": 16,
+  "talents_lv10": {
+    "skill_hp": 0.0589,
+    "horn_hp": 0.0589,
+    "burst_hp": 0.822,
+    "burst_bonus_in_song": 0.864
+  },
+  "talent_group": {
+    "skill_hp": "skill",
+    "horn_hp": "skill",
+    "burst_hp": "burst",
+    "burst_bonus_in_song": "burst"
+  },
+  "passives": {
+    "cryo_hydro_shred": 0.3,
+    "shred_duration": 6,
+    "anemo_shred": 0.35,
+    "anemo_shred_duration": 6,
+    "radiance_extension": 4,
+    "lead_stacks": 25,
+    "chorus_stacks": 10,
+    "charge_duration": 30,
+    "jubilee_per_100_atk": 0
+  },
+  "constellations": {
+    "c1_flat_atk_per_hp": 0.008,
+    "c1_buff_duration": 5,
+    "c2_stellar_cd": 0.6,
+    "c2_other_cd": 0.5,
+    "c2_buff_duration": 5,
+    "c2_song_extension": 9,
+    "c3_skill_levels": 3,
+    "c4_hp_bonus_per_stack": 0.2,
+    "c4_max_stacks": 3,
+    "c4_duration": 6,
+    "c5_burst_levels": 3,
+    "c6_elevation": 0.25,
+    "c6_other_dmg_bonus": 0.6,
+    "c3_target": "skill",
+    "c5_target": "burst"
+  },
+  "kit": {
+    "name": "Vody",
+    "display_name": "Vodyanitsa",
+    "element": "Hydro",
+    "weapon_type": "Catalyst",
+    "base_hp": 14818,
+    "base_atk": 108,
+    "base_def": 484,
+    "ascension_stat": "hp_pct",
+    "ascension_value": 0.288,
+    "source": "vody",
+    "talent_level": 10,
+    "multipliers": {
+      "skill_hp": 0.0589,
+      "horn_hp": 0.0589,
+      "burst_hp": 0.822,
+      "burst_bonus_in_song": 0.864
+    },
+    "timers": {
+      "skill_cd": 16,
+      "song_duration": 16,
+      "horn_interval": 3,
+      "healing_interval": 1.5,
+      "burst_cd": 15,
+      "burst_cost": 60
+    },
+    "passives": {
+      "cryo_hydro_shred": 0.3,
+      "shred_duration": 6,
+      "anemo_shred": 0.35,
+      "anemo_shred_duration": 6,
+      "radiance_extension": 4,
+      "lead_stacks": 25,
+      "chorus_stacks": 10,
+      "charge_duration": 30,
+      "jubilee_per_100_atk": 0
+    },
+    "constellations": {
+      "c1_flat_atk_per_hp": 0.008,
+      "c1_buff_duration": 5,
+      "c2_stellar_cd": 0.6,
+      "c2_other_cd": 0.5,
+      "c2_buff_duration": 5,
+      "c2_song_extension": 9,
+      "c3_skill_levels": 3,
+      "c4_hp_bonus_per_stack": 0.2,
+      "c4_max_stacks": 3,
+      "c4_duration": 6,
+      "c5_burst_levels": 3,
+      "c6_elevation": 0.25,
+      "c6_other_dmg_bonus": 0.6
+    },
+    "complete_for_simulation": true,
+    "simulation_status": "integrated provisionally; timing, ICD, particles and snapshot rules include labeled assumptions"
+  },
+  "source": "vody",
+  "confidence": "beta_transcription_with_assumed_timing",
+  "signature": "Hymn of the Maelstrom"
+}

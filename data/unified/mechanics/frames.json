@@ -1,0 +1,550 @@
+{
+  "_note": "Action timings in seconds. Sourced values cite a source. Everything tagged 'assumed' has no measured source, and is scaled in the timing sensitivity scenarios.",
+  "swap_cooldown_s": {
+    "value": 1.0,
+    "confidence": "verified_live"
+  },
+  "particle_delay_s": {
+    "value": 1.0,
+    "confidence": "assumed"
+  },
+  "sandrone": {
+    "ca_duration_s": {
+      "value": 4.0,
+      "confidence": "community",
+      "source": "icy_veins_sandrone"
+    },
+    "ca_beams_c0": {
+      "value": 3,
+      "confidence": "community",
+      "source": "mobalytics_sandrone"
+    },
+    "ca_beams_c1": {
+      "value": 6,
+      "confidence": "community",
+      "source": "mobalytics_sandrone"
+    },
+    "ca_sweeps_per_beam": {
+      "value": 3,
+      "confidence": "community",
+      "source": "mobalytics_sandrone"
+    },
+    "skill_cancelled_s": {
+      "value": 0.5,
+      "confidence": "community",
+      "note": "Chosen so that 3[C E] Q totals 14.25 s, matching the published 14-14.5 s."
+    },
+    "burst_s": {
+      "value": 0.75,
+      "confidence": "community",
+      "note": "Published as acting relatively fast after casting; total chosen to hit the 14-14.5 s window."
+    },
+    "particle_icd_s": {
+      "value": 2.5,
+      "confidence": "community",
+      "source": "kqm_sandrone"
+    }
+  },
+  "yae": {
+    "skill_s": {
+      "value": 0.45,
+      "confidence": "assumed"
+    },
+    "sakura_strike_interval_s": {
+      "value": 2.93,
+      "confidence": "community",
+      "note": "Per sakura. Long-standing community value, not re-measured for 7.x."
+    },
+    "sakura_duration_s": {
+      "value": 24.0,
+      "confidence": "beta_datamine",
+      "note": "14 s + 10 s from Edict of Cleansing."
+    },
+    "particles_per_rotation_18s": {
+      "value": 6.0,
+      "confidence": "community",
+      "source": "mobalytics_sandrone"
+    },
+    "enhance_icd_s": {
+      "value": 2.5,
+      "confidence": "beta_datamine"
+    },
+    "strike_application_icd": {
+      "value": "standard",
+      "confidence": "assumed"
+    }
+  },
+  "odette": {
+    "skill_s": {
+      "value": 0.65,
+      "confidence": "assumed"
+    },
+    "coda_s": {
+      "value": 2.4,
+      "confidence": "assumed",
+      "note": "Duet duration before final hit. Not published."
+    },
+    "coda_dot_ticks": {
+      "value": 2,
+      "confidence": "assumed",
+      "note": "The talent lists one DoT value. Tick count unpublished; low damage share. Tested 1-4."
+    },
+    "burst_s": {
+      "value": 2.0,
+      "confidence": "assumed",
+      "note": "Published only as a lengthy animation."
+    },
+    "double_interval_s": {
+      "value": 2.0,
+      "confidence": "community",
+      "source": "mobalytics_odette"
+    },
+    "double_max_hits": {
+      "value": 10,
+      "confidence": "community",
+      "source": "mobalytics_odette"
+    },
+    "double_application_every_n_hits": {
+      "value": 1,
+      "confidence": "assumed"
+    },
+    "particles": {
+      "value": 5,
+      "icd_s": 12.0,
+      "confidence": "community",
+      "source": "mobalytics_odette"
+    }
+  },
+  "tsaritsa": {
+    "skill_s": {
+      "value": 0.7,
+      "confidence": "assumed"
+    },
+    "burst_s": {
+      "value": 1.1,
+      "confidence": "assumed"
+    },
+    "triumph_s": {
+      "value": 0.8,
+      "confidence": "assumed"
+    },
+    "crown_interval_s": {
+      "value": 2.0,
+      "confidence": "beta_datamine"
+    },
+    "particles_on_skill": {
+      "value": 4,
+      "confidence": "assumed",
+      "note": "No beta data. Tested 2-6."
+    },
+    "crown_particle_chance_per_attack": {
+      "value": 0.25,
+      "confidence": "assumed"
+    },
+    "seal_duration_s": {
+      "value": 20.0,
+      "confidence": "beta_datamine"
+    },
+    "seal_reduction_per_stellar_hit_s": {
+      "value": 0.0,
+      "confidence": "assumed",
+      "note": "Mechanic exists per text. Amount unpublished, default 0 is conservative."
+    },
+    "hold_s": {
+      "value": 0.9,
+      "confidence": "assumed",
+      "note": "Honor hold cast. No measured source."
+    },
+    "evernight_s": {
+      "value": 1.1,
+      "confidence": "assumed",
+      "note": "Taken equal to her Love Burst."
+    },
+    "honor_na_s": {
+      "value": [
+        0.42,
+        0.5,
+        0.46,
+        0.7,
+        0.82
+      ],
+      "confidence": "assumed",
+      "note": "Blessed Armament five-hit string, about 2.9 s in total. No measured source."
+    },
+    "doom_s": {
+      "value": [
+        1.5,
+        0.9,
+        1.1
+      ],
+      "confidence": "assumed",
+      "note": "Doom stages 1 to 3. No measured source."
+    }
+  },
+  "danica": {
+    "skill_s": {
+      "value": 0.7,
+      "confidence": "assumed"
+    },
+    "entry_e2_s": {
+      "value": 0.9,
+      "confidence": "assumed"
+    },
+    "burst_s": {
+      "value": 1.5,
+      "confidence": "assumed"
+    },
+    "coord_icd_s": {
+      "value": 1.5,
+      "confidence": "beta_datamine"
+    },
+    "excitement_per_hit": {
+      "value": 50,
+      "icd_s": 0.1,
+      "confidence": "beta_datamine"
+    },
+    "particles_on_skill": {
+      "value": 3,
+      "confidence": "assumed",
+      "note": "No beta data. Tested 1-5."
+    },
+    "particles_on_entry": {
+      "value": 2,
+      "confidence": "assumed",
+      "note": "No beta data. Tested 0-4."
+    },
+    "anchor_na_s": {
+      "value": [
+        0.55,
+        0.6,
+        0.75,
+        0.85
+      ],
+      "confidence": "assumed"
+    },
+    "onfield_e2_s": {
+      "value": 1.0,
+      "confidence": "assumed"
+    },
+    "particles_on_e2": {
+      "value": 2,
+      "confidence": "assumed"
+    }
+  },
+  "mitya": {
+    "skill_s": {
+      "value": 0.6,
+      "confidence": "assumed"
+    },
+    "burst_s": {
+      "value": 1.4,
+      "confidence": "assumed"
+    },
+    "core_interval_s": {
+      "value": 1.5,
+      "confidence": "community",
+      "source": "mobalytics_mitya"
+    },
+    "core_application_every_n_hits": {
+      "value": 2,
+      "confidence": "community",
+      "source": "mobalytics_mitya"
+    },
+    "beacon_interval_s": {
+      "value": 1.5,
+      "confidence": "beta_datamine"
+    },
+    "beacon_window_s": {
+      "value": 3.0,
+      "confidence": "beta_datamine"
+    },
+    "beacon_lifetime_s": {
+      "value": 10.0,
+      "confidence": "beta_datamine"
+    },
+    "particles": {
+      "value": 5,
+      "confidence": "community",
+      "source": "mobalytics_mitya"
+    },
+    "hold_s": {
+      "value": 0.9,
+      "confidence": "assumed"
+    },
+    "na_s": {
+      "value": [
+        0.45,
+        0.45,
+        0.65
+      ],
+      "confidence": "assumed"
+    },
+    "gd_start_s": {
+      "value": 0.5,
+      "confidence": "assumed"
+    },
+    "gd_end_s": {
+      "value": 0.3,
+      "confidence": "assumed"
+    },
+    "hold_particles": {
+      "value": 5,
+      "confidence": "assumed"
+    }
+  },
+  "alyosha": {
+    "skill_s": {
+      "value": 0.6,
+      "confidence": "assumed"
+    },
+    "burst_s": {
+      "value": 1.2,
+      "confidence": "assumed"
+    },
+    "field_interval_s": {
+      "value": 2.0,
+      "confidence": "beta_datamine"
+    },
+    "tugarin_interval_s": {
+      "value": 2.0,
+      "confidence": "beta_datamine"
+    },
+    "particles_on_skill": {
+      "value": 3,
+      "confidence": "assumed",
+      "note": "KQM says EQ self-funnels his Skill's particles but gives no count. Tested 2-5."
+    }
+  },
+  "valeriy": {
+    "skill_s": {
+      "value": 0.7,
+      "confidence": "assumed"
+    },
+    "burst_s": {
+      "value": 1.2,
+      "confidence": "assumed"
+    },
+    "mortar_s": {
+      "value": 0.9,
+      "confidence": "assumed"
+    },
+    "particles": {
+      "value": 3,
+      "confidence": "assumed"
+    }
+  },
+  "beidou": {
+    "hold_s": {
+      "value": 1.9,
+      "confidence": "assumed"
+    },
+    "burst_s": {
+      "value": 1.4,
+      "confidence": "assumed"
+    },
+    "particles": {
+      "value": 3,
+      "confidence": "assumed"
+    }
+  },
+  "wriothesley": {
+    "_source": "KQM library frame table (60 fps), retrieved 2026-11-09, unless marked assumed",
+    "na_next_s": {
+      "value": [
+        0.23333333333333334,
+        0.21666666666666667,
+        0.4,
+        0.6833333333333333,
+        0.9833333333333333
+      ],
+      "confidence": "community"
+    },
+    "na_hit_s": {
+      "value": [
+        [
+          0.2
+        ],
+        [
+          0.16666666666666666
+        ],
+        [
+          0.3
+        ],
+        [
+          0.4166666666666667,
+          0.5833333333333334
+        ],
+        [
+          0.65
+        ]
+      ],
+      "confidence": "community"
+    },
+    "na_to_ca_s": {
+      "value": [
+        0.38333333333333336,
+        0.3333333333333333,
+        0.31666666666666665,
+        0.6833333333333333,
+        0.65
+      ],
+      "confidence": "community"
+    },
+    "ca_hit_s": {
+      "value": 0.3333333333333333,
+      "confidence": "community"
+    },
+    "ca_s": {
+      "value": 0.8666666666666667,
+      "confidence": "community"
+    },
+    "skill_s": {
+      "value": 0.35,
+      "confidence": "assumed"
+    },
+    "burst_s": {
+      "value": 1.65,
+      "confidence": "assumed",
+      "note": "99 frames read from an ambiguous KQM table"
+    },
+    "burst_first_hit_s": {
+      "value": 0.9,
+      "confidence": "assumed"
+    },
+    "burst_gap_s": {
+      "value": 0.08,
+      "confidence": "community",
+      "note": "KQM: under 5 frames, inconsistent"
+    }
+  },
+  "cyno": {
+    "_source": "KQM library frame table (60 fps), retrieved 2026-11-09, unless marked assumed",
+    "na_next_s": {
+      "value": [
+        0.2833333333333333,
+        0.5333333333333333,
+        0.7166666666666667,
+        0.5,
+        1.15
+      ],
+      "confidence": "community"
+    },
+    "na_hit_s": {
+      "value": [
+        [
+          0.2
+        ],
+        [
+          0.23333333333333334
+        ],
+        [
+          0.3
+        ],
+        [
+          0.08333333333333333,
+          0.31666666666666665
+        ],
+        [
+          0.6666666666666666
+        ]
+      ],
+      "confidence": "community"
+    },
+    "rite_hit_s": {
+      "value": 0.4666666666666667,
+      "confidence": "community"
+    },
+    "rite_s": {
+      "value": 0.55,
+      "confidence": "assumed"
+    },
+    "skill_hit_s": {
+      "value": 0.35,
+      "confidence": "community"
+    },
+    "skill_s": {
+      "value": 0.5,
+      "confidence": "assumed"
+    },
+    "burst_s": {
+      "value": 0.6,
+      "confidence": "assumed"
+    },
+    "bolt_delay_s": {
+      "value": 0.3,
+      "confidence": "assumed"
+    }
+  },
+  "cmc_field": {
+    "_source": "KQM library Aether Normal Attack frames (60 fps), retrieved 2026-11-09. Lumine is about 6% faster.",
+    "na_next_s": {
+      "value": [
+        0.38333333333333336,
+        0.5333333333333333,
+        0.6666666666666666,
+        0.8166666666666667,
+        1.35
+      ],
+      "confidence": "community"
+    },
+    "na_hit_s": {
+      "value": [
+        0.21666666666666667,
+        0.21666666666666667,
+        0.26666666666666666,
+        0.5,
+        0.4166666666666667
+      ],
+      "confidence": "community"
+    },
+    "na": {
+      "value": [
+        0.879,
+        0.859,
+        1.047,
+        1.153,
+        1.399
+      ],
+      "confidence": "verified_live",
+      "note": "Gachabase Traveler (Cryo) Normal Attack Lv10"
+    },
+    "a1_flat_atk": {
+      "value": 0.8,
+      "confidence": "verified_live"
+    },
+    "crystal_icd_s": {
+      "value": 0.2,
+      "confidence": "verified_live"
+    },
+    "n1_to_ca_s": {
+      "value": 0.5666666666666667,
+      "confidence": "community",
+      "note": "KQM Aether NA table, N1 row CA column"
+    },
+    "ca_hit_s": {
+      "value": [
+        0.16666666666666666,
+        0.35
+      ],
+      "confidence": "community",
+      "note": "KQM Aether CA hitmarks"
+    },
+    "ca_to_n1_s": {
+      "value": 0.9166666666666666,
+      "confidence": "community"
+    },
+    "ca": {
+      "value": [
+        1.105,
+        1.2
+      ],
+      "confidence": "verified_live",
+      "note": "Gachabase Traveler (Cryo) Charged Attack Lv10, 110.5%+120.0% (live page read 2026-11-13; was 110.5%+142.8% from the beta)"
+    },
+    "ca_to_burst_s": {
+      "value": 0.6,
+      "confidence": "community",
+      "note": "KQM Aether CA table, CA to Burst"
+    }
+  }
+}

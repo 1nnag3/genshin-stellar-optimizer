@@ -1,0 +1,27 @@
+{
+  "name": "Alyosha", "element": "electro", "weapon_type": "polearm", "rarity": 4, "game_id": 10000148,
+  "source": "gachabase_beta", "confidence": "verified_live",
+  "base": {"hp": 11962, "atk": 265, "def": 703},
+  "ascension": {"stat": "er", "value": 0.267},
+  "energy_cost": 70, "burst_cd": 18.0, "skill_cd": 15.0,
+  "talent_level": 10,
+  "talents_lv10": {
+    "press": 5.161, "hold": 6.451, "precision_atk": 0.212,
+    "field": 1.349, "tugarin": 0.904
+  },
+  "talent_group": {"press": "skill", "hold": "skill", "precision_atk": "skill", "field": "burst", "tugarin": "burst"},
+  "burst_duration_s": 14.0, "precision_duration_s": 15.0,
+  "passives": {
+    "a1_heal_ratio": 1.2,
+    "a4_per_er": 0.0035, "a4_cap": 0.70,
+    "fray_stellar_bonus": 0.20
+  },
+  "constellations": {
+    "c1_energy": 15, "c1_icd": 18.0,
+    "c2_duration_extend_s": 6.0,
+    "c3_target": "skill", "c5_target": "burst",
+    "c6_stacks": 2, "c6_active_em": 100
+  },
+  "fixed_constellation": 6,
+  "notes": "Fixed at C6 R0 per project rules. C6 means E and Q are level 13 and Hunter's Precision stacks twice. Buffs apply only to the on-field character. No Stellar Jubilee Base DMG bonus."
+}

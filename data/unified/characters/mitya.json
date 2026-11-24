@@ -1,0 +1,82 @@
+{
+  "name": "Mitya",
+  "element": "electro",
+  "weapon_type": "catalyst",
+  "rarity": 5,
+  "game_id": 10000136,
+  "source": "gachabase_beta",
+  "confidence": "verified_live",
+  "base": {
+    "hp": 11634,
+    "atk": 263,
+    "def": 792,
+    "em": 100
+  },
+  "ascension": {
+    "stat": "cd",
+    "value": 0.384
+  },
+  "energy_cost": 60,
+  "burst_cd": 15.0,
+  "skill_cd": 18.0,
+  "talent_level": 10,
+  "talents_lv10": {
+    "tap": 1.633,
+    "core": 1.296,
+    "consume_em": 1.44,
+    "detonate_em": 1.656,
+    "burst_atk": 6.005,
+    "burst_em": 12.01,
+    "beacons_on_q": 3,
+    "hold": 2.333,
+    "na_1": 1.058,
+    "na_2": 0.869,
+    "na_3": 1.242,
+    "gd_base": 3.024,
+    "gd_sc_em": 4.032
+  },
+  "talent_group": {
+    "tap": "skill",
+    "core": "skill",
+    "consume_em": "skill",
+    "detonate_em": "skill",
+    "burst_atk": "burst",
+    "burst_em": "burst",
+    "hold": "skill",
+    "na_1": "na",
+    "na_2": "na",
+    "na_3": "na",
+    "gd_base": "na",
+    "gd_sc_em": "na"
+  },
+  "core_duration_s": 25.0,
+  "beacon_cap": 4,
+  "passives": {
+    "a1_em_per_beacon": 30,
+    "a4_cr_per_beacon": 0.05,
+    "a4_max_stacks": 4,
+    "a4_duration_s": 15.0,
+    "jubilee_per_em": 0.00028,
+    "jubilee_cap": 0.14,
+    "a1_overload_window_s": 6.0
+  },
+  "constellations": {
+    "c1_beacon_cap": 5,
+    "c1_e_beacons": 1,
+    "c1_active_cd": 0.4,
+    "c1_energy": 10,
+    "c1_icd": 8.0,
+    "c2_res": 0.2,
+    "c2_team_em": 123,
+    "c3_target": "skill",
+    "c5_target": "na",
+    "c4_em_mv": 3.0,
+    "c4_per_beacons": 5,
+    "c6_core_mult": 1.15,
+    "c6_elevation": 0.2,
+    "c2_overload_active_em": 234,
+    "c6_overload_beacon_chance": 0.34
+  },
+  "signature": "Starsealed Edict",
+  "notes": "Steady State is the off-field route. Plan.mitya_mode='overload' puts him on field with an Overloaded core and Gradient Detonation. Replaces Starlight Prisms with Beacons, which also removes Tsaritsa's on-prism instant buff."
+}

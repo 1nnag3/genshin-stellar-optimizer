@@ -1,0 +1,87 @@
+{
+ "name": "Wriothesley",
+ "element": "cryo",
+ "weapon_type": "catalyst",
+ "rarity": 5,
+ "game_id": 10000086,
+ "source": "gachabase_live",
+ "confidence": "verified_live",
+ "base": {
+  "hp": 13593,
+  "atk": 311,
+  "def": 763,
+  "em": 0
+ },
+ "ascension": {
+  "stat": "cd",
+  "value": 0.384
+ },
+ "energy_cost": 60,
+ "burst_cd": 15.0,
+ "skill_cd": 16.0,
+ "talent_level": 10,
+ "talents_lv10": {
+  "na_1": 1.055,
+  "na_2": 1.024,
+  "na_3": 1.329,
+  "na_4": 0.749,
+  "na_5": 1.794,
+  "ca": 2.753,
+  "enhance": 1.703,
+  "burst": 2.2896,
+  "surging": 0.7632
+ },
+ "talent_group": {
+  "na_1": "na",
+  "na_2": "na",
+  "na_3": "na",
+  "na_4": "na",
+  "na_5": "na",
+  "ca": "na",
+  "enhance": "skill",
+  "burst": "burst",
+  "surging": "burst"
+ },
+ "skill": {
+  "hp_cost": 0.045,
+  "hp_cost_icd_s": 0.1,
+  "min_hp_for_cost": 0.5,
+  "duration_s": 10.0,
+  "particle_icd_s": 2.0
+ },
+ "burst_hits": 5,
+ "surging_cd_s": 10.0,
+ "passives": {
+  "a1_hp_threshold": 0.6,
+  "a1_heal": 0.3,
+  "a1_rebuke_icd_s": 5.0,
+  "a1_dmg_bonus": 0.5,
+  "a4_atk_per_stack": 0.06,
+  "a4_max_stacks": 5,
+  "stellar_ratio_n3": 0.6,
+  "stellar_ratio_n5": 0.8,
+  "stellar_ratio_luster": 1.0,
+  "stellar_self_bonus": 0.3,
+  "stellar_heal_icd_s": 2.0
+ },
+ "constellations": {
+  "c3_target": "na",
+  "c5_target": "burst",
+  "c1_rebuke_icd_s": 2.5,
+  "c1_bonus": 0.5,
+  "c1_window_s": 5.0,
+  "c1_extend_s": 4.0,
+  "c2_burst_per_stack": 0.4,
+  "c2_ratio_n3": 0.9,
+  "c2_ratio_n5": 1.2,
+  "c2_ratio_luster": 1.5,
+  "c4_heal": 0.5,
+  "c4_atk_spd": 0.2,
+  "c4_duration_s": 4.0,
+  "c6_cr": 0.1,
+  "c6_cd": 0.8,
+  "c6_icicle_ratio": 0.2
+ },
+ "signature": "Cashflow Supervision",
+ "notes": "On-field Stellar-Conduct carry (the 7.2 'There Shall Be an Unveiling for Injustice' passive). Values from Gachabase v7.2.0 release page (R49008628), retrieved 2026-11-09. Assumptions: the third and fifth enhanced strikes and Luster: Vaulting Fist are converted to Stellar-Conduct DMG at the stated share of their own multiplier (not added as an extra hit); C1's '50% increased DMG' on Luster is read as Stellar-Conduct DMG; C1 in Radiance still grants a Rebuke on each fifth strike; C4's ATK SPD lasts 4 s. No outside healing, so HP only moves through his own costs and heals."
+}

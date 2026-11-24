@@ -1,0 +1,14 @@
+[project]
+name = "genshin-stellar-optimizer"
+version = "0.3.0"
+description = "Hit-by-hit simulator, optimizer and pull planner for Genshin Impact Stellar-reaction teams, with a Streamlit app"
+requires-python = ">=3.10"
+dependencies = ["numpy", "pandas", "openpyxl", "streamlit"]
+
+[project.optional-dependencies]
+dev = ["pytest"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+addopts = "--import-mode=importlib"

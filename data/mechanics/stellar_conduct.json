@@ -1,0 +1,76 @@
+{
+  "direct_stellar_conduct_formula": {
+    "text": "DMG = (ReactionMultiplier x Stat x MV x (1 + %BaseDMGBonus) x (1 + %EMBonus + %ReactionBonus) + AdditiveBaseDMG) x CRIT x RES x Elevation",
+    "em_bonus": "6 * EM / (EM + 2000)",
+    "not_applied": ["regular elemental DMG bonus", "common DMG bonus", "skill/burst typed DMG bonus", "enemy DEF", "DEF shred", "character level"],
+    "confidence": "community",
+    "sources": ["kqm_stellar", "icy_veins_stellar"]
+  },
+  "polestar_table": {
+    "hits": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
+    "reaction_multiplier": [1.0, 1.45, 1.5, 1.55, 1.6, 1.65, 1.7, 1.75, 1.8, 1.85, 1.9, 1.95, 2.0],
+    "cryo_electro_dmg_bonus": [0.2, 0.29, 0.3, 0.31, 0.32, 0.33, 0.34, 0.35, 0.36, 0.37, 0.38, 0.39, 0.4],
+    "physical_res_shred": 0.4,
+    "window_s": 4.0,
+    "buff_duration_s": 4.0,
+    "confidence": "community",
+    "sources": ["kqm_stellar", "icy_veins_stellar"]
+  },
+  "polestar_rules": {
+    "recording": "Cryo/Electro element applications limited by ICD. Initial creating hit not counted. Multi-target gives one stack.",
+    "stellar_hits_apply_no_element": true,
+    "stellar_hits_apply_no_element_source": "mobalytics_sandrone",
+    "field_duration_s": {"low": 6.0, "high": 7.0, "default": 6.0, "note": "Mobalytics says 6 s, timesaver says 7 s. Default is the conservative value."},
+    "refresh_on_trigger": true
+  },
+  "reaction_units": {
+    "note": "Superconduct gauge modifier 1:1. Standard aura tax 0.8.",
+    "aura_tax": 0.8,
+    "confidence": "verified_live"
+  },
+  "interpretations": {
+    "base_bonus_stacking": {
+      "options": ["stack", "highest"],
+      "default": "stack",
+      "text": "Whether Base DMG bonuses from several Stellar Jubilee holders add. KQM formula shows one additive term and states no cap, but does not address multiple holders.",
+      "confidence": "assumed"
+    },
+    "lament_for_the_lost": {
+      "options": ["plus_one", "cumulative", "off"],
+      "default": "plus_one",
+      "text": "Tsaritsa A4 'The Polestar Field will be further enhanced each time it grants a buff' with raw param 1. plus_one: effective hits +1 per window. cumulative: +1 per grant accumulating while the field lasts. off: no effect.",
+      "confidence": "assumed",
+      "raw_params": {"p1": 1, "p2": 0.15}
+    },
+    "danica_toast": {
+      "options": ["on_trigger", "on_stellar_hit"],
+      "default": "on_trigger",
+      "text": "Danica C2 literally consumes a stack when a character triggers Stellar-Conduct. on_stellar_hit is the optimistic reading where each dealt Stellar-Conduct hit consumes a stack.",
+      "confidence": "assumed"
+    },
+    "accolade_share": {
+      "options": ["share_plus_triple", "triple_only", "share_only"],
+      "default": "triple_only",
+      "text": "Tsaritsa sealed state. C0: Sealed character's Accolade is split among the three others (12% / 3 = +4% each). C1 adds 300% to Accolades she grants while sealed, with the split no longer dispelling. triple_only applies x3 at C1+ with no extra split; share_plus_triple applies both; share_only ignores the x3.",
+      "confidence": "assumed"
+    },
+    "danica_jubilee_scale": {
+      "options": ["per_100_atk"],
+      "default": "per_100_atk",
+      "text": "Danica text says 'every point of ATK' with raw 0.007 and cap 0.14. Treated as per 100 ATK like every other holder. If literal the cap is reached at any ATK, which gives the same 14% for any built character.",
+      "confidence": "assumed"
+    }
+  },
+  "general": {
+    "level_multiplier_90": 1446.85,
+    "off_field_particle_multiplier_4p": 0.6,
+    "particle_energy": {"same": 3.0, "other": 1.0, "neutral": 2.0},
+    "enemy_default": {"level": 100, "res": 0.10},
+    "cryo_resonance_cr": 0.15,
+    "electro_resonance_period_s": 5.0,
+    "feather_flat_atk": 311,
+    "flower_flat_hp": 4780,
+    "base_cr": 0.05,
+    "base_cd": 0.5
+  }
+}

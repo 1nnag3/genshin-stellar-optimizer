@@ -1,0 +1,109 @@
+# Genshin Stellar-team optimizer and pull planner
+
+A hit-by-hit simulator, team optimizer and pull planner for Genshin Impact's Stellar-reaction teams:
+- **Carries:** Sandrone, Vesna, Tsaritsa, Mitya and Danica.
+- **Supports:** Odette, Yae, Vodyanitsa, Cryo Traveler and others.
+- **Bosses:** Stygian Onslaught boss models.
+
+It includes a browser app for people who don't want to touch code.
+
+> **Everything is a model estimate.** Many kits are beta data, animation timings are partly assumed, and every search is limited by time. Treat the numbers as comparisons between teams, not as exact in-game DPS.
+
+## Quick start
+
+Commands below work the same in Windows PowerShell or Command Prompt and in a macOS/Linux terminal. Run them from this folder. On Windows, if `python` isn't found, use `py` instead.
+
+1. **Install** Python 3.10 or newer (on Windows, tick "Add python.exe to PATH" in the installer), then:
+
+   ```powershell
+   pip install -r requirements.txt
+   ```
+
+2. **Start the app** with either:
+   - **Windows:** double-click `Start Genshin Planner.bat`.
+   - **Any system:**
+
+     ```powershell
+     python -m streamlit run app/Home.py
+     ```
+
+3. **Load your account.** In the app, open **My Account → Load from Genshin Optimizer (GOOD)**.
+   - In [Genshin Optimizer](https://frzyc.github.io/genshin-optimizer/), use Settings → Database → Download to get the export.
+   - **Use these** updates the planning roster and weapons. **Save for Equipped Gear** saves a separate snapshot of your equipped weapons and artifacts for Team Calculator.
+   - Until you import, a small sample account with only free characters is used.
+
+## Working on it with a coding agent
+
+Open this folder in Claude Code, Codex or Gemini CLI. `AGENTS.md` explains the layout, conventions and how to load your account (`CLAUDE.md` and `GEMINI.md` point to it). For example, ask: *"Load my GOOD export from ~/Downloads/export.json and tell me the strongest Vesna team I can build for 3 gold."*
+
+## What the app does
+
+| Page | What it answers |
+| --- | --- |
+| **Team Calculator** | Dummy DPS and Stygian boss estimates. **Theorycrafted Gear** searches modeled builds. **Equipped Gear** scores the loadouts in your GOOD snapshot and includes presets for the Flins and Neuvillette 7.2 Dire teams. |
+| **Cheapest Clear** | The cheapest gold investment that clears a chosen boss with a chosen carry. |
+| **Pull Plan** | What to pull and when, against your gold schedule. |
+| **My Account** | What you own, edited by hand or imported from GOOD. |
+| **Reports** | The write-ups of any studies you have run locally (`results/`). |
+
+**Gold** is the planning unit: a new limited five-star costs 1 gold, and each constellation or signature weapon costs 1 more. `C2R1` means constellation 2 with the signature weapon.
+
+## Two modes: Generic and Account
+
+Every result is in one of two modes. Reports and scripts say which.
+
+| | **Generic** (a hypothetical account) | **Account** (your GOOD import) |
+| --- | --- | --- |
+| Used for | 8-gold targets, rankings, "how good is this team in general" | your pull plan, your teams, Equipped Gear |
+| Characters | nothing owned; free four-stars at fixed constellations | your characters and constellations; new pulls cost gold |
+| Talents | level 10 | your talent levels; characters you'd newly pull at 10 |
+| Weapons | every four-star at R5, weapon-banner-only four-stars at R1, standard five-stars at R1 | only weapons you own, at your refinement and copy count |
+| Signatures | bought with the character (1 gold) | owned, or bought as part of the plan (1 gold) |
+| Code | `Scenario.account = False` | `Scenario.account = True` (`gdu.owned`, `gdu.weapons.account_weapons`) |
+
+Without an import, Account mode falls back to Generic weapons so a fresh checkout still runs.
+
+## How the model works
+
+- **The fight.** Each team is simulated hit by hit for 120 seconds, starting from zero Energy, against a level-100 dummy with 10% RES (`src/gdu/rotation.py`). The simulation covers Energy and particles, cooldowns, field time, auras, the Stellar reactions (`reactions.py`), buffs and damage (`evaluate.py`, `damage.py`).
+- **The search.** The optimizer (`optimizer.py`) searches weapons, artifact sets and main stats, a KQM-style substat budget, rotations and Burst timing.
+- **Your account.** Account mode uses only the characters and weapons you own (`src/gdu/owned.py`); see the two modes above.
+- **Bosses and other teams.** Boss mechanics sit on top of the hit list (`stygian.py`, `bosses.py`, `moongecko.py`, `wolf.py`). Separate simulators cover Flins (`lunar.py`), Mavuika (`mavuika.py`) and Neuvillette (`hydro.py`).
+- **Calibration** against community calcs is in `src/gdu/calibration.py`. Your own real-play factor (real clear time ÷ modelled kill time, per team type) goes in `app/data/calibration.json`; copy `calibration.sample.json` and fill in one measured clear. Without it, estimated times are the modelled times.
+
+**Default rules for account plans** (`src/gdu/account.py`):
+- Every team needs a healer or shielder.
+- Limited characters are capped at C2.
+- Two teams fighting at once share no characters and no single-copy weapons.
+
+## Folder map
+
+```
+├── app/                 Streamlit app; app/data holds your imported account (not tracked; *.sample.json are)
+├── src/gdu/             the engine; src/gdu/kits/ has one module per character
+├── src/gdo/             the original Sandrone-only engine, kept for cross-checks
+├── data/unified/        kit, weapon, artifact and mechanics data, each value labelled with its source and confidence
+├── scripts/             general tools: searches, data re-scoring, checks; see scripts/README.md
+├── tests/               the test suite (tests/legacy/ covers the original engine)
+└── results/             study outputs, written when you run scripts (not tracked)
+```
+
+## Running the studies and tests
+
+```powershell
+python -m pytest -q
+```
+
+```powershell
+python scripts/v3_targets.py --help
+```
+
+- **Tests:** a few tests need locally generated `results/` or an app library, and are skipped without them.
+- **Scripts:** each script's docstring says what it reads, what it writes and how to run it. Searches use 8 worker processes at below-normal priority.
+- **The app's team library:** after you have run some studies, `python app/build_library.py` collects their best builds so the calculator loads teams instantly.
+
+## Data sources and limits
+
+- **Sources:** kit numbers come from Gachabase (live and beta builds), KQM's Theorycrafting Library and community data. Each entry in `data/unified/` carries `source` and `confidence` labels.
+- **Assumptions:** values no source publishes, such as animation timings and boss timings, are labelled "assumed" where they are used.
+- **Beta kits:** these change between beta builds. When one changes, edit the file under `data/unified/`, run the tests, and re-score saved builds.

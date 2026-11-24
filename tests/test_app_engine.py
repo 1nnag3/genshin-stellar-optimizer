@@ -1,0 +1,53 @@
+"""The app's engine layer (app/engine.py): gold cost, team rules, library lookup and boss rows."""
+import sys
+from pathlib import Path
+
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'app'))
+import engine as E  # noqa: E402
+
+# A fixed example account (the tests don't depend on whoever's account is imported locally).
+ACC = {'Sandrone': dict(cons=2, signature=True), 'Odette': dict(cons=2, signature=False), 'Yae': dict(cons=1, signature=False),
+       'Vesna': dict(cons=1, signature=True), 'Vody': dict(cons=2, signature=True), 'Qiqi': dict(cons=2, signature=False),
+       'Diona': dict(cons=6, signature=False), 'CMC': dict(cons=6, signature=False), 'Faruzan': dict(cons=6, signature=False),
+       'Beidou': dict(cons=6, signature=False), 'Sucrose': dict(cons=6, signature=False), 'Alyosha': dict(cons=6, signature=False)}
+SANDRONE = [['Odette', 2, False], ['Sandrone', 2, True], ['Vody', 2, True], ['Yae', 1, False]]
+
+
+def test_gold_cost():
+    assert E.gold_cost(SANDRONE, ACC) == (0, None)
+    assert E.gold_cost([['Danica', 1, False], ['Odette', 2, False], ['Sandrone', 2, True], ['Tsaritsa', 2, False]], ACC)[0] == 2 + 3
+    assert E.gold_cost([['Danica', 0, True], ['Odette', 2, False], ['Sandrone', 2, True], ['Yae', 1, False]], ACC)[0] == 2  # signatures can be bought (2026-11-17)
+    assert E.gold_cost([['Odette', 2, False], ['Sandrone', 1, False], ['Vody', 2, True], ['Yae', 1, False]], ACC)[0] is None
+
+
+def test_rules():
+    assert E.rule_problems(SANDRONE) == []
+    assert E.rule_problems([['CMC', 6, False], ['Odette', 2, False], ['Sandrone', 2, True], ['Yae', 1, False]])
+
+
+@pytest.mark.skipif(not E.LIBRARY.exists(), reason='library not built')
+def test_library_lookup_and_bosses():
+    b, src = E.find_build(SANDRONE)
+    assert src in ('saved', 'optimised') and b['dps'] > 400_000
+    rows = E.boss_times(b)
+    assert {r['boss'] for r in rows} >= {'Chimeric Shellspinner', 'Guardian Blade'}
+    assert all(r['verdict'] in ('Clears', 'Tight', 'Fails') for r in rows)
+
+
+def test_builds_other_carries_from_scratch():
+    # Teams with no Sandrone or Vesna get their own on-field plan (Cryo Traveler here) instead of crashing.
+    b, src = E.find_build([['CMC', 4, False], ['Odette', 0, False], ['Qiqi', 6, False], ['Yae', 1, False]])
+    assert b['dps'] > 0
+
+
+def test_traveler_carry_uses_freezing_ice():
+    # 2026-11-13: the on-field Traveler turn now casts Freezing Ice (it used to only happen in her support turn).
+    from dataclasses import replace
+    from gdu.optimizer import FightContext, initial_gear
+    from gdu.rotation import BASELINE, Member, carry_plan
+    ms = sorted([Member('CMC', 4), Member('Odette', 2), Member('Qiqi', 2), Member('Yae', 1)], key=lambda m: m.name)
+    ctx = FightContext(ms, carry_plan(ms, 'CMC'), replace(BASELINE, free_beams=True))
+    ev = ctx.ev(initial_gear(ctx))
+    assert any('Freezing Ice' in l for l in ev.tl.labels)

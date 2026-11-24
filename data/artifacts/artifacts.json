@@ -1,0 +1,34 @@
+{
+  "_source": "gachabase_beta artifact pages, retrieved 2026-11-05. Substat roll tiers read from the same pages.",
+  "main_stats": {
+    "flower_hp": 4780, "feather_atk": 311,
+    "atk_pct": 0.466, "em": 186.5, "er": 0.518, "elemental": 0.466, "cr": 0.311, "cd": 0.622,
+    "confidence": "verified_live"
+  },
+  "substat_rolls": {
+    "tiers": {
+      "cr": [0.027, 0.031, 0.035, 0.039], "cd": [0.054, 0.062, 0.070, 0.078],
+      "atk_pct": [0.041, 0.047, 0.053, 0.058], "em": [16, 19, 21, 23], "er": [0.045, 0.052, 0.058, 0.065],
+      "atk_flat": [14, 16, 18, 19], "hp_pct": [0.041, 0.047, 0.053, 0.058], "hp_flat": [209, 239, 269, 299],
+      "def_pct": [0.051, 0.058, 0.066, 0.073], "def_flat": [16, 19, 21, 23]
+    },
+    "average_of_tiers": true
+  },
+  "roll_budgets": {
+    "high": {"fixed_per_type": 2, "liquid": 20, "max_per_type": 12, "note": "KQM-standard shape: 2 fixed rolls of every substat type plus 20 liquid rolls."},
+    "weak": {"fixed_per_type": 2, "liquid": 10, "max_per_type": 8, "note": "Weaker artifact sensitivity scenario."}
+  },
+  "sets": {
+    "DDS": {"name": "Disenchantment in Deep Shadow", "piece2": {"atk_pct": 0.18}, "piece4": {"sc_bonus": 0.40, "cr_vs_affected": 0.16}, "confidence": "verified_live"},
+    "HotF": {"name": "Heart of the Furnace", "piece2": {"atk_pct": 0.18}, "piece4": {"self_atk_pct": 0.12, "self_duration_s": 12.0, "team_stellar_bonus": 0.50}, "confidence": "verified_live"},
+    "Starspark": {"name": "Unnamed 7.3 Set (ID 15049)", "piece2": {"atk_pct": 0.18}, "piece4": {"cryo_cr": 0.20, "cryo_stellar_cr": 0.20, "lose_per_s_on_field": 3.0, "max_sparks": 2}, "confidence": "beta_datamine"},
+    "ToM": {"name": "Tenacity of the Millelith", "piece2": {"hp_pct": 0.20}, "piece4": {"team_atk_pct": 0.20, "duration_s": 3.0}, "confidence": "verified_live"},
+    "NO": {"name": "Noblesse Oblige", "piece2": {"burst_dmg": 0.20}, "piece4": {"team_atk_pct": 0.20, "duration_s": 12.0}, "confidence": "verified_live"},
+    "TF": {"name": "Thundering Fury", "piece2": {"electro": 0.15}, "piece4": {"sc_bonus": 0.20}, "confidence": "verified_live"},
+    "GD": {"name": "Gilded Dreams", "piece2": {"em": 80}, "piece4": {"atk_per_same": 0.14, "em_per_other": 50, "duration_s": 8.0}, "confidence": "verified_live"},
+    "ATK2": {"name": "2pc ATK + 2pc ATK", "piece2": {"atk_pct": 0.36}, "piece4": {}, "confidence": "verified_live"}
+  },
+  "not_modeled": {
+    "Unnamed 7.3 Set (ID 15050)": "2pc ER +20%; 4pc +25% Skill/Burst DMG with text 'More effects will be revealed in later versions'. Incomplete, so excluded rather than guessed. Talent DMG only, so also low value in this archetype."
+  }
+}

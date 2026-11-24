@@ -1,0 +1,52 @@
+{
+ "name": "Diona",
+ "element": "cryo",
+ "weapon_type": "bow",
+ "rarity": 4,
+ "source": "gachabase_release_7.2.0",
+ "confidence": "talents and stats from database; timings and field position assumed",
+ "base": {
+  "hp": 9570,
+  "atk": 212,
+  "def": 601
+ },
+ "ascension": {
+  "stat": "elemental",
+  "value": 0.24
+ },
+ "energy_cost": 80,
+ "burst_cd": 20.0,
+ "skill_cd": 15.0,
+ "hold_cd": 15.0,
+ "field_s": 12.0,
+ "hold_particles": 4.0,
+ "talents_lv10": {
+  "paw": 0.755,
+  "burst": 1.44,
+  "field": 0.948
+ },
+ "talent_group": {
+  "paw": "skill",
+  "burst": "burst",
+  "field": "burst"
+ },
+ "timings": {
+  "hold_s": 1.2,
+  "burst_s": 0.9,
+  "confidence": "assumed"
+ },
+ "passives": {
+  "witch_revelation_required": true
+ },
+ "constellations": {
+  "c1_energy": 15,
+  "c2_paw_mult": 1.15,
+  "c3_target": "burst",
+  "c5_target": "skill",
+  "c6_em": 200,
+  "c6_reaction_bonus": 0.4,
+  "fixed_c": 6
+ },
+ "signature": null,
+ "notes": "C6 buffs apply to the active character inside the Burst field, assumed above 50% HP. Assumes Witch's Revelation is complete. KQM gives about 4 particles on Hold."
+}

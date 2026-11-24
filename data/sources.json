@@ -1,0 +1,87 @@
+{
+  "retrieved": "2026-11-05",
+  "note": "Confidence tags used across data files: verified_live (shipped, multiple sources), beta_datamine (exact text/params from a beta datamine, may change), community (community-derived theorycrafting), assumed (no source found; labelled assumption, exercised in sensitivity).",
+  "sources": {
+    "gachabase_beta": {
+      "url": "https://gi.gachabase.net/",
+      "version": "v7.2.50 (BETA) D49190139 | R49190139",
+      "used_for": "Base stats, talent tables (level 10), passives, constellations, raw params, weapons, artifact sets",
+      "pages": {
+        "sandrone": "https://gi.gachabase.net/characters/10000133/sandrone/beta?lang=en",
+        "anastasya_tsaritsa": "https://gi.gachabase.net/characters/10000149/anastasya/beta?lang=en",
+        "danica": "https://gi.gachabase.net/characters/10000147/danica/beta?lang=en",
+        "odette": "https://gi.gachabase.net/characters/10000150/odette/beta?lang=en",
+        "yae_miko": "https://gi.gachabase.net/characters/10000058/yae-miko/beta?lang=en",
+        "mitya": "https://gi.gachabase.net/characters/10000136/mitya/beta?lang=en",
+        "alyosha": "https://gi.gachabase.net/characters/10000148/alyosha/beta?lang=en",
+        "weapons": "https://gi.gachabase.net/weapons/beta?lang=en",
+        "artifacts": "https://gi.gachabase.net/artifacts/beta?lang=en"
+      },
+      "caveat": "Tsaritsa (listed as Anastasya) and Danica are beta entries; Danica text still carries 'test' prefixes. Weapon pages expose R1 values only. Access method: normal browser page view (automated fetch returned HTTP 403)."
+    },
+    "kqm_stellar": {
+      "url": "https://keqingmains.com/misc/stellar/",
+      "version": "Updated for Version 7.0",
+      "used_for": "Direct Stellar-Conduct formula, EM bonus formula, Polestar hit table, DMG% non-applicability, DEF immunity, level-independence",
+      "formula_images": [
+        "https://kqm-uploads.keqingmains.com/wp-content/uploads/2026/08/Direct-Stellar-Conduct-Formula.webp",
+        "https://kqm-uploads.keqingmains.com/wp-content/uploads/2026/08/EM-Bonus-Formula.webp"
+      ]
+    },
+    "kqm_sandrone": {
+      "url": "https://keqingmains.com/q/sandrone-quickguide/",
+      "used_for": "Combos 3[C E](Q) at C0 and 2[C E](Q) at C1+, particle ICD, ER ranges, weapon ordering, 20 s rotation convention, C1 vs R1 statement, team structures"
+    },
+    "kqm_odette": {
+      "url": "https://keqingmains.com/q/odette-quickguide/",
+      "used_for": "E E combo, ER ranges, weapon ordering, skipping Burst before C4"
+    },
+    "kqm_alyosha": {
+      "url": "https://keqingmains.com/q/alyosha-quickguide/",
+      "used_for": "EQ combo, role as on-field-only buffer, Favonius Lance default"
+    },
+    "kqm_snezhnaya": {
+      "url": "https://keqingmains.com/misc/snezhnaya/",
+      "used_for": "Weapon acquisition classes: Snezhnaya craftables, Battle Pass ('Old Battle Pass weapons are still available'), story reward, event-wish weapons"
+    },
+    "icy_veins_stellar": {
+      "url": "https://www.icy-veins.com/genshin-impact/stellar-reactions",
+      "version": "Updated 2026-08-14",
+      "used_for": "Cross-check of formula and hit table; two-source agreement on coefficient table"
+    },
+    "icy_veins_sandrone": {
+      "url": "https://www.icy-veins.com/genshin-impact/sandrone-guide-best-builds",
+      "used_for": "Charged Attack lasting around 4 s; 2-3 repeats then Burst"
+    },
+    "mobalytics_sandrone": {
+      "url": "https://mobalytics.gg/genshin-impact/characters/sandrone-build-guide",
+      "used_for": "CA hit pattern (3 sweep + 1 beam x3), 14-14.5 s field time, 1 particle per 2.5 s, Polestar 6 s, published upgrade percentages used as validation targets"
+    },
+    "mobalytics_odette": {
+      "url": "https://mobalytics.gg/genshin-impact/characters/odette-build-guide",
+      "used_for": "5 particles on 12 s CD, double hits every ~2 s (max 10), Splendor transfer behaviour, C0-C2 team uplift target"
+    },
+    "mobalytics_yae": {
+      "url": "https://mobalytics.gg/genshin-impact/characters/yae-miko-build-guide",
+      "used_for": "No Burst in SC teams, C1 team uplift target, Kagura vs Widsith personal uplift target"
+    },
+    "mobalytics_mitya": {
+      "url": "https://mobalytics.gg/genshin-impact/characters/mitya-build-guide",
+      "used_for": "5 particles on E, core hits ~1.5 s with Electro every other hit, 2 Beacons per trigger within 3 s, off-field C1/C2/C6 uplift targets"
+    },
+    "timesaver_stellar": {
+      "url": "https://timesaver.gg/blog/genshin-stellar-conduct-vs-stellar-swirl",
+      "version": "Current as of 2026-10-30",
+      "used_for": "Starlight Prism lasting 7 s (conflicts with Mobalytics 6 s; both tested)"
+    },
+    "prydwen_sandrone": {
+      "url": "https://www.prydwen.gg/genshin-impact/characters/sandrone",
+      "used_for": "Independent base stat confirmation (13226 / 342 / 752 / 19.2% CR)"
+    }
+  },
+  "unreachable": {
+    "https://genshin.hakush.in/": "DNS failure from this environment",
+    "https://homdgcat.wiki/": "DNS failure from this environment",
+    "https://genshin-impact.fandom.com/wiki/Stellar-Conduct": "HTTP 402 to automated fetch; not pursued"
+  }
+}

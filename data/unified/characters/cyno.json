@@ -1,0 +1,82 @@
+{
+ "name": "Cyno",
+ "element": "electro",
+ "weapon_type": "polearm",
+ "rarity": 5,
+ "game_id": 10000071,
+ "source": "gachabase_live",
+ "confidence": "verified_live",
+ "base": {
+  "hp": 12491,
+  "atk": 318,
+  "def": 859,
+  "em": 0
+ },
+ "ascension": {
+  "stat": "cd",
+  "value": 0.384
+ },
+ "energy_cost": 80,
+ "burst_cd": 20.0,
+ "skill_cd": 7.5,
+ "talent_level": 10,
+ "talents_lv10": {
+  "skill": 2.347,
+  "rite": 2.822,
+  "pna_1": 1.547,
+  "pna_2": 1.63,
+  "pna_3": 2.068,
+  "pna_4": 1.022,
+  "pna_5": 2.586
+ },
+ "talent_group": {
+  "skill": "skill",
+  "rite": "skill",
+  "pna_1": "burst",
+  "pna_2": "burst",
+  "pna_3": "burst",
+  "pna_4": "burst",
+  "pna_5": "burst"
+ },
+ "pathclearer": {
+  "burst_s": 10.0,
+  "skill_s": 6.0,
+  "extend_s": 4.0,
+  "max_s": 18.0,
+  "em": 100,
+  "rite_cd_s": 3.0,
+  "endseer_interval_s": 4.0
+ },
+ "particles": {
+  "skill": 3.0,
+  "rite": 1.333
+ },
+ "passives": {
+  "a1_rite_bonus": 0.35,
+  "bolt_atk": 1.0,
+  "bolt_em": 2.5,
+  "starsame_atk": 2.0,
+  "starsame_em": 6.0,
+  "a4_na_em": 1.5,
+  "bolts": 3
+ },
+ "constellations": {
+  "c3_target": "burst",
+  "c5_target": "skill",
+  "c1_atk_spd": 0.2,
+  "c1_duration_s": 10.0,
+  "c1_twr_em": 200,
+  "c2_electro_per_stack": 0.1,
+  "c2_stellar_per_stack": 0.16,
+  "c2_max_stacks": 5,
+  "c2_duration_s": 4.0,
+  "c4_energy": 3,
+  "c4_times": 5,
+  "c6_stacks": 4,
+  "c6_max": 8,
+  "c6_icd_s": 0.4,
+  "c6_duration_s": 8.0
+ },
+ "signature": "Staff of the Scarlet Sands",
+ "notes": "On-field Stellar-Conduct carry (7.2 'A Star With Which to Start the Journey'). Values from Gachabase v7.2.0 release page (R49008628), retrieved 2026-11-09. Endseer every 4 s is from KQM (A1 ticks every 4 s). Assumptions: Endseer ticks from Pathclearer entry and waits until a Mortuary Rite uses it; Secret Rite and Mortuary Rite share one cooldown timer; Duststalker Bolts - Starsame are not Elemental Skill hits for Scarlet Sands; Together We Rise needs a Polestar Field when Pathclearer starts."
+}

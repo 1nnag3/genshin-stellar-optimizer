@@ -1,0 +1,311 @@
+"""Best team from scratch at each gold level from 1 to 8, for each of five carries: Sandrone, Vesna, Tsaritsa, Mitya and Danica.
+
+Main-ranking gold rules, with nothing owned. New limited characters cost 1 plus constellations plus 1 for the signature, and Yae costs
+her constellation (C1 or C2) plus the signature. Alyosha, Cryo Traveler, Faruzan and Diona are C6 and free, and Qiqi is C2 and free.
+Valeriy C6 is free but only with on-field Mitya at exactly C2. Sandrone never gets Cryo Traveler or Faruzan, as the player ruled
+them out, but may use C6 Diona or C6 Beidou. Tsaritsa stops at C5 as a carry, since her on-field C6 isn't modeled. Sandrone's beam plan is unrestricted.
+
+Each level screens every legal team with one quick plan, grades the best on a small plan grid, refines the closest, and then spends
+the rest of its time on random restarts around each level's leaders. Earlier from-scratch results are used as starting points.
+Eight workers at below-normal priority and a hard time limit per carry. State is saved on every improvement. Search-limited.
+"""
+import argparse,copy,json,os,random,sys,time
+from concurrent.futures import FIRST_COMPLETED,ProcessPoolExecutor,wait
+from dataclasses import asdict,replace
+from itertools import product
+from pathlib import Path
+for name in ('OMP_NUM_THREADS','OPENBLAS_NUM_THREADS','MKL_NUM_THREADS','NUMEXPR_NUM_THREADS'):
+    os.environ[name] = '1'
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0,str(ROOT/'src'))
+from gdu.account import compositions,valeriy_allowed
+from gdu.characters import Allocation,char_gold
+from gdu.constants import ELEMENT
+from gdu.evaluate import Gear
+from gdu.optimizer import FightContext,SETS_BY_ELEMENT,_result,initial_gear,normalize_gear,quick_rolls,refine,rotation_trials
+from gdu.rotation import BASELINE,Plan,carry_plan,danica_plan,default_plan,honor_plan,mitya_plan
+from gdu.unified_pipeline import lower_priority,record
+from gdu.weapons import signature_of,weapons_for
+from search_pruning import Plateau,within
+SC = replace(BASELINE,free_beams=True,name='carry_ladder')
+OUT = ROOT/'results/unified/carry_ladder'
+CARRIES = ('Sandrone','Vesna','Tsaritsa','Mitya','Danica')
+FREE = {'Alyosha':6,'CMC':6,'Faruzan':6,'Diona':6,'Qiqi':2,'Valeriy':6,'Beidou':6}
+EXCLUDE = {'Sandrone':{'CMC','Faruzan'}}
+PLANS = {'Sandrone':default_plan,'Vesna':default_plan,'Tsaritsa':honor_plan,'Mitya':mitya_plan,'Danica':danica_plan,
+       'Wriothesley':lambda ms:carry_plan(ms,'Wriothesley'),'Cyno':lambda ms:carry_plan(ms,'Cyno'),'CMC':lambda ms:carry_plan(ms,'CMC')}
+SEEDS = {'Sandrone':[('sandrone_scratch/state.json','dict'),('sandrone/ranked.json','list')],'Vesna':[('vesna/ranked.json','list')],
+       'Tsaritsa':[('tsaritsa_scratch/state.json','dict')],'Mitya':[('mitya_scratch/state.json','dict')],'Danica':[]}
+
+
+def options(carry,name):
+    if name in FREE:
+        return [(name,FREE[name],False)]
+    if name=='Yae':
+        return [(name,c,s) for c in (1,2) for s in (False,True)]
+    top = 5 if (carry=='Tsaritsa' and name=='Tsaritsa') else 6
+    return [(name,c,s) for c in range(top+1) for s in (False,True)]
+
+
+def legal(members):
+    d = {n:c for n,c,_ in members}
+    return valeriy_allowed(members) and ('Alyosha' not in d or d.get('Odette',-1)>=2)
+
+
+def allocations(carry,golds):
+    for trio in compositions(carry):
+        if EXCLUDE.get(carry,set())&set(trio):
+            continue
+        for picks in product(*(options(carry,n) for n in sorted((carry,)+trio))):
+            if sum(char_gold(*p) for p in picks) in golds and legal(picks):
+                yield picks
+
+
+def team_of(m):
+    return sorted(Allocation(tuple(m)).as_members(),key=lambda x:x.name)
+def gold_of(m):
+    return sum(char_gold(*x) for x in m)
+def carry_of(m):
+    return next(c for c in CARRIES if any(x[0]==c for x in m) and (c not in ('Tsaritsa','Mitya','Danica') or not any(y[0] in ('Sandrone','Vesna') for y in m)))
+
+
+BUILDS = {}
+
+
+def builds():
+    """Each character's sets and main stats from saved results. Starting points only."""
+    if BUILDS:
+        return BUILDS
+    best = {}
+    for f in list((ROOT/'results/unified').glob('*/state.json'))+[ROOT/'results/unified/sandrone/ranked.json',ROOT/'results/unified/vesna/ranked.json']:
+        try:
+            d = json.loads(f.read_text())
+        except Exception:
+            continue
+        for r in (d.values() if isinstance(d,dict) else d):
+            if not isinstance(r,dict) or 'gear' not in r:
+                continue
+            for n,g in zip(r['names'],r['gear']):
+                if n not in best or r['dps']>best[n][0]:
+                    best[n] = (r['dps'],g)
+    BUILDS.update({n:g for n,(_,g) in best.items()})
+    return BUILDS
+
+
+def start_gear(carry,members):
+    gear = initial_gear(FightContext(members,PLANS[carry](members),SC))
+    used = set()
+    out = []
+    B = builds()
+    for m,g in zip(members,gear):
+        pool = weapons_for(m.name,m.signature,SC.allow_battle_pass)
+        if m.name in B and B[m.name]['artifact_set'] in SETS_BY_ELEMENT[ELEMENT[m.name]]:
+            b = copy.deepcopy(B[m.name])
+            b['weapon'] = signature_of(m.name) if m.signature else b['weapon'] if b['weapon'] in pool else g.weapon
+            g = Gear(**b)
+        if g.weapon in used or g.weapon not in pool:
+            g.weapon = next(w for w in pool if w not in used)
+        used.add(g.weapon)
+        out.append(normalize_gear(g))
+    return out
+
+
+def quick(job):
+    lower_priority()
+    carry,m = job
+    ms = team_of(m)
+    return FightContext(ms,PLANS[carry](ms),SC).dps(start_gear(carry,ms)),m
+
+
+def grid(job):
+    """A small sample of the carry's own rotation choices, on starting gear."""
+    lower_priority()
+    carry,m = job
+    ms = team_of(m)
+    gear = start_gear(carry,ms)
+    base = PLANS[carry](ms)
+    trials = [base]+[p for p in rotation_trials(ms,base,openings=False,free_beams=True) if tuple(p.order)==tuple(base.order)]
+    rng = random.Random(str(m))
+    trials = trials[:1]+rng.sample(trials[1:],min(24,len(trials)-1))
+    best = (0.,base)
+    for p in trials:
+        v = FightContext(ms,p,SC).dps(gear)
+        if v>best[0]:
+            best = (v,p)
+    return best[0],m,asdict(best[1])
+
+
+def finish(res,m):
+    rec = record(res,SC)
+    rec['gold_from_scratch'] = gold_of(m)
+    rec['target'] = carry_of(m)
+    return rec
+
+
+def refine_job(job):
+    lower_priority()
+    carry,m,plan,gear_ = job
+    alloc = Allocation(tuple(m))
+    ms = team_of(m)
+    gear = [normalize_gear(Gear(**g)) for g in gear_] if gear_ else start_gear(carry,ms)
+    return m,finish(refine(alloc,_result(alloc,FightContext(ms,Plan(**plan),SC),gear,'screen'),SC,deep=False),m)
+
+
+def stat_options(n,field):
+    vody = n=='Vody'
+    return dict(sands=['hp_pct','er','em'] if vody else ['atk_pct','em','er'],goblet=['hp_pct','em','elemental'] if vody else ['atk_pct','em','elemental'],circlet=['hp_pct','cr','cd'] if vody else ['atk_pct','cr','cd'])[field]
+
+
+def ils(job):
+    lower_priority()
+    carry,m,best,seed = job
+    rng = random.Random(seed)
+    alloc = Allocation(tuple(m))
+    ms = team_of(m)
+    gear = [normalize_gear(Gear(**g)) for g in best['gear']]
+    plan = Plan(**best['plan'])
+    for _ in range(rng.choice((2,3,4,6))):
+        i = rng.randrange(len(ms))
+        n = ms[i].name
+        move = rng.choice(('weapon','weapon','set','set','stat','er','plan','plan'))
+        if move=='weapon':
+            taken = {g.weapon for j,g in enumerate(gear) if j!=i}
+            pool = [w for w in weapons_for(n,ms[i].signature,SC.allow_battle_pass) if w not in taken]
+            if pool:
+                gear[i].weapon = rng.choice(pool)
+        elif move=='set':
+            gear[i].artifact_set = rng.choice(SETS_BY_ELEMENT[ELEMENT[n]])
+        elif move=='stat':
+            f = rng.choice(('sands','goblet','circlet'))
+            setattr(gear[i],f,rng.choice(stat_options(n,f)))
+        elif move=='er':
+            gear[i].rolls['er'] = rng.choice((0,2,4,6,8,10))
+            quick_rolls(gear[i])
+        else:
+            trials = list(rotation_trials(ms,plan,openings=False,free_beams=True))
+            if trials:
+                plan = rng.choice(trials)
+    gear = [normalize_gear(g) for g in gear]
+    return m,finish(refine(alloc,_result(alloc,FightContext(ms,plan,SC),gear,'ils'),SC,deep=False),m)
+
+
+def seed_rows(carry):
+    rows = []
+    for name,kind in SEEDS[carry]:
+        f = ROOT/'results/unified'/name
+        if not f.exists():
+            continue
+        d = json.loads(f.read_text())
+        d = list(d.values()) if kind=='dict' else d[:40]
+        for r in d:
+            m = tuple(sorted(tuple(x) for x in r['members']))
+            if 1<=gold_of(m)<=8 and legal(m) and carry_of(m)==carry and not (EXCLUDE.get(carry,set())&{x[0] for x in m}):
+                rows.append((r['dps'],m,r))
+    rows.sort(key=lambda x:-x[0])
+    return rows
+
+
+if __name__=='__main__':
+    p = argparse.ArgumentParser()
+    p.add_argument('--workers',type=int,default=8)
+    p.add_argument('--carries',default=','.join(CARRIES))
+    p.add_argument('--minutes-each',type=float,default=22.)
+    p.add_argument('--grid',type=int,default=40)
+    p.add_argument('--refine',type=int,default=3)
+    p.add_argument('--patience',type=int,default=0)
+    p.add_argument('--limit',type=int,default=0)
+    p.add_argument('--out',default=str(OUT))
+    a = p.parse_args()
+    lower_priority()
+    rng = random.Random(20261107)
+    out = Path(a.out)
+    out.mkdir(parents=True,exist_ok=True)
+    file = out/'state.json'
+    state = json.loads(file.read_text()) if file.exists() else {}
+    def save():
+        file.write_text(json.dumps(state),encoding='utf-8')
+    def keep(m,rec,label):
+        k = str(m)
+        if k not in state or rec['dps']>state[k]['dps']+.5:
+            state[k] = rec
+            save()
+            print(f"  {label} {rec['gold_from_scratch']}g {Allocation(tuple(m)).label()}: {rec['dps']:,.0f}",flush=True)
+            return True
+        return False
+    with ProcessPoolExecutor(max_workers=a.workers,initializer=lower_priority) as pool:
+        for carry in a.carries.split(','):
+            t0 = time.time()
+            left = lambda:a.minutes_each-(time.time()-t0)/60
+            allocs = [m for m in allocations(carry,set(range(1,9)))]
+            rng.shuffle(allocs)
+            if a.limit:
+                allocs = allocs[:a.limit]
+            print(f'{carry}: {len(allocs)} allocations',flush=True)
+            scored = sorted(pool.map(quick,[(carry,m) for m in allocs],chunksize=25),key=lambda x:-x[0])
+            keepers = {}
+            for g in range(1,9):
+                # Only teams within 70% of the level's leader go on, plus each team's best, capped at --grid.
+                level = within([x for x in scored if gold_of(x[1])==g],groups=lambda m:tuple(n for n,_,_ in m))
+                for _,m in level[:a.grid]:
+                    keepers[str(m)] = m
+            graded = sorted(pool.map(grid,[(carry,m) for m in keepers.values()],chunksize=2),key=lambda x:-x[0])
+            print(f'{carry}: screened and graded {len(graded)} in {time.time()-t0:.0f}s',flush=True)
+            jobs = {}
+            for g in range(1,9):
+                for _,m,plan in [x for x in graded if gold_of(x[1])==g][:a.refine]:
+                    jobs[str(m)] = (carry,m,plan,None)
+            for _,m,r in seed_rows(carry)[:10]:
+                ms = team_of(m)
+                jobs[str(m)] = (carry,m,{**asdict(PLANS[carry](ms)),**r['plan']},r['gear'])
+            running = {pool.submit(refine_job,j) for j in jobs.values()}
+            while running and left()>0:
+                finished,running = wait(running,timeout=30,return_when=FIRST_COMPLETED)
+                for fut in finished:
+                    try:
+                        m,rec = fut.result()
+                    except Exception as e:
+                        print('  job failed',repr(e)[:200],flush=True)
+                        continue
+                    keep(m,rec,'refine')
+            for f in running:
+                f.cancel()
+            plateau = Plateau(patience=a.patience) if a.patience else None
+            def level_best(g):
+                return max([r['dps'] for r in state.values() if r['target']==carry and r['gold_from_scratch']==g],default=0.)
+            def open_levels():
+                return [g for g in range(1,9) if level_best(g)>0 and not (plateau and plateau.done(g))]
+            def pick():
+                levels = open_levels()
+                if not levels:
+                    return None
+                g = rng.choice(levels)
+                rows = sorted([r for r in state.values() if r['target']==carry and r['gold_from_scratch']==g],key=lambda r:-r['dps'])[:2]
+                if not rows:
+                    rows = sorted([r for r in state.values() if r['target']==carry],key=lambda r:-r['dps'])[:2]
+                r = rng.choice(rows)
+                return carry,tuple(tuple(x) for x in r['members']),r,rng.randrange(2**31)
+            running = set()
+            if any(r['target']==carry for r in state.values()) and left()>0:
+                running = {pool.submit(ils,j) for j in [pick() for _ in range(a.workers)] if j}
+            steps = 0
+            while running:
+                finished,running = wait(running,return_when=FIRST_COMPLETED)
+                for fut in finished:
+                    steps += 1
+                    try:
+                        m,rec = fut.result()
+                    except Exception as e:
+                        print('  job failed',repr(e)[:200],flush=True)
+                        continue
+                    keep(m,rec,'step')
+                    if plateau:
+                        plateau.record(gold_of(m),level_best(gold_of(m)))
+                    job = pick() if left()>0 else None
+                    if job:
+                        running.add(pool.submit(ils,job))
+            print(f'{carry}: done in {time.time()-t0:.0f}s, {steps} restarts',flush=True)
+            for g in range(1,9):
+                rows = sorted([r for r in state.values() if r['target']==carry and r['gold_from_scratch']==g],key=lambda r:-r['dps'])
+                if rows:
+                    print(f"  {g}g {rows[0]['dps']:,.0f} {Allocation(tuple(tuple(x) for x in rows[0]['members'])).label()}",flush=True)
+    print('done',flush=True)

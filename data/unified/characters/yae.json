@@ -1,0 +1,25 @@
+{
+  "name": "Yae", "full_name": "Yae Miko", "element": "electro", "weapon_type": "catalyst", "rarity": 5, "game_id": 10000058,
+  "source": "gachabase_beta", "confidence": "verified_live",
+  "base": {"hp": 10372, "atk": 340, "def": 569},
+  "ascension": {"stat": "cr", "value": 0.192},
+  "energy_cost": 90, "burst_cd": 22.0, "skill_cd": 4.0, "skill_charges": 3,
+  "talent_level": 10,
+  "talents_lv10": {
+    "sakura_l1": 1.092, "sakura_l2": 1.365, "sakura_l3": 1.706, "sakura_l4": 2.133,
+    "burst": 4.68, "tenko": 6.01
+  },
+  "talent_group": {"sakura_l1": "skill", "sakura_l2": "skill", "sakura_l3": "skill", "sakura_l4": "skill", "burst": "burst", "tenko": "burst"},
+  "passives": {
+    "a1_strike_mv": 0.40, "a1_strike_sc_mv": 0.50,
+    "a4_sakura_per_em": 0.0015,
+    "enhance_atk_mv": 0.80, "enhance_sc_mv": 2.00, "enhance_icd": 2.5,
+    "sakura_extended_s": 10.0
+  },
+  "constellations": {
+    "c1_energy_per_tenko": 8, "c1_bonus": 0.50, "c1_duration_s": 10.0
+  },
+  "signature": "Kagura's Verity",
+  "cap_constellation": 1,
+  "notes": "Investment fixed at C1 per project rules. Burst skipped per KQM and Mobalytics. Yae holds no Stellar Jubilee Base DMG bonus."
+}
