@@ -636,11 +636,27 @@ def _generic_saved():
 
 
 _GENERIC_CACHE = {}
+GENERIC_LADDER = DATA / 'generic_ladder.json'
+
+
+def generic_ladder():
+    """The shipped Generic ladder (scripts/generic_ladder.py): best team per carry at 1-12 gold, or None."""
+    try:
+        return json.loads(GENERIC_LADDER.read_text(encoding='utf-8'))
+    except Exception:
+        return None
 
 
 def generic_saved():
     if 'rows' not in _GENERIC_CACHE:
-        _GENERIC_CACHE['rows'] = _generic_saved()
+        rows = _generic_saved()
+        # The shipped ladder too, so a fresh copy without results/ still finds those teams' builds.
+        for carry in ((generic_ladder() or {}).get('carries') or {}).values():
+            for r in carry.values():
+                k = key(r['members'])
+                if k not in rows or r['dps'] > rows[k].get('dps', 0):
+                    rows[k] = r
+        _GENERIC_CACHE['rows'] = rows
     return _GENERIC_CACHE['rows']
 
 

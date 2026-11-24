@@ -63,6 +63,24 @@ with mine:
                 st.caption('Weapons: ' + E.weapons_line(out['members'], out['gear']))
 
 with generic:
+    ladder = E.generic_ladder()
+    if ladder and ladder.get('carries'):
+        st.subheader('Ladder: best team per carry, 1–12 gold')
+        carries = [c for c in ('Sandrone', 'Vesna', 'Tsaritsa', 'Mitya') if c in ladder['carries']]
+        levels = sorted({int(g) for c in carries for g in ladder['carries'][c]})
+        cell = lambda c, g: ladder['carries'][c].get(str(g))
+        st.dataframe(pd.DataFrame([{'Gold': g, **{E.display(c): round(cell(c, g)['dps']) if cell(c, g) else None for c in carries}}
+                                   for g in levels]), hide_index=True, width='stretch',
+                     column_config={E.display(c): st.column_config.NumberColumn(format='%d') for c in carries})
+        which = st.selectbox('Teams for', carries, format_func=lambda c: E.display(c) + (' (on field)' if c in ('Tsaritsa', 'Mitya') else ''))
+        st.dataframe(pd.DataFrame([{'Gold': g, 'Team': E.label(cell(which, g)['members']), 'DPS': round(cell(which, g)['dps']),
+                                    'Weapons': E.weapons_line(cell(which, g)['members'], cell(which, g)['gear'], generic=True)}
+                                   for g in levels if cell(which, g)]),
+                     hide_index=True, width='stretch', column_config={'DPS': st.column_config.NumberColumn(format='%d')})
+        st.caption(f"Built {ladder.get('built', '?')} by scripts/generic_ladder.py. {ladder.get('rules', '')} "
+                   'Open Team Calculator → Generic and pick a team to see its full build and boss times.')
+        st.divider()
+        st.subheader('Search one carry and budget')
     st.write('The best team for one carry at a gold budget, from scratch (Generic mode): the same search the reports use. '
              'It runs for up to the time you set and stops early once it stops improving.')
     a, b, c = st.columns(3)

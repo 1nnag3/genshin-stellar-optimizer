@@ -16,6 +16,7 @@ studies/
 data/account/
 app/data/*
 !app/data/*.sample.json
+!app/data/generic_ladder.json
 
 # Local backups and logs
 _local/
