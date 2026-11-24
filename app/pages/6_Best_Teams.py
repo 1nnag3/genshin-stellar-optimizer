@@ -69,10 +69,15 @@ with generic:
     carry = a.selectbox('Carry', ['Sandrone', 'Vesna', 'Tsaritsa'], format_func=lambda n: E.display(n) + (' (on field)' if n == 'Tsaritsa' else ''))
     gold = b.slider('Gold', 1, 12, 8)
     minutes = c.slider('Minutes (at most)', 2, 20, 8)
+    from gdu.account import MITYA_POOL, SANDRONE_POOL, TSARITSA_POOL, VESNA_POOL
+    pool = sorted(set(MITYA_POOL + SANDRONE_POOL + TSARITSA_POOL + VESNA_POOL) - {carry})
+    ban = st.multiselect('Leave out', pool, format_func=E.display, help='Characters the search may not use, e.g. one you will never pull.')
     if st.button('Run the search', type='primary', key='generic_run'):
-        suffix = f'_app_{gold}g'
+        suffix = f'_app_{gold}g' + ('_no_' + '_'.join(sorted(ban)) if ban else '')
         cmd = [sys.executable, str(E.ROOT / 'scripts/best_team_by_gold.py'), '--carries', carry, '--gold', str(gold),
                '--minutes', str(minutes), '--suffix', suffix] + (['--tsaritsa-c6'] if carry == 'Tsaritsa' else [])
+        if ban:
+            cmd += ['--ban', ','.join(ban)]
         with st.spinner(f'Searching {gold}-gold {E.display(carry)} teams (up to {minutes} minutes)…'):
             run = subprocess.run(cmd, cwd=E.ROOT, capture_output=True, text=True, encoding='utf-8', errors='replace')
         out = E.ROOT / 'results/unified/best_team_by_gold' / f'targets_{carry}{suffix}.json'
@@ -80,13 +85,14 @@ with generic:
             st.error('The search failed.')
             st.code(run.stdout[-2000:] + run.stderr[-2000:])
         else:
-            st.session_state['generic_result'] = (carry, gold, json.loads(out.read_text(encoding='utf-8')))
+            st.session_state['generic_result'] = (carry, gold, json.loads(out.read_text(encoding='utf-8')), ban)
             E._GENERIC_CACHE.clear()
     res = st.session_state.get('generic_result')
     if res:
-        carry, gold, data = res
+        carry, gold, data, ban = res if len(res) == 4 else (*res, [])
         rows = sorted(data.values(), key=lambda r: -r['dps'])[:10]
         st.dataframe(pd.DataFrame([{'#': i + 1, 'Team': E.label(r['members']), 'DPS': round(r['dps']),
                                     'Weapons': E.weapons_line(r['members'], r['gear'], generic=True)} for i, r in enumerate(rows)]),
                      hide_index=True, width='stretch', column_config={'DPS': st.column_config.NumberColumn(format='%d')})
-        st.caption(f'{gold} gold, {E.display(carry)}. Open Team Calculator → Generic and pick a team to see its build and boss times.')
+        left = f" Left out: {', '.join(E.display(n) for n in ban)}." if ban else ''
+        st.caption(f'{gold} gold, {E.display(carry)}.{left} Open Team Calculator → Generic and pick a team to see its build and boss times.')

@@ -42,7 +42,7 @@ Open this folder in Claude Code, Codex or Gemini CLI. `AGENTS.md` explains the l
 | --- | --- |
 | **Home** | Where you stand: roster size, equipped-gear snapshot, saved builds and your next planned pull. |
 | **Team Calculator** | Dummy DPS, build and Stygian boss estimates for any four characters. **Gear source:** *Build search* (your account; **Optimize** refines a build in 1–3 minutes), *Equipped gear* (the loadouts in your GOOD snapshot, with **Tune rotation** and **Optimize with my artifacts**) or *Generic* (a hypothetical account: set any constellations, gold counted from scratch). **Fight:** Stygian (120 s from 0 Energy, the default), 120 s from full Energy, or 60 s from full Energy. |
-| **Best Teams** | *On my account:* the strongest teams you can field today, then optimise one with the standard substats or with your real artifacts. *Generic:* the best team for a carry at N gold from scratch (the same search as `scripts/best_team_by_gold.py`). |
+| **Best Teams** | *On my account:* the strongest teams you can field today, then optimise one with the standard substats or with your real artifacts. *Generic:* the best team for a carry at N gold from scratch (the same search as `scripts/best_team_by_gold.py`), optionally leaving out characters you will never pull. |
 | **Cheapest Clear** | The least extra gold for a carry to clear a boss, from your roster. Options: a constellation cap (C2 by default) and whether a healer or shielder is required. |
 | **Pull Plan** | Your gold projection and pull schedule, with the reserve left after each banner. |
 | **My Account** | **Roster** (edit what you own), **Import** (GOOD export) and **Weapons** (what the optimizer may use). |

@@ -21,7 +21,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT/'scripts'),str(ROOT/'src')]
 import carry_ladder as L
-from gdu.account import has_protection
+from gdu.account import compositions,has_protection
 from gdu.unified_pipeline import lower_priority
 from search_pruning import Plateau,within
 OUT = ROOT/'results/unified/best_team_by_gold'
@@ -30,8 +30,14 @@ BANNED = set()  # characters left out entirely (--ban, e.g. Odette)
 GOLD = 8  # gold budget (--gold); every team found costs exactly this much
 
 
-def ok(m):
+def ok(m, carry=None):
+    """A team the search may keep: protected, no banned character, and (given the carry) the Generic rules, so seeds from
+    older results can't bring back a team today's rules forbid (pools, Sandrone's exclusions, the Valeriy/Alyosha rule)."""
     names = {n for n,_,_ in m}
+    if carry is not None:
+        pools = {tuple(sorted(t)) for t in compositions(carry)}
+        if not L.legal(m) or tuple(sorted(names - {carry})) not in pools or L.EXCLUDE.get(carry, set()) & names:
+            return False
     return has_protection(names) and not any(s and n in NO_SIG for n,_,s in m) and not names&BANNED
 
 
@@ -51,7 +57,7 @@ def seeds(carry):
                 continue
             m = tuple(sorted(tuple(x) for x in r['members']))
             try:
-                if L.gold_of(m) != GOLD or not ok(m) or L.carry_of(m)!=carry:
+                if L.gold_of(m) != GOLD or not ok(m, carry) or L.carry_of(m)!=carry:
                     continue
             except Exception:
                 continue
