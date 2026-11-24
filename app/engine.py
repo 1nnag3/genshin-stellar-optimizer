@@ -20,9 +20,12 @@ from gdu.constants import CRYO, ELECTRO, ELEMENT, ELEMENT_NAMES
 from gdu.data import artifacts, character, weapons
 from gdu.evaluate import Gear
 from gdu.optimizer import FightContext, _result, normalize_gear, refine, screen
-from gdu.owned import norm as _norm
+from gdu.owned import invalidate as _invalidate_owned, norm as _norm, watch as _watch_owned
 from gdu.rotation import BASELINE, Member, Plan
 from gdu.weapons import account_weapons
+
+# The app runs for hours while an export may be re-imported from outside it: re-check the account files on each read.
+_watch_owned()
 
 DATA = ROOT / 'app/data'
 LIBRARY = DATA / 'library.json'
@@ -155,6 +158,7 @@ def load_account():
 
 def save_account(acc):
     ACCOUNT.write_text(json.dumps(acc, indent=1), encoding='utf-8')
+    _invalidate_owned()
 
 
 def gold_cost(members, acc, max_cons=None):

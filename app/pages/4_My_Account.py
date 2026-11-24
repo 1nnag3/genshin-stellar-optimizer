@@ -105,6 +105,7 @@ def import_view(account):
                  help='Updates your planning roster, owned weapons, and equipped gear snapshot together.'):
         E.save_account({**account, **found})
         OW.WEAPONS.write_text(json.dumps(OW.weapon_file(snapshot), indent=1), encoding='utf-8')
+        OW.invalidate()
         try:
             EQ.save_export(snapshot)
         except OSError as error:
@@ -118,6 +119,7 @@ def import_view(account):
         if roster_col.button('Roster & weapons only', help='Updates the account used for planning pulls and searching builds.'):
             E.save_account({**account, **found})
             OW.WEAPONS.write_text(json.dumps(OW.weapon_file(snapshot), indent=1), encoding='utf-8')
+            OW.invalidate()
             st.cache_data.clear()
             roster_col.success('Roster and weapons imported.')
         if gear_col.button('Equipped gear only', help='Updates the equipped gear snapshot used by Team Calculator.'):
