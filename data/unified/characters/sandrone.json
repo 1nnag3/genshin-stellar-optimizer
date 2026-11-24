@@ -1,0 +1,78 @@
+{
+  "name": "Sandrone",
+  "element": "cryo",
+  "weapon_type": "claymore",
+  "rarity": 5,
+  "game_id": 10000133,
+  "source": "gachabase_beta",
+  "confidence": "verified_live",
+  "base": {
+    "hp": 13226,
+    "atk": 342,
+    "def": 752
+  },
+  "ascension": {
+    "stat": "cr",
+    "value": 0.192
+  },
+  "energy_cost": 60,
+  "burst_cd": 15.0,
+  "skill_cd": 4.0,
+  "talent_level": 10,
+  "talents_lv10": {
+    "sweep": 0.85,
+    "beam": 2.423,
+    "beam_sc": 1.615,
+    "overdrive": 0.85,
+    "prism": 0.583,
+    "prism_sc": 0.389,
+    "bombard": 1.588,
+    "ray": 5.954,
+    "ray_sc": 3.97,
+    "beam_sw": 2.423,
+    "prism_sw": 0.583,
+    "ray_sw": 5.954
+  },
+  "talent_group": {
+    "sweep": "na",
+    "beam": "na",
+    "beam_sc": "na",
+    "overdrive": "na",
+    "prism": "skill",
+    "prism_sc": "skill",
+    "bombard": "burst",
+    "ray": "burst",
+    "ray_sc": "burst",
+    "beam_sw": "na",
+    "prism_sw": "skill",
+    "ray_sw": "burst"
+  },
+  "passives": {
+    "a1_prism_mult": 4.0,
+    "a1_tactic_per_stack": 0.1,
+    "a1_tactics_max": 10,
+    "a4_em_per_atk": 0.08,
+    "a4_em_cap": 160,
+    "jubilee_per_100_atk": 0.007,
+    "jubilee_cap": 0.14
+  },
+  "constellations": {
+    "c1_stellar_bonus": 0.3,
+    "c1_decoding_rate": 0.5,
+    "c2_beam_cd": 0.4,
+    "c2_stack_cd": 0.2,
+    "c2_stacks": 3,
+    "c3_target": "na",
+    "c5_target": "burst",
+    "c4_coord_mv": 1.25,
+    "c4_icd": 4.0,
+    "c6_cluster_mv": 0.8,
+    "c6_cluster_hits": 4,
+    "c6_elevation": 0.2,
+    "c4_coord_mv_sw": 1.875,
+    "c6_cluster_mv_sw": 1.2
+  },
+  "signature": "A Teaspoon of Transcendence",
+  "notes": "On-field. Burst and beam use direct Stellar-Conduct in Radiance, otherwise Cryo talent DMG.",
+  "swirl_note": "Radiance: Stellar Swirl (8 s after a party member's Stellar Swirl; Gachabase 10000133, read 2026-11-13): the condensed beam, second Prism Shot and Convective Inhibition Ray deal Stellar Swirl DMG at 242.3% / 58.3% / 595.4% (Stellar-Conduct: 161.5% / 38.9% / 397.0%); C4 cannon 187.5% (125%); C6 cluster 120% (80%). Added 2026-11-13; before that the engine gave her plain talent hits outside a Polestar Field."
+}

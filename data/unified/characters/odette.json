@@ -1,0 +1,129 @@
+{
+  "name": "Odette",
+  "element": "cryo",
+  "weapon_type": "sword",
+  "rarity": 5,
+  "game_id": 10000150,
+  "source": "gachabase_beta",
+  "confidence": "verified_live",
+  "base": {
+    "hp": 12981,
+    "atk": 335,
+    "def": 787
+  },
+  "ascension": {
+    "stat": "cd",
+    "value": 0.384
+  },
+  "energy_cost": 60,
+  "burst_cd": 15.0,
+  "skill_cd": 15.0,
+  "coda_cd": 15.0,
+  "talent_level": 10,
+  "talents_lv10": {
+    "skill": 1.945,
+    "coda_dot": 1.725,
+    "coda_sc": 5.5,
+    "plume": 0.775,
+    "plume_sc": 0.49,
+    "wing": 0.926,
+    "wing_sc": 0.58,
+    "slash": 1.983,
+    "final": 3.065
+  },
+  "talent_group": {
+    "skill": "skill",
+    "coda_dot": "skill",
+    "coda_sc": "skill",
+    "plume": "skill",
+    "plume_sc": "skill",
+    "wing": "skill",
+    "wing_sc": "skill",
+    "slash": "burst",
+    "final": "burst"
+  },
+  "burst_self_bonus": 0.5,
+  "burst_buff_duration_s": 20.0,
+  "double_duration_s": 20.0,
+  "passives": {
+    "a1_stacks": 4,
+    "a1_per_stack": 0.15,
+    "a1_rate": 1.0,
+    "a4_threshold": 1000,
+    "a4_per_100": 0.015,
+    "a4_cap": 0.3,
+    "jubilee_per_100_atk": 0.007,
+    "jubilee_cap": 0.14
+  },
+  "constellations": {
+    "c1_mv": 3.0,
+    "c1_extra_stacks": 2,
+    "c1_rate": 2.0,
+    "c2_atk_per_stack": 0.07,
+    "c2_res": 0.2,
+    "c3_target": "skill",
+    "c5_target": "burst",
+    "c4_other_ratio": 0.5,
+    "c4_coord_mv": 0.66,
+    "c4_icd": 3.5,
+    "c6_elevation": 0.25,
+    "c6_self_elevation": 0.2
+  },
+  "signature": "Whitelake Frostfeather",
+  "notes": "Marvelous Splendor drains from Odette to others while she is off-field. Her double hits therefore lose the buff, but her field-time Coda keeps it.",
+  "swirl_kit": {
+    "name": "Odette",
+    "element": "Cryo",
+    "weapon_type": "Sword",
+    "base_hp": 12981,
+    "base_atk": 335,
+    "base_def": 787,
+    "ascension_stat": "cd",
+    "ascension_value": 0.384,
+    "source": "odette",
+    "talent_level": 10,
+    "multipliers": {
+      "skill_initial": 1.945,
+      "coda_dot": 1.725,
+      "coda_stellar_swirl": 8.26,
+      "plume_ordinary": 0.775,
+      "plume_stellar_swirl": 0.73,
+      "wing_ordinary": 0.926,
+      "wing_stellar_swirl": 0.87,
+      "burst_each": 1.983,
+      "burst_hits": 3,
+      "burst_final": 3.065
+    },
+    "timers": {
+      "skill_cd": 15,
+      "double_duration": 20,
+      "burst_cd": 15,
+      "burst_cost": 60,
+      "burst_self_buff_duration": 20
+    },
+    "passives": {
+      "splendor_initial_stacks": 4,
+      "a4_atk_threshold": 1000,
+      "a4_per_100_atk": 0.015,
+      "a4_cap": 0.3,
+      "jubilee_atk_coefficient": 7e-05,
+      "jubilee_cap": 0.14
+    },
+    "constellations": {
+      "c1_extra_swirl_multiplier": 4.5,
+      "c1_extra_stacks": 2,
+      "c1_transfer_per_second": 2,
+      "c2_atk_per_splendor": 0.07,
+      "c2_cryo_anemo_shred": 0.2,
+      "c3_skill_levels": 3,
+      "c4_share_burst_self_bonus": 0.5,
+      "c4_coordinated_swirl_multiplier": 0.99,
+      "c4_interval": 3.5,
+      "c5_burst_levels": 3,
+      "c6_team_elevation": 0.25,
+      "c6_extra_self_elevation": 0.2
+    },
+    "complete_for_simulation": true,
+    "simulation_status": "integrated provisionally; timing, ICD, particles and snapshot rules include labeled assumptions"
+  }
+}

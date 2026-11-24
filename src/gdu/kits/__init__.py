@@ -1,0 +1,23 @@
+"""Character kits: one mixin class per character, combined into the Simulator in gdu.rotation.
+
+Each kit adds that character's turn (`turn_<name>`) and its delayed hits and buffs to the shared event queue.
+To add a character: write a kit module here, export its class below, add it to Simulator's bases and to
+gdu.constants.ELEMENT, and put its data in data/unified/characters/<name>.json.
+"""
+from .yae import YaeActions
+from .odette import OdetteActions
+from .tsaritsa import TsaritsaActions
+from .danica import DanicaActions
+from .mitya import MityaActions
+from .alyosha import AlyoshaActions
+from .sandrone import SandroneActions
+from .vesna import VesnaActions
+from .faruzan import FaruzanActions
+from .cmc import CmcActions
+from .vody import VodyActions
+from .qiqi import QiqiActions
+from .diona import DionaActions
+from .valeriy import ValeriyActions
+from .beidou import BeidouActions
+from .carries import CarryActions
+from .sucrose import SucroseActions

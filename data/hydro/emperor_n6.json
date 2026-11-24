@@ -1,0 +1,16 @@
+{
+  "name": "Emperor of Fire and Iron: Stygian N6 (7.2 Dire boss 2)",
+  "hp": 14042886,
+  "time_limit_s": 120,
+  "res_base": {"pyro": 0.60, "other": 0.10},
+  "res_horns_intact_increase": 1.50,
+  "horn_ward_units": 64, "horn_hydro_gu_to_break": 32,
+  "horn_break_damage_max_hp": 0.10,
+  "regrow_after_break_s": 10.0,
+  "swirl_does_not_reduce_ward": true,
+  "crabs": {"count": 3, "aura_units": 12, "hydro_gu_to_break": 6, "slam_hydro_share": 0.60, "slam_other_share": 0.10, "slam_cap_max_hp": 0.15, "slam_ward_units": 12,
+            "respawn": "another spawns quickly after one is defeated; none respawn while the horns are broken"},
+  "sources": "Fandom Emperor of Fire and Iron (RES table, ward data, Regeneration, Sternshield Support), retrieved 2026-11-08; yuhengcup 7.2 leyline text from the player's screenshot (HP, 64U horns, 150% RES, 10% HP on break, crab rules)",
+  "res_column_note": "Fandom's RES row reads 10/60/10/10/10/10/10/10. Read as Physical, Pyro, Hydro, ... with Pyro at 60% for a Pyro boss.",
+  "unknown": ["crab HP and RES", "crab respawn delay", "whether 'damage dealt' to a crab before its aura breaks is all damage or only damage while the aura lasts", "boss movement and untargetable time"]
+}

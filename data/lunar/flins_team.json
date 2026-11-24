@@ -1,0 +1,210 @@
+{
+  "_note": "Lunar-Charged team data for Flins / Ineffa / Columbina / Sucrose. Level 90, talents 10/10/10. Verified = Gachabase v7.2.50 beta pages or KQM guides, retrieved 2026-11-08. Assumed = unpublished, chosen here.",
+  "formulas": {
+    "direct": "3 x Stat x MV x (1 + base) x (1 + 6EM/(EM+2000) + reaction bonus) x CRIT x RES x (1 + elevation)",
+    "reaction": "1.8 x 1446.85 x (1 + base) x (1 + 6EM/(EM+2000) + reaction bonus) x CRIT x RES x (1 + elevation), per contributor; summed as highest + 1/2 second + 1/12 third + 1/12 fourth",
+    "not_applied": "Elemental DMG%, common DMG%, Skill/Burst DMG%, enemy DEF",
+    "level_multiplier_90": 1446.85,
+    "thundercloud_interval_s": 2.0,
+    "thundercloud_interval_note": "KQM: ~2s, 2.1-2.3s with on-field hitlag. Assumed 2.1s.",
+    "contributor_window_s": 5.0,
+    "base_bonus_stacking": "additive (KQM Ineffa and Columbina guides)",
+    "elevation_stacking": "additive (KQM Columbina guide)",
+    "source": "KQM Lunar Reaction Guide; HoYoWiki Lunar Reactions; KQM Ineffa/Columbina quick guides"
+  },
+  "Flins": {
+    "base": {
+      "hp": 12491,
+      "atk": 352,
+      "def": 809,
+      "cd": 0.384
+    },
+    "skill_state_na": [
+      1.048,
+      1.058,
+      1.311,
+      0.751,
+      0.751,
+      1.8
+    ],
+    "skill_state_ca": 2.069,
+    "spearstorm": 3.211,
+    "spearstorm_cd": {
+      "C0": 6.0,
+      "C1": 4.0
+    },
+    "manifest_flame_s": 10.0,
+    "short_burst_direct": 1.286,
+    "short_burst_extra_direct": 1.871,
+    "short_burst_cost": 30,
+    "a1_lc_bonus": 0.2,
+    "a4_em_per_atk": 0.08,
+    "a4_em_cap": 160,
+    "moonsign_base_per_100_atk": 0.007,
+    "moonsign_base_cap": 0.14,
+    "c1_flat_energy": 8,
+    "c1_icd": 5.5,
+    "c2_next_na_direct_atk": 0.5,
+    "c2_electro_res_shred": 0.25,
+    "c2_shred_s": 7.0,
+    "source": "Gachabase 10000120 (talents, raw params); KQM Flins quick guide (A1 is a Reaction Bonus for direct and reaction LC; C1 combo)"
+  },
+  "Ineffa": {
+    "base": {
+      "hp": 12613,
+      "atk": 330,
+      "def": 828,
+      "cr": 0.192
+    },
+    "skill": 1.555,
+    "birgitta_discharge": 1.728,
+    "birgitta_interval_s": 2.0,
+    "birgitta_s": 20.0,
+    "skill_cd": 16.0,
+    "burst": 12.182,
+    "burst_cost": 60,
+    "burst_cd": 15.0,
+    "a1_direct_atk": 0.65,
+    "a4_em_per_atk": 0.06,
+    "a4_s": 20.0,
+    "moonsign_base_per_100_atk": 0.007,
+    "moonsign_base_cap": 0.14,
+    "c1_lc_bonus_per_100_atk": 0.025,
+    "c1_cap": 0.5,
+    "c1_s": 20.0,
+    "source": "Gachabase 10000116 (talents, tooltips, raw params); KQM Ineffa quick guide (A1 extra attack on every Discharge with thunderclouds)"
+  },
+  "Columbina": {
+    "base": {
+      "hp": 14695,
+      "atk": 96,
+      "def": 515,
+      "cr": 0.192
+    },
+    "skill_hp": 0.301,
+    "ripple_hp": 0.168,
+    "ripple_interval_s": 2.0,
+    "ripple_s": 25.0,
+    "skill_cd": 17.0,
+    "gi_lc_hp": 0.0847,
+    "gravity_per_2s": 20,
+    "gravity_limit": 60,
+    "burst_hp": 0.58,
+    "domain_lunar_bonus": 0.4,
+    "domain_s": 20.0,
+    "burst_cost": 60,
+    "burst_cd": 15.0,
+    "domain_extra_strike_chance": 0.33,
+    "a1_cr_per_stack": 0.05,
+    "a1_stacks": 3,
+    "a1_s": 10.0,
+    "moonsign_base_per_1000_hp": 0.002,
+    "moonsign_base_cap": 0.07,
+    "c1_gi_on_skill_icd": 15.0,
+    "c1_elevation": 0.015,
+    "c1_energy_active": 6,
+    "c2_gravity_rate": 0.34,
+    "c2_hp_pct": 0.4,
+    "c2_s": 8.0,
+    "c2_active_atk_per_hp": 0.01,
+    "c2_elevation": 0.07,
+    "source": "Gachabase 10000125 (talents, tooltips); KQM Columbina quick guide (ripple attacks every 2s)"
+  },
+  "Sucrose": {
+    "base": {
+      "hp": 9244,
+      "atk": 170,
+      "def": 703,
+      "anemo": 0.24
+    },
+    "skill": 3.8,
+    "burst_dot": 2.66,
+    "burst_absorb": 0.792,
+    "burst_s": 6.0,
+    "c2_burst_extra_s": 2.0,
+    "a1_em": 50,
+    "a1_s": 8.0,
+    "a4_em_share": 0.2,
+    "a4_s": 8.0,
+    "c6_note": "Elemental DMG% only: does not affect Lunar damage",
+    "source": "Gachabase 10000043"
+  },
+  "moonsign_team_bonus": {
+    "anemo_per_100_em": 0.0225,
+    "cap": 0.36,
+    "assumed_duration_s": 20.0,
+    "note": "Non-Moonsign member's Skill/Burst at Ascendant Gleam gives the party Lunar Reaction DMG Bonus (KQM). Duration is not stated; 20s is assumed and Sucrose recasts every rotation."
+  },
+  "weapons": {
+    "Bloodsoaked Ruins R1": {
+      "atk": 674,
+      "cr": 0.221,
+      "lc_bonus_after_burst": 0.36,
+      "after_burst_s": 3.5,
+      "cd_after_lc": 0.28,
+      "cd_s": 6.0,
+      "energy": 12,
+      "energy_icd": 14.0
+    },
+    "Fractured Halo R1": {
+      "atk": 608,
+      "cd": 0.662,
+      "atk_pct_after_es": 0.24,
+      "s": 20.0,
+      "party_lc_bonus_with_shield": 0.4
+    },
+    "A Thousand Floating Dreams R2": {
+      "atk": 542,
+      "em": 265,
+      "party_em": 42,
+      "note": "R1 party EM is 40; R2's 42 is inferred from the usual 2-per-refinement step"
+    },
+    "Prototype Amber": {
+      "atk": 510,
+      "hp_pct": 0.413,
+      "note": "Assumed for Columbina, whose weapon wasn't given. Its passive only gives Energy and healing."
+    },
+    "source": "Gachabase weapons 13516, 13515, 14511, 14406; Sacrificial Jade R5 from the player's screenshot",
+    "Sacrificial Jade R5": {
+      "atk": 454,
+      "cr": 0.368,
+      "offfield_hp_pct": 0.64,
+      "offfield_em": 80,
+      "offfield_after_s": 5.0,
+      "lost_after_onfield_s": 10.0,
+      "note": "From the player's in-game screenshot (Lv. 90, R5). The buff needs more than 5s off-field and ends after 10s on-field."
+    }
+  },
+  "artifacts": {
+    "NotSU": {
+      "em2": 80,
+      "cr4_ascendant": 0.3,
+      "intent_s": 4.0,
+      "party_lunar": 0.1
+    },
+    "SMS": {
+      "er2": 0.2,
+      "party_em_ascendant": 120,
+      "devotion_s": 8.0,
+      "party_lunar": 0.1
+    },
+    "Aubade": {
+      "em2": 80,
+      "offfield_lunar": 0.6,
+      "note": "20% off-field, plus 40% at Ascendant Gleam; lost after 3s on field"
+    },
+    "VV": {
+      "anemo2": 0.15,
+      "shred": 0.4,
+      "s": 10.0
+    },
+    "rule": "Lunar Reaction DMG +10% per different Gleaming Moon effect (Intent from NotSU, Devotion from SMS); copies of one effect don't stack",
+    "source": "Gachabase artifacts 15041, 15042, 15043"
+  },
+  "assumed_rotation": {
+    "source": "KQM Flins quick guide sample: Ineffa E (Q) > Columbina (Q) E > Sucrose Q/ED N1 > Flins combo > Sucrose N1 ED/C; Ineffa and Columbina alternate Bursts",
+    "flins_c1_combo": "E N2 E sQ N4D N3 E sQ N4D N2 E sQ (N4)",
+    "timings_note": "Animation lengths are not published; the timings in gdu/lunar.py are assumptions.",
+    "energy_note": "Zero starting Energy, matching the rest of the project: no support Bursts in rotation 1 and two short Bursts in Flins's first field time. ER requirements are otherwise assumed met."
+  }
+}

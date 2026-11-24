@@ -1,0 +1,13 @@
+{
+  "status": "provisional simulation assumptions, not confirmed beta facts",
+  "default_period": {"with_tsaritsa":22,"without_tsaritsa":20},
+  "timing_seconds": {"switch":0.25,"Vesna_E":0.5,"Vesna_E1":0.45,"Vesna_E2":0.65,"Vesna_E3":0.85,"Vesna_Q":0.9,"Vesna_N3C":1.9,"Vesna_transpose":0.65,"Tsaritsa_E":0.7,"Tsaritsa_Q":1.1,"Tsaritsa_triumph":0.8,"Odette_E":0.65,"Odette_coda":2.4,"Odette_Q":2,"CMC_E":0.65,"CMC_Q":0.95,"Faruzan_E_CA":1.5,"Faruzan_Q":0.8,"Vody_E":0.7,"Vody_Q":1.2},
+  "particles_per_skill": {"Vesna":5,"Tsaritsa":4,"Odette":5,"CMC":3,"Vody":4},
+  "particle_notes":"Vesna/Tsaritsa/CMC/Vody particle counts are assumptions. Odette 5 per 12s is community TC. Faruzan 2 per collapse with 5.5s generation ICD. Particle collection uses the active character at arrival, 1s assumed travel time.",
+  "application_notes":"Anemo normal/pinion share standard 3-hit/2.5s ICD; Windborne initial slash has its own standard ICD. Cryo crystals every 1.5s, Odette double every 2s, Tsaritsa crown every 2s. Elemental application assumptions are varied in sensitivity. Direct Stellar hits apply no aura.",
+  "vesna_resource":"Each normal action/pinion restores 0.25 Sword Essence; charged attack 0.5; initial E 2, Q 1, max 3; Windborne consumes 1 except first C1 Lv3. These resource quantities are assumptions supported by community descriptions, not measured frames.",
+  "high_constellations":"Level 13 multiplier / level 10 = 85/72, the common talent progression and observed Vesna E table. Rounded values introduce small errors; C3+ estimates retain this limitation.",
+  "energy":"Minimum ER solved against capped chronological energy flows over a two-cycle superrotation; 3% particle margin by default. Expected Favonius procs use actual on-field hit count and CRIT, with a pessimistic sensitivity. No enemy energy drops.",
+  "artifact_quality":"Read-only shared high standard: 2 fixed rolls/type, 20 liquid rolls, at most 12 total/type. Mean roll tiers. Weak: 10 liquid, cap 8. Aggregate KQM standard, not a five-piece inventory optimizer.",
+  "exclusions":"Tsaritsa Honor mixed-carry plans and CMC special charged attacks are outside this provisional search. Unknown artifact 15050 incomplete effects excluded. No claim of a global optimum over every possible combat strategy."
+}

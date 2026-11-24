@@ -1,0 +1,54 @@
+{
+ "name": "Qiqi",
+ "element": "cryo",
+ "weapon_type": "sword",
+ "rarity": 5,
+ "source": "gachabase_release_7.2.0",
+ "confidence": "talents and stats from database; timings, Burst Stellar Swirl ratio and Herald behaviour partly assumed",
+ "base": {
+  "hp": 12368,
+  "atk": 287,
+  "def": 922
+ },
+ "ascension": {
+  "stat": "healing_bonus",
+  "value": 0.221
+ },
+ "energy_cost": 80,
+ "burst_cd": 20.0,
+ "skill_cd": 15.0,
+ "herald_duration_s": 15.0,
+ "talents_lv10": {
+  "skill": 1.73,
+  "coordinated": 0.432,
+  "burst": 5.13,
+  "burst_stellar": 5.352
+ },
+ "talent_group": {
+  "skill": "skill",
+  "coordinated": "skill",
+  "burst": "burst",
+  "burst_stellar": "burst"
+ },
+ "stellar_swirl_ratio_assumed": 1.5,
+ "timings": {
+  "skill_s": 0.7,
+  "burst_s": 1.4,
+  "confidence": "assumed"
+ },
+ "passives": {
+  "herald_reaction_bonus": 0.5,
+  "witch_revelation_required": true
+ },
+ "constellations": {
+  "c1_energy": 6,
+  "c2_atk": 0.5,
+  "c3_target": "burst",
+  "c5_target": "skill",
+  "c6_glimpse_atk": 6.0,
+  "c6_stacks": 4,
+  "fixed_c": 6
+ },
+ "signature": null,
+ "notes": "Standard-banner, so the account search treats C6 as free. Assumes Witch's Revelation is complete. 2 particles per 6s from Mobalytics."
+}

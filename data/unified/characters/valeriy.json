@@ -1,0 +1,71 @@
+{
+  "name": "Valeriy",
+  "element": "electro",
+  "weapon_type": "sword",
+  "rarity": 4,
+  "game_id": 10000137,
+  "source": "gachabase_beta",
+  "confidence": "verified_live",
+  "base": {
+    "hp": 10005,
+    "atk": 255,
+    "def": 703,
+    "em": 0
+  },
+  "ascension": {
+    "stat": "atk_pct",
+    "value": 0.24
+  },
+  "energy_cost": 60,
+  "burst_cd": 15.0,
+  "skill_cd": 10.0,
+  "talent_level": 10,
+  "talents_lv10": {
+    "skill": 2.988,
+    "burst": 2.432,
+    "shell": 0.567,
+    "mortar": 4.126,
+    "directive_el": 0.4378,
+    "directive_sc": 1.3133
+  },
+  "talent_group": {
+    "skill": "skill",
+    "burst": "burst",
+    "shell": "burst",
+    "mortar": "na",
+    "directive_el": "na",
+    "directive_sc": "na"
+  },
+  "directive_stacks": 15,
+  "directive_duration_s": 18.0,
+  "shell_duration_s": 12.0,
+  "momentum_cap": 100,
+  "momentum_threshold": 40,
+  "momentum_on_skill": 40,
+  "passives": {
+    "a1_per_hit": 5,
+    "a1_cap": 80,
+    "a4_per_momentum_sc": 0.009,
+    "a4_per_momentum_other": 0.003
+  },
+  "constellations": {
+    "c1_energy": 6,
+    "c1_energy_per_10": 1.5,
+    "c1_energy_cap": 15,
+    "c1_icd": 15.0,
+    "c1_first_skill_mult": 1.5,
+    "c2_team_em": 100,
+    "c2_duration_s": 18.0,
+    "c3_target": "na",
+    "c4_momentum_cap": 30,
+    "c4_efficiency": 0.3,
+    "c4_a1_cap": 104,
+    "c5_target": "skill",
+    "c6_damage_mult": 2.0,
+    "c6_electro_cr": 0.1,
+    "c6_stellar_cd": 0.4,
+    "c6_duration_s": 7.0
+  },
+  "signature": null,
+  "notes": "Modeled off field: Burst, Skill and Direct-Fire Mortar in one turn. Values read from Gachabase beta, level-13 Directive and Mortar scaling assumed to follow the standard elemental curve."
+}

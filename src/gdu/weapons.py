@@ -1,0 +1,534 @@
+"""Weapon policy and passives. Passives become per-hit arrays computed from the Timeline."""
+from __future__ import annotations
+
+from typing import Dict, List, Optional
+
+import numpy as np
+
+from .data import character, weapons as _weapons
+from .rotation import CRYO, ELEMENT, STELLAR, TALENT, ELECTRO, Timeline
+
+# ---- The two modes -----------------------------------------------------------------------------------------------
+# Generic (Scenario.account False): a hypothetical account. Every four-star at R5, except weapon-banner-only four-stars at
+#   R1; standard-banner five-stars at R1; a character's signature when that character is bought with it (user, 2026-11-23).
+# Account (Scenario.account True): the player's GOOD import (gdu.owned). Only owned weapons, at the owned refinement and
+#   copy count; nothing unowned, except a Stellar character's signature bought as part of a pull plan. Without an import
+#   (no owned weapons on file) account mode falls back to the generic pool so a fresh checkout still runs.
+EXCLUDED_CLASSES = {"limited_5star"}
+ELIGIBLE_CLASSES = {"standard", "craftable", "starglitter_shop", "battle_pass", "fishing", "story_reward", "event", "past_event_4star"}
+ACCOUNT_CLASS = "limited_5star"   # limited five-stars: only usable when owned (account) or as a signature
+# Generic mode includes weapon-banner four-stars at R1 (user, 2026-11-23; earlier only the 8-gold targets did).
+BANNER_4STAR_R1 = True
+# Passive keys that scale with refinement (R1 x (1 + 0.25 (r - 1)), the standard rule). Durations, cooldowns, stack
+# limits and shares don't scale. Effects hard-coded in the engine (e.g. Freedom-Sworn's team buff) use refinement_scale.
+SCALING_KEYS = {
+    'atk_pct', 'cr', 'cd', 'em', 'elemental', 'hp_pct', 'er', 'common_dmg', 'burst_cr', 'burst_dmg', 'conditional_cr',
+    'other_talent', 'same_em', 'team_em', 'other_atk_pct', 'em_per_member', 'stellar_per_member', 'stellar_per_stack',
+    'atk_per_stack', 'team_stellar', 'skill_atk_pct', 'skill_em', 'skill_em_stack', 'skill_burst_dmg', 'ca_em',
+    'zero_energy_atk_pct', 'zero_energy_cd', 'cast_atk_pct', 'swirl_atk_pct', 'offfield_atk_pct', 'onfield_atk_pct',
+    'self_reaction_atk_pct', 'self_reaction_em', 'self_reaction_energy', 'self_stellar_atk_pct', 'self_stellar_bonus',
+    'cycle_atk_pct', 'cycle_em', 'cycle_stellar', 'healed_atk_pct', 'talent_dmg_vs_electro', 'em_to_atk', 'others_energy',
+}
+# Passive values known from a source at R1, used instead of scaling the data value.
+# Jade Vista R1: +64 EM / +12% ATK per teammate (genshin-builds). Frostbreath R1: +20% ATK, 6 Energy to the others
+# (genshin-builds). Wandering Evenstar R1: 24% of EM as ATK.
+REFINEMENT_R1 = {"Wandering Evenstar": {"em_to_atk": 0.24},
+                 "Jade Vista": {"same_em": 64, "other_atk_pct": 0.12},
+                 "Frostbreath": {"self_reaction_atk_pct": 0.20, "others_energy": 6}}
+
+
+def owned_weapons() -> Dict[str, int]:
+    """{weapon: highest owned refinement} on the imported account (gdu.owned)."""
+    from .owned import weapons
+    return weapons()
+
+
+def owned_copies() -> Dict[str, int]:
+    """{weapon: number of copies owned} on the imported account (gdu.owned)."""
+    from .owned import weapon_copies
+    return weapon_copies()
+
+
+def refinement_scale(weapon_name: str, scenario) -> float:
+    """How much stronger a scaling passive is at the account's refinement than in the data (1.0 outside account mode)."""
+    if scenario is None or not getattr(scenario, "account", False):
+        return 1.0
+    own = owned_weapons().get(weapon_name)
+    if not own:
+        return 1.0
+    data_r = refinement(weapon_data(weapon_name))
+    return (1 + 0.25 * (own - 1)) / (1 + 0.25 * (data_r - 1))
+
+
+def account_refined() -> Dict[str, dict]:
+    """Effect values at the owned refinement, for owned weapons whose refinement differs from the data's."""
+    own = owned_weapons()
+    out = {}
+    for w, r in own.items():
+        try:
+            data = weapon_data(w)
+        except KeyError:
+            continue
+        if w in REFINEMENT_R1:
+            out[w] = {k: v * (1 + 0.25 * (r - 1)) for k, v in REFINEMENT_R1[w].items()}
+            continue
+        data_r = refinement(data)
+        if r == data_r:
+            continue
+        f = (1 + 0.25 * (r - 1)) / (1 + 0.25 * (data_r - 1))
+        scaled = {k: v * f for k, v in data.get("effect", {}).items()
+                  if k in SCALING_KEYS and isinstance(v, (int, float)) and not isinstance(v, bool)}
+        if scaled:
+            out[w] = scaled
+    return out
+
+
+def owned_banner_4stars() -> Dict[str, int]:
+    """Weapon-banner four-stars the account owns, with their refinement."""
+    out = {}
+    for w, r in owned_weapons().items():
+        try:
+            if weapon_data(w)["class"] == "weapon_banner_4star":
+                out[w] = r
+        except KeyError:
+            pass
+    return out
+
+
+def account_effect(weapon_name: str, effect: dict, scenario) -> dict:
+    """The weapon's effect at the refinement the player owns when the scenario is the account; otherwise unchanged."""
+    if scenario is not None and getattr(scenario, "account", False):
+        refined = account_refined().get(weapon_name)
+        if refined:
+            return {**effect, **refined}
+    return effect
+
+
+def signature_of(name: str) -> Optional[str]:
+    return character(name).get("signature")
+
+
+def weapon_data(name: str) -> dict:
+    data = _weapons()
+    if name in data["signature_weapons"]:
+        out = dict(data["signature_weapons"][name])
+        out["name"] = name
+        out["class"] = "signature"
+        return out
+    for weapon in data["alternatives"]:
+        if weapon["name"] == name:
+            return weapon
+    raise KeyError(f"Unknown weapon {name}")
+
+
+def refinement(weapon: dict) -> int:
+    """Refinement the data values describe: 4-stars R5 and 5-stars R1, unless the weapon states its own
+    (weapon-banner four-stars R1, Exaiphanes Blade R5)."""
+    if "refinement" in weapon and weapon.get("class") in ("story_reward", "weapon_banner_4star"):
+        return weapon["refinement"]
+    if weapon.get("class") == "weapon_banner_4star":
+        return 1
+    return 5 if weapon["star"] in (3, 4) else 1
+
+
+def alternatives_for(name: str, allow_battle_pass: bool = True) -> List[str]:
+    """Generic-mode pool for a character (no signatures)."""
+    wtype = character(name)["weapon_type"]
+    out = []
+    for w in _weapons()["alternatives"]:
+        if w["type"] != wtype or w["class"] not in (ELIGIBLE_CLASSES | ({"weapon_banner_4star"} if BANNER_4STAR_R1 else set())):
+            continue
+        if not allow_battle_pass and w["class"] == "battle_pass":
+            continue
+        out.append(w["name"])
+    return out
+
+
+def weapons_for(name: str, signature: bool, allow_battle_pass: bool = True) -> List[str]:
+    """Generic mode: the signature if the character has it, otherwise the generic pool."""
+    if signature:
+        sig = signature_of(name)
+        return [sig] if sig else []
+    return alternatives_for(name, allow_battle_pass)
+
+
+def account_weapons(name: str, signature: bool, scenario) -> List[str]:
+    """Account mode: owned weapons of the character's type, plus their signature when the plan buys or owns it.
+
+    Without an imported account (no owned weapons on file), the generic pool is used instead."""
+    wtype = character(name)["weapon_type"]
+    own = owned_weapons()
+    if not own:
+        usual = [w for w in alternatives_for(name, scenario.allow_battle_pass) if weapon_data(w)["star"] < 5 or weapon_data(w)["class"] == "story_reward"]
+        out = ([signature_of(name)] if signature and signature_of(name) else []) + usual
+        return [w for w in out if w not in scenario.banned_weapons]
+    out = [signature_of(name)] if signature and signature_of(name) else []
+    table = _weapons()
+    for w in table["alternatives"]:
+        if w["name"] in own and w["type"] == wtype and w["name"] not in out:
+            out.append(w["name"])
+    # Another character's signature that the account owns can be used too.
+    for w, data in table["signature_weapons"].items():
+        if w in own and data["type"] == wtype and w not in out and w != signature_of(name):
+            out.append(w)
+    return [w for w in out if w not in scenario.banned_weapons]
+
+
+ACCOUNT_REFINED = account_refined()       # snapshots for scripts that import these names; the engine calls the functions
+ACCOUNT_OWNED_BANNER = owned_banner_4stars()
+
+
+def window_mask(times: np.ndarray, starts: List[float], duration: float) -> np.ndarray:
+    """True for each time that falls within duration after any start."""
+    if not len(starts):
+        return np.zeros(len(times), dtype=bool)
+    arr = np.sort(np.asarray(starts))
+    idx = np.searchsorted(arr, times, side="right") - 1
+    ok = idx >= 0
+    diff = np.where(ok, times - arr[np.clip(idx, 0, None)], np.inf)
+    return diff <= duration
+
+
+def casts(tl: Timeline, name: str, *abilities) -> List[float]:
+    return [t for n, a, t in tl.casts if n == name and a in abilities]
+
+
+def stellar_times(tl: Timeline, owner_idx: int) -> List[float]:
+    a = tl.arrays
+    return a["t"][(a["owner"] == owner_idx) & (a["kind"] == STELLAR)].tolist()
+
+
+def zero_energy_mask(tl: Timeline, name: str, times: np.ndarray) -> np.ndarray:
+    """True where the character's Energy is exactly 0, from the fight's energy ledger (False everywhere if it wasn't kept)."""
+    events = getattr(tl, "energy_events", None)
+    if not events:
+        return np.zeros(len(times), dtype=bool)
+    mine = sorted((e["t"], e["after"]) for e in events if e["character"] == name)
+    scenario = getattr(tl, "scenario", None)
+    start = character(name)["energy_cost"] if scenario is not None and getattr(scenario, "start_full_energy", False) else 0.0
+    if not mine:
+        return np.full(len(times), start <= 1e-9)
+    at = np.array([x for x, _ in mine])
+    after = np.array([y for _, y in mine])
+    idx = np.searchsorted(at, times, side="right") - 1
+    energy = np.where(idx >= 0, after[np.clip(idx, 0, None)], start)
+    return energy <= 1e-9
+
+
+# Cast names that are an Elemental Skill use (Odette's Coda is her Skill in its transformed form; windborne as before).
+SKILL_ABILITIES = ("skill", "coda", "windborne")
+
+
+def zero_effects(n: int) -> Dict[str, np.ndarray]:
+    return {k: np.zeros(n) for k in ("atk", "flat", "em", "cr", "cd", "stellar", "stellar_cd", "sc_only_stellar", "sw_only_stellar", "common", "talent")}
+
+
+def weapon_static(weapon: dict, name: str, tl: Timeline) -> Dict[str, float]:
+    """Unconditional stats from the weapon passive."""
+    e = account_effect(weapon.get("name", name), weapon.get("effect", {}), getattr(tl, "scenario", None))
+    out = {k: e[k] for k in ("atk_pct", "cr", "cd", "hp_pct", "em", "er") if k in e and not e.get("widsith")}
+    if weapon.get('name') == "Winter's Heavy Heart":
+        out["em"] = e["em_per_member"] * min(e["max_members"], sum(1 for n in tl.names if ELEMENT[n] in (CRYO, ELECTRO)))
+    if weapon.get('name') == 'A Thousand Floating Dreams':
+        same = sum(1 for n in tl.names if n != name and ELEMENT[n] == ELEMENT[name])
+        out["em"] = e["same_em"] * same
+    if weapon.get('name') == 'Beyond the Chrysalis':
+        out.pop('cd', None)
+    if weapon.get('name') == 'Exaiphanes Blade' and name == 'CMC':
+        fx = weapon['traveler_effect']
+        out['cd'] = out.get('cd', 0.) + fx['cd_per_element'] * fx['elements_resonated']
+    if weapon.get('name') == 'Primordial Jade Winged-Spear':
+        out.pop('atk_pct', None)
+    if e.get("jade_vista"):
+        same = sum(1 for n in tl.names if n != name and ELEMENT[n] == ELEMENT[name])
+        other = 3 - same
+        out["em"] = e["same_em"] * same
+        out["atk_pct"] = e["other_atk_pct"] * other
+    return out
+
+
+def weapon_effects(tl: Timeline, owner_idx: int, name: str, weapon_name: str, full_self=False) -> Dict[str, np.ndarray]:
+    """Time-dependent passive effects for one wielder. These are per-hit arrays for the whole team."""
+    a = tl.arrays
+    n = len(a["t"])
+    out = zero_effects(n)
+    t = a["t"]
+    own = a["owner"] == owner_idx
+    hit_own = own.copy()
+    if full_self:
+        own = np.ones(n, dtype=bool)
+    weapon = weapon_data(weapon_name)
+    e = account_effect(weapon_name, weapon.get("effect", {}), getattr(tl, "scenario", None))
+    triggers = tl.triggers.get(name, [])
+
+    if weapon_name == "A Teaspoon of Transcendence":
+        ca_hits = t[hit_own & np.isin(tl.labels, ["Sandrone: Sweeping fire", "Sandrone: Condensed beam", "Sandrone: Condensed beam (no Radiance)"])].tolist()
+        stacks = np.minimum(3, np.array([sum(0 <= time - h <= 5 for h in ca_hits) for time in t]))
+        out['stellar'][own] += stacks[own] * e['ca_stellar_bonus_stack']
+    elif weapon_name == "Silverdawn":
+        starts = sorted(casts(tl, name, "skill", "burst"))
+        hits = stellar_times(tl, owner_idx)
+        uptime = np.zeros(n, dtype=bool)
+        for i, s in enumerate(starts):
+            end = s + e["base_duration_s"]
+            extends = 0
+            for h in hits:
+                if s <= h <= end and extends < e["extend_max"]:
+                    end += e["extend_s"]
+                    extends += 1
+            uptime |= (t >= s) & (t <= end)
+        mask = uptime & own
+        out["atk"][mask] += e["cast_atk_pct"]
+        out["stellar_cd"][mask] += e["cast_stellar_cd"]
+    elif weapon_name == "Torrents of Spring":
+        electro_hits = t[hit_own & (a["element"] == ELECTRO)].tolist()
+        sc_hits = stellar_times(tl, owner_idx)
+        decree = window_mask(t, electro_hits, e["decree_duration_s"])
+        complete = window_mask(t, sc_hits, e["decree_duration_s"])
+        active = a['active_owner'] == owner_idx if full_self else a["onfield"] == 1.0
+        out["stellar"][decree & active] += e["decree_stellar_active"]
+        out["stellar"][complete & active] += e["complete_stellar_active"]
+        out["atk"][complete & own] += e["complete_atk_pct"]
+    elif weapon_name == "Whitelake Frostfeather":
+        raw_hits = t[hit_own & (a['group'] == 1)].tolist()
+        accepted = []
+        for hit in raw_hits:
+            if not accepted or hit - accepted[-1] >= .1 - 1e-8:
+                accepted.append(hit)
+        skill_hits = np.array(accepted)
+        stacks = np.zeros(n)
+        for hit in skill_hits:
+            stacks += (t >= hit) & (t <= hit + e["stack_duration_s"])
+        stacks = np.minimum(stacks, e["stack_max"])
+        out["atk"][own] += (stacks * e["skill_atk_stack"])[own]
+        out["stellar_cd"][own & (stacks >= e["stack_max"])] += e["stellar_cd_at_max"]
+    elif weapon_name == "Azurelight":
+        # 12 s after each Elemental Skill (Odette's Coda is her transformed Skill): ATK up; at 0 Energy also more ATK and CRIT DMG.
+        window = window_mask(t, casts(tl, name, *SKILL_ABILITIES), e["skill_window_s"]) & own
+        out["atk"][window] += e["skill_atk_pct"]
+        empty = window & zero_energy_mask(tl, name, t)
+        out["atk"][empty] += e["zero_energy_atk_pct"]
+        out["cd"][empty] += e["zero_energy_cd"]
+    elif weapon_name == "Kagura's Verity":
+        skill_casts = casts(tl, name, "skill")
+        stacks = np.zeros(n)
+        for s in skill_casts:
+            stacks += (t >= s) & (t <= s + e["stack_duration_s"])
+        stacks = np.minimum(stacks, e["stack_max"])
+        out["sc_only_stellar"][own] += (stacks * e["sc_bonus_stack"])[own]
+        talent_skill = own & (a["kind"] == TALENT) & (a["group"] == 1)
+        out["talent"][talent_skill] += (stacks * e["skill_dmg_stack"])[talent_skill]
+        out["talent"][own & (a["kind"] == TALENT) & (stacks >= e["stack_max"])] += e["electro_at_max"]
+    elif weapon_name == "Starsealed Edict":
+        skill_casts = casts(tl, name, "skill")
+        mask = window_mask(t, skill_casts, e["skill_em_duration_s"]) & own
+        out["em"][mask] += e["skill_em"] + e["stack_em"] * e["stack_max"]
+        rad = mask & (a["in_field"] == 1.0)
+        out["stellar_cd"][rad] += e["stack_sc_cd"] * e["stack_max"]
+    elif weapon_name in ("Blade of Atonement", "Song of the Vigil"):
+        mask = window_mask(t, triggers, e["duration_s"]) & own
+        out["atk"][mask] += e["self_stellar_atk_pct"]
+        if "self_reaction_em" in e:
+            out["em"][mask] += e["self_reaction_em"]
+    elif weapon_name == "Forged by the Golden Melody":
+        phase = (np.floor((t + getattr(tl, 'weapon_phase', 0.)) / 10).astype(int) % 3)
+        out['atk'][own & (phase == 0)] += e['cycle_atk_pct']
+        out['em'][own & (phase == 1)] += e['cycle_em']
+        out['stellar'][own & (phase == 2)] += e['cycle_stellar']
+        accepted = []
+        for s in sorted(triggers):
+            if not accepted or s - accepted[-1] >= e["contrapuntal_icd_s"]:
+                accepted.append(s)
+        mask = window_mask(t, accepted, e["contrapuntal_duration_s"]) & own
+        out['atk'][mask & (phase == 0)] += e['cycle_atk_pct']
+        out['em'][mask & (phase == 1)] += e['cycle_em']
+        out['stellar'][mask & (phase == 2)] += e['cycle_stellar']
+    elif weapon_name == "Tidal Shadow":
+        heals = casts(tl, "Alyosha", "heal")
+        active_sandrone = np.zeros(n, dtype=bool)
+        for h in heals:
+            active_sandrone |= (t >= h) & (t <= h + e["duration_s"])
+        out["atk"][active_sandrone & own & (a["onfield"] == 1.0)] += e["healed_atk_pct"]
+    elif weapon_name == "Emberwell":
+        mask = window_mask(t, triggers, e["duration_s"]) & own
+        out["atk"][mask] += e["self_reaction_atk_pct"]
+        stellar_mask = window_mask(t, stellar_times(tl, owner_idx), e['duration_s']) & own
+        out["stellar"][stellar_mask] += e["self_stellar_bonus"]
+    elif weapon_name == "Finale of the Deep":
+        mask = window_mask(t, casts(tl, name, "skill", "coda", "windborne"), e["duration_s"]) & own
+        out["atk"][mask] += e["skill_atk_pct"]
+    elif weapon_name == "Heretic's Molten Blade":
+        out["atk"][own & (a["onfield"] == 1.0)] += e["onfield_atk_pct"]
+    elif weapon_name == "Echoes of the Heart":
+        mask = window_mask(t, triggers, e["duration_s"]) & own
+        out["em"][mask] += e["self_reaction_em"]
+        out["stellar"][mask] += e["self_stellar_bonus"]
+    elif weapon_name == "The Widsith":
+        entries = sorted(a0 for a0, b0, who in tl.on_field if who == name)
+        accepted = []
+        for s in entries:
+            if not accepted or s - accepted[-1] >= e["cd_s"]:
+                accepted.append(s)
+        mask = window_mask(t, accepted, e["duration_s"]) & own
+        # The theme song is random, so this uses the expected value across the three songs.
+        out["atk"][mask] += e["atk_pct"] / 3.0
+        out["em"][mask] += e["em"] / 3.0
+        out["talent"][mask] += e["elemental"] / 3.0
+    elif weapon_name == "Clash of Kings":
+        accepted = []
+        for s in sorted(casts(tl, name, "skill", "burst")):
+            if not accepted or s - accepted[-1] >= e["icd_s"]:
+                accepted.append(s)
+        mask = window_mask(t, accepted, e["duration_s"]) & own
+        out["atk"][mask] += e["skill_atk_pct"]
+        out["em"][mask] += e["skill_em"]
+    elif weapon_name == "Covenant of Frost and Snow":
+        mask = window_mask(t, casts(tl, name, "skill"), e["duration_s"]) & own
+        out["em"][mask] += e["skill_em"]
+    elif weapon_name == "Frostbreath":
+        mask = window_mask(t, triggers, e["duration_s"]) & own
+        out["atk"][mask] += e["self_reaction_atk_pct"]
+    elif weapon_name == "Lion's Roar":
+        out["talent"][own & (a["kind"] == TALENT)] += e["talent_dmg_vs_electro"] * 0.5
+    elif weapon_name == "The Stringless":
+        out["talent"][own & (a["kind"] == TALENT) & (a["group"] >= 1)] += e["skill_burst_dmg"]
+    elif weapon_name == 'Beyond the Chrysalis':
+        entries = [x for x, y, who in tl.on_field if who == name]
+        for start in entries:
+            next_leave = min((y for x, y, who in tl.on_field if who == name and x == start), default=start)
+            hits = t[hit_own & (a['kind'] == STELLAR) & (t >= start) & (t < next_leave)]
+            if len(hits):
+                out['cd'][own & (t >= start) & (t < next_leave)] += .56
+            if len(hits) > 1:
+                out['stellar'][own & (t >= hits[0]) & (t < next_leave)] += .36
+    elif weapon_name == 'Exaiphanes Blade' and name == 'CMC':
+        accepted = []
+        for hit in t[hit_own]:
+            if not accepted or hit - accepted[-1] >= 5.:
+                accepted.append(hit)
+        # Main rankings use the free R5 (+40%). The player's own Exaiphanes is R3 (+24%; same Energy and CRIT DMG), per their GO export.
+        sc = getattr(tl, 'scenario', None)
+        atk = ACCOUNT_REFINED.get('Exaiphanes Blade', {}).get('atk_pct') if sc is not None and getattr(sc, 'account', False) else None
+        out['atk'][own & window_mask(t, accepted, 8.)] += atk if atk is not None else weapon['traveler_effect']['atk_pct']
+    elif weapon_name == "Astral Vulture's Crimson Plumage":
+        out['atk'][own & window_mask(t, triggers, 12.)] += e['swirl_atk_pct']
+    elif weapon_name == 'Fractured Halo':
+        out['atk'][own & window_mask(t, casts(tl, name, 'skill', 'burst'), 20.)] += e['cast_atk_pct']
+    elif weapon_name == 'Symphonist of Scents':
+        out['atk'][own & (a['active_owner'] != owner_idx)] += e['offfield_atk_pct']
+    elif weapon_name == 'Calamity Queller':
+        for s in casts(tl, name, 'skill'):
+            live = own & (t >= s) & (t < s + 20.)
+            ramp = np.minimum(6, np.floor(np.maximum(0, t - s) + 1)) * .032
+            out['atk'][live] = np.maximum(out['atk'][live], (ramp * np.where(a['active_owner'] == owner_idx, 1., 2.))[live])
+    elif weapon_name == 'A Thousand Blazing Suns':
+        accepted = []
+        for s in sorted(casts(tl, name, 'skill', 'burst')):
+            if not accepted or s - accepted[-1] >= 10.:
+                accepted.append(s)
+        mask = own & window_mask(t, accepted, 6.)
+        out['atk'][mask] += .28
+        out['cd'][mask] += .20
+    elif weapon_name == 'A Thousand Floating Dreams':
+        other = sum(1 for x in tl.names if x != name and ELEMENT[x] != ELEMENT[name])
+        out['talent'][own & (a['kind'] == TALENT)] += e['other_talent'] * other
+    elif weapon_name == 'Harbinger of Dawn':
+        out['cr'][own] += .28 if 'Vody' in tl.names or 'Alyosha' in tl.names else .14
+    elif weapon_name == 'Lost Prayer to the Sacred Winds':
+        for start, end, who in tl.on_field:
+            if who != name:
+                continue
+            mask = own & (t >= start) & (t < end)
+            out['talent'][mask] += .08 * np.minimum(4, np.floor((t[mask] - start) / 4))
+    elif weapon_name == 'Primordial Jade Winged-Spear':
+        accepted = []
+        for hit in t[hit_own & (a['active_owner'] == owner_idx)]:
+            if not accepted or hit - accepted[-1] >= .3:
+                accepted.append(hit)
+        stacks = np.minimum(7, np.array([sum(0 <= time - hit <= 6 for hit in accepted) for time in t]))
+        out['atk'][own] += stacks[own] * .032
+        out['talent'][own & (stacks == 7)] += .12
+    elif weapon_name == "Thundering Pulse":
+        # Three emblems: Normal Attack damage in the last 5s, a Skill in the last 10s, and Energy below full, taken as always.
+        normal_hits = t[hit_own & (a["kind"] == TALENT) & (a["group"] == 0)].tolist()
+        stacks = 1 + window_mask(t, normal_hits, 5.0).astype(int) + window_mask(t, casts(tl, name, "skill"), 10.0).astype(int)
+        values = np.array([0.0, 0.12, 0.24, 0.40])
+        mask = own & (a["kind"] == TALENT) & (a["group"] == 0)
+        out["talent"][mask] += values[stacks][mask]
+    elif weapon_name == "Hamayumi":
+        # R5 at less than full Energy. Doubling at full Energy isn't modeled, which favors no one on a Burst-using carry.
+        out["talent"][own & (a["kind"] == TALENT) & (a["group"] == 0)] += 0.32
+    elif weapon_name == "Skyward Pride":
+        out["talent"][own & (a["kind"] == TALENT)] += e["common_dmg"]
+    elif weapon_name == '"The Catch"':
+        mask = own & (a["kind"] == TALENT) & (a["group"] == 2)
+        out["talent"][mask] += e["burst_dmg"]
+        out["cr"][mask] += e["burst_cr"]
+    elif weapon_name == "Winter's Heavy Heart":
+        out['stellar'][own] += e['stellar_per_member'] * min(e['max_members'], sum(1 for x in tl.names if ELEMENT[x] in (CRYO, ELECTRO)))
+    elif weapon_name == 'Dawning Frost':
+        skill_hits = t[hit_own & (a['group'] == 1)].tolist()
+        out['em'][own] += e['skill_em'] * window_mask(t, skill_hits, e['duration_s'])[own]
+    elif weapon_name == 'New Bough':
+        uses = sorted(casts(tl, name, 'skill', 'coda'))
+        triggers = []
+        last = -1e9
+        for h in t[hit_own]:
+            k = np.searchsorted(uses, h, side='right') - 1
+            if k >= 0 and h - uses[k] <= e['after_skill_s'] and h - last >= e['icd_s'] - 1e-9:
+                triggers.append(h)
+                last = h
+        if triggers:
+            arr = np.array(triggers)
+            stacks = np.minimum(e['max_stacks'], np.searchsorted(arr, t, side='right') - np.searchsorted(arr, t - e['stack_s'], side='left'))
+            out['atk'][own] += e['atk_per_stack'] * stacks[own]
+            out['stellar'][own] += e['stellar_per_stack'] * stacks[own]
+    elif weapon_name == 'Silver Light':
+        uses = np.array(sorted(casts(tl, name, 'skill', 'coda')))
+        if len(uses):
+            stacks = np.minimum(e['max_stacks'], np.searchsorted(uses, t, side='right') - np.searchsorted(uses, t - e['duration_s'], side='left'))
+            out['em'][own] += e['skill_em_stack'] * stacks[own]
+    elif weapon_name == 'Cashflow Supervision':
+        stacks = hp_change_stacks(tl, name, t, e['duration_s'], e['max_stacks'], e['icd_s'])
+        ca = np.array(['Vaulting Fist' in str(x) for x in tl.labels], dtype=bool)
+        normal = own & (a['kind'] == TALENT) & (a['group'] == 0)
+        out['talent'][normal & ~ca] += e['na_per_stack'] * stacks[normal & ~ca]
+        out['talent'][normal & ca] += e['ca_per_stack'] * stacks[normal & ca]
+        out['sc_only_stellar'][own] += e['stellar_per_stack'] * stacks[own]
+    if "elemental" in e and weapon_name not in ("The Widsith", 'Lost Prayer to the Sacred Winds'):
+        out["talent"][own & (a["kind"] == TALENT)] += e["elemental"]
+    return out
+
+
+def hp_change_stacks(tl: Timeline, name: str, t: np.ndarray, duration: float, cap: int, icd: float = 0.0) -> np.ndarray:
+    """Stacks gained when the holder's current HP changes, each lasting duration, at most cap, at most one per icd."""
+    kept = []
+    for x in sorted(getattr(tl, 'hp_changes', {}).get(name, [])):
+        if not kept or x - kept[-1] >= icd - 1e-9:
+            kept.append(x)
+    if not kept:
+        return np.zeros(len(t))
+    arr = np.array(kept)
+    count = np.searchsorted(arr, t, side='right') - np.searchsorted(arr, t - duration, side='left')
+    return np.minimum(cap, count).astype(float)
+
+
+def breezeborne_mask(tl: Timeline, owner_idx: int, e: dict) -> np.ndarray:
+    """Thus Lied the Viper: three Skill or Burst hits by the holder give the party its bonus for 12 s, with no stacking meanwhile."""
+    a = tl.arrays
+    t = a["t"]
+    hits = t[(a["owner"] == owner_idx) & np.isin(a["group"], [1, 2])]
+    starts = []
+    stacks = 0
+    last = -1e9
+    until = -1e9
+    for h in hits:
+        if h < until or h - last < 0.03 - 1e-9:
+            continue
+        last = h
+        stacks += 1
+        if stacks >= e["stacks"]:
+            starts.append(h)
+            until = h + e["duration_s"]
+            stacks = 0
+    return window_mask(t, starts, e["duration_s"])

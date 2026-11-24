@@ -1,0 +1,108 @@
+{
+  "name": "CMC",
+  "element": "cryo",
+  "weapon_type": "sword",
+  "rarity": 4,
+  "base": {
+    "atk": 212,
+    "hp": 10875,
+    "def": 683
+  },
+  "ascension": {
+    "stat": "atk_pct",
+    "value": 0.24
+  },
+  "energy_cost": 60,
+  "burst_cd": 15,
+  "skill_cd": 15,
+  "talents_lv10": {
+    "skill": 1.65,
+    "crystal": 0.385,
+    "javelin_swirl": 0.992,
+    "javelin_bonus_per_frostglow": 0.05,
+    "javelin_sc": 0.662,
+    "javelin_bonus_per_frostglow_sc": 0.033
+  },
+  "talent_group": {
+    "skill": "skill",
+    "crystal": "skill",
+    "javelin_swirl": "burst",
+    "javelin_bonus_per_frostglow": "burst",
+    "javelin_sc": "burst",
+    "javelin_bonus_per_frostglow_sc": "burst"
+  },
+  "passives": {
+    "em_per_atk": 0.08,
+    "em_cap": 160,
+    "jubilee_atk_coefficient": 3.5e-05,
+    "jubilee_cap": 0.07,
+    "jubilee_per_100_atk": 0.0034999999999999996
+  },
+  "constellations": {
+    "fixed_c": 6,
+    "c1_flat_energy": 5,
+    "c1_cooldown": 0.5,
+    "c2_em_initial": 60,
+    "c2_em_after_stellar": 120,
+    "c2_duration": 5,
+    "c3_burst_levels": 3,
+    "c4_duration_factor": 1.25,
+    "c5_skill_levels": 3,
+    "c6_stellar_bonus_per_frostglow": 0.05,
+    "c6_stellar_bonus_cap": 0.4,
+    "c6_duration": 15,
+    "c3_target": "burst",
+    "c5_target": "skill"
+  },
+  "kit": {
+    "name": "CMC",
+    "element": "Cryo",
+    "weapon_type": "Sword",
+    "base_hp": 10875,
+    "base_atk": 212,
+    "base_def": 683,
+    "ascension_stat": "atk_pct",
+    "ascension_value": 0.24,
+    "source": "cmc",
+    "talent_level": 10,
+    "multipliers": {
+      "skill": 1.65,
+      "crystal": 0.385,
+      "javelin_swirl": 0.992,
+      "javelin_bonus_per_frostglow": 0.05
+    },
+    "timers": {
+      "skill_cd": 15,
+      "base_star_duration": 12,
+      "burst_cd": 15,
+      "burst_cost": 60
+    },
+    "passives": {
+      "em_per_atk": 0.08,
+      "em_cap": 160,
+      "jubilee_atk_coefficient": 3.5e-05,
+      "jubilee_cap": 0.07,
+      "jubilee_per_100_atk": 0.0034999999999999996
+    },
+    "constellations": {
+      "fixed_c": 6,
+      "c1_flat_energy": 5,
+      "c1_cooldown": 0.5,
+      "c2_em_initial": 60,
+      "c2_em_after_stellar": 120,
+      "c2_duration": 5,
+      "c3_burst_levels": 3,
+      "c4_duration_factor": 1.25,
+      "c5_skill_levels": 3,
+      "c6_stellar_bonus_per_frostglow": 0.05,
+      "c6_stellar_bonus_cap": 0.4,
+      "c6_duration": 15
+    },
+    "complete_for_simulation": true,
+    "simulation_status": "integrated provisionally; timing, ICD, particles and snapshot rules include labeled assumptions"
+  },
+  "source": "cmc",
+  "confidence": "beta_transcription_with_assumed_timing",
+  "signature": null,
+  "notes": "In Radiance: Stellar-Conduct the Frostpierce Star stops firing on a timer and fires only when the Traveler lands a Normal, Charged or Plunging Attack, which never happens while she is off field. Her Burst uses its lower Stellar-Conduct values there."
+}

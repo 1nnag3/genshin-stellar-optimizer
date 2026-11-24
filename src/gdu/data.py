@@ -1,0 +1,84 @@
+"""Load the machine-readable data files. Nothing here contains game numbers."""
+from __future__ import annotations
+
+import json
+from functools import lru_cache
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+DATA = ROOT / "data" / "unified"
+RESULTS = ROOT / "results" / "unified"
+
+CHARACTERS = ["sandrone", "vesna", "tsaritsa", "danica", "odette", "yae", "mitya", "alyosha", "cmc", "faruzan", "vody", "qiqi", "diona", "valeriy", "beidou", "sucrose"]
+POOL = ["Tsaritsa", "Danica", "Yae", "Odette", "Mitya", "Alyosha"]
+HOLDERS = {"Sandrone", "Vesna", "Tsaritsa", "Danica", "Odette", "Mitya", "CMC"}
+
+# Standard elemental talent scaling. Level 13 divided by level 10.
+# Checked on Tsaritsa's skill: 212.8% -> 251.2%, 72.0% -> 85.0%, both x1.1805.
+LV13_OVER_LV10 = 2.125 / 1.8
+# Standard talent damage scaling by level (index = level). Data multipliers are level-10 values; another level scales them
+# by TALENT_SCALE[level] / TALENT_SCALE[10]. Talent-scaled buffs and heals stay at level 10 (assumption).
+TALENT_SCALE = (None, 1.0, 1.075, 1.15, 1.25, 1.325, 1.4, 1.5, 1.6, 1.7, 1.8, 1.9, 2.0, 2.125, 2.25, 2.375)
+
+
+def talent_ratio(char: dict, group, cons: int, levels=None) -> float:
+    """Multiplier versus level 10 for a talent group ('na', 'skill', 'burst'), with C3/C5's +3 levels.
+
+    levels: the account's base talent levels {'na', 'skill', 'burst'}; None means level 10 (generic mode)."""
+    c = char.get("constellations", {})
+    base = int((levels or {}).get(group, 10)) if group in ("na", "skill", "burst") else 10
+    boosted = (cons >= 3 and c.get("c3_target") == group) or (cons >= 5 and c.get("c5_target") == group)
+    level = min(15, max(1, base + (3 if boosted else 0)))
+    return TALENT_SCALE[level] / TALENT_SCALE[10]
+
+
+def _load(path: Path):
+    with path.open(encoding="utf-8") as fh:
+        return json.load(fh)
+
+
+@lru_cache(maxsize=None)
+def character(name: str) -> dict:
+    return _load(DATA / "characters" / f"{name.lower()}.json")
+
+
+@lru_cache(maxsize=None)
+def weapons() -> dict:
+    return _load(DATA / "weapons" / "weapons.json")
+
+
+@lru_cache(maxsize=None)
+def artifacts() -> dict:
+    return _load(DATA / "artifacts" / "artifacts.json")
+
+
+@lru_cache(maxsize=None)
+def mechanics() -> dict:
+    return _load(DATA / "mechanics" / "stellar_conduct.json")
+
+
+@lru_cache(maxsize=None)
+def frames() -> dict:
+    return _load(DATA / "mechanics" / "frames.json")
+
+
+@lru_cache(maxsize=None)
+def sources() -> dict:
+    return _load(DATA / "sandrone_sources.json")
+
+
+def talent(char: dict, key: str, cons: int, levels=None) -> float:
+    """Talent multiplier at the account's talent level (level 10 when levels is None), plus C3/C5's +3 levels."""
+    value = char["talents_lv10"][key]
+    group = char.get("talent_group", {}).get(key)
+    return value * talent_ratio(char, group, cons, levels)
+
+
+def frame(*path, default=None):
+    """Read a timing value from frames.json, returning the number under 'value'."""
+    node = frames()
+    for key in path:
+        if key not in node:
+            return default
+        node = node[key]
+    return node["value"] if isinstance(node, dict) and "value" in node else node
