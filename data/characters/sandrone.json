@@ -1,0 +1,28 @@
+{
+  "name": "Sandrone", "element": "cryo", "weapon_type": "claymore", "rarity": 5, "game_id": 10000133,
+  "source": "gachabase_beta", "confidence": "verified_live",
+  "base": {"hp": 13226, "atk": 342, "def": 752},
+  "ascension": {"stat": "cr", "value": 0.192},
+  "energy_cost": 60, "burst_cd": 15.0, "skill_cd": 4.0,
+  "talent_level": 10,
+  "talents_lv10": {
+    "sweep": 0.85, "beam": 2.423, "beam_sc": 1.615, "overdrive": 0.85,
+    "prism": 0.583, "prism_sc": 0.389,
+    "bombard": 1.588, "ray": 5.954, "ray_sc": 3.97
+  },
+  "talent_group": {"sweep": "na", "beam": "na", "beam_sc": "na", "overdrive": "na", "prism": "skill", "prism_sc": "skill", "bombard": "burst", "ray": "burst", "ray_sc": "burst"},
+  "passives": {
+    "a1_prism_mult": 4.0, "a1_tactic_per_stack": 0.10, "a1_tactics_max": 10,
+    "a4_em_per_atk": 0.08, "a4_em_cap": 160,
+    "jubilee_per_100_atk": 0.007, "jubilee_cap": 0.14
+  },
+  "constellations": {
+    "c1_stellar_bonus": 0.30, "c1_decoding_rate": 0.5,
+    "c2_beam_cd": 0.40, "c2_stack_cd": 0.20, "c2_stacks": 3,
+    "c3_target": "na", "c5_target": "burst",
+    "c4_coord_mv": 1.25, "c4_icd": 4.0,
+    "c6_cluster_mv": 0.80, "c6_cluster_hits": 4, "c6_elevation": 0.20
+  },
+  "signature": "A Teaspoon of Transcendence",
+  "notes": "On-field. Burst and beam use direct Stellar-Conduct in Radiance, otherwise Cryo talent DMG."
+}

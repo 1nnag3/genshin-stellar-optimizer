@@ -1,0 +1,388 @@
+"""Stellar-era Stygian Onslaught Dire bosses, applied on top of a simulated team timeline.
+
+Each boss turns a team's per-hit damage into a kill time (or the damage done by 120 s). Damage is recomputed under each
+resistance state the boss can be in, then a small state machine decides which state each hit lands in.
+
+Sources (retrieved 2026-11-09): stygian.moe boss pages (RES tables, shields, stuns, backlash), the Fandom 7.0 cycle page
+(Chimeric Winged Lion text), and the user's Dire HP list. Wavebinder uses gdu/bosses.py. Numbers no source gives are
+fields named in each dataclass and marked "assumed".
+"""
+from __future__ import annotations
+from dataclasses import dataclass, replace
+import numpy as np
+from .constants import ANEMO, CRYO, ELECTRO, HYDRO, STELLAR, SWIRL_REACTION, VORTEX
+
+
+def damage_under(ev, gear, res):
+    """Per-hit damage with RES set per element. res maps an element constant (or 'other') to a RES value."""
+    el = ev.tl.arrays['element']
+    arr = np.full(len(el), res.get('other', .1), dtype=float)
+    for e, v in res.items():
+        if e != 'other':
+            arr[el == e] = v
+    s0 = ev.scenario
+    try:
+        ev.scenario = replace(s0, enemy_res=arr)
+        return ev.damage(gear)
+    finally:
+        ev.scenario = s0
+
+
+def _stellar(a):
+    return np.isin(a['kind'], [STELLAR, SWIRL_REACTION, VORTEX])
+
+
+def _kill(times, damage, hp):
+    order = np.argsort(times, kind='stable')
+    cum = np.cumsum(np.asarray(damage)[order])
+    hit = np.nonzero(cum >= hp)[0]
+    return (float(np.asarray(times)[order][hit[0]]) if len(hit) else None), float(cum[-1]) if len(cum) else 0.
+
+
+# ---- Pioneer Secret Source Control Array: Will of the Hive (6.7) ------------------------------------------------------
+@dataclass(frozen=True)
+class Pioneer:
+    name: str = 'Pioneer Secret Source Control Array'
+    hp: float = 16_743_001.
+    shield_frac: float = 1.0  # Force Shield = 100% Max HP
+    charge_s: float = 45.  # it charges for 45 s while shielded
+    drones: int = 4
+    drone_frac: float = .125
+    proc_frac: float = .04  # each Superconduct / Stellar-Conduct proc removes 4% of the shield
+    conduct_shield_mult: float = 2.5  # Superconduct / Stellar-Conduct DMG deals 150% more to the shield
+    backlash_cap: float = .40  # break backlash = damage taken while shielded, up to 40% Max HP
+    stun_s: float = 13.
+    rearm_s: float = 30.  # shield returns 25-35 s after the break; midpoint (assumed)
+    drones_need_conduct: bool = True  # assumed: each of the first 4 Stellar-Conduct procs also destroys a drone
+
+
+def pioneer(ev, gear, b=Pioneer(), limit=120.):
+    a = ev.tl.arrays
+    t = a['t']
+    d_sh = damage_under(ev, gear, {CRYO: .10, ELECTRO: .10, 'other': 1.35})
+    d_st = damage_under(ev, gear, {'other': -.40})
+    d_no = damage_under(ev, gear, {'other': .10})
+    conduct = (a['kind'] == STELLAR) & np.isin(a['element'], [CRYO, ELECTRO]) & (a['in_field'] == 1) & (a['reaction'] == 0)
+    # Only Superconduct / Stellar-Conduct procs crack the shield, so Stellar Swirl triggers don't count.
+    procs = np.sort(np.asarray(getattr(ev.tl, 'conduct_triggers', []), dtype=float))
+    events = sorted([(x, 'hit', i) for i, x in enumerate(t)] + [(x, 'proc', -1) for x in procs])
+    hp = b.hp
+    phase = 'shield'
+    start = 0.
+    shield = b.shield_frac * b.hp
+    taken = 0.
+    drones = b.drones
+    phase_end = b.charge_s
+    kill = None
+    dealt = 0.
+    stun_end = -1
+    rearm = -1
+    for x, kind, i in events:
+        if x >= limit:
+            break
+        if phase == 'down' and x >= rearm:
+            phase = 'shield'
+            start = rearm
+            shield = b.shield_frac * b.hp
+            taken = 0.
+            drones = b.drones
+            phase_end = rearm + b.charge_s
+        if phase == 'shield':
+            if x >= phase_end:  # charge finished without a break: damage taken is wasted and a new charge starts (assumed)
+                start = phase_end
+                shield = b.shield_frac * b.hp
+                taken = 0.
+                drones = b.drones
+                phase_end = start + b.charge_s
+            if kind == 'proc':
+                shield -= b.proc_frac * b.hp
+                if drones > 0 and b.drones_need_conduct:
+                    drones -= 1
+                    shield -= b.drone_frac * b.hp
+            else:
+                v = d_sh[i] * (b.conduct_shield_mult if conduct[i] else 1.)
+                shield -= v
+                taken += v
+            if shield <= 0:
+                back = min(b.backlash_cap * b.hp, taken)
+                hp -= back
+                dealt += back
+                phase = 'down'
+                stun_end = x + b.stun_s
+                rearm = x + b.rearm_s
+                if hp <= 0:
+                    kill = x
+                    break
+            continue
+        if kind == 'hit':
+            v = d_st[i] if x < stun_end else d_no[i]
+            hp -= v
+            dealt += v
+            if hp <= 0:
+                kill = x
+                break
+    return dict(kill=kill, damage=dealt)
+
+
+# ---- Chimeric Winged Lion: Power Overwhelming (7.0) -----------------------------------------------------------------
+@dataclass(frozen=True)
+class Lion:
+    name: str = 'Chimeric Winged Lion'
+    hp: float = 23_349_702.
+    ward_u: float = 40.
+    shock_u: float = 16.
+    shock_first: float = 10.
+    shock_every: float = 16.  # shockwave timing isn't published (assumed, Wavebinder-like clock)
+    true_stellar: float = 1.0
+    true_other: float = .30  # True DMG on break: 100% of Stellar DMG + 30% of other DMG taken
+    stun_s: float = 13.
+    fast_break: bool = False  # True: one guide's reading that a Stellar reaction strips the ward at once (sensitivity)
+
+
+def lion(ev, gear, b=Lion(), limit=120.):
+    a = ev.tl.arrays
+    t = a['t']
+    st = _stellar(a)
+    ward_res = {ELECTRO: .5, ANEMO: .5, 'other': .1}
+    d_w = damage_under(ev, gear, ward_res)
+    d_st = damage_under(ev, gear, {CRYO: -1.2, ANEMO: -1.2, 'other': -.6})
+    # The ward breaks at the shockwave that takes its last 16U; each needs Radiance, which these teams always have.
+    if b.fast_break:
+        first = t[st & (a['in_field'] == 1)]
+        br = float(first[0]) if len(first) else limit
+    else:
+        n = int(np.ceil(b.ward_u / b.shock_u))
+        br = b.shock_first + b.shock_every * (n - 1)
+        rad = a['in_field']
+        k = 0
+        x = b.shock_first
+        br = limit
+        while x < limit:
+            j = np.searchsorted(t, x, side='right') - 1
+            if j >= 0 and rad[j] == 1:
+                k += 1
+            if k >= n:
+                br = x
+                break
+            x += b.shock_every
+    pre = t < br
+    burst = b.true_stellar * d_w[pre & st].sum() + b.true_other * d_w[pre & ~st].sum()
+    after = (t >= br) & (t < limit)
+    dmg = np.where(t < br + b.stun_s, d_st, d_w)
+    kill, total = _kill(np.concatenate([[br], t[after]]), np.concatenate([[burst], dmg[after]]), b.hp)
+    return dict(kill=kill, damage=total, ward_break=br)
+
+
+# ---- Battle-Hardened Domovoy Sculptor: Gale Hewing (7.1) -------------------------------------------------------------
+@dataclass(frozen=True)
+class Domovoy:
+    name: str = 'Domovoy Sculptor'
+    hp: float = 32_436_188.
+    res0: float = .90
+    cut: float = .20
+    cut_anemo: float = .25
+    max_stacks: int = 3
+    sculpt_first: float = 8.
+    sculpt_every: float = 16.
+    window_s: float = 3.  # how long a sculpture can be exploded (assumed)
+    explosion: float = 1_000_000.
+
+
+def domovoy(ev, gear, b=Domovoy(), limit=120.):
+    a = ev.tl.arrays
+    t = a['t']
+    st = _stellar(a)
+    levels = [damage_under(ev, gear, {ANEMO: b.res0 - k * b.cut_anemo, 'other': b.res0 - k * b.cut}) for k in range(b.max_stacks + 1)]
+    times = []
+    boom = []
+    x = b.sculpt_first
+    while x < limit:
+        hits = t[st & (t >= x) & (t < x + b.window_s)]
+        if len(hits):
+            times.append(float(hits[0]))
+        x += b.sculpt_every
+    stacks = np.minimum(b.max_stacks, np.searchsorted(np.array(times), t, side='right')) if times else np.zeros(len(t), dtype=int)
+    d = np.choose(stacks, levels)
+    kill, total = _kill(np.concatenate([t, times]), np.concatenate([d, [b.explosion] * len(times)]), b.hp)
+    return dict(kill=kill, damage=total, explosions=len(times))
+
+
+# ---- Guardian Blade of Drifting Snow: Endless Reverberation (7.1, again in 7.3) --------------------------------------
+@dataclass(frozen=True)
+class Guardian:
+    """7.3 numbers from the Alioth.wiki Stygian card (user's screenshot, 2026-11-10): N6 HP 21,871,490, RES 10%.
+    HP can't drop below 80% (once). At 81% it gains a 42U Ice Shield, at most twice. A Stellar reaction turns the shield
+    into a Cryo Barrier of 15% Max HP (3,280,723). Breaking it costs the boss 10% HP plus up to 9%, and all RES -40% for
+    10 s. Unbroken after 20 s, the boss heals 10% HP. Assumed: the timed-out shield goes away, so a second one appears
+    when HP falls to 81% again; the extra 9% is paid in full because the barrier forms at the first Stellar hit."""
+    name: str = 'Guardian Blade of Drifting Snow'
+    hp: float = 21_871_490.
+    floor: float = .80
+    shield_at: float = .81
+    max_shields: int = 2
+    hp_shield: float = .15
+    break_loss: float = .10
+    extra_loss: float = .09
+    break_res_s: float = 10.
+    timeout_s: float = 20.
+    heal: float = .10
+
+
+def guardian(ev, gear, b=Guardian(), limit=120.):
+    a = ev.tl.arrays
+    t = a['t']
+    d_n = damage_under(ev, gear, {'other': .10})
+    d_lo = damage_under(ev, gear, {'other': -.40})
+    hp = b.hp
+    shields = 0
+    floor_used = False
+    shield = None
+    opened = 0.
+    low_until = -1.
+    kill = None
+    dealt = 0.
+    for i, x in enumerate(t):
+        if x >= limit:
+            break
+        v = d_lo[i] if x < low_until else d_n[i]
+        if shield is not None:
+            if x - opened >= b.timeout_s:
+                hp = min(b.hp, hp + b.heal * b.hp)
+                dealt -= b.heal * b.hp
+                shield = None
+            else:
+                shield -= v
+                if shield <= 0:
+                    loss = (b.break_loss + b.extra_loss) * b.hp
+                    hp -= loss
+                    dealt += loss
+                    shield = None
+                    low_until = x + b.break_res_s
+                    if hp <= 0:
+                        kill = x
+                        break
+                continue
+        floor = b.floor * b.hp if not floor_used else 0.
+        take = min(v, hp - floor)
+        hp -= take
+        dealt += take
+        if shields < b.max_shields and hp <= b.shield_at * b.hp:
+            shields += 1
+            shield = b.hp_shield * b.hp
+            opened = x
+            if not floor_used and hp <= floor + 1e-6:
+                floor_used = True
+        if not floor_used and shields >= 1:
+            floor_used = True
+        if hp <= 0:
+            kill = x
+            break
+    return dict(kill=kill, damage=dealt)
+
+
+# ---- Chimeric Shellspinner: Eternal Chitin (7.3, leaked) -------------------------------------------------------------
+@dataclass(frozen=True)
+class Shellspinner:
+    """7.3 numbers from the Alioth.wiki Stygian card (user's screenshot, 2026-11-10), matching the earlier beta leaks.
+    Rage per hit: other DMG 1, Cryo DMG 3, "Cryo Stellar Superconduct" DMG 10; Burning doesn't count. rage_reading
+    'superconduct' (default) gives 10 only to Cryo Stellar hits in a Stellar-Conduct team; in a Stellar Swirl team they
+    count as Cryo DMG (3). 'all_cryo_stellar' gives 10 to every Cryo Stellar hit, the earlier reading."""
+    name: str = 'Chimeric Shellspinner'
+    hp: float = 44_398_720.
+    rage_mid: int = 80
+    rage_spin: int = 320
+    rage_cryo_stellar: int = 10
+    rage_cryo: int = 3
+    rage_other: int = 1
+    res_shell: float = 1.30
+    res_mid: float = .80
+    res_vuln_cryo: float = -.30
+    res_vuln_other: float = .10
+    vuln_s: float = 30.
+    interrupt_loss: float = .05  # Stellar Glimmer during the spin: -5% Max HP and Extreme Rage at once
+    spin_start_s: float = 1.  # assumed: the spin begins 1 s after 320 Rage
+    spin_s: float = 6.  # assumed: unassisted spin length (not published)
+    reset_after: bool = True  # assumed: Rage resets to 0 when it returns to its shell
+    rage_reading: str = 'superconduct'
+
+
+def shellspinner(ev, gear, b=Shellspinner(), limit=120.):
+    a = ev.tl.arrays
+    t = a['t']
+    el = a['element']
+    st = _stellar(a)
+    d_shell = damage_under(ev, gear, {'other': b.res_shell})
+    d_mid = damage_under(ev, gear, {'other': b.res_mid})
+    d_vul = damage_under(ev, gear, {CRYO: b.res_vuln_cryo, 'other': b.res_vuln_other})
+    swirl_team = bool(np.isin(a['kind'], [SWIRL_REACTION, VORTEX]).any())
+    big = (a['kind'] == STELLAR) if b.rage_reading == 'superconduct' else st
+    if b.rage_reading == 'superconduct' and swirl_team:
+        big = np.zeros(len(t), bool)
+    gain = np.where(el == CRYO, np.where(big, b.rage_cryo_stellar, b.rage_cryo), b.rage_other)
+    hp = b.hp
+    rage = 0
+    state = 'shell'
+    until = 0.
+    kill = None
+    dealt = 0.
+    cycles = 0
+    for i, x in enumerate(t):
+        if x >= limit:
+            break
+        if state == 'spin' and x >= until:
+            state = 'vuln'
+            until = until + b.vuln_s
+        if state == 'spin_wait' and x >= until:
+            # Interrupted if the boss is in Radiance when the spin starts; these teams almost always are.
+            if a['in_field'][i] == 1:
+                loss = b.interrupt_loss * b.hp
+                hp -= loss
+                dealt += loss
+                state = 'vuln'
+                until = x + b.vuln_s
+                cycles += 1
+                if hp <= 0:
+                    kill = x
+                    break
+            else:
+                state = 'spin'
+                until = x + b.spin_s
+        if state == 'vuln' and x >= until:
+            state = 'shell'
+            if b.reset_after:
+                rage = 0
+        if state == 'vuln':
+            v = d_vul[i]
+        elif state in ('spin', 'spin_wait'):
+            v = d_mid[i]
+        else:
+            v = d_mid[i] if rage >= b.rage_mid else d_shell[i]
+            rage += int(gain[i])
+            if rage >= b.rage_spin:
+                state = 'spin_wait'
+                until = x + b.spin_start_s
+        hp -= v
+        dealt += v
+        if hp <= 0:
+            kill = x
+            break
+    return dict(kill=kill, damage=dealt, cycles=cycles)
+
+
+def wavebinder(ev, gear, limit=120.):
+    from .bosses import BOSSES, evaluate
+    r = evaluate(ev, gear, BOSSES['wavebinder_n6'])
+    return dict(kill=r['kill'], damage=r['damage'])
+
+
+BOSSES = {'Pioneer': pioneer, 'Lion': lion, 'Domovoy': domovoy, 'Guardian': guardian, 'Wavebinder': wavebinder, 'Shellspinner': shellspinner}
+HP = {'Pioneer': Pioneer.hp, 'Lion': Lion.hp, 'Domovoy': Domovoy.hp, 'Guardian': Guardian.hp, 'Wavebinder': 33_517_377., 'Shellspinner': Shellspinner.hp}
+
+
+def kill_times(ev, gear, limit=120.):
+    """Kill time per boss, or None when the boss survives the limit (with the share of HP dealt)."""
+    out = {}
+    for k, f in BOSSES.items():
+        r = f(ev, gear, limit=limit)
+        out[k] = dict(kill=r['kill'], hp_share=min(1., r['damage'] / HP[k]))
+    return out

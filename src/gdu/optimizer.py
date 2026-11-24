@@ -1,0 +1,515 @@
+"""Shared bounded search: live 120-second scoring, legal gear, ER and openings."""
+from collections import OrderedDict
+import copy
+from dataclasses import dataclass, replace, asdict
+from functools import lru_cache
+from itertools import permutations
+from types import SimpleNamespace
+import numpy as np
+from .rotation import Member, Plan, Scenario, BASELINE, LOCKED_C1_BEAMS, default_plan, default_order, simulate, ENERGY_WEAPONS
+from .characters import Allocation
+from .constants import *
+from .evaluate import Gear, TeamEval, base_stats, optimize_rolls
+from .artifacts import budget
+from .weapons import weapons_for, account_weapons
+from .energy import burst_summary
+
+
+@dataclass
+class Result:
+    allocation: Allocation
+    dps: float
+    gear: list
+    plan: Plan
+    tl: object
+    bursts: dict
+    er_built: dict
+    stage: str = 'A'
+
+
+# === Plan Key & Timeline Cache ================================================
+
+# Plan fields added after the original 18, stored in the key only when they differ from the default.
+PLAN_EXTRAS = (
+    'carry_mode', 'carry_field_s', 'cyno_wait_endseer',
+    'cmc_q_end', 'cmc_combo', 'cmc_support_ca_s', 'cmc_freezing_ice',
+)
+PLAN_DEFAULTS = {f: Plan.__dataclass_fields__[f].default for f in PLAN_EXTRAS}
+
+
+def plan_key(p):
+    return (
+        tuple(p.order), tuple(p.ca_beams), tuple(sorted(p.q_every.items())),
+        p.sandrone_q_after, p.vesna_q_early, p.vesna_extra_normals,
+        tuple(p.opening_order), p.opening_prime, p.sandrone_q_mode,
+        p.tsaritsa_mode, p.honor_pre, p.honor_tail,
+        p.mitya_mode, p.mitya_field_s, p.mitya_min_beacons,
+        p.danica_mode, p.danica_field_s, p.danica_q_after_e2,
+    ) + tuple((f, getattr(p, f)) for f in PLAN_EXTRAS if getattr(p, f) != PLAN_DEFAULTS[f])
+
+
+def plan_from_key(key):
+    (
+        order, beams, q, after, early, extra, opening, prime, qmode,
+        mode, pre, tail, mmode, mfield, mmin, dmode, dfield, dafter,
+    ) = key[:18]
+    carry = dict(key[18:])
+    return Plan(
+        list(order), list(beams), dict(q), after, early, extra, list(opening), prime, qmode,
+        mode, pre, tail, mmode, mfield, mmin, dmode, dfield, dafter, **carry,
+    )
+
+
+# A search revisits the same fights many times: a profiled refine ran 213 simulations of only 65 distinct fights, and a
+# 10- or 48-entry LRU kept evicting them. Fights are cached per team instead, for the two most recent teams (a paired
+# move alternates between two), up to TEAM_CACHE fights each. Results are identical; only repeated simulations are skipped.
+TEAM_CACHE = 128
+_TEAMS = OrderedDict()
+
+
+def _timeline(cons, pkey, scenario, profile):
+    team = _TEAMS.get(cons)
+    if team is None:
+        team = _TEAMS[cons] = OrderedDict()
+        while len(_TEAMS) > 2:
+            _TEAMS.popitem(last=False)
+    else:
+        _TEAMS.move_to_end(cons)
+    key = (pkey, scenario, profile)
+    if key in team:
+        team.move_to_end(key)
+        return team[key]
+    tl = team[key] = simulate([Member(n, c, s) for n, c, s in cons], plan_from_key(pkey), scenario, dict(profile))
+    if len(team) > TEAM_CACHE:
+        team.popitem(last=False)
+    return tl
+
+
+def _timeline_clear():
+    _TEAMS.clear()
+_timeline.cache_clear = _timeline_clear
+
+
+# === FightContext =============================================================
+
+
+class FightContext:
+    def __init__(self, members, plan, scenario=BASELINE, roll_budget='high'):
+        self.members = sorted(members, key=lambda m: m.name)
+        self.names = [m.name for m in self.members]
+        self.plan = plan
+        self.scenario = scenario
+        self.roll_budget = roll_budget
+        self.holder = SimpleNamespace(names=self.names)
+        self.cons_key = tuple((m.name, m.cons, m.signature) for m in self.members)
+        self.plan_key = plan_key(plan)
+        self._ev_cache = {}
+
+    def uses_burst(self, name):
+        return bool(self.plan.q_every.get(name, 0))
+
+    def profile_key(self, gear):
+        ans = []
+        for name, g in zip(self.names, gear):
+            b = base_stats(name, g, self.holder, self.roll_budget)
+            weapon = g.weapon if g.weapon in ENERGY_WEAPONS else None
+            cr = round(b['cr'], 6) if weapon and weapon.startswith('Favonius') else 0.
+            aset = g.artifact_set if cr else ''
+            ans.append((name, (round(b['er'], 6), weapon, cr, aset)))
+        return tuple(ans)
+
+    def ev(self, gear):
+        profile = self.profile_key(gear)
+        if profile not in self._ev_cache:
+            geometry = replace(self.scenario, base_bonus='highest', name='geometry')
+            tl = _timeline(self.cons_key, self.plan_key, geometry, profile)
+            self._ev_cache[profile] = TeamEval(tl, self.scenario, self.roll_budget)
+            if len(self._ev_cache) > 8:
+                self._ev_cache.pop(next(iter(self._ev_cache)))
+        return self._ev_cache[profile]
+
+    def dps(self, gear):
+        return self.ev(gear).dps(gear)
+
+
+# === Initial Gear & Roll Helpers ==============================================
+
+# 3.1 beams is three beams plus a short hold, which takes Decoding Power just past the 50 point Prism threshold.
+C1_FREE_BEAM_PLANS = (
+    [4, 4], [5, 4], [4, 5], [5, 3], [3, 5], [5, 5], [6, 6], [6],
+    [6, 3], [3, 6], [6, 4], [4, 6], [6, 5], [5, 6],
+    [3, 3, 3], [3.1, 3.1, 3.1], [3.1, 3.1], [4, 3.1], [3.1, 4],
+    [5, 3.1], [3.1, 5], [6, 3.1], [3.1, 6], [4, 4, 3.1], [3.1, 4, 4],
+)
+C1_BEAM_PLANS = (list(LOCKED_C1_BEAMS),) if LOCKED_C1_BEAMS else C1_FREE_BEAM_PLANS
+SINGLE_COPY_WEAPONS = {'Exaiphanes Blade'}
+
+
+def weapon_room(weapon, gear, i, scenario):
+    """Whether character i may switch to this weapon given what the rest of the team holds.
+
+    Account mode: as many holders as copies owned (gdu.account). Generic mode (unchanged): any weapon may repeat except the
+    single-copy ones."""
+    others = sum(1 for j, o in enumerate(gear) if j != i and o.weapon == weapon)
+    if not others:
+        return True
+    if scenario.account:
+        from .account import weapon_copies_available
+        return others < weapon_copies_available(weapon)
+    return weapon not in SINGLE_COPY_WEAPONS
+
+
+def lock_beams(plan, members, scenario=None):
+    """Holds Sandrone C1+ to the locked beam plan. Seed plans may have been found under another plan."""
+    san = next((m for m in members if m.name == 'Sandrone'), None)
+    if scenario is not None and scenario.free_beams:
+        return plan
+    if LOCKED_C1_BEAMS and san is not None and san.cons >= 1:
+        return replace(plan, ca_beams=list(LOCKED_C1_BEAMS))
+    return plan
+
+
+DEFAULT_WEAPONS = {
+    'Sandrone': 'Forged by the Golden Melody',
+    'Vesna': 'Emberwell',
+    'Odette': 'Emberwell',
+    'Tsaritsa': 'Favonius Warbow',
+    'Danica': 'Favonius Greatsword',
+    'Yae': 'The Widsith',
+    'Mitya': 'Echoes of the Heart',
+    'Alyosha': 'Favonius Lance',
+    'CMC': 'Exaiphanes Blade',
+    'Faruzan': 'Favonius Warbow',
+    'Vody': 'Thrilling Tales of Dragon Slayers',
+    'Qiqi': 'Favonius Sword',
+    'Diona': 'Favonius Warbow',
+    'Valeriy': 'Favonius Sword',
+    'Beidou': 'Favonius Greatsword',
+    'Wriothesley': 'The Widsith',
+    'Cyno': 'Primordial Jade Winged-Spear',
+    'Sucrose': 'Thrilling Tales of Dragon Slayers',
+}
+SETS_BY_ELEMENT = {
+    CRYO: ['DDS', 'HotF', 'Starspark', 'ATK2', 'NO', 'ToM', 'GD', 'MH'],
+    ELECTRO: ['DDS', 'HotF', 'ATK2', 'NO', 'ToM', 'TF', 'GD'],
+    ANEMO: ['SP', 'HotF', 'VV', 'ATK2', 'NO', 'ToM', 'GD'],
+    HYDRO: ['HotF', 'ToM', 'NO', 'ATK2', 'GD'],
+}
+
+
+def normalize_gear(g, quality='high'):
+    g = copy.deepcopy(g)
+    b = budget(quality)
+    values = {k: min(b['max_per_type'], max(0, int(v))) for k, v in g.rolls.items()}
+    if sum(values.values()) > b['liquid']:
+        factor = b['liquid'] / sum(values.values())
+        values = {k: int(v * factor) for k, v in values.items()}
+    while sum(values.values()) < b['liquid']:
+        for k in ('cd', 'cr', 'atk_pct', 'em'):
+            if values.get(k, 0) < b['max_per_type']:
+                values[k] = values.get(k, 0) + 1
+                break
+    g.rolls = {k: v for k, v in values.items() if v}
+    return g
+
+
+def quick_rolls(g, quality='high'):
+    b = budget(quality)
+    er = min(g.rolls.get('er', 0), b['max_per_type'])
+    left = b['liquid'] - er
+    g.rolls = {'er': er}
+    order = ('em', 'cd', 'cr', 'atk_pct') if g.circlet == 'em' else ('cd', 'cr', 'atk_pct', 'em')
+    for k in order:
+        value = min(b['max_per_type'], (left + 1) // 2 if k == 'cd' and g.circlet != 'em' else left)
+        g.rolls[k] = value
+        left -= value
+        if left <= 0:
+            break
+    g.rolls = {k: v for k, v in g.rolls.items() if v}
+
+
+def initial_gear(ctx):
+    furnace = next((n for n in ('CMC', 'Danica', 'Alyosha', 'Odette', 'Tsaritsa', 'Mitya') if n in ctx.names), None)
+    ans = []
+    for m in ctx.members:
+        options = weapons_for(m.name, m.signature, ctx.scenario.allow_battle_pass)
+        name = DEFAULT_WEAPONS[m.name] if DEFAULT_WEAPONS[m.name] in options else options[0]
+        aset = (
+            'VV' if m.name == 'Sucrose' else
+            'SP' if m.name == 'Vesna' else
+            'DDS' if m.name == 'Sandrone' else
+            'HotF' if m.name == furnace else
+            'ToM' if m.name in ('Faruzan', 'Vody') else
+            'Starspark' if ELEMENT[m.name] == CRYO else
+            'NO'
+        )
+        stat = 'hp_pct' if m.name == 'Vody' else 'em' if m.name in ('Mitya', 'Sucrose') else 'atk_pct'
+        circ = 'hp_pct' if m.name == 'Vody' else 'em' if m.name == 'Sucrose' else 'cr'
+        g = Gear(name, aset, 'er' if m.name == 'Faruzan' else stat, stat, circ, {'er': 6 if ctx.uses_burst(m.name) else 0})
+        if m.name == 'Vody':
+            g.rolls = {'hp_pct': min(10, budget(ctx.roll_budget)['max_per_type'])}
+        elif m.name == 'Sucrose':
+            g.rolls = {'em': min(10, budget(ctx.roll_budget)['max_per_type']), 'er': 6 if ctx.uses_burst(m.name) else 0}
+        ans.append(normalize_gear(g, ctx.roll_budget))
+    return ans
+
+
+def _result(alloc, ctx, gear, stage):
+    ev = ctx.ev(gear)
+    er = {n: base_stats(n, g, ctx.holder, ctx.roll_budget)['er'] for n, g in zip(ctx.names, gear)}
+    return Result(alloc, ev.dps(gear), copy.deepcopy(gear), copy.deepcopy(ctx.plan), ev.tl, burst_summary(ev.tl), er, stage)
+
+
+# === Screening ================================================================
+
+
+def screen(alloc, seeds=(), scenario=BASELINE, quality='high'):
+    members = alloc.as_members()
+    plan = default_plan(members)
+    ctx = FightContext(members, plan, scenario, quality)
+    candidates = [(plan, initial_gear(ctx))]
+    candidates.extend((p, [normalize_gear(g, quality) for g in gear]) for p, gear in seeds)
+    san = next((m for m in members if m.name == 'Sandrone'), None)
+    candidates = [(lock_beams(p, members, scenario), g) for p, g in candidates]
+    if san is not None and san.cons >= 1 and (not LOCKED_C1_BEAMS or scenario.free_beams):
+        # The screen must not rank every C1 allocation on one arbitrary beam plan.
+        for p, g in list(candidates):
+            candidates.extend((replace(p, ca_beams=b), copy.deepcopy(g)) for b in ([5, 5], [3.1, 3.1, 3.1], [6, 6]))
+    best = None
+    alternate_best = None
+    # Every allocation gets both an all-enabled and a carry-no-Burst opportunity.
+    for p, g in list(candidates):
+        q = dict(p.q_every)
+        q['Vesna' if 'Vesna' in alloc.names else 'Sandrone'] = 0
+        trial = copy.deepcopy(g)
+        names = sorted(alloc.names)
+        i = names.index('Vesna' if 'Vesna' in alloc.names else 'Sandrone')
+        trial[i].rolls.pop('er', None)
+        if trial[i].sands == 'er':
+            trial[i].sands = 'atk_pct'
+        trial[i] = normalize_gear(trial[i], quality)
+        candidates.append((replace(p, q_every=q), trial))
+    for p, gear in candidates:
+        ctx = FightContext(members, p, scenario, quality)
+        r = _result(alloc, ctx, gear, 'A')
+        if best is None or r.dps > best.dps:
+            best = r
+        alt = replace(scenario, base_bonus='highest' if scenario.base_bonus == 'stack' else 'stack', name='jubilee_alternate')
+        altctx = FightContext(members, p, alt, quality)
+        r2 = _result(alloc, altctx, gear, 'A')
+        if alternate_best is None or r2.dps > alternate_best.dps:
+            alternate_best = r2
+    return best, alternate_best
+
+
+# === Rotation Search ==========================================================
+
+HONOR_STEPS = (0, 1, 2, 3, 4, 5, 7, 10, 12, 15, 20)
+MITYA_FIELD_S = (6., 8., 10., 12., 14., 16., 18., 20.)
+MITYA_MIN_BEACONS = (1, 2, 3, 4, 5)
+DANICA_FIELD_S = (6., 8., 10., 12., 14., 16., 20.)
+
+
+CARRY_FIELD_S = (6., 8., 10., 12., 14., 16., 18.)
+
+
+def rotation_trials(members, plan, openings=True, free_beams=False):
+    if plan.carry_mode:
+        support = [n for n in plan.order if n != plan.carry_mode]
+        for order in permutations(support):
+            yield replace(plan, order=list(order) + [plan.carry_mode])
+        for n in plan.q_every:
+            if n == 'Yae':
+                continue
+            for cadence in (0, 1, 2):
+                if cadence != plan.q_every[n]:
+                    yield replace(plan, q_every={**plan.q_every, n: cadence})
+        for field_s in CARRY_FIELD_S:
+            yield replace(plan, carry_field_s=field_s)
+        if plan.carry_mode == 'Cyno':
+            yield replace(plan, cyno_wait_endseer=not plan.cyno_wait_endseer)
+        if plan.carry_mode == 'CMC':
+            yield replace(plan, cmc_q_end=not plan.cmc_q_end)
+            for combo in ('n5', 'n1ca'):
+                if combo != plan.cmc_combo:
+                    for field_s in CARRY_FIELD_S:
+                        yield replace(plan, cmc_combo=combo, carry_field_s=field_s)
+        if openings:
+            for order in permutations(support):
+                yield replace(plan, opening_order=list(order) + [plan.carry_mode])
+        return
+    honor = plan.tsaritsa_mode == 'honor'
+    overload = plan.mitya_mode == 'overload'
+    battle = plan.danica_mode == 'battle'
+    target = 'Danica' if battle else 'Mitya' if overload else 'Tsaritsa' if honor else 'Vesna' if any(m.name == 'Vesna' for m in members) else 'Sandrone'
+    support = [n for n in plan.order if n != target]
+    for order in permutations(support):
+        yield replace(plan, order=list(order) + [target])
+    for n in plan.q_every:
+        if n == 'Yae':
+            continue
+        for cadence in (0, 1, 2):
+            if cadence != plan.q_every[n]:
+                yield replace(plan, q_every={**plan.q_every, n: cadence})
+    if 'CMC' in plan.order:
+        # Freezing Ice adds a Charged Attack to the support Traveler's turn, so trying without it is a rotation choice.
+        yield replace(plan, cmc_freezing_ice=not plan.cmc_freezing_ice)
+        # Odette and Vody Bursts are usually skipped together.
+        if 'Odette' in plan.q_every and 'Vody' in plan.q_every:
+            yield replace(plan, q_every={**plan.q_every, 'Odette': 0, 'Vody': 0})
+    if battle:
+        for field_s in DANICA_FIELD_S:
+            for after in (True, False):
+                yield replace(plan, danica_field_s=field_s, danica_q_after_e2=after)
+    elif overload:
+        for field_s in MITYA_FIELD_S:
+            for least in MITYA_MIN_BEACONS:
+                yield replace(plan, mitya_field_s=field_s, mitya_min_beacons=least)
+    elif honor:
+        for pre in HONOR_STEPS:
+            for tail in HONOR_STEPS:
+                yield replace(plan, honor_pre=pre, honor_tail=tail)
+    elif target == 'Sandrone':
+        cons = next(m.cons for m in members if m.name == target)
+        for beams in (C1_FREE_BEAM_PLANS if free_beams else C1_BEAM_PLANS) if cons else ([3, 3], [3, 3, 3], [3, 3, 3, 3]):
+            yield replace(plan, ca_beams=beams)
+        for after in (0, 1, 2):
+            yield replace(plan, sandrone_q_mode='ca', sandrone_q_after=after)
+        if free_beams and cons:
+            # Beam plan and Burst timing depend on each other, so free plans try them together.
+            for beams in C1_FREE_BEAM_PLANS:
+                for mode, after in (('ca', 0), ('ca', 1), ('skill', 0), ('skill', 1), ('start', 0)):
+                    yield replace(plan, ca_beams=list(beams), sandrone_q_mode=mode, sandrone_q_after=after)
+        yield replace(plan, sandrone_q_mode='start', sandrone_q_after=0)
+        for after in (0, 1, 2):
+            yield replace(plan, sandrone_q_mode='skill', sandrone_q_after=after)
+    elif target == 'Vesna':
+        yield replace(plan, vesna_q_early=not plan.vesna_q_early)
+        for extra in (0, 1, 2):
+            yield replace(plan, vesna_extra_normals=extra)
+    if openings:
+        for order in permutations(support):
+            yield replace(plan, opening_order=list(order) + [target])
+        if target == 'Vesna':
+            for prime in ('CMC', 'Faruzan'):
+                if prime in support:
+                    yield replace(plan, opening_prime=prime)
+
+
+# === Gear Search & Refinement Pipeline ========================================
+
+
+def search_gear(ctx, gear, sweeps=1, rolled=False):
+    best_score = ctx.dps(gear)
+    for _ in range(sweeps):
+        changed = False
+        for i, m in enumerate(ctx.members):
+            b = budget(ctx.roll_budget)
+            n = m.name
+            weapon_pool = (
+                account_weapons(n, m.signature, ctx.scenario)
+                if ctx.scenario.account
+                else weapons_for(n, m.signature, ctx.scenario.allow_battle_pass)
+            )
+            set_pool = SETS_BY_ELEMENT[ELEMENT[n]] + (['RW'] if ctx.scenario.account else [])
+            fields = [
+                ('weapon', weapon_pool),
+                ('artifact_set', set_pool),
+                ('sands', ['hp_pct', 'er', 'em'] if n == 'Vody' else ['atk_pct', 'em', 'er']),
+                ('goblet', ['hp_pct', 'em', 'elemental'] if n == 'Vody' else ['atk_pct', 'em', 'elemental']),
+                ('circlet', ['hp_pct', 'cr', 'cd'] if n == 'Vody' else ['atk_pct', 'cr', 'cd', 'em']),
+                ('er_rolls', [x for x in (0, 4, 8, 10) if x <= b['max_per_type']]),
+            ]
+            for field, options in fields:
+                original = copy.deepcopy(gear[i])
+                best = copy.deepcopy(original)
+                for option in options:
+                    if field != 'er_rolls' and getattr(original, field) == option:
+                        continue
+                    if field == 'weapon' and not weapon_room(option, gear, i, ctx.scenario):
+                        continue
+                    trial = copy.deepcopy(original)
+                    if field == 'er_rolls':
+                        trial.rolls['er'] = option
+                        quick_rolls(trial, ctx.roll_budget)
+                    else:
+                        setattr(trial, field, option)
+                    gear[i] = trial
+                    value = ctx.dps(gear)
+                    if value > best_score + 1e-5:
+                        best_score = value
+                        best = copy.deepcopy(trial)
+                        changed = True
+                gear[i] = best
+        if not changed:
+            break
+    return gear
+
+
+def policy_refit(alloc, best, scenario=BASELINE, quality='high'):
+    """Tries each support and carry Burst cadence with that character's ER rolls re-chosen."""
+    members = alloc.as_members()
+    b = budget(quality)
+    for n in sorted(best.plan.q_every):
+        if n == 'Yae':
+            continue
+        i = sorted(alloc.names).index(n)
+        for cadence in (0, 1, 2):
+            plan = replace(best.plan, q_every={**best.plan.q_every, n: cadence})
+            ctx = FightContext(members, plan, scenario, quality)
+            for er in ((0,) if cadence == 0 else tuple(x for x in (0, 4, 8, 10) if x <= b['max_per_type'])):
+                gear = copy.deepcopy(best.gear)
+                gear[i].rolls['er'] = er
+                quick_rolls(gear[i], quality)
+                r = _result(alloc, ctx, gear, best.stage)
+                if r.dps > best.dps:
+                    best = r
+    return best
+
+
+def refine(alloc, seed, scenario=BASELINE, quality='high', deep=False):
+    members = alloc.as_members()
+    plan = lock_beams(copy.deepcopy(seed.plan), members, scenario)
+    gear = [normalize_gear(g, quality) for g in seed.gear]
+    ctx = FightContext(members, plan, scenario, quality)
+    best = _result(alloc, ctx, gear, 'B')
+    for p in rotation_trials(members, plan, openings=deep, free_beams=scenario.free_beams):
+        ctx = FightContext(members, p, scenario, quality)
+        r = _result(alloc, ctx, gear, 'B')
+        if r.dps > best.dps:
+            best = r
+    ctx = FightContext(members, best.plan, scenario, quality)
+    gear = copy.deepcopy(best.gear)
+    search_gear(ctx, gear, sweeps=2 if deep else 1)
+    # Marginal stat rolls use one timeline; then the real CR/ER profile is replayed.
+    previous = copy.deepcopy(gear)
+    before = ctx.dps(gear)
+    optimize_rolls(ctx.ev(gear), gear, passes=1)
+    if ctx.dps(gear) < before:
+        gear = previous
+    result = _result(alloc, ctx, gear, 'B+' if deep else 'B')
+    if result.dps > best.dps:
+        best = result
+    for p in rotation_trials(members, best.plan, openings=deep, free_beams=scenario.free_beams):
+        ctx = FightContext(members, p, scenario, quality)
+        r = _result(alloc, ctx, best.gear, best.stage)
+        if r.dps > best.dps:
+            best = r
+    best = policy_refit(alloc, best, scenario, quality)
+    return best
+
+
+def stage_a(alloc, scenario=BASELINE, roll_budget='high'):
+    return screen(alloc, scenario=scenario, quality=roll_budget)[0]
+
+
+def stage_b(alloc, scenario=BASELINE, roll_budget='high', shortlist=1, search_orders=True):
+    return refine(alloc, stage_a(alloc, scenario, roll_budget), scenario, roll_budget, search_orders)
+
+
+def finish_rolls(ctx, gear, passes=1):
+    return optimize_rolls(ctx.ev(gear), gear, passes)
+
+
+def gear_from_payload(names, payload):
+    return [Gear(**payload[n]) for n in names]

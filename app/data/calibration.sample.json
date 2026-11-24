@@ -1,0 +1,12 @@
+{
+ "note": "No personal calibration: modelled times are shown as they are (overhead 1.0). Measure one of your clears and put real/modelled time here as app/data/calibration.json (see README, 'Calibrating to your play').",
+ "execution_overhead": {
+  "stellar": 1.0,
+  "hydro": 1.0,
+  "lunar": 1.0
+ },
+ "damage_scale": {},
+ "recorded_clears": [],
+ "benchmarks": [],
+ "equipped_presets": {}
+}

@@ -1,0 +1,744 @@
+{
+  "as_of": "2026-11-05",
+  "target_version": "7.3 beta",
+  "database_beta_label": "v7.2.50 BETA D49190139 R49190139",
+  "status": "provisional_inputs_integrated_numerical_results",
+  "sources": [
+    {
+      "id": "ordinary",
+      "title": "KQM damage equations",
+      "url": "https://library.keqingmains.com/combat-mechanics/damage/damage-formula",
+      "version": "Established mechanics",
+      "published_date": null,
+      "confidence": "established",
+      "access": "web"
+    },
+    {
+      "id": "energy",
+      "title": "KQM energy mechanics",
+      "url": "https://library.keqingmains.com/combat-mechanics/energy",
+      "version": "Established mechanics",
+      "published_date": null,
+      "confidence": "established",
+      "access": "web"
+    },
+    {
+      "id": "stellar",
+      "title": "KQM Stellar reaction guide",
+      "url": "https://keqingmains.com/misc/stellar-reaction-guide/",
+      "version": "7.0",
+      "published_date": null,
+      "confidence": "community-tested older version",
+      "access": "web plus visual inspection of equation images"
+    },
+    {
+      "id": "direct_equation",
+      "title": "KQM direct SSW equation image",
+      "url": "https://kqm-uploads.keqingmains.com/wp-content/uploads/2026/08/Direct-Stellar-Swirl-Formula.webp",
+      "version": "7.0",
+      "published_date": null,
+      "confidence": "equation visually transcribed",
+      "access": "browser screenshot"
+    },
+    {
+      "id": "reaction_equation",
+      "title": "KQM reaction SSW equation image",
+      "url": "https://kqm-uploads.keqingmains.com/wp-content/uploads/2026/08/Indirect-Stellar-Swirl-Formula.webp",
+      "version": "7.0",
+      "published_date": null,
+      "confidence": "equation visually transcribed",
+      "access": "browser screenshot"
+    },
+    {
+      "id": "em_equation",
+      "title": "KQM Stellar EM equation image",
+      "url": "https://kqm-uploads.keqingmains.com/wp-content/uploads/2026/08/EM-Bonus-Formula.webp",
+      "version": "7.0",
+      "published_date": null,
+      "confidence": "equation visually transcribed",
+      "access": "browser screenshot"
+    },
+    {
+      "id": "contribution_equation",
+      "title": "KQM SSW contributor equation image",
+      "url": "https://kqm-uploads.keqingmains.com/wp-content/uploads/2026/08/Stellar-Swirl-Contribution.webp",
+      "version": "7.0",
+      "published_date": null,
+      "confidence": "equation visually transcribed; absolute weights 0.6/0.3/0.05/0.05",
+      "access": "browser screenshot"
+    },
+    {
+      "id": "vesna",
+      "title": "Gachabase Vesna release",
+      "url": "https://gi.gachabase.net/characters/10000143/vesna/release?lang=en",
+      "version": "7.2.0 D49008628 R49008628",
+      "published_date": null,
+      "confidence": "database transcription; not independently game-tested",
+      "access": "direct browser; web fetch returned 403"
+    },
+    {
+      "id": "vody",
+      "title": "Gachabase Vodyanitsa release",
+      "url": "https://gi.gachabase.net/characters/10000140/vodyanitsa/release?lang=en",
+      "version": "7.2.0 D49008628 R49008628",
+      "published_date": null,
+      "confidence": "database transcription; not independently game-tested",
+      "access": "direct browser"
+    },
+    {
+      "id": "odette",
+      "title": "Gachabase Odette release",
+      "url": "https://gi.gachabase.net/characters/10000150/odette/release?lang=en",
+      "version": "release; revision not recorded",
+      "published_date": null,
+      "confidence": "database transcription; not independently game-tested",
+      "access": "direct browser"
+    },
+    {
+      "id": "cmc",
+      "title": "Gachabase Cryo Traveler release",
+      "url": "https://gi.gachabase.net/characters/10000007/705/lumine/release",
+      "version": "release; revision not recorded",
+      "published_date": null,
+      "confidence": "database transcription; not independently game-tested",
+      "access": "direct browser"
+    },
+    {
+      "id": "faruzan",
+      "title": "KQM Faruzan guide",
+      "url": "https://keqingmains.com/faruzan/",
+      "version": "4.6",
+      "published_date": null,
+      "confidence": "established; newer changes still require audit",
+      "access": "web"
+    },
+    {
+      "id": "faruzan_stats",
+      "title": "Gachabase Faruzan historical release",
+      "url": "https://gi.gachabase.net/characters/10000076/faruzan/release/6.7.0/46033009?lang=en",
+      "version": "6.7.0 D46033009 R46017079",
+      "published_date": null,
+      "confidence": "historical database values",
+      "access": "web indexed result"
+    },
+    {
+      "id": "tsaritsa",
+      "title": "Gachabase Anastasya beta",
+      "url": "https://gi.gachabase.net/characters/10000149/anastasya/beta?lang=en",
+      "version": "7.2.50 D49190139 R49190139",
+      "published_date": null,
+      "confidence": "beta database transcription; subject to revision",
+      "access": "direct browser"
+    },
+    {
+      "id": "tsaritsa_hub",
+      "title": "Tsaritsa Hub kit and Silverdawn transcription",
+      "url": "https://tsaritsa.me/",
+      "version": "7.3 beta claimed",
+      "published_date": "2026-11-04",
+      "confidence": "unofficial transcription",
+      "access": "web"
+    },
+    {
+      "id": "tsaritsa_signature",
+      "title": "Gachabase Silverdawn beta",
+      "url": "https://gi.gachabase.net/weapons/15517/silverdawn/beta?lang=en",
+      "version": "7.2.50 D49190139 R49190139",
+      "published_date": null,
+      "confidence": "beta database transcription",
+      "access": "direct browser weapon list; all recorded R1 values confirmed"
+    },
+    {
+      "id": "shared_artifacts",
+      "title": "Sandrone artifact standard read-only snapshot",
+      "url": "C:/AI/Ai Games/Genshin Calcs/genshin-dps-optimizer/data/artifacts/artifacts.json",
+      "version": "local snapshot; hash in data/shared_artifact_snapshot.json",
+      "published_date": null,
+      "confidence": "shared project assumption; not a measured build",
+      "access": "read-only after Claude created the folder; no shared edits"
+    },
+    {
+      "id": "vesna_signature",
+      "title": "Gachabase Beyond the Chrysalis",
+      "url": "https://gi.gachabase.net/weapons/11522/beyond-the-chrysalis/release?lang=en",
+      "version": "7.2.0 D49008628 R49008628",
+      "published_date": null,
+      "confidence": "database transcription",
+      "access": "web indexed result"
+    },
+    {
+      "id": "vody_signature",
+      "title": "Gachabase Hymn of the Maelstrom",
+      "url": "https://gi.gachabase.net/weapons/14524/hymn-of-the-maelstrom/release?lang=en",
+      "version": "7.1.0 D48145775 R48145775",
+      "published_date": null,
+      "confidence": "database transcription",
+      "access": "web indexed result"
+    },
+    {
+      "id": "odette_signature",
+      "title": "Gachabase Whitelake Frostfeather",
+      "url": "https://gi.gachabase.net/weapons/11520/whitelake-frostfeather/release?lang=en",
+      "version": "7.1.0 D48145775 R48145775",
+      "published_date": null,
+      "confidence": "database transcription",
+      "access": "web indexed result"
+    },
+    {
+      "id": "vody_quills",
+      "title": "KQM Vodyanitsa talent documentation",
+      "url": "https://library.keqingmains.com/vodyanitsa/",
+      "version": "not stated in retrieved extract",
+      "published_date": null,
+      "confidence": "theorycrafting talent transcription",
+      "access": "web indexed result"
+    },
+    {
+      "id": "vody_guide",
+      "title": "KQM Vodyanitsa guide",
+      "url": "https://keqingmains.com/q/vodyanitsa-quickguide/",
+      "version": "7.1",
+      "published_date": null,
+      "confidence": "community theorycrafting",
+      "access": "web"
+    },
+    {
+      "id": "unavailable_homdgcat",
+      "title": "HomDGCat access attempt",
+      "url": "https://homdgcat.wiki/",
+      "version": "unavailable",
+      "published_date": null,
+      "confidence": "no data used",
+      "access": "502 from web tool"
+    },
+    {
+      "id": "unavailable_hakushin",
+      "title": "Hakush.in access attempt",
+      "url": "https://genshin.hakush.in/",
+      "version": "unavailable",
+      "published_date": null,
+      "confidence": "no data used",
+      "access": "inaccessible from web tool"
+    }
+  ],
+  "characters": [
+    {
+      "name": "Vesna",
+      "element": "Anemo",
+      "weapon_type": "Sword",
+      "base_hp": 13262,
+      "base_atk": 354,
+      "base_def": 730,
+      "ascension_stat": "cr",
+      "ascension_value": 0.192,
+      "source": "vesna",
+      "talent_level": 10,
+      "multipliers": {
+        "n1": 0.799,
+        "n2": 0.962,
+        "n3_each": 0.555,
+        "n3_hits": 2,
+        "n4": 1.17,
+        "n5": 1.234,
+        "n6": 1.428,
+        "charged": 2.63,
+        "skill_initial": 0.72,
+        "windborne_1": 0.72,
+        "windborne_2": 1.08,
+        "spirit_2": 2.016,
+        "spirit_3_each": 0.806,
+        "spirit_3_hits": 4,
+        "spirit_3_final": 2.822,
+        "pinion": 0.187,
+        "burst_spirit": 4.738
+      },
+      "timers": {
+        "skill_cd": 18,
+        "stance_duration": 15,
+        "burst_cd": 15,
+        "burst_cost": 60
+      },
+      "passives": {
+        "a1_per_stack": 0.1,
+        "a1_max_stacks": 6,
+        "a1_duration": 20,
+        "a4_atk_per_cryo_anemo": 0.06,
+        "a4_em_per_other": 25,
+        "jubilee_atk_coefficient": 7e-05,
+        "jubilee_cap": 0.14,
+        "radiance_seconds": 8
+      },
+      "constellations": {
+        "c1_max_lv3_swords": 4,
+        "c0_max_lv3_swords": 3,
+        "c1_first_lv3_free": true,
+        "c1_stellar_bonus": 0.2,
+        "c2_initial_a1_stacks": 6,
+        "c2_atk_bonus": 0.4,
+        "c3_skill_levels": 3,
+        "c4_a4_factor": 3,
+        "c5_burst_levels": 3,
+        "c6_transpose_ordinary": 1.5,
+        "c6_transpose_spirit": 2.0,
+        "c6_elevation": 0.2
+      },
+      "complete_for_simulation": true,
+      "simulation_status": "integrated provisionally; timing, ICD, particles and snapshot rules include labeled assumptions"
+    },
+    {
+      "name": "Vody",
+      "display_name": "Vodyanitsa",
+      "element": "Hydro",
+      "weapon_type": "Catalyst",
+      "base_hp": 14818,
+      "base_atk": 108,
+      "base_def": 484,
+      "ascension_stat": "hp_pct",
+      "ascension_value": 0.288,
+      "source": "vody",
+      "talent_level": 10,
+      "multipliers": {
+        "skill_hp": 0.0589,
+        "horn_hp": 0.0589,
+        "burst_hp": 0.822,
+        "burst_bonus_in_song": 0.864
+      },
+      "timers": {
+        "skill_cd": 16,
+        "song_duration": 16,
+        "horn_interval": 3,
+        "healing_interval": 1.5,
+        "burst_cd": 15,
+        "burst_cost": 60
+      },
+      "passives": {
+        "cryo_hydro_shred": 0.3,
+        "shred_duration": 6,
+        "anemo_shred": 0.35,
+        "anemo_shred_duration": 6,
+        "radiance_extension": 4,
+        "lead_stacks": 25,
+        "chorus_stacks": 10,
+        "charge_duration": 30
+      },
+      "constellations": {
+        "c1_flat_atk_per_hp": 0.008,
+        "c1_buff_duration": 5,
+        "c2_stellar_cd": 0.6,
+        "c2_other_cd": 0.5,
+        "c2_buff_duration": 5,
+        "c2_song_extension": 9,
+        "c3_skill_levels": 3,
+        "c4_hp_bonus_per_stack": 0.2,
+        "c4_max_stacks": 3,
+        "c4_duration": 6,
+        "c5_burst_levels": 3,
+        "c6_elevation": 0.25,
+        "c6_other_dmg_bonus": 0.6
+      },
+      "complete_for_simulation": true,
+      "simulation_status": "integrated provisionally; timing, ICD, particles and snapshot rules include labeled assumptions"
+    },
+    {
+      "name": "Odette",
+      "element": "Cryo",
+      "weapon_type": "Sword",
+      "base_hp": 12981,
+      "base_atk": 335,
+      "base_def": 787,
+      "ascension_stat": "cd",
+      "ascension_value": 0.384,
+      "source": "odette",
+      "talent_level": 10,
+      "multipliers": {
+        "skill_initial": 1.945,
+        "coda_dot": 1.725,
+        "coda_stellar_swirl": 8.26,
+        "plume_ordinary": 0.775,
+        "plume_stellar_swirl": 0.73,
+        "wing_ordinary": 0.926,
+        "wing_stellar_swirl": 0.87,
+        "burst_each": 1.983,
+        "burst_hits": 3,
+        "burst_final": 3.065
+      },
+      "timers": {
+        "skill_cd": 15,
+        "double_duration": 20,
+        "burst_cd": 15,
+        "burst_cost": 60,
+        "burst_self_buff_duration": 20
+      },
+      "passives": {
+        "splendor_initial_stacks": 4,
+        "a4_atk_threshold": 1000,
+        "a4_per_100_atk": 0.015,
+        "a4_cap": 0.3,
+        "jubilee_atk_coefficient": 7e-05,
+        "jubilee_cap": 0.14
+      },
+      "constellations": {
+        "c1_extra_swirl_multiplier": 4.5,
+        "c1_extra_stacks": 2,
+        "c1_transfer_per_second": 2,
+        "c2_atk_per_splendor": 0.07,
+        "c2_cryo_anemo_shred": 0.2,
+        "c3_skill_levels": 3,
+        "c4_share_burst_self_bonus": 0.5,
+        "c4_coordinated_swirl_multiplier": 0.99,
+        "c4_interval": 3.5,
+        "c5_burst_levels": 3,
+        "c6_team_elevation": 0.25,
+        "c6_extra_self_elevation": 0.2
+      },
+      "complete_for_simulation": true,
+      "simulation_status": "integrated provisionally; timing, ICD, particles and snapshot rules include labeled assumptions"
+    },
+    {
+      "name": "Tsaritsa",
+      "display_name": "Anastasya",
+      "element": "Cryo",
+      "weapon_type": "Bow",
+      "base_hp": 12736,
+      "base_atk": 356,
+      "base_def": 779,
+      "ascension_stat": "cr",
+      "ascension_value": 0.192,
+      "source": "tsaritsa",
+      "talent_level": 10,
+      "multipliers": {
+        "tap_initial": 2.128,
+        "hold_initial": 2.837,
+        "crown_ordinary_each": 1.152,
+        "crown_swirl": 1.08,
+        "support_burst_initial": 3.607,
+        "support_burst_bonus_crown_swirl": 0.302,
+        "triumph_swirl": 6.012,
+        "honor_burst_swirl": 8.417,
+        "doom_ordinary_each": 0.481,
+        "doom_ordinary_hits": 5,
+        "doom_swirl_1": 1.804,
+        "doom_swirl_2": 2.405,
+        "doom_swirl_3": 3.006
+      },
+      "timers": {
+        "skill_cd": 15,
+        "crown_interval": 2,
+        "crown_duration": 20,
+        "honor_duration": 15,
+        "burst_cd": 15,
+        "burst_cost": 50,
+        "support_burst_duration": 20,
+        "honor_burst_duration": 14
+      },
+      "passives": {
+        "accolades_cd": 0.12,
+        "accolades_duration": 20,
+        "accolades_post_seal_duration": 8,
+        "ssw_base_reaction_increase": 0.15,
+        "spawn_vortex_level": 2,
+        "vortex_level_cooldown": 1,
+        "jubilee_atk_coefficient": 7e-05,
+        "jubilee_cap": 0.14
+      },
+      "constellations": {
+        "c1_cryo_atk": 0.15,
+        "c1_other_em": 60,
+        "c1_sealed_sharing_factor": 3,
+        "c2_love_stellar_cd": 0.6,
+        "c2_love_duration": 30,
+        "c2_honor_damage_factor": 1.25,
+        "c2_honor_duration": 15,
+        "c2_team_elevation": 0.05,
+        "c3_burst_levels": 3,
+        "c4_accolades_factor": 1.3,
+        "c5_skill_levels": 3,
+        "c6_love_triumph_factor": 2.5,
+        "c6_love_team_elevation": 0.1,
+        "c6_honor_doom_factor": 2,
+        "c6_honor_self_elevation": 0.2,
+        "c6_duration": 30,
+        "c6_cooldown": 15
+      },
+      "complete_for_simulation": true,
+      "simulation_status": "integrated provisionally; timing, ICD, particles and snapshot rules include labeled assumptions"
+    },
+    {
+      "name": "CMC",
+      "element": "Cryo",
+      "weapon_type": "Sword",
+      "base_hp": 10875,
+      "base_atk": 212,
+      "base_def": 683,
+      "ascension_stat": "atk_pct",
+      "ascension_value": 0.24,
+      "source": "cmc",
+      "talent_level": 10,
+      "multipliers": {
+        "skill": 1.65,
+        "crystal": 0.385,
+        "javelin_swirl": 0.992,
+        "javelin_bonus_per_frostglow": 0.05
+      },
+      "timers": {
+        "skill_cd": 15,
+        "base_star_duration": 12,
+        "burst_cd": 15,
+        "burst_cost": 60
+      },
+      "passives": {
+        "em_per_atk": 0.08,
+        "em_cap": 160,
+        "jubilee_atk_coefficient": 3.5e-05,
+        "jubilee_cap": 0.07
+      },
+      "constellations": {
+        "fixed_c": 6,
+        "c1_flat_energy": 5,
+        "c1_cooldown": 0.5,
+        "c2_em_initial": 60,
+        "c2_em_after_stellar": 120,
+        "c2_duration": 5,
+        "c3_burst_levels": 3,
+        "c4_duration_factor": 1.25,
+        "c5_skill_levels": 3,
+        "c6_stellar_bonus_per_frostglow": 0.05,
+        "c6_stellar_bonus_cap": 0.4,
+        "c6_duration": 15
+      },
+      "complete_for_simulation": true,
+      "simulation_status": "integrated provisionally; timing, ICD, particles and snapshot rules include labeled assumptions"
+    },
+    {
+      "name": "Faruzan",
+      "element": "Anemo",
+      "weapon_type": "Bow",
+      "base_hp": 9570,
+      "base_atk": 196,
+      "base_def": 628,
+      "ascension_stat": "atk_pct",
+      "ascension_value": 0.24,
+      "source": "faruzan_stats",
+      "talent_level": 10,
+      "multipliers": {
+        "skill": 2.678,
+        "collapse": 1.944,
+        "burst": 6.797
+      },
+      "timers": {
+        "skill_cd": 6,
+        "burst_cd": 20,
+        "base_burst_duration": 12,
+        "burst_cost": 80,
+        "shred_duration": 4
+      },
+      "passives": {
+        "anemo_shred": 0.3,
+        "anemo_dmg_bonus_level10": 0.324,
+        "ordinary_additive_base_atk": 0.32,
+        "ordinary_additive_cooldown": 0.8
+      },
+      "constellations": {
+        "fixed_c": 6,
+        "c2_burst_extension": 6,
+        "c3_skill_levels": 3,
+        "c5_burst_levels": 3,
+        "c6_anemo_cd": 0.4
+      },
+      "complete_for_simulation": true,
+      "simulation_status": "integrated provisionally; timing, ICD, particles and snapshot rules include labeled assumptions"
+    }
+  ],
+  "weapons": [
+    {
+      "name": "Beyond the Chrysalis",
+      "owner": "Vesna",
+      "rarity": 5,
+      "type": "Sword",
+      "refinement": 1,
+      "base_atk": 674,
+      "secondary": "cd",
+      "secondary_value": 0.441,
+      "source": "vesna_signature",
+      "passive": {
+        "sequence": [
+          "cd",
+          "stellar_bonus",
+          "flat_energy"
+        ],
+        "cd": 0.56,
+        "stellar_bonus": 0.36,
+        "buff_duration": 10,
+        "energy": 5,
+        "energy_cooldown": 4,
+        "reset_on_leave": true
+      }
+    },
+    {
+      "name": "Hymn of the Maelstrom",
+      "owner": "Vody",
+      "rarity": 5,
+      "type": "Catalyst",
+      "refinement": 1,
+      "base_atk": 542,
+      "secondary": "hp_pct",
+      "secondary_value": 0.662,
+      "source": "vody_signature",
+      "passive": {
+        "healing_bonus": 0.04,
+        "hp_per_stack": 0.04,
+        "atk_per_1000_hp_above_40000_per_stack": 0.004,
+        "atk_cap_per_stack": 0.08,
+        "stacks": 3,
+        "duration": 10,
+        "frozen_or_swirl_boost_factor": 1.75,
+        "boost_duration": 5
+      }
+    },
+    {
+      "name": "Whitelake Frostfeather",
+      "owner": "Odette",
+      "rarity": 5,
+      "type": "Sword",
+      "refinement": 1,
+      "base_atk": 674,
+      "secondary": "cr",
+      "secondary_value": 0.221,
+      "source": "odette_signature",
+      "passive": {
+        "atk_per_stack": 0.08,
+        "stacks": 3,
+        "duration": 8,
+        "stack_cooldown": 0.1,
+        "stellar_cd_at_max": 0.5,
+        "energy_at_max": 4,
+        "energy_cooldown": 3.5,
+        "off_field": true
+      }
+    },
+    {
+      "name": "Silverdawn",
+      "owner": "Tsaritsa",
+      "rarity": 5,
+      "type": "Bow",
+      "refinement": 1,
+      "base_atk": 674,
+      "secondary": "cd",
+      "secondary_value": 0.441,
+      "source": "tsaritsa_signature",
+      "passive": {
+        "atk": 0.4,
+        "stellar_cd": 0.4,
+        "duration": 6,
+        "extension": 3,
+        "extension_cooldown": 0.1,
+        "max_extensions": 8,
+        "energy": 10,
+        "energy_cooldown": 15
+      }
+    }
+  ],
+  "mechanics": {
+    "source": "stellar",
+    "level90_multiplier": 1446.85,
+    "initial_reaction_multiplier": 0.75,
+    "vortex_level1_multiplier": 2,
+    "vortex_level2_multiplier": 3,
+    "vortex_seconds": 3,
+    "vortex_upgrade_total_triggers": 3,
+    "vortex_early_total_triggers": 6,
+    "contributor_weights": [
+      0.6,
+      0.3,
+      0.05,
+      0.05
+    ],
+    "em_coefficient": 6,
+    "em_denominator": 2000,
+    "ordinary_def_applies": false,
+    "ordinary_damage_bonus_applies": false,
+    "elemental_crit_bonus_applies": true,
+    "vortex_cryo_application_units": 1,
+    "formula_verified_version": "7.0; not independently re-tested in 7.3 beta"
+  },
+  "vody_quills": {
+    "source": "vody_quills",
+    "hp_threshold": 40000,
+    "hp_cap": 65000,
+    "stellar_per_1000_excess_hp": 260,
+    "stellar_cap": 6500,
+    "ordinary_per_1000_excess_hp": 140,
+    "ordinary_cap": 3500,
+    "lead_charges": 25,
+    "chorus_charges": 10,
+    "duration": 30
+  },
+  "artifact_standard": {
+    "status": "shared standard snapshotted and integrated into numerical build search",
+    "snapshot": "data/shared_artifact_snapshot.json",
+    "high": {
+      "fixed_per_type": 2,
+      "liquid": 20,
+      "max_per_type": 12
+    },
+    "weak": {
+      "fixed_per_type": 2,
+      "liquid": 10,
+      "max_per_type": 8
+    },
+    "roll_values": "mean of four tiers in the shared snapshot",
+    "sets_complete": false,
+    "source": "shared_artifacts"
+  },
+  "gaps": [
+    {
+      "id": "G01",
+      "scope": "all",
+      "kind": "assumed_timing",
+      "detail": "Action durations and resource timing are integrated as explicit provisional schedules, varied in sensitivity.",
+      "needed": "Versioned frame and hit measurements remain needed."
+    },
+    {
+      "id": "G02",
+      "scope": "all",
+      "kind": "assumed_application_energy",
+      "detail": "Application ICD, aura and chronological particles are integrated with declared approximations.",
+      "needed": "Measure gauge groups, particle counts and travel times."
+    },
+    {
+      "id": "G03",
+      "scope": "all",
+      "kind": "scenario_uncertainty",
+      "detail": "Jubilee, Elevation, Tsaritsa passive scope and quills are integrated and compared in numerical scenarios.",
+      "needed": "Controlled beta evidence to select the correct scenario."
+    },
+    {
+      "id": "G04",
+      "scope": "Tsaritsa",
+      "kind": "assumed_support_timeline",
+      "detail": "Love/support Seal and release timing are integrated; Honor hybrid plans are outside this search.",
+      "needed": "Validate Seal duration, release sequence and support particle behavior."
+    },
+    {
+      "id": "G05",
+      "scope": "all",
+      "kind": "bounded_candidate_pool",
+      "detail": "Eligible permanent weapon candidates, sets and R5 passives are integrated. Level 13 uses 85/72 progression. The permanent pool is not exhaustive.",
+      "needed": "Complete version-pinned pool and exact level-13 tables."
+    },
+    {
+      "id": "G06",
+      "scope": "all",
+      "kind": "implemented_provisionally",
+      "detail": "All six character adapters, simplified aura/ICD, signature event handlers and artifact search now produce numerical team DPS.",
+      "needed": "Improve action and elemental fidelity; implementation is no longer a blocker."
+    },
+    {
+      "id": "G07",
+      "scope": "all",
+      "kind": "external_validation_remaining",
+      "detail": "876 numerical allocations and top-ten 16-loop energy/cooldown checks pass. No independent matching beta Vesna damage calibration was available.",
+      "needed": "Recorded in-game damage and matching complete team benchmark."
+    }
+  ]
+}

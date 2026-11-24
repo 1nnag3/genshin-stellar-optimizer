@@ -1,0 +1,23 @@
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+venv/
+
+# Generated study outputs (re-create them by running scripts/)
+results/
+
+# Personal studies of one account or pull plan (kept locally, next to scripts/)
+studies/
+
+# Personal account data: your GOOD exports, imported account, saved builds and plan notes.
+# Only the shipped samples are tracked.
+data/account/
+app/data/*
+!app/data/*.sample.json
+
+# Local backups and logs
+_local/
+*.bak*
+*.log

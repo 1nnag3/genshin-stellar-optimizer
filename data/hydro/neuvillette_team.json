@@ -1,0 +1,92 @@
+{
+  "_note": "Neuvillette C1 R1 and his support options. Level 90, talents 10/10/10. Verified = Gachabase v7.2.50 beta pages or KQM guides, retrieved 2026-11-08. Vody's numbers come from the existing engine data (data/unified/characters/vody.json).",
+  "Neuvillette": {
+    "base": {"hp": 14695, "atk": 208, "cd": 0.384},
+    "judgment_hp": 0.1447, "judgment_s": 3.0, "judgment_tick_s": 0.5,
+    "drain_per_tick": 0.08, "drain_floor": 0.50,
+    "skill_hp": 0.2316, "skill_cd": 12.0, "skill_droplets": 3,
+    "burst_hp": 0.4006, "burst_waterfall_hp": 0.1639, "burst_cost": 70, "burst_cd": 18.0, "burst_droplets": 6,
+    "a1_mult": [1.0, 1.10, 1.25, 1.60],
+    "a4_per_pct_above_30": 0.006, "a4_cap": 0.30,
+    "c1_stack_on_field": 1,
+    "source": "Gachabase 10000087; KQM Neuvillette quick guide (sample rotations)"
+  },
+  "Furina": {
+    "base": {"hp": 15307, "atk": 244, "cr": 0.192},
+    "ousia_bubble_hp": 0.142, "salon_s": 30.0, "skill_cd": 20.0,
+    "usher_hp": 0.1073, "chevalmarin_hp": 0.0582, "crabaletta_hp": 0.1492,
+    "salon_intervals_s": {"usher": 2.9, "chevalmarin": 1.6, "crabaletta": 5.0, "note": "Not on Gachabase. Community-measured values, assumed here."},
+    "salon_boost_4_above_half": 1.40,
+    "burst_hp": 0.205, "burst_s": 18.0, "burst_cd": 15.0, "burst_cost": 60,
+    "fanfare_dmg_per_point": 0.0025, "fanfare_cap_c1": 400, "c1_start_fanfare": 150,
+    "c2_overflow_hp_per_point": 0.0035, "c2_overflow_hp_cap": 1.40,
+    "a4_salon_dmg_per_1000_hp": 0.007, "a4_cap": 0.28,
+    "source": "Gachabase 10000089"
+  },
+  "Kazuha": {
+    "base": {"hp": 13348, "atk": 297, "em": 115},
+    "press_skill": 3.46, "burst_slash": 4.72, "burst_dot": 2.16, "burst_absorb": 0.65, "burst_s": 8.0, "burst_cd": 15.0, "burst_cost": 60,
+    "plunge_absorb_atk": 2.00,
+    "a4_dmg_per_em": 0.0004, "a4_s": 8.0,
+    "c2_note": "Kazuha is C0 here, so no C2 EM",
+    "source": "Gachabase 10000047"
+  },
+  "Citlali": {
+    "base": {"hp": 11634, "atk": 127, "em": 115},
+    "skill": 1.313, "frostfall_atk": 0.306, "frostfall_em": 0.90, "itzpapa_s": 20.0, "skill_cd": 16.0,
+    "burst_atk": 9.677, "burst_em": 12.0, "skull_atk": 2.419, "burst_cd": 15.0, "burst_cost": 60,
+    "a1_pyro_hydro_shred": 0.20, "c2_extra_shred": 0.20, "shred_s": 12.0,
+    "c1_stellar_blade_stacks": 10, "c1_flat_per_em": 2.0, "c1_extra_stacks_on_frozen_melt": 3,
+    "c2_self_em": 125, "c2_party_em": 250,
+    "source": "Gachabase 10000107"
+  },
+  "Escoffier": {
+    "base": {"hp": 13348, "atk": 347, "cr": 0.192},
+    "skill": 0.907, "parfait": 2.16, "parfait_interval_s": 1.5, "parfait_interval_note": "Assumed; not on Gachabase", "cold_storage_s": 20.0, "skill_cd": 15.0,
+    "burst": 10.67, "burst_cd": 15.0, "burst_cost": 60,
+    "a4_shred_by_hydro_cryo_count": [0.0, 0.05, 0.10, 0.15, 0.55], "a4_shred_s": 12.0,
+    "c1_note": "Cryo CRIT DMG only; no effect on Neuvillette", "c2_note": "Cryo hits only; no effect on Neuvillette",
+    "source": "Gachabase 10000112"
+  },
+  "Xilonen": {
+    "base": {"hp": 12405, "atk": 275, "def": 930, "def_pct": 0.36},
+    "rush_def": 3.226, "res_shred": 0.36, "shred_s": 15.0, "skill_cd": 7.0,
+    "burst_def": 5.063, "burst_cd": 15.0, "burst_cost": 60,
+    "note": "Two changed samples (two Hydro allies, or Hydro and Cryo) give Ebullient healing and Nightsoul refills from her attacks.",
+    "source": "Gachabase 10000103"
+  },
+  "Vody": {
+    "base": {"hp": 14818, "atk": 108, "hp_pct_asc": 0.288},
+    "skill_hp": 0.0589, "horn_hp": 0.0589, "horn_interval_s": 3.0, "song_s_c2": 25.0, "skill_cd": 16.0,
+    "burst_hp": 0.822, "burst_cd": 15.0, "burst_cost": 60,
+    "cryo_hydro_shred": 0.30, "shred_s": 6.0,
+    "c2_onfield_hydro_cryo_cd": 0.50, "c2_s": 5.0,
+    "source": "engine data/unified/characters/vody.json (Gachabase Vodyanitsa transcription, earlier session)"
+  },
+  "weapons": {
+    "Tome of the Eternal Flow R1": {"atk": 542, "cd": 0.882, "hp_pct": 0.16, "ca_per_stack": 0.14, "stacks": 3},
+    "Splendor of Tranquil Waters R1": {"atk": 542, "cd": 0.882, "skill_per_stack": 0.08, "skill_stacks": 3, "hp_per_stack": 0.14, "hp_stacks": 2},
+    "Freedom-Sworn R2": {"atk": 608, "em": 198, "dmg": 0.125, "party_ca": 0.20, "party_atk": 0.25, "s": 12.0, "cd": 20.0, "note": "R1 is 10%/16%/20%; R2 values inferred from the usual 25% step"},
+    "Starcaller's Watch R1": {"atk": 542, "em": 265, "em_passive": 100, "active_dmg": 0.28, "s": 15.0, "icd": 14.0},
+    "Symphonist of Scents R1": {"atk": 608, "cd": 0.662, "atk_pct": 0.24, "heal_atk": 0.32},
+    "Peak Patrol Song R1": {"atk": 542, "def_pct": 0.827, "self_def": 0.16, "party_elemental_per_1000_def": 0.08, "cap": 0.256, "s": 15.0},
+    "Hymn of the Maelstrom R1": {"atk": 542, "hp_pct": 0.662},
+    "source": "Gachabase weapons 14514, 11513, 11503, 14517, 13514, 11516; engine weapons.json for Hymn"
+  },
+  "artifacts": {
+    "MH": {"ca": 0.15, "cr_per_stack": 0.12, "stacks": 3, "note": "Marechaussee Hunter: stacks from HP changes; Neuvillette drains constantly"},
+    "GT": {"skill2": 0.20, "skill4": 0.25, "offfield_skill": 0.25},
+    "VV": {"anemo2": 0.15, "shred": 0.40, "s": 10.0},
+    "Scroll": {"reacted_element": 0.12, "nightsoul_extra": 0.28, "s": 15.0, "note": "One holder: Xilonen if present, else Citlali"},
+    "source": "Live set effects (well established)"
+  },
+  "assumed": {
+    "hydro_icd": "Neuvillette's Equitable Judgment: 1U Hydro on the first hit and then every 3 hits (standard 2.5s/3-hit ICD)",
+    "gauges": "Neuvillette Skill 2U, Burst 2U + 1U per waterfall; salon members 1U each with a shared 2.5s/3-hit ICD; Vody horns 1U",
+    "charge_s": {"with_droplets": 0.5, "without": 1.5, "note": "set so the KQM rotation lands near 22s"},
+    "neuvillette_hp_for_a4": {"with_healer": 0.70, "without": 0.50},
+    "fanfare": "Fanfare reaches 400 two seconds after Furina's Burst at C2, from the constant HP changes",
+    "crabs": "Neuvillette's Charged Attack line, Skill and Burst also hit all three crabs (swept). Crabs respawn 2s after a slam. Crab RES is 10% Hydro.",
+    "zero_starting_energy": true
+  }
+}

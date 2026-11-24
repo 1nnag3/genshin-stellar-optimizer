@@ -1,0 +1,61 @@
+{
+  "name": "Sucrose",
+  "element": "anemo",
+  "weapon_type": "catalyst",
+  "rarity": 4,
+  "signature": null,
+  "source": "Gachabase character 10000043, beta page read 2026-11-13 (Lv90 stats, Lv10 talents, passives, constellations)",
+  "base": {
+    "atk": 170,
+    "hp": 9244,
+    "def": 703
+  },
+  "ascension": {
+    "stat": "elemental",
+    "value": 0.24,
+    "note": "Anemo DMG Bonus 24%. Sucrose only deals Anemo and absorbed damage, so it is stored as her elemental bonus."
+  },
+  "energy_cost": 80,
+  "burst_cd": 20,
+  "skill_cd": 15,
+  "talents_lv10": {
+    "na_1": 0.602,
+    "skill": 3.80,
+    "burst_dot": 2.66,
+    "burst_absorb": 0.792
+  },
+  "talent_group": {
+    "na_1": "na",
+    "skill": "skill",
+    "burst_dot": "burst",
+    "burst_absorb": "burst"
+  },
+  "passives": {
+    "a1_em": 50,
+    "a1_s": 8.0,
+    "a1_note": "Catalyst Conversion: Sucrose's Swirl or Stellar Swirl gives party members of the matching element (not Sucrose) +50 EM for 8 s.",
+    "a4_em_share": 0.20,
+    "a4_s": 8.0,
+    "a4_note": "Mollis Favonius: Skill or Burst hits give party members (not Sucrose) 20% of Sucrose's EM for 8 s.",
+    "hexerei_note": "Witch's Eve Rite (Hexerei: Secret Rite) needs two Hexerei characters; not modelled."
+  },
+  "constellations": {
+    "fixed_c": 6,
+    "c1_skill_charges": 2,
+    "c2_burst_extra_s": 2.0,
+    "c3_target": "skill",
+    "c5_target": "burst",
+    "c4_note": "Normal and Charged Attack hits cut the Skill CD; not modelled (she doesn't use Normal Attacks in these rotations).",
+    "c6_absorbed_dmg": 0.20,
+    "c6_note": "Elemental DMG Bonus of the absorbed element for the Burst's duration. Applied to ordinary (talent) hits only, not Stellar damage, as with Lunar damage in the Lunar simulator."
+  },
+  "timings_assumed": {
+    "na1_hit_s": 0.20,
+    "na1_cast_s": 0.35,
+    "skill_cast_s": 0.5,
+    "burst_cast_s": 1.0,
+    "burst_tick_s": 2.0,
+    "skill_particles": 4,
+    "note": "Cast times and particles are assumptions (the same cast times as the Lunar simulator; N1 MV 60.2% from live Lv10 / lunar.py); not published."
+  }
+}

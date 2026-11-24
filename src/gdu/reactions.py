@@ -1,0 +1,286 @@
+"""Aura gauge model, Polestar Field tracking and the ICD helper."""
+from __future__ import annotations
+
+from .data import mechanics
+from .constants import *
+
+_TABLE = mechanics()["polestar_table"]
+HITS = _TABLE["hits"]
+MULTS = _TABLE["reaction_multiplier"]
+BONUS = _TABLE["cryo_electro_dmg_bonus"]
+WINDOW = _TABLE["window_s"]
+
+
+def reaction_multiplier(hits: int) -> float:
+    return MULTS[min(max(int(hits), 0), 12)]
+
+
+def polestar_bonus(hits: int) -> float:
+    return BONUS[min(max(int(hits), 0), 12)]
+
+
+class ICD:
+    """Standard Genshin ICD. A tag applies on hit 1, then every Nth hit or after T seconds."""
+
+    def __init__(self, hits=3, seconds=2.5):
+        self.hits, self.seconds = hits, seconds
+        self.count = 0
+        self.last = -1e9
+
+    def check(self, t: float) -> bool:
+        if t - self.last >= self.seconds or self.count == 0:
+            self.count, self.last = 1, t
+            return True
+        self.count += 1
+        if self.count > self.hits:
+            self.count, self.last = 1, t
+            return True
+        return False
+
+
+class Aura:
+    """Single target gauge model for Cryo and Electro.
+
+    Applying onto nothing makes an aura with 80% of the applied gauge. A matching element
+    refreshes to the larger gauge. An opposite element triggers Superconduct at 1:1 and
+    does not itself leave an aura.
+    """
+
+    def __init__(self):
+        self.element = None
+        self.gauge = 0.0
+        self.rate = 0.0
+        self.t = 0.0
+        self.cryo_owners = set()
+
+    def _decay(self, t):
+        if self.element is not None:
+            self.gauge -= self.rate * (t - self.t)
+            if self.gauge <= 0:
+                self.element, self.gauge = None, 0.0
+                self.cryo_owners.clear()
+        self.t = t
+
+    def apply(self, element: str, units: float, t: float) -> bool:
+        """Returns True if this application triggers Superconduct / Stellar-Conduct."""
+        self._decay(t)
+        if self.element is None:
+            self.element = element
+            self.gauge = 0.8 * units
+            self.rate = 0.8 * units / (2.5 * units + 7.0)
+            return False
+        if self.element == element:
+            self.gauge = max(self.gauge, 0.8 * units)
+            return False
+        self.gauge -= units
+        if self.gauge <= 0:
+            self.element, self.gauge = None, 0.0
+        return True
+
+    def application(self, element, units, t, owner=None, freezeable=False):
+        """Cryo/Electro/Hydro gauge and Anemo consumption; no direct Stellar aura."""
+        self._decay(t)
+        if element == 'anemo':
+            if self.element not in ('cryo', 'hydro', 'electro'):
+                return None, ()
+            previous = self.element
+            contributors = tuple(sorted(self.cryo_owners | ({owner} if owner else set())))
+            self.gauge -= .5 * units
+            if self.gauge <= 0:
+                self.element = None
+                self.gauge = 0.
+            return ('stellar_swirl' if previous == 'cryo' else 'swirl_' + previous), contributors
+        previous = self.element
+        if previous and previous != element and {previous, element} == {'cryo', 'hydro'}:
+            if freezeable:
+                self.element = 'cryo'
+                self.gauge = max(self.gauge, .8 * units)
+                if element == 'cryo' and owner:
+                    self.cryo_owners.add(owner)
+            else:
+                self.gauge -= units
+                if self.gauge <= 0:
+                    self.element = None
+                    self.gauge = 0.
+                    self.cryo_owners.clear()
+            return 'freeze', ()
+        if previous and previous != element and {previous, element} == {'cryo', 'electro'}:
+            self.gauge -= units
+            if self.gauge <= 0:
+                self.element = None
+                self.gauge = 0.
+                self.cryo_owners.clear()
+            return 'stellar_conduct', ()
+        if previous != element:
+            self.cryo_owners.clear()
+        self.element = element
+        self.gauge = max(self.gauge, .8 * units) if previous == element else .8 * units
+        self.rate = .8 * units / (2.5 * units + 7.)
+        if element == 'cryo' and owner:
+            self.cryo_owners.add(owner)
+        return None, ()
+
+
+class StellarVortex:
+    """One Vortex, three seconds, level 2 at three triggers, early explosion at six."""
+
+    def __init__(self):
+        self.token = 0
+        self.active = None
+
+    def trigger(self, t, owner, contributors, enhanced=False):
+        if self.active is None:
+            self.token += 1
+            self.active = dict(token=self.token, start=t, owner=owner, count=1, contributors=set(contributors), enhanced=enhanced)
+            return t + 3., self.token
+        self.active['count'] += 1
+        self.active['contributors'].update(contributors)
+        if self.active['count'] >= 6:
+            return t, self.active['token']
+        return None
+
+    def explode(self, token):
+        if self.active is None or self.active['token'] != token:
+            return None
+        result = self.active
+        self.active = None
+        result['multiplier'] = 3. if result['enhanced'] or result['count'] >= 3 else 2.
+        return result
+
+
+class ReactionEvents:
+    """Reaction event handling used by the single Simulator for either carry."""
+
+    def consume_quill(self, name, t, kind, element):
+        if 'Vody' not in self.members or t >= self.vody_quill_until:
+            return 0.
+        wandering = (self.vortex.active is not None and self.vortex.active.get('wandering', False)) or t < self.wandering_until
+        eligible = kind in (STELLAR, SWIRL_REACTION, VORTEX) if wandering else kind == TALENT and element in (CRYO, HYDRO)
+        if kind in (SWIRL_REACTION, VORTEX) and not self.sc.quill_reactions:
+            eligible = False
+        if not eligible:
+            return 0.
+        key = 'lead' if self.owner_on_field(name, t) else 'chorus'
+        value = getattr(self, key)
+        if value > 0:
+            setattr(self, key, value - 1)
+            return 1.
+        return 0.
+
+    def on_swirl_trigger(self, t, name, contributors):
+        self.tl.triggers.setdefault(name, []).append(t)
+        self.diona_treasure(t)
+        self.swirl_until = t + (12. if 'Vody' in self.members and t < self.vody_until else 8.)
+        self.tl.swirl_events.append(dict(t=t, event='trigger', owner=name, contributors=list(contributors)))
+        enhanced = 'Tsaritsa' in self.members and t - self.vortex_enhance_last >= 1.
+        if enhanced:
+            self.vortex_enhance_last = t
+        schedule = self.vortex.trigger(t, name, contributors, enhanced)
+        if 'Vody' in self.members and t < self.vody_until:
+            self.vortex.active['wandering'] = True
+            self.vody_anemo_until = t + 6.
+        if schedule:
+            self.push(schedule[0], self.explode_vortex, schedule[1])
+        self.add_reaction_hit(t, name, SWIRL_REACTION, ANEMO, .75, contributors)
+
+    def add_reaction_hit(self, t, owner, kind, element, mult, contributors):
+        if t >= self.tl.fight:
+            return
+        participants = [self.snapshot(n, t, element) for n in self.names]
+        for i, n in enumerate(self.names):
+            participants[i]['quill'] = self.consume_quill(n, t, kind, element) if n in contributors else 0.
+        snap = self.snapshot(owner, t, element)
+        row = dict(t=t, owner=self.owner_id[owner], kind=kind, element=element, group=1,
+                 label='Stellar Swirl trigger' if kind == SWIRL_REACTION else 'Stellar Vortex' if kind == VORTEX else 'Ordinary Swirl',
+                 mv_atk=0., mv_em=0., mult=mult, toast=0., reaction=1., states=participants, contributors=tuple(contributors),
+                 active_owner=self.owner_id.get(self.active_char(t), -1), **snap)
+        self.tl.rows.append(row)
+        if kind in (SWIRL_REACTION, VORTEX) and 'CMC' in self.members:
+            self.cmc_blade_gain(t)
+
+    def explode_vortex(self, token):
+        v = self.vortex.explode(token)
+        if not v:
+            return
+        t = self.now
+        if v.get('wandering', False):
+            self.wandering_until = t + 5.
+            self.vody_anemo_until = t + 6.
+        self.add_reaction_hit(t, v['owner'], VORTEX, CRYO, v['multiplier'], v['contributors'])
+        cryo = [name for name in v['contributors'] if ELEMENT[name] == CRYO]
+        if cryo:
+            # One explosion applies one unit, regardless of contributor count.
+            # Ownership attribution must not create extra elemental applications.
+            self.aura.application('cryo', 1., t, cryo[0], self.sc.freezeable)
+            if self.aura.element == 'cryo':
+                self.aura.cryo_owners.update(cryo)
+        self.tl.swirl_events.append(dict(t=t, event='vortex', owner=v['owner'], level=2 if v['multiplier'] == 3. else 1, contributors=list(v['contributors'])))
+
+
+class Polestar:
+    """Records element applications in fixed windows.
+
+    The buff during a window comes from the hits recorded in the previous one. The Field
+    needs a Stellar-Conduct trigger to exist and to refresh.
+    """
+
+    def __init__(self, duration: float, lament: str = "off", instant_on_prism: bool = False):
+        self.duration = duration
+        self.lament = lament
+        self.instant_on_prism = instant_on_prism
+        self.expiry = -1e9
+        self.window_start = None
+        self.recording = 0
+        self.current = 0
+        self.has_buff = False
+        self.bonus_grants = 0
+
+    def active(self, t: float) -> bool:
+        return t <= self.expiry
+
+    def _roll(self, t):
+        if self.window_start is None:
+            return
+        while t - self.window_start >= WINDOW:
+            self.window_start += WINDOW
+            hits = self.recording
+            if self.lament == "plus_one":
+                hits += 1
+            elif self.lament == "cumulative":
+                self.bonus_grants += 1
+                hits += self.bonus_grants
+            self.current = min(hits, 12)
+            self.has_buff = True
+            self.recording = 0
+            if not self.active(self.window_start):
+                self.window_start = None
+                self.has_buff = False
+                self.current = 0
+                self.bonus_grants = 0
+                return
+
+    def trigger(self, t: float):
+        self._roll(t)
+        if self.active(t):
+            self.expiry = t + self.duration
+            return
+        self.expiry = t + self.duration
+        self.window_start = t
+        self.recording = 0
+        self.current = 0
+        self.bonus_grants = 0
+        self.has_buff = self.instant_on_prism
+
+    def record(self, t: float):
+        self._roll(t)
+        if self.active(t):
+            self.recording += 1
+
+    def state(self, t: float):
+        """Returns (reaction multiplier, Cryo/Electro bonus, in field)."""
+        self._roll(t)
+        if not self.active(t):
+            return 1.0, 0.0, False
+        if not self.has_buff:
+            return 1.0, 0.0, True
+        return reaction_multiplier(self.current), polestar_bonus(self.current), True

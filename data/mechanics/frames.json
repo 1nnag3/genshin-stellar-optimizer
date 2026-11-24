@@ -1,0 +1,68 @@
+{
+  "_note": "Action timings in seconds. Sourced values cite a source. Everything tagged 'assumed' has no measured source, and is scaled in the timing sensitivity scenarios.",
+  "swap_cooldown_s": {"value": 1.0, "confidence": "verified_live"},
+  "particle_delay_s": {"value": 1.0, "confidence": "assumed"},
+  "sandrone": {
+    "ca_duration_s": {"value": 4.0, "confidence": "community", "source": "icy_veins_sandrone"},
+    "ca_beams_c0": {"value": 3, "confidence": "community", "source": "mobalytics_sandrone"},
+    "ca_beams_c1": {"value": 6, "confidence": "community", "source": "mobalytics_sandrone"},
+    "ca_sweeps_per_beam": {"value": 3, "confidence": "community", "source": "mobalytics_sandrone"},
+    "skill_cancelled_s": {"value": 0.5, "confidence": "community", "note": "Chosen so that 3[C E] Q totals 14.25 s, matching the published 14-14.5 s."},
+    "burst_s": {"value": 0.75, "confidence": "community", "note": "Published as acting relatively fast after casting; total chosen to hit the 14-14.5 s window."},
+    "particle_icd_s": {"value": 2.5, "confidence": "community", "source": "kqm_sandrone"}
+  },
+  "yae": {
+    "skill_s": {"value": 0.45, "confidence": "assumed"},
+    "sakura_strike_interval_s": {"value": 2.93, "confidence": "community", "note": "Per sakura. Long-standing community value, not re-measured for 7.x."},
+    "sakura_duration_s": {"value": 24.0, "confidence": "beta_datamine", "note": "14 s + 10 s from Edict of Cleansing."},
+    "particles_per_rotation_18s": {"value": 6.0, "confidence": "community", "source": "mobalytics_sandrone"},
+    "enhance_icd_s": {"value": 2.5, "confidence": "beta_datamine"},
+    "strike_application_icd": {"value": "standard", "confidence": "assumed"}
+  },
+  "odette": {
+    "skill_s": {"value": 0.65, "confidence": "assumed"},
+    "coda_s": {"value": 2.4, "confidence": "assumed", "note": "Duet duration before final hit. Not published."},
+    "coda_dot_ticks": {"value": 2, "confidence": "assumed", "note": "The talent lists one DoT value. Tick count unpublished; low damage share. Tested 1-4."},
+    "burst_s": {"value": 2.0, "confidence": "assumed", "note": "Published only as a lengthy animation."},
+    "double_interval_s": {"value": 2.0, "confidence": "community", "source": "mobalytics_odette"},
+    "double_max_hits": {"value": 10, "confidence": "community", "source": "mobalytics_odette"},
+    "double_application_every_n_hits": {"value": 1, "confidence": "assumed"},
+    "particles": {"value": 5, "icd_s": 12.0, "confidence": "community", "source": "mobalytics_odette"}
+  },
+  "tsaritsa": {
+    "skill_s": {"value": 0.7, "confidence": "assumed"},
+    "burst_s": {"value": 1.1, "confidence": "assumed"},
+    "triumph_s": {"value": 0.8, "confidence": "assumed"},
+    "crown_interval_s": {"value": 2.0, "confidence": "beta_datamine"},
+    "particles_on_skill": {"value": 4, "confidence": "assumed", "note": "No beta data. Tested 2-6."},
+    "crown_particle_chance_per_attack": {"value": 0.25, "confidence": "assumed"},
+    "seal_duration_s": {"value": 20.0, "confidence": "beta_datamine"},
+    "seal_reduction_per_stellar_hit_s": {"value": 0.0, "confidence": "assumed", "note": "Mechanic exists per text. Amount unpublished, default 0 is conservative."}
+  },
+  "danica": {
+    "skill_s": {"value": 0.7, "confidence": "assumed"},
+    "entry_e2_s": {"value": 0.9, "confidence": "assumed"},
+    "burst_s": {"value": 1.5, "confidence": "assumed"},
+    "coord_icd_s": {"value": 1.5, "confidence": "beta_datamine"},
+    "excitement_per_hit": {"value": 50, "icd_s": 0.1, "confidence": "beta_datamine"},
+    "particles_on_skill": {"value": 3, "confidence": "assumed", "note": "No beta data. Tested 1-5."},
+    "particles_on_entry": {"value": 2, "confidence": "assumed", "note": "No beta data. Tested 0-4."}
+  },
+  "mitya": {
+    "skill_s": {"value": 0.6, "confidence": "assumed"},
+    "burst_s": {"value": 1.4, "confidence": "assumed"},
+    "core_interval_s": {"value": 1.5, "confidence": "community", "source": "mobalytics_mitya"},
+    "core_application_every_n_hits": {"value": 2, "confidence": "community", "source": "mobalytics_mitya"},
+    "beacon_interval_s": {"value": 1.5, "confidence": "beta_datamine"},
+    "beacon_window_s": {"value": 3.0, "confidence": "beta_datamine"},
+    "beacon_lifetime_s": {"value": 10.0, "confidence": "beta_datamine"},
+    "particles": {"value": 5, "confidence": "community", "source": "mobalytics_mitya"}
+  },
+  "alyosha": {
+    "skill_s": {"value": 0.6, "confidence": "assumed"},
+    "burst_s": {"value": 1.2, "confidence": "assumed"},
+    "field_interval_s": {"value": 2.0, "confidence": "beta_datamine"},
+    "tugarin_interval_s": {"value": 2.0, "confidence": "beta_datamine"},
+    "particles_on_skill": {"value": 3, "confidence": "assumed", "note": "KQM says EQ self-funnels his Skill's particles but gives no count. Tested 2-5."}
+  }
+}

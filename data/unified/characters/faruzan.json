@@ -1,0 +1,87 @@
+{
+  "name": "Faruzan",
+  "element": "anemo",
+  "weapon_type": "bow",
+  "rarity": 4,
+  "base": {
+    "atk": 196,
+    "hp": 9570,
+    "def": 628
+  },
+  "ascension": {
+    "stat": "atk_pct",
+    "value": 0.24
+  },
+  "energy_cost": 80,
+  "burst_cd": 20,
+  "skill_cd": 6,
+  "talents_lv10": {
+    "skill": 2.678,
+    "collapse": 1.944,
+    "burst": 6.797
+  },
+  "talent_group": {
+    "skill": "skill",
+    "collapse": "skill",
+    "burst": "burst"
+  },
+  "passives": {
+    "anemo_shred": 0.3,
+    "anemo_dmg_bonus_level10": 0.324,
+    "ordinary_additive_base_atk": 0.32,
+    "ordinary_additive_cooldown": 0.8,
+    "jubilee_per_100_atk": 0
+  },
+  "constellations": {
+    "fixed_c": 6,
+    "c2_burst_extension": 6,
+    "c3_skill_levels": 3,
+    "c5_burst_levels": 3,
+    "c6_anemo_cd": 0.4,
+    "c3_target": "skill",
+    "c5_target": "burst"
+  },
+  "kit": {
+    "name": "Faruzan",
+    "element": "Anemo",
+    "weapon_type": "Bow",
+    "base_hp": 9570,
+    "base_atk": 196,
+    "base_def": 628,
+    "ascension_stat": "atk_pct",
+    "ascension_value": 0.24,
+    "source": "faruzan_stats",
+    "talent_level": 10,
+    "multipliers": {
+      "skill": 2.678,
+      "collapse": 1.944,
+      "burst": 6.797
+    },
+    "timers": {
+      "skill_cd": 6,
+      "burst_cd": 20,
+      "base_burst_duration": 12,
+      "burst_cost": 80,
+      "shred_duration": 4
+    },
+    "passives": {
+      "anemo_shred": 0.3,
+      "anemo_dmg_bonus_level10": 0.324,
+      "ordinary_additive_base_atk": 0.32,
+      "ordinary_additive_cooldown": 0.8,
+      "jubilee_per_100_atk": 0
+    },
+    "constellations": {
+      "fixed_c": 6,
+      "c2_burst_extension": 6,
+      "c3_skill_levels": 3,
+      "c5_burst_levels": 3,
+      "c6_anemo_cd": 0.4
+    },
+    "complete_for_simulation": true,
+    "simulation_status": "integrated provisionally; timing, ICD, particles and snapshot rules include labeled assumptions"
+  },
+  "source": "faruzan_stats",
+  "confidence": "beta_transcription_with_assumed_timing",
+  "signature": null
+}
