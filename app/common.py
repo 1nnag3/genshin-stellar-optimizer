@@ -85,6 +85,16 @@ def find(members, fight='stygian'):
 
 
 @st.cache_data(show_spinner=False)
+def _find_generic(key):
+    members = [[n, int(c), s == '1'] for n, c, s in (part.split(':') for part in key.split('|'))]
+    return E.find_build_generic(members)
+
+
+def find_generic(members):
+    return _find_generic(E.key(members))
+
+
+@st.cache_data(show_spinner=False)
 def _bosses(build_json):
     return E.boss_times(json.loads(build_json))
 
@@ -102,7 +112,7 @@ def breakdown(build):
     return _breakdown(json.dumps(build, sort_keys=True))
 
 
-def team_picker(prefix, default, names_only=False, options=None):
+def team_picker(prefix, default, names_only=False, options=None, generic=False):
     """Pick four distinct characters and keep per-character overrides in session."""
     state = st.session_state
     pool = list(options) if options is not None else list(E.CHARACTERS)
@@ -132,13 +142,14 @@ def team_picker(prefix, default, names_only=False, options=None):
     if names_only:
         return choices
 
-    account = E.load_account()
+    # Generic mode ignores your account: free characters at their fixed constellations, everyone else from C0.
+    account = {n: {'cons': c, 'signature': False} for n, c in E.GENERIC_FIXED.items()} if generic else E.load_account()
     settings = {**state.get(f'{prefix}_settings', {})}
     preview = []
     for name in choices:
         owned = account.get(name, {'cons': 0, 'signature': False})
         base_c, base_s = settings.get(name, (min(owned['cons'], 6), owned['signature']))
-        if name in E.FREE:
+        if name in (E.GENERIC_FIXED if generic else E.FREE):
             c, s = owned['cons'], False
         else:
             c = state.get(f'_{prefix}_cons_{name}', base_c)
@@ -154,9 +165,9 @@ def team_picker(prefix, default, names_only=False, options=None):
                 st.markdown(f'**{E.display(name)}**')
                 owned = account.get(name, {'cons': 0, 'signature': False})
                 cons, signature = settings.get(name, (min(owned['cons'], 6), owned['signature']))
-                if name in E.FREE:
+                if name in (E.GENERIC_FIXED if generic else E.FREE):
                     cons, signature = owned['cons'], False
-                    st.caption(f'C{cons} · From your account (edit in My Account)')
+                    st.caption(f'C{cons} · fixed in Generic mode' if generic else f'C{cons} · From your account (edit in My Account)')
                 else:
                     cons_key = f'_{prefix}_cons_{name}'
                     if cons_key in state:

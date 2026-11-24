@@ -35,6 +35,17 @@ FIGHTS = {'stygian': ('Stygian: 120 s from 0 Energy', 120., False),
           'full60': ('60 s from full Energy (showcase run)', 60., True)}
 
 
+# Generic mode: a hypothetical account (scripts/carry_ladder.py's rules): nothing owned, gold from scratch, talents 10.
+GENERIC = replace(BASELINE, free_beams=True, name='generic')
+# Free characters' fixed constellations in Generic mode (gdu.characters.char_gold).
+GENERIC_FIXED = {'CMC': 6, 'Alyosha': 6, 'Faruzan': 6, 'Diona': 6, 'Beidou': 6, 'Sucrose': 6}
+
+
+def scenario_of(build):
+    """The scenario a saved build belongs to: Generic builds carry mode='generic'."""
+    return GENERIC if build.get('mode') == 'generic' else SCENARIO
+
+
 def fight_scenario(fight='stygian'):
     _, seconds, full = FIGHTS[fight]
     return replace(SCENARIO, fight_seconds=seconds, start_full_energy=full, name=f'account_{fight}')
@@ -254,7 +265,10 @@ def _ctx_gear(b):
 
 
 def _legal(mem, gear):
-    return len({g.weapon for g in gear}) == 4 and all(g.weapon in account_weapons(m.name, m.signature, SCENARIO) for m, g in zip(mem, gear))
+    from gdu.account import weapon_copies_available
+    names = [g.weapon for g in gear]
+    enough = all(names.count(w) <= weapon_copies_available(w) for w in set(names))
+    return enough and all(g.weapon in account_weapons(m.name, m.signature, SCENARIO) for m, g in zip(mem, gear))
 
 
 def _adapt(members, src):
@@ -296,12 +310,13 @@ def find_build(members, fight='stygian'):
         mem, plan, gear = _ctx_gear(b)
         return dict(b, dps=FightContext(mem, plan, fight_scenario(fight)).dps(gear)), 're-scored'
     k = key(members)
+    # Saved builds are re-scored under today's rules (your talents, weapons you own); an unowned weapon is swapped out.
     mine = my_builds().get(k)
     if mine:
-        return mine, 'optimised'
+        return (_adapt(members, mine) or mine), 'optimised'
     lib = library()['teams']
     if k in lib:
-        return lib[k], 'saved'
+        return (_adapt(members, lib[k]) or lib[k]), 'saved'
     names = sorted(m[0] for m in members)
     rel = sorted([b for b in lib.values() if sorted(m[0] for m in b['members']) == names], key=lambda b: -b['dps'])[:3]
     best = None
@@ -365,7 +380,7 @@ def optimise(members, deep=True, fight='stygian'):
 def breakdown(b):
     """DPS per character and the gear, for display."""
     mem, plan, gear = _ctx_gear(b)
-    ev = FightContext(mem, plan, SCENARIO).ev(gear)
+    ev = FightContext(mem, plan, scenario_of(b)).ev(gear)
     per = dict(zip(ev.tl.names, ev.character_damage(gear).sum(axis=1) / LIMIT_S))
     return [dict(character=m.name, constellation=f'C{m.cons}', weapon=g.weapon, artifacts=SET_NAMES.get(g.artifact_set, g.artifact_set),
                  sands=STAT_SHORT.get(g.sands, g.sands), goblet=STAT_SHORT.get(g.goblet, g.goblet),
@@ -395,7 +410,7 @@ def boss_times(b):
     from gdu.bosses import evaluate
     from gdu.calibration import MOONGECKO_WARD_S, wavebinder
     mem, plan, gear = _ctx_gear(b)
-    ev = FightContext(mem, plan, SCENARIO).ev(gear)
+    ev = FightContext(mem, plan, scenario_of(b)).ev(gear)
     rows = []
     for ver, name, k in BOSS_LIST:
         try:
@@ -427,7 +442,7 @@ def boss_time(b, boss_key):
     from gdu.bosses import evaluate
     from gdu.calibration import MOONGECKO_WARD_S, wavebinder
     mem, plan, gear = _ctx_gear(b)
-    ev = FightContext(mem, plan, SCENARIO).ev(gear)
+    ev = FightContext(mem, plan, scenario_of(b)).ev(gear)
     if boss_key == 'Wavebinder':
         bo = wavebinder()
         r = evaluate(ev, gear, bo)
@@ -469,3 +484,191 @@ def cheapest_clear(carry, boss_key, acc, max_gold=8, per_gold=8, progress=None,
         if progress:
             progress((i + 1) / len(jobs))
     return rows
+
+
+
+# ---------------------------------------------------------------- best teams on the account
+
+CARRY_ORDER = ('Sandrone', 'Vesna', 'Tsaritsa', 'Mitya', 'Danica', 'CMC')
+
+
+def carry_of(members):
+    names = {m[0] for m in members}
+    return next((c for c in CARRY_ORDER if c in names), sorted(names)[0])
+
+
+def roster_teams(acc, require_protector=True):
+    """Every legal four-character team from the roster, at the constellations and signatures owned (no extra gold)."""
+    from itertools import combinations
+    owned = [n for n in CHARACTERS if n in acc]
+    out = []
+    for combo in combinations(owned, 4):
+        members = [[n, acc[n]['cons'], bool(acc[n]['signature'])] for n in sorted(combo)]
+        if not rule_problems(members, require_protector=require_protector):
+            out.append(members)
+    return out
+
+
+def best_account_teams(acc=None, top=10, require_protector=True, include_unsaved=True, progress=None):
+    """The strongest teams you can field today (Account mode, no extra gold), by dummy DPS.
+
+    Teams with a saved build are re-scored under today's rules. Teams without one get a quick estimate only when
+    include_unsaved is True (slower). Optimise the leaders afterwards for exact numbers."""
+    acc = acc or load_account()
+    lib = library()['teams']
+    mine = my_builds()
+    teams = [m for m in roster_teams(acc, require_protector) if {x[0] for x in m} & set(CARRY_ORDER)]   # someone must deal the damage
+    rows, skipped = [], 0
+    for i, members in enumerate(teams):
+        k = key(members)
+        saved = k in mine or k in lib
+        if progress:
+            progress(i + 1, len(teams))
+        if not saved and not include_unsaved:
+            skipped += 1
+            continue
+        try:
+            build, source = find_build(members)
+        except Exception:
+            continue
+        rows.append(dict(members=members, team=label(members), carry=carry_of(members), dps=build['dps'], source=source))
+    rows.sort(key=lambda r: -r['dps'])
+    return dict(rows=rows[:top], checked=len(rows), skipped=skipped, total=len(teams))
+
+
+# ---------------------------------------------------------------- gear from your artifact inventory
+
+def _members_and_start(members):
+    from gdu.rotation import Member
+    build, _ = find_build(members)
+    mem, plan, gear = _ctx_gear(build)
+    return mem, plan, [g.weapon for g in gear]
+
+
+def optimise_from_inventory(members, allow_others=True, progress=None):
+    """Best real artifacts, weapons and rotation for a team from your GOOD export (Account mode)."""
+    from gdu import inventory as INV
+    from gdu.equipped import available_export
+    snapshot = available_export()
+    if snapshot is None:
+        raise ValueError('Import a Genshin Optimizer export on My Account first.')
+    export = json.loads(Path(snapshot).read_text(encoding='utf-8-sig'))
+    mem, plan, weapons = _members_and_start(members)
+    r = INV.optimise(mem, plan, SCENARIO, export, weapons=weapons, allow_others=allow_others, progress=progress)
+    out = dict(dps=r['dps'], start_dps=r['start_dps'], members=[[m.name, m.cons, m.signature] for m in mem],
+               gear=[copy.deepcopy(g.__dict__) for g in r['gear']], plan=copy.deepcopy(r['plan'].__dict__),
+               pieces=r['pieces'], when=time.strftime('%Y-%m-%d %H:%M'), source='inventory')
+    d = my_builds()
+    d[key(members) + '@inventory'] = out
+    MY_BUILDS.write_text(json.dumps(d), encoding='utf-8')
+    return out
+
+
+def tune_rotation(build):
+    """Re-tune only the rotation for a build's fixed gear (e.g. exactly what is equipped)."""
+    from gdu import inventory as INV
+    mem, plan, gear = _ctx_gear(build)
+    r = INV.rotation_only(mem, plan, SCENARIO, gear)
+    return dict(build, dps=r['dps'], plan=copy.deepcopy(r['plan'].__dict__)), r['start_dps']
+
+
+
+# ---------------------------------------------------------------- Generic mode (a hypothetical account)
+
+def generic_gold(members):
+    """Gold from scratch under the Generic rules, or (None, reason)."""
+    from gdu.characters import char_gold
+    try:
+        return sum(char_gold(n, c, s) for n, c, s in members), None
+    except ValueError as error:
+        return None, str(error)
+
+
+GENERIC_CARRIES = ('Sandrone', 'Vesna', 'Tsaritsa', 'Mitya', 'Danica')
+
+
+def _generic_saved():
+    """Generic builds from earlier searches (scripts/best_team_by_gold.py, carry_ladder.py), best per team."""
+    import glob
+    out = {}
+    pats = ['results/unified/**/targets_*.json', 'results/unified/carry_ladder/state*.json', 'results/unified/best_team_by_gold/*.json']
+    for pat in pats:
+        for f in glob.glob(str(ROOT / pat), recursive=True):
+            try:
+                d = json.loads(Path(f).read_text(encoding='utf-8'))
+            except Exception:
+                continue
+            for r in (d.values() if isinstance(d, dict) else d):
+                if isinstance(r, dict) and 'members' in r and 'gear' in r and 'plan' in r and not (r.get('scenario') or {}).get('account'):
+                    k = key(r['members'])
+                    if k not in out or r.get('dps', 0) > out[k].get('dps', 0):
+                        out[k] = r
+    return out
+
+
+_GENERIC_CACHE = {}
+
+
+def generic_saved():
+    if 'rows' not in _GENERIC_CACHE:
+        _GENERIC_CACHE['rows'] = _generic_saved()
+    return _GENERIC_CACHE['rows']
+
+
+def _generic_plan(mem):
+    from gdu.rotation import default_plan, honor_plan, mitya_plan, danica_plan
+    names = [m.name for m in mem]
+    if 'Sandrone' in names or 'Vesna' in names:
+        return default_plan(mem)
+    carry = next((c for c in GENERIC_CARRIES if c in names), None)
+    return {'Tsaritsa': honor_plan, 'Mitya': mitya_plan, 'Danica': danica_plan}.get(carry, carry_start_plan)(mem)
+
+
+def _generic_rescore(members, b):
+    """A saved Generic build re-scored under today's data, weapons made legal for Generic mode."""
+    from gdu.weapons import weapons_for
+    mem = [Member(*m) for m in sorted(members)]
+    _, plan, gear = _ctx_gear(b)
+    for i, (m, g) in enumerate(zip(mem, gear)):
+        ok = weapons_for(m.name, m.signature)
+        if g.weapon not in ok:
+            gear[i] = replace(g, weapon=ok[0])
+    v = FightContext(mem, plan, GENERIC).dps(gear)
+    return dict(dps=v, members=[[m.name, m.cons, m.signature] for m in mem], gear=[g.__dict__ for g in gear], plan=b['plan'], mode='generic')
+
+
+def find_build_generic(members):
+    """(build, source) in Generic mode: your Generic optimisation, a saved Generic search result, or a quick estimate."""
+    k = key(members)
+    mine = my_builds().get(k + '@generic')
+    if mine:
+        return _generic_rescore(members, mine), 'optimised'
+    saved = generic_saved().get(k)
+    if saved:
+        return _generic_rescore(members, saved), 'saved'
+    alloc = Allocation(tuple(sorted((n, c, s) for n, c, s in members)))
+    if names_has(members, 'Sandrone', 'Vesna'):
+        r, _ = screen(alloc, scenario=GENERIC)
+    else:
+        from gdu.optimizer import initial_gear
+        mem = alloc.as_members()
+        ctx = FightContext(mem, _generic_plan(mem), GENERIC)
+        r = _result(alloc, ctx, initial_gear(ctx), 'A')
+    return dict(dps=r.dps, members=[list(m) for m in alloc.members], gear=[g.__dict__ for g in r.gear], plan=r.plan.__dict__, mode='generic'), 'quick estimate'
+
+
+def optimise_generic(members, deep=True):
+    """Refine a team's gear and rotation under the Generic rules and keep it (key '@generic')."""
+    b, _ = find_build_generic(members)
+    mem, plan, gear = _ctx_gear(b)
+    alloc = Allocation(tuple(sorted((n, c, s) for n, c, s in members)))
+    seed = _result(alloc, FightContext(mem, plan, GENERIC), gear, 'seed')
+    r = refine(alloc, seed, GENERIC, deep=deep)
+    if r.dps < seed.dps:
+        r = seed
+    out = dict(dps=r.dps, members=[list(m) for m in alloc.members], gear=[copy.deepcopy(g.__dict__) for g in r.gear],
+               plan=copy.deepcopy(r.plan.__dict__), when=time.strftime('%Y-%m-%d %H:%M'), mode='generic')
+    d = my_builds()
+    d[key(members) + '@generic'] = out
+    MY_BUILDS.write_text(json.dumps(d), encoding='utf-8')
+    return out

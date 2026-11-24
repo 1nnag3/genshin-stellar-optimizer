@@ -30,7 +30,7 @@ from search_pruning import Plateau,within
 SC = replace(BASELINE,free_beams=True,name='carry_ladder')
 OUT = ROOT/'results/unified/carry_ladder'
 CARRIES = ('Sandrone','Vesna','Tsaritsa','Mitya','Danica')
-FREE = {'Alyosha':6,'CMC':6,'Faruzan':6,'Diona':6,'Qiqi':2,'Valeriy':6,'Beidou':6}
+FREE = {'Alyosha':6,'CMC':6,'Faruzan':6,'Diona':6,'Qiqi':2,'Valeriy':6,'Beidou':6,'Sucrose':6}   # free four-stars and standard characters at fixed constellations
 EXCLUDE = {'Sandrone':{'CMC','Faruzan'}}
 PLANS = {'Sandrone':default_plan,'Vesna':default_plan,'Tsaritsa':honor_plan,'Mitya':mitya_plan,'Danica':danica_plan,
        'Wriothesley':lambda ms:carry_plan(ms,'Wriothesley'),'Cyno':lambda ms:carry_plan(ms,'Cyno'),'CMC':lambda ms:carry_plan(ms,'CMC')}

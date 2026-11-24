@@ -10,7 +10,7 @@ Studies of one particular account or pull plan don't belong here. Keep them in `
 | --- | --- |
 | `carry_ladder.py` | Best team per carry at each gold level from scratch (Generic mode). Also the search library the other scripts import: `grid`, `refine_job`, `ils`, `quick`, `allocations` |
 | `carry_ladder_hi.py`, `carry_ladder_table.py` | Higher gold levels for the ladder, and its summary table |
-| `v3_targets.py` | Best protected team at exactly 8 gold per carry (Sandrone, Vesna, on-field Tsaritsa). Options: `--ban Odette` to leave a character out, `--tsaritsa-c6`, `--patience` for the early stop |
+| `best_team_by_gold.py` | Best protected team per carry (Sandrone, Vesna, on-field Tsaritsa) at a gold budget, from scratch. Options: `--gold 6`, `--carries Tsaritsa`, `--ban Odette`, `--tsaritsa-c6`, `--minutes`, `--patience` (early stop). The app's Best Teams page runs it too |
 | `team_fixed.py`, `team_check.py` | Score and refine fixed lists of teams (e.g. a community tier list) |
 | `search_pruning.py` | Shared pruning helpers: keep near-leaders, build gold levels from upgrades, `Plateau` early stop |
 

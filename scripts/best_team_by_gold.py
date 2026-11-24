@@ -1,17 +1,18 @@
-"""8-gold protected targets re-searched under the 7.3 V3 beta (build 7.2.52): Sandrone, Vesna, and Tsaritsa on field.
+"""Best team per carry at a gold budget, from scratch (Generic mode): Sandrone, Vesna, and Tsaritsa on field.
 
-From scratch with the main-ranking gold rules (carry_ladder: nothing owned, limited 5-stars 1 + constellations + 1 per
-signature, free four-stars), plus the player's rules: every team has a healer or shielder (gdu.account.PROTECTORS), no
-bought signatures for Mitya, Danica or Tsaritsa, Sandrone never with Cryo Traveler or Faruzan, Valeriy only beside Mitya C2.
-Tsaritsa on field (Blessing of Honor) goes up to C6 (modelled 2026-11-16) when run with --tsaritsa-c6.
+Generic rules (scripts/carry_ladder.py): nothing owned; a limited 5-star costs 1 gold plus 1 per constellation and 1 for
+its signature; free four-stars at fixed constellations; four-stars at R5, weapon-banner four-stars at R1; talents 10;
+Stygian fight (120 s from 0 Energy). Every team has a healer or shielder (gdu.account.PROTECTORS).
+Tsaritsa on field (Blessing of Honor) goes up to C6 with --tsaritsa-c6.
 
-Per carry: screen every legal exactly-8-gold team, grade the leaders on a plan grid, refine the best, also refine the
-previous best builds as seeds (including earlier runs of this script), then random restarts until the time cap or until
---patience restarts in a row bring no 0.1% gain. Search-limited.
-Writes results/unified/v3_7252/targets_<carry>.json.
+Per carry: screen every legal team at exactly --gold, grade the leaders on a plan grid, refine the best, also refine
+earlier best builds as seeds, then random restarts until --minutes or until --patience restarts in a row bring no 0.1%
+gain. Search-limited: a longer run can find a little more.
+Writes results/unified/best_team_by_gold/targets_<carry><suffix>.json. (Earlier name: v3_targets.py.)
 
-    python scripts/v3_targets.py --carries Sandrone,Vesna,Tsaritsa --minutes 14
-    python scripts/v3_targets.py --tsaritsa-c6 --ban Odette --suffix _no_odette --minutes 8
+    python scripts/best_team_by_gold.py --carries Tsaritsa --gold 6 --tsaritsa-c6 --minutes 10
+    python scripts/best_team_by_gold.py --carries Sandrone,Vesna --gold 8 --minutes 10
+    python scripts/best_team_by_gold.py --gold 8 --ban Odette --suffix _no_odette
 """
 import argparse,glob,json,random,sys,time
 from concurrent.futures import FIRST_COMPLETED,ProcessPoolExecutor,wait
@@ -23,9 +24,10 @@ import carry_ladder as L
 from gdu.account import has_protection,valeriy_allowed
 from gdu.unified_pipeline import lower_priority
 from search_pruning import Plateau,within
-OUT = ROOT/'results/unified/v3_7252'
+OUT = ROOT/'results/unified/best_team_by_gold'
 NO_SIG = set()  # every signature can be bought (user, 2026-11-17)
 BANNED = set()  # characters left out entirely (--ban, e.g. Odette)
+GOLD = 8  # gold budget (--gold); every team found costs exactly this much
 
 
 def ok(m):
@@ -37,7 +39,7 @@ def seeds(carry):
     """Previous best 8-gold builds for this carry, as (members, plan, gear)."""
     files = glob.glob(str(ROOT/'results/unified/account_fi/**/targets.json'),recursive=True)+glob.glob(str(ROOT/'results/unified/team_check/state*.json'))
     files += glob.glob(str(ROOT/'results/unified/tsaritsa_*/*.json'))+glob.glob(str(ROOT/'results/unified/carry_ladder/state*.json'))
-    files += glob.glob(str(ROOT/'results/unified/v3_7252/targets_*.json'))  # earlier runs of this script: re-refining them is cheap
+    files += glob.glob(str(ROOT/'results/unified/v3_7252/targets_*.json')) + glob.glob(str(ROOT/'results/unified/best_team_by_gold/targets_*.json'))  # earlier runs: re-refining them is cheap
     rows = []
     for f in files:
         try:
@@ -49,7 +51,7 @@ def seeds(carry):
                 continue
             m = tuple(sorted(tuple(x) for x in r['members']))
             try:
-                if L.gold_of(m)!=8 or not ok(m) or L.carry_of(m)!=carry:
+                if L.gold_of(m) != GOLD or not ok(m) or L.carry_of(m)!=carry:
                     continue
             except Exception:
                 continue
@@ -71,9 +73,11 @@ if __name__=='__main__':
     p.add_argument('--tsaritsa-c6',action='store_true')
     p.add_argument('--suffix',default='')
     p.add_argument('--ban',default='',help='comma-separated characters to leave out, e.g. Odette')
+    p.add_argument('--gold',type=int,default=8,help='gold budget in Generic mode (from scratch); default 8')
     p.add_argument('--patience',type=int,default=24,help='stop restarts after this many in a row with no gain of 0.1%% (search_pruning.Plateau)')
     a = p.parse_args()
     BANNED.update(x for x in a.ban.split(',') if x)
+    GOLD = a.gold
     lower_priority()
     rng = random.Random(20261116)
     OUT.mkdir(parents=True,exist_ok=True)
@@ -93,8 +97,8 @@ if __name__=='__main__':
                     state[k] = rec
                     file.write_text(json.dumps(state),encoding='utf-8')
                     print(f"  {label} {L.Allocation(tuple(m)).label()}: {rec['dps']:,.0f}",flush=True)
-            allocs = [m for m in L.allocations(carry,{8}) if ok(m)]
-            print(f'{carry}: {len(allocs)} legal protected 8-gold teams',flush=True)
+            allocs = [m for m in L.allocations(carry, {GOLD}) if ok(m)]
+            print(f'{carry}: {len(allocs)} legal protected {GOLD}-gold teams',flush=True)
             scored = sorted(pool.map(L.quick,[(carry,m) for m in allocs],chunksize=25),key=lambda x:-x[0])
             lead = within(scored,groups=lambda m:tuple(n for n,_,_ in m))[:a.grid]
             graded = sorted(pool.map(L.grid,[(carry,m) for _,m in lead],chunksize=2),key=lambda x:-x[0])

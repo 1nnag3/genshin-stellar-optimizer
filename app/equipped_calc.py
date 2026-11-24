@@ -51,7 +51,7 @@ def stellar(loadouts):
         plan = E.carry_start_plan(members)
     build = dict(members=serialized, plan=asdict(plan), gear=[asdict(g) for g in gear])
     by_owner = {r['character']: r['dps'] for r in E.breakdown(build)}
-    return by_owner, E.boss_times(build), build['plan']
+    return by_owner, E.boss_times(build), build['plan'], build
 
 
 def format_sets(counts):
@@ -129,7 +129,7 @@ def score(export, lineup):
         bosses = [boss_row('Emperor of Fire and Iron', result, result['share'], 'hydro')]
         plan = asdict(assumptions)
     else:
-        by_owner, bosses, plan = stellar(loadouts)
+        by_owner, bosses, plan, stellar_build = stellar(loadouts)
     builds = [dict(character=E.display(n), constellation=r.constellation, weapon=E.readable_weapon(r.weapon['key']),
                    refinement=r.weapon['refinement'], pieces=len(r.pieces),
                    sets=format_sets(r.sets),
@@ -138,7 +138,10 @@ def score(export, lineup):
                    circlet=E.STAT_SHORT.get(r.main('circlet'), r.main('circlet')),
                    dps=float(by_owner[n]))
               for n, r in loadouts.items()]
-    return dict(dps=sum(r['dps'] for r in builds), builds=builds, bosses=bosses, plan=plan)
+    out = dict(dps=sum(r['dps'] for r in builds), builds=builds, bosses=bosses, plan=plan)
+    if loadouts.keys() not in (set(FLINS), set(NEUVILLETTE)):
+        out['build'] = stellar_build   # the engine build (exact equipped stats) for Tune rotation
+    return out
 
 
 def recorded_dire(export):

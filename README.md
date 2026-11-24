@@ -41,7 +41,8 @@ Open this folder in Claude Code, Codex or Gemini CLI. `AGENTS.md` explains the l
 | Page | What it answers |
 | --- | --- |
 | **Home** | Where you stand: roster size, equipped-gear snapshot, saved builds and your next planned pull. |
-| **Team Calculator** | Dummy DPS, build and Stygian boss estimates for any four characters. **Gear source:** *Build search* (optimizer builds; **Optimize** refines one in 1–3 minutes) or *Equipped gear* (the loadouts in your GOOD snapshot; teams with recorded clears in your calibration file also appear as presets). **Fight:** Stygian (120 s from 0 Energy, the default), 120 s from full Energy, or 60 s from full Energy. |
+| **Team Calculator** | Dummy DPS, build and Stygian boss estimates for any four characters. **Gear source:** *Build search* (your account; **Optimize** refines a build in 1–3 minutes), *Equipped gear* (the loadouts in your GOOD snapshot, with **Tune rotation** and **Optimize with my artifacts**) or *Generic* (a hypothetical account: set any constellations, gold counted from scratch). **Fight:** Stygian (120 s from 0 Energy, the default), 120 s from full Energy, or 60 s from full Energy. |
+| **Best Teams** | *On my account:* the strongest teams you can field today, then optimise one with the standard substats or with your real artifacts. *Generic:* the best team for a carry at N gold from scratch (the same search as `scripts/best_team_by_gold.py`). |
 | **Cheapest Clear** | The least extra gold for a carry to clear a boss, from your roster. Options: a constellation cap (C2 by default) and whether a healer or shielder is required. |
 | **Pull Plan** | Your gold projection and pull schedule, with the reserve left after each banner. |
 | **My Account** | **Roster** (edit what you own), **Import** (GOOD export) and **Weapons** (what the optimizer may use). |
@@ -67,7 +68,8 @@ Without an import, Account mode falls back to Generic weapons so a fresh checkou
 ## How the model works
 
 - **The fight.** Each team is simulated hit by hit against a level-100 dummy with 10% RES (`src/gdu/rotation.py`). The default is a Stygian fight, 120 seconds from zero Energy; `Scenario.fight_seconds` and `start_full_energy` change it, and DPS is damage over the fight's length. The simulation covers Energy and particles, cooldowns, field time, auras, the Stellar reactions (`reactions.py`), buffs and damage (`evaluate.py`, `damage.py`).
-- **The search.** The optimizer (`optimizer.py`) searches weapons, artifact sets and main stats, a KQM-style substat budget, rotations and Burst timing.
+- **The search.** The optimizer (`optimizer.py`) searches weapons, artifact sets and main stats, a KQM-style substat budget, rotations and Burst timing, judged by team DPS.
+- **Your real artifacts.** `inventory.py` picks actual pieces from your GOOD export for a whole team (each stat valued by its effect on team DPS, Energy simulated), plus weapons and rotation.
 - **Talents.** Multipliers are level-10 values scaled by the game's standard talent table; Account mode uses your imported levels (C3/C5 add 3).
 - **Your account.** Account mode uses only the characters and weapons you own (`src/gdu/owned.py`); see the two modes above.
 - **Bosses and other teams.** Boss mechanics sit on top of the hit list (`stygian.py`, `bosses.py`, `moongecko.py`, `wolf.py`). Separate simulators cover Flins (`lunar.py`), Mavuika (`mavuika.py`) and Neuvillette (`hydro.py`).
@@ -99,7 +101,7 @@ python -m pytest -q
 ```
 
 ```powershell
-python scripts/v3_targets.py --help
+python scripts/best_team_by_gold.py --help
 ```
 
 - **Tests:** a few tests need locally generated `results/` or an app library, and are skipped without them.

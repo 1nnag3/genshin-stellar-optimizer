@@ -21,7 +21,7 @@ def char_gold(name: str, cons: int, signature: bool) -> int:
         if cons not in (4, 6) or signature:
             raise ValueError("CMC is only allowed at C4 or C6 R0")
         return 0
-    if name in ("Alyosha", 'Faruzan', 'Diona', 'Beidou'):
+    if name in ("Alyosha", 'Faruzan', 'Diona', 'Beidou', 'Sucrose'):
         if cons != 6 or signature:
             raise ValueError(f"{name} is only allowed at C6 R0")
         return 0

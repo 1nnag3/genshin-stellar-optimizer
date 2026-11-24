@@ -145,6 +145,20 @@ C1_BEAM_PLANS = (list(LOCKED_C1_BEAMS),) if LOCKED_C1_BEAMS else C1_FREE_BEAM_PL
 SINGLE_COPY_WEAPONS = {'Exaiphanes Blade'}
 
 
+def weapon_room(weapon, gear, i, scenario):
+    """Whether character i may switch to this weapon given what the rest of the team holds.
+
+    Account mode: as many holders as copies owned (gdu.account). Generic mode (unchanged): any weapon may repeat except the
+    single-copy ones."""
+    others = sum(1 for j, o in enumerate(gear) if j != i and o.weapon == weapon)
+    if not others:
+        return True
+    if scenario.account:
+        from .account import weapon_copies_available
+        return others < weapon_copies_available(weapon)
+    return weapon not in SINGLE_COPY_WEAPONS
+
+
 def lock_beams(plan, members, scenario=None):
     """Holds Sandrone C1+ to the locked beam plan. Seed plans may have been found under another plan."""
     san = next((m for m in members if m.name == 'Sandrone'), None)
@@ -412,7 +426,7 @@ def search_gear(ctx, gear, sweeps=1, rolled=False):
                 for option in options:
                     if field != 'er_rolls' and getattr(original, field) == option:
                         continue
-                    if field == 'weapon' and (option in SINGLE_COPY_WEAPONS or ctx.scenario.account) and any(o.weapon == option for j, o in enumerate(gear) if j != i):
+                    if field == 'weapon' and not weapon_room(option, gear, i, ctx.scenario):
                         continue
                     trial = copy.deepcopy(original)
                     if field == 'er_rolls':
