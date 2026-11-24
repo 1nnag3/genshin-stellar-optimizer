@@ -16,7 +16,7 @@ if str(ROOT / 'src') not in sys.path:
 from gdu.account import FREE_FIXED, OWNED, PROTECTORS
 from gdu.calibration import overhead as _overhead
 from gdu.characters import Allocation
-from gdu.constants import ANEMO, CRYO, ELECTRO, ELEMENT, ELEMENT_NAMES, HYDRO
+from gdu.constants import CRYO, ELECTRO, ELEMENT, ELEMENT_NAMES
 from gdu.data import artifacts, character, weapons
 from gdu.evaluate import Gear
 from gdu.optimizer import FightContext, _result, normalize_gear, refine, screen
@@ -92,6 +92,10 @@ def _humanize_good_key(text):
     return ' '.join(w.lower() if i > 0 and w.lower() in _MINOR_WORDS else w for i, w in enumerate(words))
 
 
+_SET_NAMES = {k: v.get('name', k).split(' (ID')[0] for k, v in artifacts()['sets'].items()}
+SET_NAMES = _SET_NAMES
+
+
 def _weapon_name_map():
     table = weapons()
     out = {_norm(w['name']): w['name'] for w in table['alternatives']}
@@ -100,7 +104,7 @@ def _weapon_name_map():
 
 
 _WEAPON_MAP = _weapon_name_map()
-_SET_MAP = {_norm(v.get('name', k).split(' (ID')[0]): v.get('name', k).split(' (ID')[0]) for k, v in artifacts()['sets'].items()}
+_SET_MAP = {_norm(name): name for name in SET_NAMES.values()}
 
 
 def readable_weapon(name_or_key):
@@ -141,45 +145,79 @@ def save_account(acc):
     ACCOUNT.write_text(json.dumps(acc, indent=1), encoding='utf-8')
 
 
-def gold_cost(members, acc):
+def gold_cost(members, acc, max_cons=None):
     """Extra gold over the account for a team, or (None, reason) when it can't be reached."""
     g = 0
     for n, c, s in members:
         have = acc.get(n)
         if n in FREE:
             if not have:
-                return None, f'{n} is not on your account'
+                return None, f'{display(n)} is not in your roster'
             if c != have['cons'] or (s and not have['signature']):
-                return None, f'{n} is fixed at C{have["cons"]}'
+                return None, f'{display(n)} is set to C{have["cons"]} in My Account'
             continue
-        if c > LIMITED_CAP:
-            return None, f'{n} is above the C{LIMITED_CAP} cap'
-        if s and n in NO_BOUGHT_SIGNATURE and not (have and have['signature']):
-            return None, f"you don't buy {n}'s signature"
+        if max_cons is not None and c > max_cons:
+            return None, f'{display(n)} is above the C{max_cons} cap'
         if have:
             if c < have['cons'] or (have['signature'] and not s):
-                return None, f'{n} is already C{have["cons"]}' + (' with signature' if have['signature'] else '')
+                return None, f'{display(n)} is already C{have["cons"]}' + (' with signature' if have['signature'] else '')
             g += (c - have['cons']) + int(s and not have['signature'])
         else:
             g += 1 + c + int(s)
     return g, None
 
 
-def rule_problems(members):
+def rule_problems(members, require_protector=True):
+    """Return any team composition or simulator compatibility issues."""
     names = {m[0] for m in members}
-    d = {n: c for n, c, _ in members}
     out = []
     if len(names) != 4:
         out.append('A team needs four different characters.')
-    if not names & PROTECTORS:
-        out.append('No healer or shielder (your rule): add one of ' + ', '.join(sorted(PROTECTORS)) + '.')
-    if 'Sandrone' in names and names & {'CMC', 'Faruzan'}:
-        out.append('Sandrone is never played with Cryo Traveler or Faruzan (your rule).')
-    if 'Valeriy' in names and d.get('Mitya') != 2:
-        out.append('Valeriy is only assumed beside Mitya C2.')
+    if require_protector and not names & PROTECTORS:
+        options = ', '.join(short_display(n) for n in sorted(PROTECTORS))
+        out.append(f'No healer or shielder in this team (available: {options}).')
     if 'Sandrone' in names and 'Vesna' in names:
-        out.append('Sandrone and Vesna both fight on field; the engine has no plan for both.')
+        out.append('Sandrone and Vesna both fight on field; the simulator has no shared rotation for both.')
     return out
+
+
+def default_team(acc):
+    """Pick a valid 4-character default team: owned synergy team if available, else the starter team."""
+    presets = (
+        DEFAULT_STARTER,
+        ('Vesna', 'Odette', 'Faruzan', 'Vody'),
+        ('Tsaritsa', 'Odette', 'Yae', 'Vody'),
+        ('Danica', 'Odette', 'Tsaritsa', 'Vody'),
+        ('Mitya', 'Odette', 'Valeriy', 'CMC'),
+    )
+    for preset in presets:
+        if all(n in acc for n in preset):
+            return preset
+    owned = [n for n in CHARACTERS if n in acc]
+    carry = next((n for n in CARRY_PRIORITY if n in acc), None)
+    protectors = [n for n in owned if n in PROTECTORS and n != carry]
+    if carry and protectors:
+        picked = [carry, protectors[0]]
+        if carry == 'Vesna':
+            cryo = [n for n in owned if ELEMENT[n] == CRYO and n not in picked]
+            if cryo:
+                picked.append(cryo[0])
+        elif carry in ('Sandrone', 'Tsaritsa', 'Mitya', 'Danica'):
+            need = ELECTRO if carry == 'Sandrone' else CRYO
+            if all(ELEMENT[n] != need for n in picked):
+                match = [n for n in owned if ELEMENT[n] == need and n not in picked]
+                if match:
+                    picked.append(match[0])
+        for n in owned:
+            if len(picked) == 4:
+                break
+            if n not in picked and not ({carry, n} == {'Sandrone', 'Vesna'}):
+                picked.append(n)
+        if len(picked) == 4:
+            members = [[n, acc[n]['cons'], acc[n]['signature']] for n in picked]
+            if not rule_problems(members):
+                return tuple(picked)
+    return DEFAULT_STARTER
 
 
 # ---------------------------------------------------------------- builds
@@ -202,6 +240,10 @@ def my_builds():
         return json.loads(MY_BUILDS.read_text(encoding='utf-8'))
     except Exception:
         return {}
+
+
+def saved_build_count():
+    return len(library().get('teams', {})) + sum(1 for k in my_builds() if '@' not in k)
 
 
 def _ctx_gear(b):
@@ -326,17 +368,17 @@ def breakdown(b):
     ev = FightContext(mem, plan, SCENARIO).ev(gear)
     per = dict(zip(ev.tl.names, ev.character_damage(gear).sum(axis=1) / LIMIT_S))
     return [dict(character=m.name, constellation=f'C{m.cons}', weapon=g.weapon, artifacts=SET_NAMES.get(g.artifact_set, g.artifact_set),
-                 sands=STAT.get(g.sands, g.sands), goblet=STAT.get(g.goblet, g.goblet), circlet=STAT.get(g.circlet, g.circlet), dps=float(per.get(m.name, 0.)))
+                 sands=STAT_SHORT.get(g.sands, g.sands), goblet=STAT_SHORT.get(g.goblet, g.goblet),
+                 circlet=STAT_SHORT.get(g.circlet, g.circlet), dps=float(per.get(m.name, 0.)))
             for m, g in zip(mem, gear)]
 
 
-def _set_names():
-    from gdu.data import artifacts
-    return {k: v.get('name', k).split(' (ID')[0] for k, v in artifacts()['sets'].items()}
-
-
-SET_NAMES = _set_names()
-STAT = {'atk_pct': 'ATK%', 'hp_pct': 'HP%', 'em': 'Elemental Mastery', 'er': 'Energy Recharge', 'cr': 'CRIT Rate', 'cd': 'CRIT DMG', 'def_pct': 'DEF%'}
+_EXTRA_STATS = {'anemo': 'Anemo DMG', 'cryo': 'Cryo DMG', 'dendro': 'Dendro DMG', 'electro': 'Electro DMG',
+                'geo': 'Geo DMG', 'hydro': 'Hydro DMG', 'pyro': 'Pyro DMG', 'phys': 'Physical DMG', 'healing': 'Healing Bonus'}
+STAT = {'atk_pct': 'ATK%', 'hp_pct': 'HP%', 'em': 'Elemental Mastery', 'er': 'Energy Recharge',
+        'cr': 'CRIT Rate', 'cd': 'CRIT DMG', 'def_pct': 'DEF%', **_EXTRA_STATS}
+STAT_SHORT = {'atk_pct': 'ATK%', 'hp_pct': 'HP%', 'em': 'EM', 'er': 'ER%',
+              'cr': 'CRIT Rate', 'cd': 'CRIT DMG', 'def_pct': 'DEF%', **_EXTRA_STATS}
 
 
 # ---------------------------------------------------------------- bosses
@@ -397,30 +439,32 @@ def boss_time(b, boss_key):
     return r['kill'], min(1., r['damage'] / S.HP[boss_key])
 
 
-def cheapest_clear(carry, boss_key, acc, max_gold=8, per_gold=8, progress=None):
+def cheapest_clear(carry, boss_key, acc, max_gold=8, per_gold=8, progress=None,
+                   require_protector=True, max_cons=LIMITED_CAP):
     """Per gold level, the fastest of the strongest library teams with this carry that obey the rules.
-    Search-limited: only teams the library holds are tried."""
+    Search-limited: only saved teams are tried."""
     cands = {}
+    seen = {}
     for b in library()['teams'].values():
+        seen[key(b['members'])] = b
+    for k, b in my_builds().items():
+        if '@' not in k:
+            seen[k] = b
+    for b in seen.values():
         ms = b['members']
-        if carry not in [m[0] for m in ms] or rule_problems(ms):
+        if carry not in [m[0] for m in ms] or rule_problems(ms, require_protector=require_protector):
             continue
-        g, _ = gold_cost(ms, acc)
+        g, _ = gold_cost(ms, acc, max_cons=max_cons)
         if g is None or g > max_gold:
             continue
         cands.setdefault(g, []).append(b)
-    for k, b in my_builds().items():
-        ms = b['members']
-        if carry in [m[0] for m in ms] and not rule_problems(ms):
-            g, _ = gold_cost(ms, acc)
-            if g is not None and g <= max_gold:
-                cands.setdefault(g, []).append(b)
     jobs = [(g, b) for g in sorted(cands) for b in sorted(cands[g], key=lambda b: -b['dps'])[:per_gold]]
     rows = []
     for i, (g, b) in enumerate(jobs):
         kill, share = boss_time(b, boss_key)
         real = kill * REAL_PLAY if kill else None
-        rows.append(dict(gold=g, team=label(b['members']), members=b['members'], dps=b['dps'], model=kill, real=real, share=share,
+        rows.append(dict(gold=g, team=label(b['members']), short_team=short_label(b['members']),
+                         members=b['members'], dps=b['dps'], model=kill, real=real, share=share,
                          verdict='Clears' if real and real <= LIMIT_S else 'Tight' if kill else 'Fails'))
         if progress:
             progress((i + 1) / len(jobs))

@@ -54,6 +54,56 @@ def stellar(loadouts):
     return by_owner, E.boss_times(build), build['plan']
 
 
+def format_sets(counts):
+    """Render active 2pc/4pc set bonuses from GOOD set counts cleanly."""
+    active = sorted(((n, count) for n, count in counts.items() if count >= 2), key=lambda item: (-item[1], item[0]))
+    if not active:
+        return 'Mixed'
+    parts = [f'{4 if count >= 4 else 2}pc {E.readable_set(name)}' for name, count in active]
+    return ' + '.join(parts)
+
+
+def export_characters(export):
+    """Sorted list of supported characters with valid level-90 loadouts in this GOOD export."""
+    out = []
+    for name in E.CHARACTERS:
+        try:
+            equipped.loadout(export, name)
+        except ValueError:
+            continue
+        out.append(name)
+    return out
+
+
+def default_equipped_team(available):
+    """Choose a sensible 4-character default lineup from characters available in a GOOD export."""
+    avail = set(available)
+    presets = (
+        SANDRONE,
+        ('Vesna', 'Odette', 'Faruzan', 'Vody'),
+        ('Tsaritsa', 'Odette', 'Yae', 'Vody'),
+        ('Danica', 'Odette', 'Tsaritsa', 'Vody'),
+        ('Mitya', 'Odette', 'Valeriy', 'CMC'),
+    )
+    for preset in presets:
+        if set(preset).issubset(avail):
+            return list(preset)
+    carry = next((n for n in E.CARRY_PRIORITY if n in avail), None)
+    if carry:
+        picked = [carry]
+        protector = next((n for n in available if n in E.PROTECTORS and n not in picked), None)
+        if protector:
+            picked.append(protector)
+        for n in available:
+            if len(picked) == 4:
+                break
+            if n not in picked and {carry, n} != {'Sandrone', 'Vesna'}:
+                picked.append(n)
+        if len(picked) == 4:
+            return picked
+    return list(available[:4]) if len(available) >= 4 else []
+
+
 def score(export, lineup):
     equipped.validate_good(export)
     if len(lineup) != 4 or len(set(lineup)) != 4:
@@ -80,10 +130,13 @@ def score(export, lineup):
         plan = asdict(assumptions)
     else:
         by_owner, bosses, plan = stellar(loadouts)
-    builds = [dict(character=E.display(n), constellation=r.constellation, weapon=r.weapon['key'],
+    builds = [dict(character=E.display(n), constellation=r.constellation, weapon=E.readable_weapon(r.weapon['key']),
                    refinement=r.weapon['refinement'], pieces=len(r.pieces),
-                   sets=', '.join(f'{count}× {name}' for name, count in r.sets.items()),
-                   sands=r.main('sands'), goblet=r.main('goblet'), circlet=r.main('circlet'), dps=float(by_owner[n]))
+                   sets=format_sets(r.sets),
+                   sands=E.STAT_SHORT.get(r.main('sands'), r.main('sands')),
+                   goblet=E.STAT_SHORT.get(r.main('goblet'), r.main('goblet')),
+                   circlet=E.STAT_SHORT.get(r.main('circlet'), r.main('circlet')),
+                   dps=float(by_owner[n]))
               for n, r in loadouts.items()]
     return dict(dps=sum(r['dps'] for r in builds), builds=builds, bosses=bosses, plan=plan)
 

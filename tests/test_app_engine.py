@@ -18,13 +18,25 @@ SANDRONE = [['Odette', 2, False], ['Sandrone', 2, True], ['Vody', 2, True], ['Ya
 def test_gold_cost():
     assert E.gold_cost(SANDRONE, ACC) == (0, None)
     assert E.gold_cost([['Danica', 1, False], ['Odette', 2, False], ['Sandrone', 2, True], ['Tsaritsa', 2, False]], ACC)[0] == 2 + 3
-    assert E.gold_cost([['Danica', 0, True], ['Odette', 2, False], ['Sandrone', 2, True], ['Yae', 1, False]], ACC)[0] == 2  # signatures can be bought (2026-11-17)
+    assert E.gold_cost([['Danica', 0, True], ['Odette', 2, False], ['Sandrone', 2, True], ['Yae', 1, False]], ACC)[0] == 2
     assert E.gold_cost([['Odette', 2, False], ['Sandrone', 1, False], ['Vody', 2, True], ['Yae', 1, False]], ACC)[0] is None
+    assert E.gold_cost([['Odette', 4, False], ['Sandrone', 2, True], ['Vody', 2, True], ['Yae', 1, False]], ACC) == (2, None)
+    assert E.gold_cost([['Odette', 4, False], ['Sandrone', 2, True], ['Vody', 2, True], ['Yae', 1, False]], ACC, max_cons=2)[0] is None
 
 
 def test_rules():
     assert E.rule_problems(SANDRONE) == []
     assert E.rule_problems([['CMC', 6, False], ['Odette', 2, False], ['Sandrone', 2, True], ['Yae', 1, False]])
+    assert E.rule_problems([['CMC', 6, False], ['Odette', 2, False], ['Sandrone', 2, True], ['Yae', 1, False]], require_protector=False) == []
+    assert E.rule_problems([['Faruzan', 6, False], ['Odette', 2, False], ['Sandrone', 2, True], ['Vody', 2, True]]) == []
+
+
+def test_readable_names_and_short_label():
+    assert E.readable_weapon('ATeaspoonOfTranscendence') == 'A Teaspoon of Transcendence'
+    assert E.readable_weapon('AThousandFloatingDreams') == 'A Thousand Floating Dreams'
+    assert E.readable_set('DisenchantmentInDeepShadow') == 'Disenchantment in Deep Shadow'
+    assert E.readable_set('HeartOfTheFurnace') == 'Heart of the Furnace'
+    assert E.short_label(SANDRONE) == 'Odette C2 / Sandrone C2R1 / Vody C2R1 / Yae C1'
 
 
 @pytest.mark.skipif(not E.LIBRARY.exists(), reason='library not built')

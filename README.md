@@ -27,9 +27,9 @@ Commands below work the same in Windows PowerShell or Command Prompt and in a ma
      python -m streamlit run app/Home.py
      ```
 
-3. **Load your account.** In the app, open **My Account → Load from Genshin Optimizer (GOOD)**.
-   - In [Genshin Optimizer](https://frzyc.github.io/genshin-optimizer/), use Settings → Database → Download to get the export.
-   - **Use these** updates the planning roster and weapons. **Save for Equipped Gear** saves a separate snapshot of your equipped weapons and artifacts for Team Calculator.
+3. **Load your account.** In the app, open **My Account → Import**.
+   - In [Genshin Optimizer](https://frzyc.github.io/genshin-optimizer/), download your database from Settings to get the export (GOOD format, `.json`).
+   - **Import roster, weapons & equipped gear** reads your characters (constellations, talents, signatures), your weapons (refinement and copies) and a snapshot of your equipped gear for Team Calculator. **Import separately** does one part at a time.
    - Until you import, a small sample account with only free characters is used.
 
 ## Working on it with a coding agent
@@ -40,10 +40,11 @@ Open this folder in Claude Code, Codex or Gemini CLI. `AGENTS.md` explains the l
 
 | Page | What it answers |
 | --- | --- |
-| **Team Calculator** | Dummy DPS and Stygian boss estimates. **Theorycrafted Gear** searches modeled builds; **Fight** switches between Stygian (120 s from 0 Energy, the default), 120 s from full Energy and 60 s from full Energy. **Equipped Gear** scores the loadouts in your GOOD snapshot; teams you've recorded clears for in your calibration file also appear as presets. |
-| **Cheapest Clear** | The cheapest gold investment that clears a chosen boss with a chosen carry. |
-| **Pull Plan** | What to pull and when, against your gold schedule. |
-| **My Account** | What you own, edited by hand or imported from GOOD. |
+| **Home** | Where you stand: roster size, equipped-gear snapshot, saved builds and your next planned pull. |
+| **Team Calculator** | Dummy DPS, build and Stygian boss estimates for any four characters. **Gear source:** *Build search* (optimizer builds; **Optimize** refines one in 1–3 minutes) or *Equipped gear* (the loadouts in your GOOD snapshot; teams with recorded clears in your calibration file also appear as presets). **Fight:** Stygian (120 s from 0 Energy, the default), 120 s from full Energy, or 60 s from full Energy. |
+| **Cheapest Clear** | The least extra gold for a carry to clear a boss, from your roster. Options: a constellation cap (C2 by default) and whether a healer or shielder is required. |
+| **Pull Plan** | Your gold projection and pull schedule, with the reserve left after each banner. |
+| **My Account** | **Roster** (edit what you own), **Import** (GOOD export) and **Weapons** (what the optimizer may use). |
 | **Reports** | The write-ups of any studies you have run locally (`results/`). |
 
 **Gold** is the planning unit: a new limited five-star costs 1 gold, and each constellation or signature weapon costs 1 more. `C2R1` means constellation 2 with the signature weapon.

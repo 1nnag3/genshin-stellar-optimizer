@@ -9,32 +9,77 @@ import engine as E
 from gdu import equipped as EQ, owned as OW
 
 
+def _roster_row(account, name):
+    return {
+        'character': E.display(name),
+        'key': name,
+        'element': E.element(name),
+        'owned': name in account,
+        'cons': account.get(name, {}).get('cons', 0),
+        'signature': account.get(name, {}).get('signature', False),
+    }
+
+
 def roster_view(account):
-    rows = [{
-        'character': E.display(name), 'key': name, 'element': E.element(name), 'owned': name in account,
-        'cons': account.get(name, {}).get('cons', 0), 'signature': account.get(name, {}).get('signature', False),
-        'type': 'Standard or 4-star' if name in E.FREE else 'Limited',
-    } for name in E.CHARACTERS]
+    owned_count = sum(1 for name in E.CHARACTERS if name in account)
+    source_note = '' if E.ACCOUNT.exists() else ' Showing sample roster.'
+    st.caption(f'{owned_count} of {len(E.CHARACTERS)} characters in your roster.{source_note}')
+
+    limited_rows = [_roster_row(account, name) for name in E.CHARACTERS if name not in E.FREE]
+    standard_rows = [_roster_row(account, name) for name in E.CHARACTERS if name in E.FREE]
+
     with st.form('account_roster', border=False):
-        editor = st.data_editor(pd.DataFrame(rows), hide_index=True, width='stretch',
-                                disabled=['character', 'key', 'element', 'type'],
-                                column_order=['character', 'element', 'owned', 'cons', 'signature', 'type'],
-                                column_config={
-                                    'character': 'Character', 'element': 'Element', 'type': 'Type',
-                                    'owned': st.column_config.CheckboxColumn('Owned'),
-                                    'cons': st.column_config.NumberColumn('Constellation', min_value=0, max_value=6, step=1),
-                                    'signature': st.column_config.CheckboxColumn('Signature'),
-                                })
+        st.subheader('Limited 5-stars')
+        limited_editor = st.data_editor(
+            pd.DataFrame(limited_rows),
+            hide_index=True,
+            width='stretch',
+            height='content',
+            disabled=['character', 'key', 'element'],
+            column_order=['character', 'element', 'owned', 'cons', 'signature'],
+            key='roster_limited_editor',
+            column_config={
+                'character': 'Character',
+                'element': 'Element',
+                'owned': st.column_config.CheckboxColumn('Owned'),
+                'cons': st.column_config.NumberColumn('Constellation', min_value=0, max_value=6, step=1),
+                'signature': st.column_config.CheckboxColumn('Signature'),
+            },
+        )
+
+        st.subheader('Standard & 4-star characters')
+        standard_editor = st.data_editor(
+            pd.DataFrame(standard_rows),
+            hide_index=True,
+            width='stretch',
+            height='content',
+            disabled=['character', 'key', 'element'],
+            column_order=['character', 'element', 'owned', 'cons'],
+            key='roster_standard_editor',
+            column_config={
+                'character': 'Character',
+                'element': 'Element',
+                'owned': st.column_config.CheckboxColumn('Owned'),
+                'cons': st.column_config.NumberColumn('Constellation', min_value=0, max_value=6, step=1),
+            },
+        )
         save = st.form_submit_button('Save roster', type='primary')
+
     if save:
-        updated = {row['key']: {**account.get(row['key'], {}), 'cons': int(row['cons']), 'signature': bool(row['signature'])}
-                   for row in editor.to_dict('records') if row['owned']}
+        updated = {}
+        for row in limited_editor.to_dict('records'):
+            if row['owned']:
+                updated[row['key']] = {**account.get(row['key'], {}), 'cons': int(row['cons']), 'signature': bool(row['signature'])}
+        for row in standard_editor.to_dict('records'):
+            if row['owned']:
+                updated[row['key']] = {**account.get(row['key'], {}), 'cons': int(row['cons']), 'signature': False}
         E.save_account(updated)
         st.cache_data.clear()
         st.toast('Roster saved.')
+        st.rerun()
 
     with st.expander('Sample roster'):
-        st.caption('Replace your planning roster with the sample characters.')
+        st.caption('Replace your planning roster with the default starter characters.')
         if st.button('Reset roster to sample'):
             E.save_account(E.default_account())
             st.cache_data.clear()
@@ -42,10 +87,11 @@ def roster_view(account):
 
 
 def import_view(account):
-    st.write('Download your database from Genshin Optimizer’s settings, then select the JSON file here.')
+    st.write('Export your database from Genshin Optimizer settings, then upload the JSON file here.')
     upload = st.file_uploader('Genshin Optimizer export', type='json')
     if upload is None:
-        st.caption('Using a saved gear export.' if EQ.available_export() else 'No gear export saved yet.')
+        summary = C.export_info(EQ.available_export(), include_counts=True)
+        st.caption(f'Saved gear export: {summary}' if summary else 'No gear export saved yet.')
         return
     try:
         snapshot = EQ.validate_good(json.loads(upload.getvalue()))
@@ -55,29 +101,46 @@ def import_view(account):
         return
 
     st.caption(f"{len(found)} supported characters · {len(weapons)} supported weapons · {len(snapshot.get('artifacts', [])):,} artifacts")
-    roster, gear = st.columns(2)
-    if roster.button('Import roster and weapons', type='primary', help='Updates the account used for planning pulls and searching builds.'):
+    if st.button('Import roster, weapons & equipped gear', type='primary',
+                 help='Updates your planning roster, owned weapons, and equipped gear snapshot together.'):
         E.save_account({**account, **found})
         OW.WEAPONS.write_text(json.dumps(OW.weapon_file(snapshot), indent=1), encoding='utf-8')
-        st.cache_data.clear()
-        roster.success('Roster and weapons imported.')
-    if gear.button('Save equipped gear', help='Updates the gear used by the Team Calculator.'):
         try:
             EQ.save_export(snapshot)
         except OSError as error:
-            gear.error(f'Could not save the gear export. {error}')
+            st.error(f'Roster and weapons updated, but could not save equipped gear. {error}')
         else:
-            gear.success('Equipped gear saved.')
+            st.cache_data.clear()
+            st.success('Imported roster, weapons, and equipped gear.')
+
+    with st.expander('Import separately'):
+        roster_col, gear_col = st.columns(2)
+        if roster_col.button('Roster & weapons only', help='Updates the account used for planning pulls and searching builds.'):
+            E.save_account({**account, **found})
+            OW.WEAPONS.write_text(json.dumps(OW.weapon_file(snapshot), indent=1), encoding='utf-8')
+            st.cache_data.clear()
+            roster_col.success('Roster and weapons imported.')
+        if gear_col.button('Equipped gear only', help='Updates the equipped gear snapshot used by Team Calculator.'):
+            try:
+                EQ.save_export(snapshot)
+            except OSError as error:
+                gear_col.error(f'Could not save the gear export. {error}')
+            else:
+                st.cache_data.clear()
+                gear_col.success('Equipped gear saved.')
 
     with st.expander('Preview import'):
         if found:
-            st.dataframe(pd.DataFrame([{'Character': E.display(name), 'Constellation': row['cons'], 'Signature': row['signature']}
-                                       for name, row in found.items()]), hide_index=True, width='stretch')
+            st.dataframe(pd.DataFrame([
+                {'Character': E.display(name), 'Constellation': f"C{row['cons']}", 'Signature': row['signature']}
+                for name, row in found.items()
+            ]), hide_index=True, width='stretch', height='content')
         if missing:
             st.caption('Roster entries kept as entered: ' + ', '.join(E.display(name) for name in missing) + '.')
         if weapons:
-            st.dataframe(pd.DataFrame([{'Weapon': name, 'Refinement': rank} for name, rank in sorted(weapons.items())]),
-                         hide_index=True, width='stretch')
+            st.dataframe(pd.DataFrame([
+                {'Weapon': name, 'Refinement': f'R{rank}'} for name, rank in sorted(weapons.items())
+            ]), hide_index=True, width='stretch', height=C.table_height(len(weapons), max_rows=12))
 
 
 C.setup('My Account')
@@ -93,10 +156,17 @@ with weapons:
     owned = OW.weapons()
     if owned:
         copies = OW.weapon_copies()
-        st.dataframe(pd.DataFrame([{'Weapon': name, 'Highest refinement': rank, 'Copies': copies.get(name, 1)}
-                                   for name, rank in sorted(owned.items())]),
-                     hide_index=True, width='stretch')
+        query = st.text_input('Filter weapons', placeholder='Search by weapon name').strip().casefold()
+        rows = [
+            {'Weapon': name, 'Highest refinement': f'R{rank}', 'Copies': copies.get(name, 1)}
+            for name, rank in sorted(owned.items())
+            if not query or query in name.casefold()
+        ]
+        sample_note = '' if OW.WEAPONS.exists() else ' · Showing sample weapons'
+        st.caption(f'{len(rows)} of {len(owned)} supported weapons{sample_note}.')
+        if rows:
+            st.dataframe(pd.DataFrame(rows), hide_index=True, width='stretch', height=C.table_height(len(rows), max_rows=14))
+        else:
+            st.caption('No matching weapons.')
     else:
         st.caption('No supported weapons are listed yet.')
-    if not OW.WEAPONS.exists():
-        st.caption('Showing sample weapons.')
