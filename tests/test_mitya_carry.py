@@ -270,3 +270,57 @@ def test_c6_does_not_extend_gradient_detonation_past_the_last_beacon():
     sim.gradient_detonation(5.)
     assert sim.beacons == 1
     assert sum('Gradient Detonation Stellar' in l for l in [r['label'] for r in sim.tl.rows]) == 1
+
+
+def test_overload_spends_stored_beacons_before_hold_and_burst():
+    members = team('Mitya', 'Diona', 'Valeriy', 'Sucrose')
+    plan = replace(mitya_plan(members), mitya_field_s=6.)
+    profile = {m.name: (1.0, '', 0.5) for m in members}
+    sim = Simulator(members, plan, energy_profile=profile)
+    sim.mitya_core_until = 25.
+    sim.beacons = 5
+    sim.beacon_last = 8.
+    sim.energy['Mitya'] = 60.
+    sim.onfield_segments = [(8.0, 20.0, 'Mitya')]
+    sim.now = 8.0
+    sim.turn_mitya_overload(8.0, 1)
+    assert sim.beacon_excess == 0
+    assert any(n == 'Mitya' and a == 'skill' for n, a, _ in sim.tl.casts)
+    assert any(n == 'Mitya' and a == 'burst' for n, a, _ in sim.tl.casts)
+
+
+def test_overload_waits_for_nearly_ready_hold_skill():
+    members = team('Mitya', 'Diona', 'Valeriy', 'Sucrose')
+    plan = replace(mitya_plan(members), mitya_field_s=4.)
+    sim = Simulator(members, plan)
+    sim.cooldown_ready[('Mitya', 'skill')] = 10.15
+    sim.mitya_core_until = 12.
+    sim.onfield_segments = [(10.0, 18.0, 'Mitya')]
+    sim.now = 10.0
+    sim.turn_mitya_overload(10.0, 0)
+    assert [t for n, a, t in sim.tl.casts if n == 'Mitya' and a == 'skill'] == [pytest.approx(10.15)]
+
+
+def test_overload_bursts_once_hold_particles_arrive():
+    members = team('Mitya', 'Diona', 'Valeriy', 'Sucrose')
+    plan = replace(mitya_plan(members), mitya_field_s=4.)
+    profile = {m.name: (1.0, '', 0.5) for m in members}
+    sim = Simulator(members, plan, energy_profile=profile)
+    sim.energy['Mitya'] = 50.
+    sim.onfield_segments = [(0.0, 10.0, 'Mitya')]
+    sim.turn_mitya_overload(0.0, 0)
+    assert any(n == 'Mitya' and a == 'burst' for n, a, _ in sim.tl.casts)
+
+
+def test_mitya_diona_valeriy_sucrose_overload_dps_and_gd_hits():
+    from gdu.optimizer import refine
+    alloc = Allocation((('Diona', 6, False), ('Mitya', 2, False), ('Sucrose', 6, False), ('Valeriy', 6, False)))
+    members = alloc.as_members()
+    sc = replace(BASELINE, account=False, free_beams=True)
+    ctx = FightContext(members, mitya_plan(members), sc)
+    seed = ctx.dps(initial_gear(ctx))
+    from gdu.optimizer import _result
+    r = refine(alloc, _result(alloc, ctx, initial_gear(ctx), 'seed'), sc, deep=False)
+    tl = FightContext(members, r.plan, sc).ev(r.gear).tl
+    assert r.dps > 200_000 and seed > 0
+    assert sum('Gradient Detonation Stellar' in l for l in tl.labels) >= 80

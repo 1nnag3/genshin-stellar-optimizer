@@ -231,7 +231,7 @@ def quick_rolls(g, quality='high'):
 
 
 def initial_gear(ctx):
-    furnace = next((n for n in ('CMC', 'Danica', 'Alyosha', 'Odette', 'Tsaritsa', 'Mitya') if n in ctx.names), None)
+    furnace = next((n for n in ('CMC', 'Danica', 'Alyosha', 'Odette', 'Tsaritsa', 'Diona', 'Valeriy', 'Mitya') if n in ctx.names), None)
     ans = []
     for m in ctx.members:
         options = weapons_for(m.name, m.signature, ctx.scenario.allow_battle_pass)
@@ -247,7 +247,7 @@ def initial_gear(ctx):
         )
         stat = 'hp_pct' if m.name == 'Vody' else 'em' if m.name in ('Mitya', 'Sucrose', 'Mizuki') else 'atk_pct'
         circ = 'hp_pct' if m.name == 'Vody' else 'em' if m.name == 'Sucrose' else 'cr'
-        g = Gear(name, aset, 'er' if m.name == 'Faruzan' else stat, stat, circ, {'er': 6 if ctx.uses_burst(m.name) else 0})
+        g = Gear(name, aset, 'er' if m.name in ('Faruzan', 'Diona') else stat, stat, circ, {'er': 6 if ctx.uses_burst(m.name) else 0})
         if m.name == 'Vody':
             g.rolls = {'hp_pct': min(10, budget(ctx.roll_budget)['max_per_type'])}
         elif m.name == 'Sucrose':
@@ -457,6 +457,14 @@ def policy_refit(alloc, best, scenario=BASELINE, quality='high'):
             for er in ((0,) if cadence == 0 else tuple(x for x in (0, 4, 8, 10) if x <= b['max_per_type'])):
                 gear = copy.deepcopy(best.gear)
                 gear[i].rolls['er'] = er
+                quick_rolls(gear[i], quality)
+                r = _result(alloc, ctx, gear, best.stage)
+                if r.dps > best.dps:
+                    best = r
+            if cadence == 1 and best.gear[i].sands != 'er':
+                gear = copy.deepcopy(best.gear)
+                gear[i].sands = 'er'
+                gear[i].rolls['er'] = min(10, b['max_per_type'])
                 quick_rolls(gear[i], quality)
                 r = _result(alloc, ctx, gear, best.stage)
                 if r.dps > best.dps:
