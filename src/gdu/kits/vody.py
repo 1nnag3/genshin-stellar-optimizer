@@ -17,7 +17,8 @@ class VodyActions:
         when = self.try_burst(n, t) if self.q_this_cycle(n, cycle) else None
         if when is not None:
             t = when
-            self.add_hit(t + .35, n, 'Burst', TALENT, HYDRO, 'burst', extra={'mv_hp': self.mv(n, 'burst_hp'), 'common': .864 if t < self.vody_until else 0.}, apply_tag='free')
+            # meropide.cn: the Song's +86.4% is its own multiplier, not part of the DMG Bonus sum.
+            self.add_hit(t + .35, n, 'Burst', TALENT, HYDRO, 'burst', mult=1.864 if t < self.vody_until else 1., extra={'mv_hp': self.mv(n, 'burst_hp')}, apply_tag='free')
             t += 1.2 * self.ts
         return t
 
@@ -34,9 +35,9 @@ class VodyActions:
             self.vody_anemo_until = t + 6.
         self.vody_shred_until = t + 6.
         self.add_hit(t + .15, 'Vody', 'Skill', TALENT, HYDRO, 'skill', extra={'mv_hp': self.mv('Vody', 'skill_hp')}, apply_tag='free')
-        self.emit_particle(t, 'Vody', HYDRO, 4.)
+        # meropide.cn: the cast gives no particles; each Horn hit gives one. First Horn ~3.2 s after the cast, 5 hits (8 at C2).
         self.push(t + 1.5, self.vody_heal, self.vody_token)
-        self.push(t + 3., self.vody_horn, self.vody_token)
+        self.push(t + 3.2, self.vody_horn, self.vody_token)
 
     def vody_heal(self, token):
         if token != self.vody_token or self.now > self.vody_until:
@@ -51,4 +52,5 @@ class VodyActions:
         self.vody_horn_until = self.now + 5.
         self.vody_shred_until = self.now + 6.
         self.add_hit(self.now, 'Vody', 'Horn', TALENT, HYDRO, 'skill', extra={'mv_hp': self.mv('Vody', 'horn_hp')}, apply_tag='free')
+        self.emit_particle(self.now, 'Vody', HYDRO, 1.)
         self.push(self.now + 3., self.vody_horn, token)

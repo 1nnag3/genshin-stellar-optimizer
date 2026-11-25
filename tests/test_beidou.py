@@ -75,7 +75,7 @@ def test_costs_and_pool():
     with pytest.raises(ValueError):
         char_gold('Beidou',5,False)
     assert 'Beidou' in SANDRONE_POOL and any('Beidou' in t for t in compositions('Sandrone'))
-    assert not any('Beidou' in t for c in ('Vesna','Tsaritsa','Mitya','Danica') for t in compositions(c))
+    assert not any('Beidou' in t for c in ('Vesna','Tsaritsa','Mitya') for t in compositions(c))
 
 
 def test_a_fight_runs():

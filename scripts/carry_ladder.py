@@ -2,7 +2,8 @@
 
 Main-ranking gold rules, with nothing owned. New limited characters cost 1 plus constellations plus 1 for the signature, and Yae costs
 her constellation (C1 or C2) plus the signature. Alyosha, Cryo Traveler, Faruzan and Diona are C6 and free, and Qiqi is C2 and free.
-Valeriy C6 is free but only with on-field Mitya at exactly C2. Sandrone never gets Cryo Traveler or Faruzan, as the player ruled
+Sucrose is C6 and free and joins every carry except Vesna. Valeriy (Mitya only) and Alyosha are free: C6 beside Mitya C2+ or
+Odette C2+ respectively, otherwise C2 (gdu.account.partner_cons). Sandrone never gets Cryo Traveler or Faruzan, as the player ruled
 them out, but may use C6 Diona or C6 Beidou. Tsaritsa stops at C5 as a carry, since her on-field C6 isn't modeled. Sandrone's beam plan is unrestricted.
 
 Each level screens every legal team with one quick plan, grades the best on a small plan grid, refines the closest, and then spends
@@ -18,27 +19,29 @@ for name in ('OMP_NUM_THREADS','OPENBLAS_NUM_THREADS','MKL_NUM_THREADS','NUMEXPR
     os.environ[name] = '1'
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'src'))
-from gdu.account import compositions,valeriy_allowed
+from gdu.account import PARTNER_C6,compositions,partner_rule_ok
 from gdu.characters import Allocation,char_gold
 from gdu.constants import ELEMENT
 from gdu.evaluate import Gear
 from gdu.optimizer import FightContext,SETS_BY_ELEMENT,_result,initial_gear,normalize_gear,quick_rolls,refine,rotation_trials
-from gdu.rotation import BASELINE,Plan,carry_plan,danica_plan,default_plan,honor_plan,mitya_plan
+from gdu.rotation import BASELINE,Plan,carry_plan,default_plan,honor_plan,mitya_plan
 from gdu.unified_pipeline import lower_priority,record
 from gdu.weapons import signature_of,weapons_for
 from search_pruning import Plateau,within
 SC = replace(BASELINE,free_beams=True,name='carry_ladder')
 OUT = ROOT/'results/unified/carry_ladder'
-CARRIES = ('Sandrone','Vesna','Tsaritsa','Mitya','Danica')
+CARRIES = ('Sandrone','Vesna','Tsaritsa','Mitya')
 FREE = {'Alyosha':6,'CMC':6,'Faruzan':6,'Diona':6,'Qiqi':2,'Valeriy':6,'Beidou':6,'Sucrose':6}   # free four-stars and standard characters at fixed constellations
 EXCLUDE = {'Sandrone':{'CMC','Faruzan'}}
-PLANS = {'Sandrone':default_plan,'Vesna':default_plan,'Tsaritsa':honor_plan,'Mitya':mitya_plan,'Danica':danica_plan,
+PLANS = {'Sandrone':default_plan,'Vesna':default_plan,'Tsaritsa':honor_plan,'Mitya':mitya_plan,
        'Wriothesley':lambda ms:carry_plan(ms,'Wriothesley'),'Cyno':lambda ms:carry_plan(ms,'Cyno'),'CMC':lambda ms:carry_plan(ms,'CMC')}
 SEEDS = {'Sandrone':[('sandrone_scratch/state.json','dict'),('sandrone/ranked.json','list')],'Vesna':[('vesna/ranked.json','list')],
-       'Tsaritsa':[('tsaritsa_scratch/state.json','dict')],'Mitya':[('mitya_scratch/state.json','dict')],'Danica':[]}
+       'Tsaritsa':[('tsaritsa_scratch/state.json','dict')],'Mitya':[('mitya_scratch/state.json','dict')]}
 
 
 def options(carry,name):
+    if name in PARTNER_C6:
+        return [(name,2,False),(name,6,False)]   # legal() keeps the one the partner rule gives
     if name in FREE:
         return [(name,FREE[name],False)]
     if name=='Yae':
@@ -49,7 +52,7 @@ def options(carry,name):
 
 def legal(members):
     d = {n:c for n,c,_ in members}
-    return valeriy_allowed(members) and ('Alyosha' not in d or d.get('Odette',-1)>=2)
+    return partner_rule_ok(members)
 
 
 def allocations(carry,golds):

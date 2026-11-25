@@ -21,7 +21,12 @@ def char_gold(name: str, cons: int, signature: bool) -> int:
         if cons not in (4, 6) or signature:
             raise ValueError("CMC is only allowed at C4 or C6 R0")
         return 0
-    if name in ("Alyosha", 'Faruzan', 'Diona', 'Beidou', 'Sucrose'):
+    if name == 'Alyosha':
+        # C2 or C6, set by Odette's constellation in Generic mode (gdu.account.partner_cons).
+        if cons not in (2, 6) or signature:
+            raise ValueError("Alyosha is only allowed at C2 or C6 R0")
+        return 0
+    if name in ('Faruzan', 'Diona', 'Beidou', 'Sucrose'):
         if cons != 6 or signature:
             raise ValueError(f"{name} is only allowed at C6 R0")
         return 0
@@ -53,10 +58,7 @@ class Allocation:
     def label(self) -> str:
         parts = []
         for n, c, s in self.members:
-            if n == "Alyosha":
-                parts.append("Alyosha C6R0")
-            else:
-                parts.append(f"{n} C{c}R{int(s)}")
+            parts.append(f"{n} C{c}R{int(s)}")
         return " / ".join(parts)
 
 

@@ -67,7 +67,8 @@ def test_detonation_hits_are_em_scaled_stellar_conduct():
 
 def test_overload_beacon_window_is_six_seconds():
     plan = mitya_plan(team('Mitya','Odette','CMC','Valeriy'))
-    for mode,window in (('overload',6.),('steady',3.)):
+    # Steady: first Beacon 0.8 s after a fresh trigger, a second 1.5 s later (meropide.cn), so the window ends at +2.3 s.
+    for mode,window in (('overload',6.),('steady',2.3)):
         sim = Simulator(team('Mitya','Odette','CMC','Valeriy'),replace(plan,mitya_mode=mode))
         sim.on_stellar_trigger(10.,'Mitya',{'t':10.})
         assert sim.beacon_gen_until==pytest.approx(10.+window)
@@ -222,3 +223,50 @@ def test_fight_runs_at_low_energy():
     g = initial_gear(ctx)
     tl = ctx.ev(g).tl
     assert tl.arrays['t'].max()<120. and ctx.dps(g)>0
+
+
+def test_generic_pools_follow_the_free_four_star_rules():
+    """Sucrose joins every carry except Vesna; Valeriy only joins Mitya, at any constellation in Generic mode."""
+    from gdu.account import SANDRONE_POOL,TSARITSA_POOL,VESNA_POOL
+    assert all('Sucrose' in p for p in (SANDRONE_POOL,TSARITSA_POOL,MITYA_POOL)) and 'Sucrose' not in VESNA_POOL
+    assert 'Valeriy' in MITYA_POOL and not any('Valeriy' in p for p in (SANDRONE_POOL,TSARITSA_POOL,VESNA_POOL))
+    import sys
+    from pathlib import Path
+    sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'scripts'))
+    import carry_ladder as L
+    assert L.legal((('Mitya',6,False),('Valeriy',6,False),('Odette',0,False),('Sucrose',6,False)))
+
+
+def test_generic_partner_rule_for_valeriy_and_alyosha():
+    """Valeriy C6 only beside Mitya C2+, Alyosha C6 only beside Odette C2+; otherwise C2 (user, 2026-11-24)."""
+    from gdu.account import partner_rule_ok,with_partner_cons
+    from gdu.characters import char_gold
+    assert partner_rule_ok((('Mitya',2,False),('Valeriy',6,False))) and not partner_rule_ok((('Mitya',1,False),('Valeriy',6,False)))
+    assert partner_rule_ok((('Mitya',0,False),('Valeriy',2,False))) and not partner_rule_ok((('Mitya',6,True),('Valeriy',2,False)))
+    assert partner_rule_ok((('Odette',0,False),('Alyosha',2,False))) and partner_rule_ok((('Tsaritsa',0,False),('Alyosha',2,False)))
+    assert not partner_rule_ok((('Odette',1,False),('Alyosha',6,False)))
+    assert with_partner_cons([['Odette',2,False],['Alyosha',2,False]])[1] == ['Alyosha',6,False]
+    assert char_gold('Alyosha',2,False) == 0 and char_gold('Valeriy',2,False) == 0
+
+
+def test_steady_beacons_after_a_fresh_trigger():
+    """meropide.cn: two Beacons, ~0.8 s and ~2.3 s after the first Stellar Superconduct in a while."""
+    plan = replace(mitya_plan(team('Mitya','Odette','CMC','Valeriy')),mitya_mode='steady')
+    sim = Simulator(team('Mitya','Odette','CMC','Valeriy'),plan)
+    sim.mitya_core_until = 100.
+    sim.on_stellar_trigger(10.,'Mitya',{'t':10.})
+    sim.drive(20.)
+    made = [x for x in sim.mitya_cr_times if 10. <= x <= 20.]
+    assert made == pytest.approx([10.8,12.3])
+
+
+def test_c6_does_not_extend_gradient_detonation_past_the_last_beacon():
+    """meropide.cn: spending the last Beacon ends the Charged Attack even if C6 makes a new one."""
+    plan = replace(mitya_plan(team('Mitya','Odette','CMC','Valeriy')),mitya_mode='overload')
+    sim = Simulator([m if m.name!='Mitya' else replace(m,cons=6) for m in team('Mitya','Odette','CMC','Valeriy')],plan)
+    sim.beacons = 1
+    sim.beacon_last = 5.
+    sim.gd_credit = .99
+    sim.gradient_detonation(5.)
+    assert sim.beacons == 1
+    assert sum('Gradient Detonation Stellar' in l for l in [r['label'] for r in sim.tl.rows]) == 1

@@ -20,9 +20,12 @@ from gdu.constants import CRYO, ELECTRO, ELEMENT, ELEMENT_NAMES
 from gdu.data import artifacts, character, weapons
 from gdu.evaluate import Gear
 from gdu.optimizer import FightContext, _result, normalize_gear, refine, screen
-from gdu.owned import norm as _norm
+from gdu.owned import invalidate as _invalidate_owned, norm as _norm, watch as _watch_owned
 from gdu.rotation import BASELINE, Member, Plan
 from gdu.weapons import account_weapons
+
+# The app runs for hours while an export may be re-imported from outside it: re-check the account files on each read.
+_watch_owned()
 
 DATA = ROOT / 'app/data'
 LIBRARY = DATA / 'library.json'
@@ -38,7 +41,8 @@ FIGHTS = {'stygian': ('Stygian: 120 s from 0 Energy', 120., False),
 # Generic mode: a hypothetical account (scripts/carry_ladder.py's rules): nothing owned, gold from scratch, talents 10.
 GENERIC = replace(BASELINE, free_beams=True, name='generic')
 # Free characters' fixed constellations in Generic mode (gdu.characters.char_gold).
-GENERIC_FIXED = {'CMC': 6, 'Alyosha': 6, 'Faruzan': 6, 'Diona': 6, 'Beidou': 6, 'Sucrose': 6}
+# Alyosha and Valeriy are C6 beside Odette C2+ / Mitya C2+, otherwise C2 (gdu.account.partner_cons; shown here at C6).
+GENERIC_FIXED = {'CMC': 6, 'Alyosha': 6, 'Valeriy': 6, 'Faruzan': 6, 'Diona': 6, 'Beidou': 6, 'Sucrose': 6}
 
 
 def scenario_of(build):
@@ -65,7 +69,7 @@ def real_play_overhead():
 REAL_PLAY = real_play_overhead()
 DISPLAY = {'CMC': 'Cryo Traveler', 'Vody': 'Vodyanitsa (Vody)'}
 SHORT_DISPLAY = {'CMC': 'Cryo Traveler', 'Vody': 'Vody'}
-CARRY_PRIORITY = ('Sandrone', 'Vesna', 'Tsaritsa', 'Mitya', 'Danica', 'Wriothesley', 'Cyno', 'CMC')
+CARRY_PRIORITY = ('Sandrone', 'Vesna', 'Tsaritsa', 'Mitya', 'Wriothesley', 'Cyno', 'CMC')
 DEFAULT_STARTER = ('Sandrone', 'Odette', 'Yae', 'Vody')
 _MINOR_WORDS = frozenset({'of', 'in', 'the', 'to', 'and', 'for', 'on', 'with', 'from'})
 
@@ -154,6 +158,7 @@ def load_account():
 
 def save_account(acc):
     ACCOUNT.write_text(json.dumps(acc, indent=1), encoding='utf-8')
+    _invalidate_owned()
 
 
 def gold_cost(members, acc, max_cons=None):
@@ -198,7 +203,6 @@ def default_team(acc):
         DEFAULT_STARTER,
         ('Vesna', 'Odette', 'Faruzan', 'Vody'),
         ('Tsaritsa', 'Odette', 'Yae', 'Vody'),
-        ('Danica', 'Odette', 'Tsaritsa', 'Vody'),
         ('Mitya', 'Odette', 'Valeriy', 'CMC'),
     )
     for preset in presets:
@@ -213,7 +217,7 @@ def default_team(acc):
             cryo = [n for n in owned if ELEMENT[n] == CRYO and n not in picked]
             if cryo:
                 picked.append(cryo[0])
-        elif carry in ('Sandrone', 'Tsaritsa', 'Mitya', 'Danica'):
+        elif carry in ('Sandrone', 'Tsaritsa', 'Mitya'):
             need = ELECTRO if carry == 'Sandrone' else CRYO
             if all(ELEMENT[n] != need for n in picked):
                 match = [n for n in owned if ELEMENT[n] == need and n not in picked]
@@ -344,7 +348,7 @@ def names_has(members, *names):
 
 
 def carry_start_plan(mem):
-    from gdu.rotation import carry_plan, danica_plan, honor_plan, mitya_plan
+    from gdu.rotation import carry_plan, honor_plan, mitya_plan
     names = [m.name for m in mem]
     if 'Mitya' in names:
         return mitya_plan(mem)
@@ -353,11 +357,9 @@ def carry_start_plan(mem):
             return carry_plan(mem, c)
     if 'Tsaritsa' in names:
         return honor_plan(mem)
-    if 'Danica' in names:
-        return danica_plan(mem)
     if 'CMC' in names:
         return carry_plan(mem, 'CMC')
-    raise ValueError('No on-field carry in this team (Sandrone, Vesna, Mitya, Tsaritsa, Danica, Cyno, Wriothesley or Cryo Traveler).')
+    raise ValueError('No on-field carry in this team (Sandrone, Vesna, Mitya, Tsaritsa, Cyno, Wriothesley or Cryo Traveler).')
 
 
 def optimise(members, deep=True, fight='stygian'):
@@ -377,12 +379,32 @@ def optimise(members, deep=True, fight='stygian'):
     return out
 
 
+def weapon_label(weapon, generic=False):
+    """'Name R5'. Generic: the Generic refinement rules. Account: the refinement you own; a weapon you don't own is a
+    signature bought in the plan (R1). Without an imported account, Account mode uses the Generic rules too."""
+    from gdu import owned
+    from gdu.weapons import refinement, weapon_data
+    try:
+        own = {} if generic else owned.weapons()
+        r = own.get(weapon, 1) if own else refinement(weapon_data(weapon))
+    except KeyError:
+        return weapon
+    return f'{weapon} R{r}'
+
+
+def weapons_line(members, gear, generic=False):
+    """'Vesna: Beyond the Chrysalis R1 · Odette: New Bough R1 · …' for a table cell."""
+    return ' · '.join(f"{short_display(m[0])}: {weapon_label(g['weapon'] if isinstance(g, dict) else g.weapon, generic)}"
+                      for m, g in zip(members, gear))
+
+
 def breakdown(b):
     """DPS per character and the gear, for display."""
     mem, plan, gear = _ctx_gear(b)
     ev = FightContext(mem, plan, scenario_of(b)).ev(gear)
     per = dict(zip(ev.tl.names, ev.character_damage(gear).sum(axis=1) / LIMIT_S))
-    return [dict(character=m.name, constellation=f'C{m.cons}', weapon=g.weapon, artifacts=SET_NAMES.get(g.artifact_set, g.artifact_set),
+    generic = b.get('mode') == 'generic'
+    return [dict(character=m.name, constellation=f'C{m.cons}', weapon=weapon_label(g.weapon, generic), artifacts=SET_NAMES.get(g.artifact_set, g.artifact_set),
                  sands=STAT_SHORT.get(g.sands, g.sands), goblet=STAT_SHORT.get(g.goblet, g.goblet),
                  circlet=STAT_SHORT.get(g.circlet, g.circlet), dps=float(per.get(m.name, 0.)))
             for m, g in zip(mem, gear)]
@@ -489,7 +511,7 @@ def cheapest_clear(carry, boss_key, acc, max_gold=8, per_gold=8, progress=None,
 
 # ---------------------------------------------------------------- best teams on the account
 
-CARRY_ORDER = ('Sandrone', 'Vesna', 'Tsaritsa', 'Mitya', 'Danica', 'CMC')
+CARRY_ORDER = ('Sandrone', 'Vesna', 'Tsaritsa', 'Mitya', 'CMC')
 
 
 def carry_of(members):
@@ -531,7 +553,8 @@ def best_account_teams(acc=None, top=10, require_protector=True, include_unsaved
             build, source = find_build(members)
         except Exception:
             continue
-        rows.append(dict(members=members, team=label(members), carry=carry_of(members), dps=build['dps'], source=source))
+        rows.append(dict(members=members, team=label(members), carry=carry_of(members), dps=build['dps'], source=source,
+                         weapons=weapons_line(build['members'], build['gear'])))
     rows.sort(key=lambda r: -r['dps'])
     return dict(rows=rows[:top], checked=len(rows), skipped=skipped, total=len(teams))
 
@@ -564,6 +587,24 @@ def optimise_from_inventory(members, allow_others=True, progress=None):
     return out
 
 
+def artifact_gap(build, progress=None):
+    """Each character's real artifacts against the theorycrafted optimum for that spot (gdu.artifact_gap).
+
+    build: an Equipped Gear build (every member with exact stats). Only one character's artifacts change at a time; the
+    team, constellations, talents, weapons, rotation and fight stay as scored. Each search is seeded with the saved
+    Theorycrafted build of the same team when there is one."""
+    from gdu import artifact_gap as AG
+    mem, plan, gear = _ctx_gear(build)
+    starts = {}
+    try:
+        theory, _ = find_build(build['members'])
+        _, _, theory_gear = _ctx_gear(theory)
+        starts = {m[0]: [g] for m, g in zip(sorted(theory['members']), theory_gear) if g.artifact_stats is None}
+    except Exception:
+        starts = {}
+    return AG.compare(mem, plan, scenario_of(build), gear, starts=starts, workers=8, progress=progress)
+
+
 def tune_rotation(build):
     """Re-tune only the rotation for a build's fixed gear (e.g. exactly what is equipped)."""
     from gdu import inventory as INV
@@ -578,13 +619,16 @@ def tune_rotation(build):
 def generic_gold(members):
     """Gold from scratch under the Generic rules, or (None, reason)."""
     from gdu.characters import char_gold
+    from gdu.account import partner_rule_ok
+    if not partner_rule_ok(members):
+        return None, 'Valeriy is C6 only with Mitya C2+, and Alyosha C6 only with Odette C2+; otherwise C2.'
     try:
         return sum(char_gold(n, c, s) for n, c, s in members), None
     except ValueError as error:
         return None, str(error)
 
 
-GENERIC_CARRIES = ('Sandrone', 'Vesna', 'Tsaritsa', 'Mitya', 'Danica')
+GENERIC_CARRIES = ('Sandrone', 'Vesna', 'Tsaritsa', 'Mitya')
 
 
 def _generic_saved():
@@ -607,21 +651,37 @@ def _generic_saved():
 
 
 _GENERIC_CACHE = {}
+GENERIC_LADDER = DATA / 'generic_ladder.json'
+
+
+def generic_ladder():
+    """The shipped Generic ladder (scripts/generic_ladder.py): best team per carry at 1-12 gold, or None."""
+    try:
+        return json.loads(GENERIC_LADDER.read_text(encoding='utf-8'))
+    except Exception:
+        return None
 
 
 def generic_saved():
     if 'rows' not in _GENERIC_CACHE:
-        _GENERIC_CACHE['rows'] = _generic_saved()
+        rows = _generic_saved()
+        # The shipped ladder too, so a fresh copy without results/ still finds those teams' builds.
+        for carry in ((generic_ladder() or {}).get('carries') or {}).values():
+            for r in carry.values():
+                k = key(r['members'])
+                if k not in rows or r['dps'] > rows[k].get('dps', 0):
+                    rows[k] = r
+        _GENERIC_CACHE['rows'] = rows
     return _GENERIC_CACHE['rows']
 
 
 def _generic_plan(mem):
-    from gdu.rotation import default_plan, honor_plan, mitya_plan, danica_plan
+    from gdu.rotation import default_plan, honor_plan, mitya_plan
     names = [m.name for m in mem]
     if 'Sandrone' in names or 'Vesna' in names:
         return default_plan(mem)
     carry = next((c for c in GENERIC_CARRIES if c in names), None)
-    return {'Tsaritsa': honor_plan, 'Mitya': mitya_plan, 'Danica': danica_plan}.get(carry, carry_start_plan)(mem)
+    return {'Tsaritsa': honor_plan, 'Mitya': mitya_plan}.get(carry, carry_start_plan)(mem)
 
 
 def _generic_rescore(members, b):

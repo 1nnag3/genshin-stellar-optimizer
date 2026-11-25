@@ -4,7 +4,7 @@ from itertools import product
 import numpy as np
 from .constants import *
 from .data import character, artifacts, mechanics, HOLDERS
-from .artifacts import budget, roll_value, set_effects, set_static, team_set_effects
+from .artifacts import budget, four_star_scales, roll_value, set_effects, set_static, team_set_effects
 from .weapons import weapon_data, weapon_static, weapon_effects, window_mask, casts
 from .damage import stellar_hit, talent_hit, crit_multiplier, res_multiplier, def_multiplier
 
@@ -120,8 +120,9 @@ def base_stats(name, gear, tl, roll_budget='high'):
     b = budget(roll_budget)
     if sum(gear.rolls.values()) > b['liquid'] or any(v < 0 or v > b['max_per_type'] for v in gear.rolls.values()):
         raise ValueError(f'Artifact liquid budget violated for {name}: {gear.rolls}')
-    s['flat'] += 311.
-    s['hp_flat'] += 4780.
+    main_k, fixed_k, liquid_k = four_star_scales(gear.artifact_set)   # 4-star sets (Instructor) have lower stats
+    s['flat'] += 311. * main_k
+    s['hp_flat'] += 4780. * main_k
     for k, v in set_static(gear.artifact_set).items():
         if k in ('anemo', 'electro'):
             if c['element'] == k:
@@ -129,12 +130,12 @@ def base_stats(name, gear, tl, roll_budget='high'):
         else:
             s[k] = s.get(k, 0.) + v
     for main in (gear.sands, gear.goblet, gear.circlet):
-        s[main] += a['main_stats'][main]
+        s[main] += a['main_stats'][main] * main_k
     for k, tiers in a['substat_rolls']['tiers'].items():
         stat = 'flat' if k == 'atk_flat' else k
-        s[stat] = s.get(stat, 0.) + sum(tiers) / len(tiers) * b['fixed_per_type']
+        s[stat] = s.get(stat, 0.) + sum(tiers) / len(tiers) * b['fixed_per_type'] * fixed_k
     for k, count in gear.rolls.items():
-        s['flat' if k == 'atk_flat' else k] += count * roll_value(k)
+        s['flat' if k == 'atk_flat' else k] += count * roll_value(k) * liquid_k
     return s
 
 
@@ -237,23 +238,28 @@ class TeamEval:
             last = -1e9
             segments = tl.on_field
             for j, (start, end, who) in enumerate(segments[:-1]):
-                if who != n or end - last < 20.:
+                if who != n or end - last < 21.:  # meropide.cn: the real cooldown is ~21 s
                     continue
                 nextname = segments[j + 1][2]
                 out[nextname]['atk_pct'] += window_mask(t, [end], 10.) * .48
                 last = end
+        breeze_mask = None
         for n, g in zip(tl.names, gear):
             if g.weapon == 'A Thousand Floating Dreams':
                 for m in out:
                     if m != n:
                         out[m]['em'] = out[m]['em'] + 40.
             if g.weapon == 'Breezeborne Refrain':
+                # meropide.cn: several copies in a team don't stack, so only the union of the holders' windows counts.
                 from .weapons import breezeborne_mask
                 wi = tl.names.index(n)
                 fx = weapon_data(g.weapon)['effect']
-                mask = breezeborne_mask(tl, wi, fx)
+                mask = breezeborne_mask(tl, wi, fx).astype(float)
+                new = np.maximum(breeze_mask, mask) if breeze_mask is not None else mask
+                gain = new - (breeze_mask if breeze_mask is not None else 0.)
+                breeze_mask = new
                 for m in out:
-                    out[m]['stellar'] = out[m]['stellar'] + fx['team_stellar'] * mask
+                    out[m]['stellar'] = out[m]['stellar'] + fx['team_stellar'] * gain
             if g.weapon in ('Wandering Evenstar', 'Makhaira Aquamarine'):
                 fx = dict(weapon_data(g.weapon)['effect'])
                 if getattr(self.scenario, 'account', False):
@@ -345,21 +351,13 @@ class TeamEval:
             if n == 'Yae':
                 elemental += a['sakura'] * character('Yae')['passives']['a4_sakura_per_em'] * x['em']
             if n == 'Alyosha':
-                elemental += (a['group'] >= 1) * min(character(n)['passives']['a4_cap'], character(n)['passives']['a4_per_er'] * x['er'] * 100.)
+                elemental += np.isin(a['group'], [1, 2]) * min(character(n)['passives']['a4_cap'], character(n)['passives']['a4_per_er'] * x['er'] * 100.)
             raw = a['mv_atk'] * x['atk'] + a['mv_em'] * x['em'] + a['mv_hp'] * x['hp']
             add = a['toast'] * (stats['Danica']['atk'] if 'Danica' in stats else 0.) * own
             if 'Qiqi' in stats:
                 add = add + a['glimpse'] * character('Qiqi')['constellations']['c6_glimpse_atk'] * stats['Qiqi']['atk'] * own
             if 'Valeriy' in stats:
                 add = add + a['val_ratio'] * stats['Valeriy']['atk'] * own
-            if n == 'Danica' and tl.members['Danica'].cons >= 6:
-                # Battle Maid C6: On-Field E2 gains CRIT from Danica's ATK.
-                b = character('Danica')['battle']
-                steps = x['atk'] / 500.
-                x = dict(x)
-                x['cr'] = x['cr'] + a['dan_e2_c6'] * np.minimum(b['c6_cr_cap'], b['c6_cr_per_500_atk'] * steps)
-                cd = cd + a['dan_e2_c6'] * np.minimum(b['c6_cd_cap'], b['c6_cd_per_500_atk'] * steps)
-                critcd = cd + x['stellar_cd']
             quill = np.zeros(N)
             if 'Vody' in stats:
                 quill = a['p_quill'][i] * np.minimum(25000, np.maximum(0, stats['Vody']['hp'] - 40000)) / 1000

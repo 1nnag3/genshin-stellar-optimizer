@@ -11,6 +11,7 @@ from equipped_calc import (
     NEUVILLETTE,
     RECORDED_DIRE,
     SETUPS,
+    artifact_gap_rows,
     default_equipped_team,
     export_characters,
     recorded_dire,
@@ -23,7 +24,6 @@ _Q_FREQ = {1: 'Every rotation', 2: 'Every 2nd rotation', 3: 'Every 3rd rotation'
 _MODE_FIELDS = (
     ('tsaritsa_mode', 'Tsaritsa mode'),
     ('mitya_mode', 'Mitya mode'),
-    ('danica_mode', 'Danica mode'),
     ('sandrone_q_mode', 'Sandrone Burst'),
     ('carry_mode', 'Carry mode'),
     ('cmc_combo', 'Cryo Traveler combo'),
@@ -79,6 +79,64 @@ def rotation_details(plan):
 
     with st.expander('Advanced: raw simulation settings'):
         st.json(plan, expanded=False)
+
+
+GAP_NOTE = (
+    '**What is held constant.** One character at a time, only that character\'s artifacts change: their 4-piece set, '
+    'the three main stats and the substats. Everything else stays exactly as scored above: the same four characters, '
+    'constellations and talent levels, every weapon and refinement (including this character\'s own), the rotation '
+    'plan, the 120 s fight, and the other three characters\' real artifacts. '
+    '**Optimal** means the best theorycrafted artifacts for that spot under the optimizer\'s standard KQM-style budget '
+    '(2 rolls of every substat plus 20 free rolls, at most 10 in one stat), searched with the teammates on their real '
+    'gear. Energy is simulated for each candidate, so Energy Recharge is valued through the real Burst timings. '
+    '**Team DPS** is the fair measure: a support\'s best artifacts can lower their own damage to raise the team\'s '
+    '(for example Instructor), so their own-damage change can look large. Positive numbers mean your artifacts beat '
+    'the standard budget, which real artifacts with more good rolls can do.'
+)
+
+
+def artifact_gap_view(result, snapshot):
+    """The 'Artifacts vs optimal' tab: run gdu.artifact_gap on the equipped build when asked, then show the table."""
+    st.caption('How much better or worse each character\'s real artifacts are than the optimal theorycrafted '
+               'artifacts, with every other variable held constant.')
+    build = result['build']
+    stamp = (E.key(build['members']), json.dumps(build['plan'], sort_keys=True), str(snapshot),
+             snapshot.stat().st_mtime)
+    saved = st.session_state.get('artifact_gap')
+    gap = saved[1] if saved and saved[0] == stamp else None
+    if st.button('Compare with optimal artifacts', type='primary' if gap is None else 'secondary',
+                 help='Searches the best standard-budget artifacts for each character in turn. About 15–60 seconds.'):
+        bar = st.progress(0., text='Searching optimal artifacts…')
+
+        def progress(done, total, name):
+            bar.progress(done / total, text=f'Searched {done} of {total} ({E.display(name)})')
+
+        try:
+            gap = E.artifact_gap(build, progress=progress)
+        except (ValueError, OSError) as error:
+            st.warning(str(error))
+            return
+        finally:
+            bar.empty()
+        st.session_state['artifact_gap'] = (stamp, gap)
+    if gap is None:
+        st.markdown(GAP_NOTE)
+        return
+    rows = artifact_gap_rows(result, gap)
+    st.dataframe(pd.DataFrame(rows), hide_index=True, width='stretch', height='content', column_config={
+        'Your artifacts': st.column_config.TextColumn(width='medium'),
+        'Optimal artifacts': st.column_config.TextColumn(width='large'),
+        'Optimal rolls': st.column_config.TextColumn(width='medium'),
+        'Team DPS: yours vs optimal': st.column_config.NumberColumn(format='%+.1f%%'),
+        'Own DPS: yours vs optimal': st.column_config.NumberColumn(format='%+.1f%%'),
+        'Team DPS, yours on all-optimal team': st.column_config.NumberColumn(format='%+.1f%%'),
+        'Team DPS with optimal': st.column_config.NumberColumn(format='localized'),
+    })
+    if gap.get('all_optimal_dps'):
+        st.caption(f"Your team: {gap['real_dps']:,.0f} DPS. Every character on their optimum at once: "
+                   f"{gap['all_optimal_dps']:,.0f} DPS. The last column puts one character's real artifacts back "
+                   'on that all-optimal team (an estimate: each optimum was searched with teammates on real gear).')
+    st.markdown(GAP_NOTE)
 
 
 def equipped_view():
@@ -165,8 +223,13 @@ def equipped_view():
                     st.dataframe(pd.DataFrame([{'To': E.display(p['character']), 'Slot': p['slot'], 'Set': p['set'],
                                                 'Main stat': E.STAT.get(p['main'], p['main']), 'From': p['from_']}
                                                for p in moves]), hide_index=True, width='stretch')
-                st.caption('Weapons: ' + ', '.join(f"{E.display(m[0])}: {g['weapon']}" for m, g in zip(out['members'], out['gear'])))
-    bosses, gear, rotation = st.tabs(['Bosses', 'Gear', 'Rotation'])
+                st.caption('Weapons: ' + E.weapons_line(out['members'], out['gear']))
+    labels = ['Bosses', 'Gear', 'Rotation'] + (['Artifacts vs optimal'] if result.get('build') else [])
+    tabs = st.tabs(labels)
+    bosses, gear, rotation = tabs[:3]
+    if result.get('build'):
+        with tabs[3]:
+            artifact_gap_view(result, snapshot)
     with bosses:
         C.boss_table(result['bosses'], show_coverage=choice == 'Custom Stellar team')
     with gear:

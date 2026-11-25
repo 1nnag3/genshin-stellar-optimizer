@@ -156,6 +156,10 @@ def team_picker(prefix, default, names_only=False, options=None, generic=False):
             weapon = E.signature(name)
             s = bool(state.get(f'_{prefix}_sig_{name}', base_s) and weapon)
         preview.append((name, c, s))
+    if generic:
+        from gdu.account import with_partner_cons
+        preview = [tuple(m) for m in with_partner_cons(preview)]
+    partner = {n: c for n, c, _ in preview}
     summary = ' · '.join(f"{E.short_display(n)} C{c}{'R1' if s else ''}" for n, c, s in preview)
 
     members = []
@@ -166,8 +170,9 @@ def team_picker(prefix, default, names_only=False, options=None, generic=False):
                 owned = account.get(name, {'cons': 0, 'signature': False})
                 cons, signature = settings.get(name, (min(owned['cons'], 6), owned['signature']))
                 if name in (E.GENERIC_FIXED if generic else E.FREE):
-                    cons, signature = owned['cons'], False
-                    st.caption(f'C{cons} · fixed in Generic mode' if generic else f'C{cons} · From your account (edit in My Account)')
+                    cons, signature = (partner[name] if generic else owned['cons']), False
+                    rule = {'Alyosha': ' (C6 with Odette C2+, else C2)', 'Valeriy': ' (C6 with Mitya C2+, else C2)'}.get(name, '')
+                    st.caption(f'C{cons} · fixed in Generic mode{rule}' if generic else f'C{cons} · From your account (edit in My Account)')
                 else:
                     cons_key = f'_{prefix}_cons_{name}'
                     if cons_key in state:

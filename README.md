@@ -1,7 +1,7 @@
 # Genshin Stellar-team optimizer and pull planner
 
 A hit-by-hit simulator, team optimizer and pull planner for Genshin Impact's Stellar-reaction teams:
-- **Carries:** Sandrone, Vesna, Tsaritsa, Mitya and Danica.
+- **Carries:** Sandrone, Vesna, Tsaritsa and Mitya. Danica is modelled as a support only.
 - **Supports:** Odette, Yae, Vodyanitsa, Cryo Traveler and others.
 - **Bosses:** Stygian Onslaught boss models.
 
@@ -41,8 +41,8 @@ Open this folder in Claude Code, Codex or Gemini CLI. `AGENTS.md` explains the l
 | Page | What it answers |
 | --- | --- |
 | **Home** | Where you stand: roster size, equipped-gear snapshot, saved builds and your next planned pull. |
-| **Team Calculator** | Dummy DPS, build and Stygian boss estimates for any four characters. **Gear source:** *Build search* (your account; **Optimize** refines a build in 1–3 minutes), *Equipped gear* (the loadouts in your GOOD snapshot, with **Tune rotation** and **Optimize with my artifacts**) or *Generic* (a hypothetical account: set any constellations, gold counted from scratch). **Fight:** Stygian (120 s from 0 Energy, the default), 120 s from full Energy, or 60 s from full Energy. |
-| **Best Teams** | *On my account:* the strongest teams you can field today, then optimise one with the standard substats or with your real artifacts. *Generic:* the best team for a carry at N gold from scratch (the same search as `scripts/best_team_by_gold.py`). |
+| **Team Calculator** | Dummy DPS, build and Stygian boss estimates for any four characters. **Gear source:** *Build search* (your account; **Optimize** refines a build in 1–3 minutes), *Equipped gear* (the loadouts in your GOOD snapshot, with **Tune rotation**, **Optimize with my artifacts** and an **Artifacts vs optimal** tab: how much better or worse each character's real artifacts are than the best theorycrafted artifacts for that spot, in team DPS %, with everything else held constant) or *Generic* (a hypothetical account: set any constellations, gold counted from scratch). **Fight:** Stygian (120 s from 0 Energy, the default), 120 s from full Energy, or 60 s from full Energy. |
+| **Best Teams** | *On my account:* the strongest teams you can field today, then optimise one with the standard substats or with your real artifacts. *Generic:* a ladder of the best team per carry at 1–12 gold (shipped, from `scripts/generic_ladder.py`), and the best team for a carry at N gold from scratch (the same search as `scripts/best_team_by_gold.py`), optionally leaving out characters you will never pull. |
 | **Cheapest Clear** | The least extra gold for a carry to clear a boss, from your roster. Options: a constellation cap (C2 by default) and whether a healer or shielder is required. |
 | **Pull Plan** | Your gold projection and pull schedule, with the reserve left after each banner. |
 | **My Account** | **Roster** (edit what you own), **Import** (GOOD export) and **Weapons** (what the optimizer may use). |
@@ -97,8 +97,10 @@ Without an import, Account mode falls back to Generic weapons so a fresh checkou
 ## Running the studies and tests
 
 ```powershell
-python -m pytest -q
+python -m pytest -n 8 -q
 ```
+
+`-n 8` runs the tests on 8 processes (pytest-xdist), about 3½ minutes instead of much longer one at a time. Use a smaller number on a smaller machine, or leave `-n` off to run them one by one.
 
 ```powershell
 python scripts/best_team_by_gold.py --help

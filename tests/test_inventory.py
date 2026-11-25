@@ -48,3 +48,25 @@ def test_weapon_copies_inside_one_team(monkeypatch):
 
 def test_generic_gold_counts_sucrose_as_free():
     assert char_gold('Sucrose', 6, False) == 0 and char_gold('Tsaritsa', 0, True) == 2 and char_gold('Odette', 2, False) == 3
+
+
+def test_instructor_is_a_four_star_set_with_a_party_em_buff():
+    from gdu.artifacts import four_star_scales
+    from gdu.data import artifacts
+    s = artifacts()['sets']['INS']
+    assert s['piece2']['em'] == 80 and s['piece4']['team_em'] == 120 and s['rarity'] == 4
+    main, fixed, liquid = four_star_scales('INS')
+    assert .7 < main < .8 and fixed == .8 and liquid < fixed and four_star_scales('NO') == (1., 1., 1.)
+    from gdu.optimizer import SETS_BY_ELEMENT
+    assert all('INS' in v for v in SETS_BY_ELEMENT.values())
+
+
+def test_weapon_labels_show_refinement():
+    import sys
+    from pathlib import Path
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'app'))
+    import engine as E
+    assert E.weapon_label('Breezeborne Refrain', generic=True) == 'Breezeborne Refrain R1'      # weapon-banner four-star
+    assert E.weapon_label('Favonius Sword', generic=True) == 'Favonius Sword R5'
+    line = E.weapons_line([['Mitya', 6, False]], [{'weapon': 'Skyward Blade'}], generic=True)
+    assert line.endswith('Skyward Blade R1') and 'Mitya' in line

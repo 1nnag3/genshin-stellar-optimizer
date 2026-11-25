@@ -190,10 +190,10 @@ DEFAULT_WEAPONS = {
     'Sucrose': 'Thrilling Tales of Dragon Slayers',
 }
 SETS_BY_ELEMENT = {
-    CRYO: ['DDS', 'HotF', 'Starspark', 'ATK2', 'NO', 'ToM', 'GD', 'MH'],
-    ELECTRO: ['DDS', 'HotF', 'ATK2', 'NO', 'ToM', 'TF', 'GD'],
-    ANEMO: ['SP', 'HotF', 'VV', 'ATK2', 'NO', 'ToM', 'GD'],
-    HYDRO: ['HotF', 'ToM', 'NO', 'ATK2', 'GD'],
+    CRYO: ['DDS', 'HotF', 'Starspark', 'ATK2', 'NO', 'ToM', 'GD', 'MH', 'INS'],
+    ELECTRO: ['DDS', 'HotF', 'ATK2', 'NO', 'ToM', 'TF', 'GD', 'INS'],
+    ANEMO: ['SP', 'HotF', 'VV', 'ATK2', 'NO', 'ToM', 'GD', 'INS'],
+    HYDRO: ['HotF', 'ToM', 'NO', 'ATK2', 'GD', 'INS'],
 }
 
 
@@ -307,7 +307,6 @@ def screen(alloc, seeds=(), scenario=BASELINE, quality='high'):
 HONOR_STEPS = (0, 1, 2, 3, 4, 5, 7, 10, 12, 15, 20)
 MITYA_FIELD_S = (6., 8., 10., 12., 14., 16., 18., 20.)
 MITYA_MIN_BEACONS = (1, 2, 3, 4, 5)
-DANICA_FIELD_S = (6., 8., 10., 12., 14., 16., 20.)
 
 
 CARRY_FIELD_S = (6., 8., 10., 12., 14., 16., 18.)
@@ -340,8 +339,7 @@ def rotation_trials(members, plan, openings=True, free_beams=False):
         return
     honor = plan.tsaritsa_mode == 'honor'
     overload = plan.mitya_mode == 'overload'
-    battle = plan.danica_mode == 'battle'
-    target = 'Danica' if battle else 'Mitya' if overload else 'Tsaritsa' if honor else 'Vesna' if any(m.name == 'Vesna' for m in members) else 'Sandrone'
+    target = 'Mitya' if overload else 'Tsaritsa' if honor else 'Vesna' if any(m.name == 'Vesna' for m in members) else 'Sandrone'
     support = [n for n in plan.order if n != target]
     for order in permutations(support):
         yield replace(plan, order=list(order) + [target])
@@ -357,11 +355,7 @@ def rotation_trials(members, plan, openings=True, free_beams=False):
         # Odette and Vody Bursts are usually skipped together.
         if 'Odette' in plan.q_every and 'Vody' in plan.q_every:
             yield replace(plan, q_every={**plan.q_every, 'Odette': 0, 'Vody': 0})
-    if battle:
-        for field_s in DANICA_FIELD_S:
-            for after in (True, False):
-                yield replace(plan, danica_field_s=field_s, danica_q_after_e2=after)
-    elif overload:
+    if overload:
         for field_s in MITYA_FIELD_S:
             for least in MITYA_MIN_BEACONS:
                 yield replace(plan, mitya_field_s=field_s, mitya_min_beacons=least)

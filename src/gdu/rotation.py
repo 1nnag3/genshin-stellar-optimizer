@@ -56,7 +56,8 @@ class Scenario:
     lament: str = "plus_one"
     toast: str = "on_trigger"
     accolade: str = "triple_only"
-    field_duration: float = 6.0
+    field_duration: float = 7.0  # meropide.cn measured ~7 s at 60 fps (was 6.0, Mobalytics)
+    field_grace: float = 1.0  # Radiance buff lingers ~1 s after the Field (meropide.cn)
     timing_scale: float = 1.0
     odette_double_every: int = 1
     sweep_icd: Tuple[int, float] = (3, 2.5)
@@ -64,12 +65,12 @@ class Scenario:
     tsaritsa_particles: int = 4
     danica_particles: int = 3
     danica_entry_particles: int = 2
-    alyosha_particles: int = 3
+    alyosha_particles: int = 5  # meropide.cn: the Skill hit gives 5 (was 3, assumed)
     # Seconds by which Stellar damage shortens Tsaritsa's Love Seal each rotation. The tooltip confirms the mechanic but not the amount;
     # 3.6 s reproduces The Genshin Scientist's 19 s KQM-invest Sandrone rotation (results/unified/replicate_gs/). Default since 2026-11-09.
     seal_reduction: float = 3.6
     danica_a4_stacks: int = 3
-    coda_dot_ticks: int = 2
+    coda_dot_ticks: int = 3  # meropide.cn: three 172.51% hits before the Stellar finale (was 2)
     fight_seconds: float = 120.0
     enemy_res: float = 0.10
     allow_battle_pass: bool = True
@@ -118,8 +119,6 @@ class Scenario:
     val_shell_s: float = 1.
     # Scales Offensive Directive's flat bonus, for testing how much the unmeasured reading matters.
     val_flat_scale: float = 1.
-    # Danica's Burst raises On-Field E2 by 70.3%. 'additive' adds it to the multiplier, 'multiplier' scales the hit by 1.703.
-    danica_e2_boost: str = 'additive'
     # Stygian boss key from gdu.bosses.BOSSES. Empty: the standard 10% RES dummy with no mechanics.
     boss: str = ''
 
@@ -134,6 +133,10 @@ class Scenario:
 LOCKED_C1_BEAMS = (6, 6)
 
 BASELINE = Scenario()
+
+# Application sequences that differ from the standard 3 hits / 2.5 s, as (hits, seconds).
+# vesna_wind: pinions, Windborne swords and spirit blades share at most 1 application per 2 s (meropide.cn).
+SPECIAL_ICD = {'vesna_wind': (10 ** 6, 2.0)}
 # Unmeasured for Stellar, so the other reading stays available as a named sensitivity.
 HIGHEST_ONLY = Scenario(name="jubilee_highest", base_bonus="highest")
 
@@ -159,7 +162,8 @@ class Plan:
     mitya_mode: str = 'steady'
     mitya_field_s: float = 12.
     mitya_min_beacons: int = 3
-    # 'battle' puts Danica on field in Battle Maid for danica_field_s, Bursting either before or after her first E2.
+    # Danica has no on-field mode: the Danica carry (Battle Maid) was removed on 2026-11-24. These three fields stay only so
+    # saved plans still load; they do nothing.
     danica_mode: str = 'defense'
     danica_field_s: float = 12.
     danica_q_after_e2: bool = True
@@ -229,7 +233,7 @@ class Timeline:
             'applied', 'mv_hp', 'reaction', 'quill', 'swirl_radiance', 'vody_hp',
             'cmc_em', 'cmc_stellar', 'far_bonus', 'far_flat', 'cryo_aura',
             'vody_active', 'vody_heal', 'vody_horn', 'wandering', 'active_owner',
-            'a1_factor', 'glimpse', 'val_ratio', 'dan_e2_c6', 'suc_share', 'suc_c6',
+            'a1_factor', 'glimpse', 'val_ratio', 'suc_share', 'suc_c6',
         }
         for key in keys:
             self.arrays[key] = np.array([r.get(key, 0.0) for r in rows], dtype=float)
@@ -335,7 +339,7 @@ class Simulator(
         self.has_mitya = "Mitya" in self.names
         lament = scenario.lament if "Tsaritsa" in self.names else "off"
         instant = "Tsaritsa" in self.names and not self.has_mitya and lament != "off"
-        self.pole = Polestar(scenario.field_duration, lament=lament, instant_on_prism=instant)
+        self.pole = Polestar(scenario.field_duration, lament=lament, instant_on_prism=instant, grace=getattr(scenario, "field_grace", 0.0))
         self.aura = Aura()
         self.vortex = StellarVortex()
         self.swirl_until = -1e9
@@ -363,11 +367,6 @@ class Simulator(
         self.danica_entry_count = 0
         self.danica_c4_last = -1e9
         self.danica_c1_last = -1e9
-        self.dan_excitement = 0
-        self.dan_e2_count = 0
-        self.dan_a4_stacks = 0
-        self.dan_battle_on = False
-        self.dan_e2_buff_until = -1e9
         self.toast: Dict[str, int] = {n: 0 for n in self.names}
         self.toast_consumed = 0
         self.ts_accolade_until = -1e9
@@ -396,6 +395,7 @@ class Simulator(
         self.mitya_cr_times: List[float] = []
         self.mitya_c1_last = -1e9
         self.gd_credit = 0.
+        self.gd_spent_last = False
         self.val_momentum = 0.
         self.val_first_skill_done = False
         self.val_stacks = 0
@@ -452,7 +452,7 @@ class Simulator(
         self.vesna_free = False
         self.vortex_enhance_last = -1e9
         self.qiqi_until = -1e9
-        self.qiqi_coord_last = -1e9
+        self.qiqi_coord_last = {}  # per character (meropide.cn)
         self.qiqi_glimpse = 0
         self.qiqi_glimpse_until = -1e9
         self.diona_treasure_until = -1e9
@@ -658,7 +658,7 @@ class Simulator(
                 res_e += cfg["passives"]["a1_rad_electro_res"]
                 res_c += cfg["passives"]["a1_rad_cryo_res"] * self.sc.danica_cryo_res_scale
             res += res_e if element == ELECTRO else res_c
-            if t <= self.danica_buff_until and not self.battle():
+            if t <= self.danica_buff_until:
                 m = (cfg["constellations"]["c1_defense_mult"] if c >= 1 else 1.0) * self.sc.danica_flat_scale
                 dan_ratio = cfg["burst_atk_ratio"] * m
                 dan_cap = cfg["burst_atk_cap"] * m
@@ -961,7 +961,8 @@ class Simulator(
             self.add_flat(t, name, 5., 'CMC C1')
         if weapon == "Song of the Vigil" and triggered and self.proc_ready(name, weapon, e["energy_icd"], t):
             self.add_flat(t, name, e["self_reaction_energy"], weapon)
-        if weapon == "Frostbreath" and triggered and self.proc_ready(name, weapon, e["energy_icd"], t):
+        # meropide.cn: the Energy for the others doesn't trigger while the holder is off field.
+        if weapon == "Frostbreath" and triggered and self.owner_on_field(name, t) and self.proc_ready(name, weapon, e["energy_icd"], t):
             for other in self.names:
                 if other != name:
                     self.add_flat(t, other, e["others_energy"], weapon)
@@ -1000,11 +1001,11 @@ class Simulator(
         if tag == "free":
             ok = True
         else:
-            icd = self.icd.setdefault(tag, ICD(*self.sc.sweep_icd))
+            icd = self.icd.setdefault(tag, ICD(*SPECIAL_ICD.get(tag, self.sc.sweep_icd)))
             ok = icd.check(t)
         if not ok:
             return False
-        was_active = self.pole.active(t)
+        was_field = self.pole.field(t)
         ename = {CRYO: 'cryo', ELECTRO: 'electro', HYDRO: 'hydro', ANEMO: 'anemo'}[element]
         reaction, contributors = self.aura.application(ename, 1., t, name, self.sc.freezeable)
         row['applied'] = 1.
@@ -1024,7 +1025,7 @@ class Simulator(
                 triggered = True
                 self.on_stellar_trigger(t, name, row)
         # The hit that creates a field is not recorded, so only a field that already existed counts.
-        if was_active and element in (CRYO, ELECTRO):
+        if was_field and element in (CRYO, ELECTRO):
             self.pole.record(t)
         return triggered
 
@@ -1041,10 +1042,22 @@ class Simulator(
         if name == "Yae":
             self.yae_c1_until = t + self.cfg["Yae"]["constellations"]["c1_duration_s"]
         if self.has_mitya:
-            self.beacon_gen_until = t + (self.cfg["Mitya"]["passives"]["a1_overload_window_s"] if self.plan.mitya_mode == "overload" else 3.0)
-            if self.beacon_next < t:
-                self.beacon_next = t
-                self.push(t, self.make_beacon)
+            if self.plan.mitya_mode == "overload":
+                self.beacon_gen_until = t + self.cfg["Mitya"]["passives"]["a1_overload_window_s"]
+                if self.beacon_next < t:
+                    self.beacon_next = t
+                    self.push(t, self.make_beacon)
+            else:
+                # Steady state (meropide.cn, Mitya research): after the first Stellar Superconduct in a while, the first Beacon
+                # comes ~0.8 s later and a second 1.5 s after that (two in all). Later triggers keep the 1.5 s cadence going.
+                first = frame("mitya", "steady_first_beacon_s")
+                gap = frame("mitya", "beacon_interval_s")
+                if self.beacon_next < t:
+                    self.beacon_next = t + first
+                    self.beacon_gen_until = t + first + gap
+                    self.push(t + first, self.make_beacon)
+                else:
+                    self.beacon_gen_until = max(self.beacon_gen_until, t + first + gap)
         if "Alyosha" in self.members and self.members["Alyosha"].cons >= 1 and t - self.aly_c1_last >= self.cfg["Alyosha"]["constellations"]["c1_icd"]:
             self.aly_c1_last = t
             self.add_flat(t, "Alyosha", self.cfg["Alyosha"]["constellations"]["c1_energy"], "Alyosha C1")
@@ -1055,19 +1068,10 @@ class Simulator(
             self.consume_toast(name, row)
 
     def consume_toast(self, name, row):
-        b = self.cfg["Danica"]["battle"]
         c = self.cfg["Danica"]["constellations"]
-        if name == "Danica" and self.battle() and self.dan_battle_on:
-            # V3: Cleaner form uses up to c2_battle_max_stacks for c2_battle_toast_ratio x ATK (read as pro rata per stack).
-            cap = b.get("c2_battle_max_stacks")
-            stacks = self.toast[name] if cap is None else min(cap, self.toast[name])
-            self.toast[name] -= stacks
-            self.toast_consumed += stacks
-            row["toast"] = b["c2_battle_toast_ratio"] * (stacks / cap if cap else stacks)
-        else:
-            self.toast[name] -= 1
-            self.toast_consumed += 1
-            row["toast"] = c["c2_toast_ratio"]
+        self.toast[name] -= 1
+        self.toast_consumed += 1
+        row["toast"] = c["c2_toast_ratio"]
         if c.get("c2_consumed_per_bonus") and self.toast_consumed >= c["c2_consumed_per_bonus"]:
             self.toast_consumed = 0
             active = self.active_char(row["t"])
@@ -1218,14 +1222,6 @@ def mitya_plan(members: Sequence[Member]) -> Plan:
     rank = {"Yae": 0, "Odette": 1, "Alyosha": 2, "Danica": 3, "CMC": 3, "Tsaritsa": 4, "Faruzan": 4, "Valeriy": 5, "Vody": 6, "Qiqi": 7, "Diona": 2, "Mitya": 9, 'Sucrose': 6}
     q_every = {n: 0 if n == "Yae" else 2 if n == "Odette" else 1 for n in names}
     return Plan(order=sorted(names, key=lambda n: rank[n]), ca_beams=[], q_every=q_every, mitya_mode="overload", mitya_field_s=12., mitya_min_beacons=3)
-
-
-def danica_plan(members: Sequence[Member]) -> Plan:
-    """Supports set up, then Danica holds the field in Battle Maid."""
-    names = [m.name for m in members]
-    rank = {"Yae": 0, "Odette": 1, "Alyosha": 2, "CMC": 3, "Tsaritsa": 4, "Faruzan": 4, "Mitya": 5, "Vody": 6, "Qiqi": 7, "Diona": 2, "Danica": 9, 'Sucrose': 6}
-    q_every = {n: 0 if n == "Yae" else 2 if n == "Odette" else 1 for n in names}
-    return Plan(order=sorted(names, key=lambda n: rank[n]), ca_beams=[], q_every=q_every, danica_mode="battle", danica_field_s=12., danica_q_after_e2=True)
 
 
 CARRY_PLAN_NAMES = ('Wriothesley', 'Cyno', 'CMC')

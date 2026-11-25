@@ -14,13 +14,14 @@
     "window_s": 4.0,
     "buff_duration_s": 4.0,
     "confidence": "community",
-    "sources": ["kqm_stellar", "icy_veins_stellar"]
+    "sources": ["kqm_stellar", "icy_veins_stellar", "meropide"]
   },
   "polestar_rules": {
     "recording": "Cryo/Electro element applications limited by ICD. Initial creating hit not counted. Multi-target gives one stack.",
     "stellar_hits_apply_no_element": true,
     "stellar_hits_apply_no_element_source": "mobalytics_sandrone",
-    "field_duration_s": {"low": 6.0, "high": 7.0, "default": 6.0, "note": "Mobalytics says 6 s, timesaver says 7 s. Default is the conservative value."},
+    "field_duration_s": {"low": 6.0, "high": 7.0, "default": 7.0, "note": "Mobalytics says 6 s; timesaver and meropide.cn (measured at 60 fps) say ~7 s. Default 7 since 2026-11-24 (was 6)."},
+    "radiance_grace_s": {"value": 1.0, "confidence": "community", "source": "meropide", "note": "Buffs stay ~1 s after the Field ends or the character leaves it; a new Field inside that time keeps the stacks and the 4 s window clock (Scenario.field_grace)."},
     "refresh_on_trigger": true
   },
   "reaction_units": {

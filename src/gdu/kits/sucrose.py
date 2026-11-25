@@ -23,7 +23,7 @@ class SucroseActions:
 
     def _suc_target_element(self):
         """Carry element to VV-shred on this team ('cryo', 'electro', 'hydro', or None)."""
-        if self.plan.mitya_mode == 'overload' or self.plan.danica_mode == 'battle':
+        if self.plan.mitya_mode == 'overload':
             return 'electro'
         if self.plan.carry_mode:
             return {CRYO: 'cryo', ELECTRO: 'electro', HYDRO: 'hydro'}.get(ELEMENT.get(self.plan.carry_mode))
@@ -97,13 +97,18 @@ class SucroseActions:
         self.suc_burst_end = t + dur
         k = 1
         while k * cfg['timings_assumed']['burst_tick_s'] <= dur + 1e-9:
-            self.push(t + k * cfg['timings_assumed']['burst_tick_s'], self.suc_burst_tick)
+            self.push(t + .2 + k * cfg['timings_assumed']['burst_tick_s'], self.suc_burst_tick)  # meropide.cn: first hit ~2.2 s
             k += 1
 
     def suc_burst_tick(self):
         t = self.now
         n = 'Sucrose'
-        if self.suc_absorbed is None:
+        self.add_hit(t, n, 'Burst', TALENT, ANEMO, 'burst', mv_atk=self.mv(n, 'burst_dot'), apply_tag='suc_q')
+        self.suc_share_until = t + self.cfg[n]['passives']['a4_s']
+        if self.suc_absorbed is not None:
+            self.add_hit(t + .01, n, 'Burst absorbed', TALENT, self.suc_absorbed, 'burst', mv_atk=self.mv(n, 'burst_absorb'), apply_tag='suc_absorb')
+        else:
+            # meropide.cn: the Eye can take an element only after its first attack (Anemo first, then the absorbed hit).
             self.aura._decay(t)
             el = {'cryo': CRYO, 'electro': ELECTRO, 'hydro': HYDRO}.get(self.aura.element)
             if el is not None:
@@ -111,10 +116,6 @@ class SucroseActions:
                 if self.members[n].cons >= 6:
                     self.suc_c6_elem = el
                     self.suc_c6_until = self.suc_burst_end
-        self.add_hit(t, n, 'Burst', TALENT, ANEMO, 'burst', mv_atk=self.mv(n, 'burst_dot'), apply_tag='suc_q')
-        self.suc_share_until = t + self.cfg[n]['passives']['a4_s']
-        if self.suc_absorbed is not None:
-            self.add_hit(t + .01, n, 'Burst absorbed', TALENT, self.suc_absorbed, 'burst', mv_atk=self.mv(n, 'burst_absorb'), apply_tag='suc_absorb')
 
     def suc_on_swirl(self, t, reaction):
         """A1: called from apply_element when Sucrose's Anemo hit Swirls."""

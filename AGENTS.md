@@ -1,7 +1,7 @@
 # Guide for coding agents (Claude Code, Codex, Gemini CLI and others)
 
 This repository is a hit-by-hit simulator, team optimizer and pull planner for Genshin Impact Stellar-reaction teams, with a Streamlit app.
-- **Carries:** Sandrone, Vesna, Tsaritsa, Mitya, Danica.
+- **Carries:** Sandrone, Vesna, Tsaritsa, Mitya. Danica is a support only (her on-field carry was removed).
 - **Supports:** Odette, Yae, Vodyanitsa ("Vody"), Cryo Traveler ("CMC") and others.
 
 Read `README.md` for the user-facing overview. This file is how to work on it.
@@ -13,7 +13,7 @@ pip install -r requirements.txt
 ```
 
 ```bash
-python -m pytest -q
+python -m pytest -n 8 -q
 ```
 
 ```bash
@@ -46,7 +46,7 @@ ACCOUNT.write_text(json.dumps(chars, indent=1)); WEAPONS.write_text(json.dumps(w
 | `src/gdo/` | The original Sandrone-only engine, kept only for cross-checks |
 | `data/unified/` | Kit, weapon, artifact and mechanics data. Every value carries `source` and `confidence` labels |
 | `app/` | The Streamlit app. `app/engine.py` is the layer the pages call; `app/equipped_calc.py` scores real equipped gear |
-| `src/gdu/owned.py`, `src/gdu/equipped.py`, `src/gdu/inventory.py` | The account, from a GOOD export: owned characters and weapons (planning), the equipped weapons and artifacts (Equipped Gear), and the team-wide optimizer over your real artifacts |
+| `src/gdu/owned.py`, `src/gdu/equipped.py`, `src/gdu/inventory.py`, `src/gdu/artifact_gap.py` | The account, from a GOOD export: owned characters and weapons (planning), the equipped weapons and artifacts (Equipped Gear), the team-wide optimizer over your real artifacts, and each character's real artifacts against the theorycrafted optimum |
 | `tools/` | Maintenance tools, e.g. `split_statements.py` (the readability pass below) |
 | `scripts/` | General tools: searches, data re-scoring and checks. Each docstring says what it reads and writes; `scripts/README.md` indexes them |
 | `tests/` | Tests for the engine and app; `tests/legacy/` covers the original engine. `conftest.py` pins a made-up example account so the tests never depend on an imported one |
@@ -60,7 +60,7 @@ Every result is in one of two modes. Reports and scripts say which.
 | | **Generic** (a hypothetical account) | **Account** (your GOOD import) |
 | --- | --- | --- |
 | Used for | 8-gold targets, rankings, "how good is this team in general" | your pull plan, your teams, Equipped Gear |
-| Characters | nothing owned; free four-stars at fixed constellations | your characters and constellations; new pulls cost gold |
+| Characters | nothing owned; free four-stars at fixed constellations (Valeriy C6 beside Mitya C2+, Alyosha C6 beside Odette C2+, otherwise C2) | your characters and constellations; new pulls cost gold |
 | Talents | level 10 | your talent levels; characters you'd newly pull at 10 |
 | Weapons | every four-star at R5, weapon-banner-only four-stars at R1, standard five-stars at R1 | only weapons you own, at your refinement and copy count |
 | Signatures | bought with the character (1 gold) | owned, or bought as part of the plan (1 gold) |
@@ -97,5 +97,5 @@ Without an import, Account mode falls back to Generic weapons so a fresh checkou
 
 - **Windows consoles** can fail to print `→` and other non-ASCII characters (cp1252). Use ASCII in `print`, or set `PYTHONIOENCODING=utf-8`.
 - **Process pools** can't be started from code piped into `python -` on Windows. Put the code in a `.py` file with an `if __name__ == '__main__':` guard.
-- **Tests:** run them with `python -m pytest` so `pythonpath` from `pyproject.toml` applies.
+- **Tests:** run them with `python -m pytest -n 8` so `pythonpath` from `pyproject.toml` applies and the tests run on 8 processes (pytest-xdist; CI uses `-n auto`). Tests must not share files they write: use `tmp_path`.
 - **Comparing teams:** use the same scenario (`BASELINE` vs account mode `replace(BASELINE, account=True, free_beams=True)`) and the same 120 s fight. Community calcs usually loop one rotation with no opening, which reads 5–10% higher.

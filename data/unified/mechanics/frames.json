@@ -85,9 +85,10 @@
       "note": "Duet duration before final hit. Not published."
     },
     "coda_dot_ticks": {
-      "value": 2,
-      "confidence": "assumed",
-      "note": "The talent lists one DoT value. Tick count unpublished; low damage share. Tested 1-4."
+      "value": 3,
+      "confidence": "community",
+      "source": "meropide_odette",
+      "note": "meropide.cn: Adagio deals three 172.51% Cryo hits (only the first applies Cryo), then the Stellar finale."
     },
     "burst_s": {
       "value": 2.0,
@@ -243,7 +244,8 @@
     "core_interval_s": {
       "value": 1.5,
       "confidence": "community",
-      "source": "mobalytics_mitya"
+      "source": "mobalytics_mitya",
+      "note": "meropide.cn: about every 1.5 s, first hit 1.5 s after the cast; Electro on every other hit."
     },
     "core_application_every_n_hits": {
       "value": 2,
@@ -265,7 +267,7 @@
     "particles": {
       "value": 5,
       "confidence": "community",
-      "source": "mobalytics_mitya"
+      "source": "mobalytics_mitya; meropide_mitya"
     },
     "hold_s": {
       "value": 0.9,
@@ -289,7 +291,15 @@
     },
     "hold_particles": {
       "value": 5,
-      "confidence": "assumed"
+      "confidence": "community",
+      "source": "meropide_mitya",
+      "note": "meropide.cn: Skill cast damage gives 5 particles, tap or hold."
+    },
+    "steady_first_beacon_s": {
+      "value": 0.8,
+      "confidence": "community",
+      "source": "meropide_mitya",
+      "note": "meropide.cn Mitya research: first Beacon ~0.8 s after the first Stellar Superconduct in a while, then one 1.5 s later (two in all)."
     }
   },
   "alyosha": {
@@ -310,9 +320,10 @@
       "confidence": "beta_datamine"
     },
     "particles_on_skill": {
-      "value": 3,
-      "confidence": "assumed",
-      "note": "KQM says EQ self-funnels his Skill's particles but gives no count. Tested 2-5."
+      "value": 5,
+      "confidence": "community",
+      "source": "meropide_alyosha",
+      "note": "meropide.cn: the Skill hit gives 5 (was 3, assumed)."
     }
   },
   "valeriy": {
@@ -343,8 +354,10 @@
       "confidence": "assumed"
     },
     "particles": {
-      "value": 3,
-      "confidence": "assumed"
+      "value": 2,
+      "confidence": "community",
+      "source": "meropide_beidou",
+      "note": "meropide.cn: tap 2; hold 2 plus 1 per hit taken while holding (max 4). Being hit is not assumed (was 3)."
     }
   },
   "wriothesley": {
