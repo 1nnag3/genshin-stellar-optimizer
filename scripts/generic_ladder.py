@@ -34,8 +34,13 @@ def golds(text):
 
 
 def collect(carries=CARRIES, levels=range(1, 13)):
-    """The best build and the next four teams per carry and gold level, from the ladder result files."""
+    """The best build and the next four teams per carry and gold level, from the ladder result files.
+
+    Carries not in `carries` keep their entries from the existing ladder file, so a run for one carry doesn't drop the others."""
     rows = {}
+    if OUT.exists():
+        old = json.loads(OUT.read_text(encoding='utf-8')).get('carries', {})
+        rows = {c: v for c, v in old.items() if c not in carries}
     for carry in carries:
         for g in levels:
             f = result_file(carry, g)
@@ -49,6 +54,7 @@ def collect(carries=CARRIES, levels=range(1, 13)):
             rows.setdefault(carry, {})[str(g)] = dict(
                 dps=best['dps'], members=best['members'], gear=best['gear'], plan=best['plan'],
                 runners_up=[dict(dps=r['dps'], members=r['members']) for r in top[1:]])
+    rows = {c: rows[c] for c in sorted(rows, key=lambda c: CARRIES.index(c) if c in CARRIES else len(CARRIES))}
     data = dict(built=time.strftime('%Y-%m-%d %H:%M'), mode='generic',
                 rules='Generic mode (scripts/carry_ladder.py, gdu.account): gold from scratch, talents 10, Stygian fight '
                       '(120 s from 0 Energy), every team protected, on-field Tsaritsa up to C6.',
