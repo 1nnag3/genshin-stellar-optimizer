@@ -68,13 +68,16 @@ _TEAMS = OrderedDict()
 
 
 def _timeline(cons, pkey, scenario, profile):
-    team = _TEAMS.get(cons)
+    # The simulation never reads a member's signature flag (a signature only changes the weapon, which reaches the
+    # fight through the energy profile), so a team with and without signatures shares its fights.
+    tkey = tuple((n, c) for n, c, _ in cons)
+    team = _TEAMS.get(tkey)
     if team is None:
-        team = _TEAMS[cons] = OrderedDict()
+        team = _TEAMS[tkey] = OrderedDict()
         while len(_TEAMS) > 2:
             _TEAMS.popitem(last=False)
     else:
-        _TEAMS.move_to_end(cons)
+        _TEAMS.move_to_end(tkey)
     key = (pkey, scenario, profile)
     if key in team:
         team.move_to_end(key)

@@ -11,6 +11,7 @@ so one Timeline can be scored against many builds.
 from __future__ import annotations
 
 import heapq
+import operator
 from dataclasses import dataclass, field
 from typing import Dict, List, Optional, Sequence, Tuple
 
@@ -237,8 +238,11 @@ class Timeline:
             'a1_factor', 'glimpse', 'val_ratio', 'suc_share', 'suc_c6',
             'miz_dd', 'miz_c1',
         }
-        for key in keys:
-            self.arrays[key] = np.array([r.get(key, 0.0) for r in rows], dtype=float)
+        # One pass over the rows for every scalar column (same values as one list per key).
+        klist = sorted(keys)
+        mat = np.array([[r.get(k, 0.0) for k in klist] for r in rows], dtype=float).reshape(len(rows), len(klist))
+        for j, key in enumerate(klist):
+            self.arrays[key] = np.ascontiguousarray(mat[:, j])
         self.labels = np.array([r["label"] for r in rows], dtype=object)
         self.contributors = [r.get('contributors', ()) for r in rows]
         # Per-character snapshot arrays, built in one pass over the rows (same values as one list per key and character).
@@ -249,8 +253,10 @@ class Timeline:
             'wandering', 'swirl_radiance', 'cryo_aura', 'suc_share', 'suc_c6',
         )
         n = len(self.names)
+        defaults = dict.fromkeys(pkeys, 0.)
+        pick = operator.itemgetter(*pkeys)
         table = np.array(
-            [[[st.get(k, 0.) for k in pkeys] for st in (r.get('states') or [r] * n)] for r in rows],
+            [[pick({**defaults, **st}) for st in (r.get('states') or [r] * n)] for r in rows],
             dtype=float,
         ).reshape(len(rows), n, len(pkeys))
         for j, key in enumerate(pkeys):
@@ -274,6 +280,9 @@ class Timeline:
 
 
 # === Simulator ================================================================
+
+
+_MARK_KEYS = {tag: (f's_{tag}', f'a_{tag}') for tag in ('odette', 'tsaritsa', 'danica', 'yae', 'alyosha', 'sandrone')}
 
 
 class Simulator(
@@ -469,13 +478,14 @@ class Simulator(
         heapq.heappush(self.heap, (t, self.seq, fn, args))
 
     def owner_on_field(self, name: str, t: float) -> bool:
-        for a, b, who in self.onfield_segments:
-            if a <= t < b and who == name:
-                return True
+        # Segments are appended in time order and never overlap, so the newest ones are checked first (same answer).
+        for a, b, who in reversed(self.onfield_segments):
+            if a <= t < b:
+                return who == name
         return False
 
     def active_char(self, t: float) -> Optional[str]:
-        for a, b, who in self.onfield_segments:
+        for a, b, who in reversed(self.onfield_segments):
             if a <= t < b:
                 return who
         return None
@@ -552,13 +562,20 @@ class Simulator(
             return 0.0
         total = self.splendor_total()
         rate = 2.0 if self.members["Odette"].cons >= 1 else 1.0
-        off = 0.0
-        for a, b, who in self.onfield_segments:
-            if who == "Odette":
-                continue
-            lo, hi = max(a, self.odette_summon), min(b, t)
-            if hi > lo:
-                off += hi - lo
+        segs = self.onfield_segments
+        memo_key = (t, self.odette_summon, len(segs), segs[-1] if segs else None)
+        memo = self.__dict__.get('_splendor_memo')
+        if memo is not None and memo[0] == memo_key:
+            off = memo[1]
+        else:
+            off = 0.0
+            for a, b, who in segs:
+                if who == "Odette":
+                    continue
+                lo, hi = max(a, self.odette_summon), min(b, t)
+                if hi > lo:
+                    off += hi - lo
+            self._splendor_memo = (memo_key, off)
         moved = min(total, rate * off)
         return total - moved if name == "Odette" else moved
 
@@ -575,12 +592,15 @@ class Simulator(
         stellar, atk, em, cr, cd, sc_cd, elev, res, common = 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0
         on_field = self.owner_on_field(name, t)
         dan_ratio, dan_cap = 0.0, 0.0
-        cons = {n: self.members[n].cons for n in self.names}
+        cons = self.__dict__.get('_cons_map')
+        if cons is None:
+            cons = self._cons_map = {n: self.members[n].cons for n in self.names}
         sources = {}
 
         def mark(tag, s_before, a_before):
-            sources[f"s_{tag}"] = stellar - s_before
-            sources[f"a_{tag}"] = atk - a_before
+            ks, ka = _MARK_KEYS[tag]
+            sources[ks] = stellar - s_before
+            sources[ka] = atk - a_before
 
         s0, a0 = stellar, atk
 
