@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT / 'src') not in sys.path:
     sys.path.insert(0, str(ROOT / 'src'))
 
-from gdu.account import FREE_FIXED, OWNED, PROTECTORS
+from gdu.account import FREE_FIXED, OWNED, PROTECTORS, STANDARD_GENERIC_CONS, STANDARD_WITH_SIGNATURE
 from gdu.calibration import overhead as _overhead
 from gdu.characters import Allocation
 from gdu.constants import CRYO, ELECTRO, ELEMENT, ELEMENT_NAMES
@@ -43,6 +43,9 @@ GENERIC = replace(BASELINE, free_beams=True, name='generic')
 # Free characters' fixed constellations in Generic mode (gdu.characters.char_gold).
 # Alyosha and Valeriy are C6 beside Odette C2+ / Mitya C2+, otherwise C2 (gdu.account.partner_cons; shown here at C6).
 GENERIC_FIXED = {'CMC': 6, 'Alyosha': 6, 'Valeriy': 6, 'Faruzan': 6, 'Diona': 6, 'Beidou': 6, 'Sucrose': 6}
+# Standard five-stars with a limited signature (Mizuki): constellation fixed (owned, or Generic C0), signature buyable for 1 gold.
+STANDARD_SIG = set(STANDARD_WITH_SIGNATURE)
+GENERIC_STANDARD = dict(STANDARD_GENERIC_CONS)
 
 
 def scenario_of(build):
@@ -69,7 +72,7 @@ def real_play_overhead():
 REAL_PLAY = real_play_overhead()
 DISPLAY = {'CMC': 'Cryo Traveler', 'Vody': 'Vodyanitsa (Vody)'}
 SHORT_DISPLAY = {'CMC': 'Cryo Traveler', 'Vody': 'Vody'}
-CARRY_PRIORITY = ('Sandrone', 'Vesna', 'Tsaritsa', 'Mitya', 'Wriothesley', 'Cyno', 'CMC')
+CARRY_PRIORITY = ('Sandrone', 'Vesna', 'Tsaritsa', 'Mitya', 'Mizuki', 'Wriothesley', 'Cyno', 'CMC')
 DEFAULT_STARTER = ('Sandrone', 'Odette', 'Yae', 'Vody')
 _MINOR_WORDS = frozenset({'of', 'in', 'the', 'to', 'and', 'for', 'on', 'with', 'from'})
 
@@ -166,6 +169,15 @@ def gold_cost(members, acc, max_cons=None):
     g = 0
     for n, c, s in members:
         have = acc.get(n)
+        if n in STANDARD_SIG:
+            if not have:
+                return None, f'{display(n)} is not in your roster'
+            if c != have['cons']:
+                return None, f'{display(n)} is set to C{have["cons"]} in My Account'
+            if have['signature'] and not s:
+                return None, f'{display(n)} already has the signature'
+            g += int(s and not have['signature'])
+            continue
         if n in FREE:
             if not have:
                 return None, f'{display(n)} is not in your roster'
@@ -194,6 +206,8 @@ def rule_problems(members, require_protector=True):
         out.append(f'No healer or shielder in this team (available: {options}).')
     if 'Sandrone' in names and 'Vesna' in names:
         out.append('Sandrone and Vesna both fight on field; the simulator has no shared rotation for both.')
+    if 'Mizuki' in names and names & {'Sandrone', 'Vesna'}:
+        out.append('Mizuki fights on field in Dreamdrifter; the simulator has no shared rotation with Sandrone or Vesna.')
     return out
 
 
@@ -350,6 +364,9 @@ def names_has(members, *names):
 def carry_start_plan(mem):
     from gdu.rotation import carry_plan, honor_plan, mitya_plan
     names = [m.name for m in mem]
+    if 'Mizuki' in names:
+        from gdu.rotation import mizuki_plan
+        return mizuki_plan(mem)
     if 'Mitya' in names:
         return mitya_plan(mem)
     for c in ('Wriothesley', 'Cyno'):
@@ -359,7 +376,7 @@ def carry_start_plan(mem):
         return honor_plan(mem)
     if 'CMC' in names:
         return carry_plan(mem, 'CMC')
-    raise ValueError('No on-field carry in this team (Sandrone, Vesna, Mitya, Tsaritsa, Cyno, Wriothesley or Cryo Traveler).')
+    raise ValueError('No on-field carry in this team (Sandrone, Vesna, Mizuki, Mitya, Tsaritsa, Cyno, Wriothesley or Cryo Traveler).')
 
 
 def optimise(members, deep=True, fight='stygian'):
@@ -511,7 +528,7 @@ def cheapest_clear(carry, boss_key, acc, max_gold=8, per_gold=8, progress=None,
 
 # ---------------------------------------------------------------- best teams on the account
 
-CARRY_ORDER = ('Sandrone', 'Vesna', 'Tsaritsa', 'Mitya', 'CMC')
+CARRY_ORDER = ('Sandrone', 'Vesna', 'Mizuki', 'Tsaritsa', 'Mitya', 'CMC')
 
 
 def carry_of(members):
@@ -628,7 +645,7 @@ def generic_gold(members):
         return None, str(error)
 
 
-GENERIC_CARRIES = ('Sandrone', 'Vesna', 'Tsaritsa', 'Mitya')
+GENERIC_CARRIES = ('Sandrone', 'Vesna', 'Mizuki', 'Tsaritsa', 'Mitya')
 
 
 def _generic_saved():
@@ -681,7 +698,8 @@ def _generic_plan(mem):
     if 'Sandrone' in names or 'Vesna' in names:
         return default_plan(mem)
     carry = next((c for c in GENERIC_CARRIES if c in names), None)
-    return {'Tsaritsa': honor_plan, 'Mitya': mitya_plan}.get(carry, carry_start_plan)(mem)
+    from gdu.rotation import mizuki_plan
+    return {'Tsaritsa': honor_plan, 'Mitya': mitya_plan, 'Mizuki': mizuki_plan}.get(carry, carry_start_plan)(mem)
 
 
 def _generic_rescore(members, b):

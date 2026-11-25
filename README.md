@@ -1,7 +1,7 @@
 # Genshin Stellar-team optimizer and pull planner
 
 A hit-by-hit simulator, team optimizer and pull planner for Genshin Impact's Stellar-reaction teams:
-- **Carries:** Sandrone, Vesna, Tsaritsa and Mitya. Danica is modelled as a support only.
+- **Carries:** Sandrone, Vesna, Tsaritsa and Mitya, plus Mizuki as an on-field Stellar Swirl driver. Danica is modelled as a support only.
 - **Supports:** Odette, Yae, Vodyanitsa, Cryo Traveler and others.
 - **Bosses:** Stygian Onslaught boss models.
 

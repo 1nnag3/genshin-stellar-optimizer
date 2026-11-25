@@ -16,6 +16,11 @@ def char_gold(name: str, cons: int, signature: bool) -> int:
     """Gold cost of one character. Raises for an illegal state."""
     if name in ('Qiqi', 'Valeriy'):
         return 0
+    if name == 'Mizuki':
+        # Standard-banner five-star: C0 in Generic mode (gdu.account.STANDARD_GENERIC_CONS); her signature costs 1 gold.
+        if cons != 0:
+            raise ValueError("Mizuki is C0 in Generic mode (standard banner; constellations aren't bought)")
+        return int(signature)
     if name == 'CMC':
         # Traveler's constellations cost no gold. The player's is C4 for now, and C6 is the project default.
         if cons not in (4, 6) or signature:

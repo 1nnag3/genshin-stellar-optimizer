@@ -25,6 +25,8 @@ class SucroseActions:
         """Carry element to VV-shred on this team ('cryo', 'electro', 'hydro', or None)."""
         if self.plan.mitya_mode == 'overload':
             return 'electro'
+        if self.plan.carry_mode == 'Mizuki':
+            return 'cryo'
         if self.plan.carry_mode:
             return {CRYO: 'cryo', ELECTRO: 'electro', HYDRO: 'hydro'}.get(ELEMENT.get(self.plan.carry_mode))
         if self.plan.tsaritsa_mode == 'honor' and 'Tsaritsa' in self.members:

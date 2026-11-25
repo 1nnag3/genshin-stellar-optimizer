@@ -1,4 +1,5 @@
-"""Best team per carry at a gold budget, from scratch (Generic mode): Sandrone, Vesna, and Tsaritsa on field.
+"""Best team per carry at a gold budget, from scratch (Generic mode): Sandrone, Vesna, and Tsaritsa on field
+(also Mitya and Mizuki with --carries; every carry in carry_ladder.CARRIES works).
 
 Generic rules (scripts/carry_ladder.py): nothing owned; a limited 5-star costs 1 gold plus 1 per constellation and 1 for
 its signature; free four-stars at fixed constellations; four-stars at R5, weapon-banner four-stars at R1; talents 10;

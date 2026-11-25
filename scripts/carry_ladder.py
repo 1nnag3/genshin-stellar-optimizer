@@ -2,7 +2,8 @@
 
 Main-ranking gold rules, with nothing owned. New limited characters cost 1 plus constellations plus 1 for the signature, and Yae costs
 her constellation (C1 or C2) plus the signature. Alyosha, Cryo Traveler, Faruzan and Diona are C6 and free, and Qiqi is C2 and free.
-Sucrose is C6 and free and joins every carry except Vesna. Valeriy (Mitya only) and Alyosha are free: C6 beside Mitya C2+ or
+Sucrose is C6 and free and joins every carry except Vesna. Mizuki (standard banner, on-field Stellar Swirl carry) is C0 and free,
+with her signature at 1 gold. Valeriy (Mitya only) and Alyosha are free: C6 beside Mitya C2+ or
 Odette C2+ respectively, otherwise C2 (gdu.account.partner_cons). Sandrone never gets Cryo Traveler or Faruzan, as the player ruled
 them out, but may use C6 Diona or C6 Beidou. Tsaritsa stops at C5 as a carry, since her on-field C6 isn't modeled. Sandrone's beam plan is unrestricted.
 
@@ -24,24 +25,26 @@ from gdu.characters import Allocation,char_gold
 from gdu.constants import ELEMENT
 from gdu.evaluate import Gear
 from gdu.optimizer import FightContext,SETS_BY_ELEMENT,_result,initial_gear,normalize_gear,quick_rolls,refine,rotation_trials
-from gdu.rotation import BASELINE,Plan,carry_plan,default_plan,honor_plan,mitya_plan
+from gdu.rotation import BASELINE,Plan,carry_plan,default_plan,honor_plan,mitya_plan,mizuki_plan
 from gdu.unified_pipeline import lower_priority,record
 from gdu.weapons import signature_of,weapons_for
 from search_pruning import Plateau,within
 SC = replace(BASELINE,free_beams=True,name='carry_ladder')
 OUT = ROOT/'results/unified/carry_ladder'
-CARRIES = ('Sandrone','Vesna','Tsaritsa','Mitya')
+CARRIES = ('Sandrone','Vesna','Tsaritsa','Mitya','Mizuki')
 FREE = {'Alyosha':6,'CMC':6,'Faruzan':6,'Diona':6,'Qiqi':2,'Valeriy':6,'Beidou':6,'Sucrose':6}   # free four-stars and standard characters at fixed constellations
 EXCLUDE = {'Sandrone':{'CMC','Faruzan'}}
-PLANS = {'Sandrone':default_plan,'Vesna':default_plan,'Tsaritsa':honor_plan,'Mitya':mitya_plan,
+PLANS = {'Sandrone':default_plan,'Vesna':default_plan,'Tsaritsa':honor_plan,'Mitya':mitya_plan,'Mizuki':mizuki_plan,
        'Wriothesley':lambda ms:carry_plan(ms,'Wriothesley'),'Cyno':lambda ms:carry_plan(ms,'Cyno'),'CMC':lambda ms:carry_plan(ms,'CMC')}
 SEEDS = {'Sandrone':[('sandrone_scratch/state.json','dict'),('sandrone/ranked.json','list')],'Vesna':[('vesna/ranked.json','list')],
-       'Tsaritsa':[('tsaritsa_scratch/state.json','dict')],'Mitya':[('mitya_scratch/state.json','dict')]}
+       'Tsaritsa':[('tsaritsa_scratch/state.json','dict')],'Mitya':[('mitya_scratch/state.json','dict')],'Mizuki':[]}
 
 
 def options(carry,name):
     if name in PARTNER_C6:
         return [(name,2,False),(name,6,False)]   # legal() keeps the one the partner rule gives
+    if name=='Mizuki':
+        return [(name,0,False),(name,0,True)]   # standard five-star: C0 in Generic mode, signature 1 gold
     if name in FREE:
         return [(name,FREE[name],False)]
     if name=='Yae':
@@ -69,6 +72,8 @@ def team_of(m):
 def gold_of(m):
     return sum(char_gold(*x) for x in m)
 def carry_of(m):
+    if any(x[0]=='Mizuki' for x in m):
+        return 'Mizuki'   # she holds the field, so Tsaritsa beside her is a support
     return next(c for c in CARRIES if any(x[0]==c for x in m) and (c not in ('Tsaritsa','Mitya','Danica') or not any(y[0] in ('Sandrone','Vesna') for y in m)))
 
 

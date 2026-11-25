@@ -188,6 +188,8 @@ DEFAULT_WEAPONS = {
     'Wriothesley': 'The Widsith',
     'Cyno': 'Primordial Jade Winged-Spear',
     'Sucrose': 'Thrilling Tales of Dragon Slayers',
+    # Craftable R5 catalyst with reaction EM and a Stellar bonus; Game Rant's F2P pick for Stellar Swirl Mizuki (2026-08).
+    'Mizuki': 'Echoes of the Heart',
 }
 SETS_BY_ELEMENT = {
     CRYO: ['DDS', 'HotF', 'Starspark', 'ATK2', 'NO', 'ToM', 'GD', 'MH', 'INS'],
@@ -236,14 +238,14 @@ def initial_gear(ctx):
         name = DEFAULT_WEAPONS[m.name] if DEFAULT_WEAPONS[m.name] in options else options[0]
         aset = (
             'VV' if m.name == 'Sucrose' else
-            'SP' if m.name == 'Vesna' else
+            'SP' if m.name in ('Vesna', 'Mizuki') else
             'DDS' if m.name == 'Sandrone' else
             'HotF' if m.name == furnace else
             'ToM' if m.name in ('Faruzan', 'Vody') else
             'Starspark' if ELEMENT[m.name] == CRYO else
             'NO'
         )
-        stat = 'hp_pct' if m.name == 'Vody' else 'em' if m.name in ('Mitya', 'Sucrose') else 'atk_pct'
+        stat = 'hp_pct' if m.name == 'Vody' else 'em' if m.name in ('Mitya', 'Sucrose', 'Mizuki') else 'atk_pct'
         circ = 'hp_pct' if m.name == 'Vody' else 'em' if m.name == 'Sucrose' else 'cr'
         g = Gear(name, aset, 'er' if m.name == 'Faruzan' else stat, stat, circ, {'er': 6 if ctx.uses_burst(m.name) else 0})
         if m.name == 'Vody':
@@ -323,7 +325,8 @@ def rotation_trials(members, plan, openings=True, free_beams=False):
             for cadence in (0, 1, 2):
                 if cadence != plan.q_every[n]:
                     yield replace(plan, q_every={**plan.q_every, n: cadence})
-        for field_s in CARRY_FIELD_S:
+        # Mizuki's turn lasts exactly her Dreamdrifter (kits/mizuki.py), so carry_field_s doesn't apply to her.
+        for field_s in (CARRY_FIELD_S if plan.carry_mode != 'Mizuki' else ()):
             yield replace(plan, carry_field_s=field_s)
         if plan.carry_mode == 'Cyno':
             yield replace(plan, cyno_wait_endseer=not plan.cyno_wait_endseer)

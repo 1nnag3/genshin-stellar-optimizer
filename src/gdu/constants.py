@@ -25,6 +25,7 @@ ELEMENT = {
     'Vesna': ANEMO,
     'Faruzan': ANEMO,
     'Sucrose': ANEMO,
+    'Mizuki': ANEMO,
     # Hydro
     'Vody': HYDRO,
 }
