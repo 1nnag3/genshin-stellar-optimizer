@@ -1,4 +1,4 @@
-"""Generic ladder: the best team per carry (Sandrone, Vesna, on-field Tsaritsa, on-field Mitya) at every gold level from
+"""Generic ladder: the best team per carry (Sandrone, Vesna, on-field Tsaritsa, on-field Mitya, Mizuki) at every gold level from
 1 to 12, from scratch (Generic mode). Runs scripts/best_team_by_gold.py once per gold level, then collects the results
 into app/data/generic_ladder.json, which ships with the repository and feeds the app's Best Teams page.
 
@@ -6,7 +6,7 @@ Each level reuses earlier results as seeds, so re-running is mostly re-refining.
 are skipped unless --redo. Writes results/unified/best_team_by_gold/targets_<carry>_ladder_<g>g.json and
 app/data/generic_ladder.json. Search-limited: a longer --minutes can find a little more.
 
-    python scripts/generic_ladder.py                       # 1-12 gold, all four carries, up to 6 minutes per carry and level
+    python scripts/generic_ladder.py                       # 1-12 gold, all five carries, up to 6 minutes per carry and level
     python scripts/generic_ladder.py --gold 9-12 --minutes 10
     python scripts/generic_ladder.py --collect             # only rebuild app/data/generic_ladder.json from the result files
 """
@@ -20,7 +20,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 RESULTS = ROOT / 'results/unified/best_team_by_gold'
 OUT = ROOT / 'app/data/generic_ladder.json'
-CARRIES = ('Sandrone', 'Vesna', 'Tsaritsa', 'Mitya')
+CARRIES = ('Sandrone', 'Vesna', 'Tsaritsa', 'Mitya', 'Mizuki')
 
 
 def result_file(carry, gold):
