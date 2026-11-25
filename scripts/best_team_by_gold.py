@@ -47,6 +47,16 @@ def ok(m, carry=None):
     return has_protection(names) and not any(s and n in NO_SIG for n,_,s in m) and not names&BANNED
 
 
+def carried_by(m, plan, carry):
+    """Whether a saved build is this carry's team. Mitya and Tsaritsa can share a team, so their builds are told apart by the
+    plan (Mitya's Overload mode, Tsaritsa's Blessing of Honor) rather than by L.carry_of, which always names Tsaritsa."""
+    if carry == 'Mitya':
+        return plan.get('mitya_mode') == 'overload' and any(n == 'Mitya' for n,_,_ in m)
+    if carry == 'Tsaritsa':
+        return plan.get('tsaritsa_mode') == 'honor' and plan.get('mitya_mode') != 'overload' and any(n == 'Tsaritsa' for n,_,_ in m)
+    return L.carry_of(m) == carry
+
+
 def upgraded(m, plan, gear, carry):
     """One-gold upgrades of a saved build (members m), each with the build's gear and plan; the signature is swapped in
     when that is the upgrade. Partner constellations (Valeriy, Alyosha) follow the Generic rule."""
@@ -54,7 +64,7 @@ def upgraded(m, plan, gear, carry):
     out = []
     for u in upgrades(tuple(m), lambda n: L.options(carry, n), lambda x: L.gold_of([x])):
         u = tuple(sorted(tuple(x) for x in with_partner_cons(u)))
-        if L.gold_of(u) != GOLD or not ok(u, carry) or L.carry_of(u) != carry:
+        if L.gold_of(u) != GOLD or not ok(u, carry) or not carried_by(u, plan, carry):
             continue
         old = {n: s for n,_,s in m}
         g = []
@@ -85,8 +95,8 @@ def rescore(job):
 
 def seeds(carry, pool=None):
     """Earlier best builds for this carry at this budget, plus one-gold upgrades of the best builds one gold cheaper, as
-    (members, plan, gear). The cheaper builds are re-scored under today's engine (up to 24, with pool) before the best 4
-    are upgraded."""
+    (members, plan, gear). With pool, both kinds are re-scored under today's engine before the best are kept (up to 3 builds
+    each of 40 teams at this budget and 24 one gold cheaper), since saved scores from before a data change can be far off."""
     files = glob.glob(str(ROOT/'results/unified/account_fi/**/targets.json'),recursive=True)+glob.glob(str(ROOT/'results/unified/team_check/state*.json'))
     files += glob.glob(str(ROOT/'results/unified/tsaritsa_*/*.json'))+glob.glob(str(ROOT/'results/unified/carry_ladder/state*.json'))
     files += glob.glob(str(ROOT/'results/unified/v3_7252/targets_*.json')) + glob.glob(str(ROOT/'results/unified/best_team_by_gold/targets_*.json'))  # earlier runs: re-refining them is cheap
@@ -101,29 +111,38 @@ def seeds(carry, pool=None):
                 continue
             m = tuple(sorted(tuple(x) for x in r['members']))
             try:
-                if L.gold_of(m) not in (GOLD, GOLD-1) or not ok(m, carry) or L.carry_of(m)!=carry:
+                if L.gold_of(m) not in (GOLD, GOLD-1) or not ok(m, carry) or not carried_by(m, r['plan'], carry):
                     continue
             except Exception:
                 continue
-            if carry=='Tsaritsa' and r['plan'].get('tsaritsa_mode')!='honor':
-                continue
             rows.append((r['dps'],m,r['plan'],r['gear'],r['members']))
-    best = {}
-    cheaper = {}
+    # Several builds per team go to the re-score, since a stale saved score can rank a team's best build below a worse one.
+    exact,cheaper = {},{}
     for v,m,p,g,raw in sorted(rows,key=lambda x:-x[0]):
-        if L.gold_of(m) == GOLD:
-            best.setdefault(m,(m,p,g))
-        else:
-            cheaper.setdefault(m,(tuple(tuple(x) for x in raw),p,g))
-    parents = list(cheaper.values())[:24]
-    if pool is not None and parents:
-        now = list(pool.map(rescore,[(carry,raw,p,g) for raw,p,g in parents]))
-        parents = [x for _,x in sorted(zip(now,parents),key=lambda z:-z[0])]
+        bucket = exact if L.gold_of(m) == GOLD else cheaper
+        if len(bucket.setdefault(m,[])) < 3:
+            bucket[m].append((tuple(tuple(x) for x in raw),p,g))
+
+    def ranked(bucket,teams):
+        flat = [b for builds in list(bucket.values())[:teams] for b in builds]
+        if pool is None or not flat:
+            return [builds[0] for builds in bucket.values()]
+        now = list(pool.map(rescore,[(carry,raw,p,g) for raw,p,g in flat]))
+        out = {}
+        for v,b in sorted(zip(now,flat),key=lambda z:-z[0]):
+            out.setdefault(tuple(sorted(b[0])),b)
+        return list(out.values())
+
+    exact = ranked(exact,40)
+    parents = ranked(cheaper,24)
     ups = {}
     for raw,p,g in parents[:4]:
         for u,pu,gu in upgraded(raw,p,g,carry):
             ups.setdefault(u,(u,pu,gu))
-    return list(best.values())[:8]+list(ups.values())[:16]
+    def by_name(raw,g):
+        gear = dict(zip((n for n,_,_ in raw),g))
+        return [gear[n] for n,_,_ in sorted(raw)]
+    return [(tuple(sorted(raw)),p,by_name(raw,g)) for raw,p,g in exact[:8]]+list(ups.values())[:16]
 
 
 if __name__=='__main__':
