@@ -358,14 +358,6 @@ class TeamEval:
                 add = add + a['glimpse'] * character('Qiqi')['constellations']['c6_glimpse_atk'] * stats['Qiqi']['atk'] * own
             if 'Valeriy' in stats:
                 add = add + a['val_ratio'] * stats['Valeriy']['atk'] * own
-            if n == 'Danica' and tl.members['Danica'].cons >= 6:
-                # Battle Maid C6: On-Field E2 gains CRIT from Danica's ATK.
-                b = character('Danica')['battle']
-                steps = x['atk'] / 500.
-                x = dict(x)
-                x['cr'] = x['cr'] + a['dan_e2_c6'] * np.minimum(b['c6_cr_cap'], b['c6_cr_per_500_atk'] * steps)
-                cd = cd + a['dan_e2_c6'] * np.minimum(b['c6_cd_cap'], b['c6_cd_per_500_atk'] * steps)
-                critcd = cd + x['stellar_cd']
             quill = np.zeros(N)
             if 'Vody' in stats:
                 quill = a['p_quill'][i] * np.minimum(25000, np.maximum(0, stats['Vody']['hp'] - 40000)) / 1000

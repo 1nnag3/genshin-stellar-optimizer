@@ -16,7 +16,7 @@ if E.saved_build_count() == 0:
 bosses = {key: f'{name} · {version}' for version, name, key in E.BOSS_LIST}
 with st.form('clear_filters', border=False):
     carry_col, boss_col, budget_col = st.columns([2, 3, 2])
-    carry = carry_col.selectbox('Carry', ['Sandrone', 'Vesna', 'Tsaritsa', 'Mitya', 'Danica', 'CMC'], format_func=E.display)
+    carry = carry_col.selectbox('Carry', ['Sandrone', 'Vesna', 'Tsaritsa', 'Mitya', 'CMC'], format_func=E.display)
     boss = boss_col.selectbox('Boss', list(bosses), format_func=bosses.get)
     budget = budget_col.number_input('Extra gold', min_value=0, max_value=10, value=8, step=1,
                                      help='Maximum extra gold above your current roster (1 gold per new limited 5-star, constellation, or signature).')

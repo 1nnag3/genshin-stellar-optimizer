@@ -23,7 +23,7 @@ class SucroseActions:
 
     def _suc_target_element(self):
         """Carry element to VV-shred on this team ('cryo', 'electro', 'hydro', or None)."""
-        if self.plan.mitya_mode == 'overload' or self.plan.danica_mode == 'battle':
+        if self.plan.mitya_mode == 'overload':
             return 'electro'
         if self.plan.carry_mode:
             return {CRYO: 'cryo', ELECTRO: 'electro', HYDRO: 'hydro'}.get(ELEMENT.get(self.plan.carry_mode))

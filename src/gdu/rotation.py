@@ -119,8 +119,6 @@ class Scenario:
     val_shell_s: float = 1.
     # Scales Offensive Directive's flat bonus, for testing how much the unmeasured reading matters.
     val_flat_scale: float = 1.
-    # Danica's Burst raises On-Field E2 by 70.3%. 'additive' adds it to the multiplier, 'multiplier' scales the hit by 1.703.
-    danica_e2_boost: str = 'additive'
     # Stygian boss key from gdu.bosses.BOSSES. Empty: the standard 10% RES dummy with no mechanics.
     boss: str = ''
 
@@ -164,7 +162,8 @@ class Plan:
     mitya_mode: str = 'steady'
     mitya_field_s: float = 12.
     mitya_min_beacons: int = 3
-    # 'battle' puts Danica on field in Battle Maid for danica_field_s, Bursting either before or after her first E2.
+    # Danica has no on-field mode: the Danica carry (Battle Maid) was removed on 2026-11-24. These three fields stay only so
+    # saved plans still load; they do nothing.
     danica_mode: str = 'defense'
     danica_field_s: float = 12.
     danica_q_after_e2: bool = True
@@ -234,7 +233,7 @@ class Timeline:
             'applied', 'mv_hp', 'reaction', 'quill', 'swirl_radiance', 'vody_hp',
             'cmc_em', 'cmc_stellar', 'far_bonus', 'far_flat', 'cryo_aura',
             'vody_active', 'vody_heal', 'vody_horn', 'wandering', 'active_owner',
-            'a1_factor', 'glimpse', 'val_ratio', 'dan_e2_c6', 'suc_share', 'suc_c6',
+            'a1_factor', 'glimpse', 'val_ratio', 'suc_share', 'suc_c6',
         }
         for key in keys:
             self.arrays[key] = np.array([r.get(key, 0.0) for r in rows], dtype=float)
@@ -368,11 +367,6 @@ class Simulator(
         self.danica_entry_count = 0
         self.danica_c4_last = -1e9
         self.danica_c1_last = -1e9
-        self.dan_excitement = 0
-        self.dan_e2_count = 0
-        self.dan_a4_stacks = 0
-        self.dan_battle_on = False
-        self.dan_e2_buff_until = -1e9
         self.toast: Dict[str, int] = {n: 0 for n in self.names}
         self.toast_consumed = 0
         self.ts_accolade_until = -1e9
@@ -664,7 +658,7 @@ class Simulator(
                 res_e += cfg["passives"]["a1_rad_electro_res"]
                 res_c += cfg["passives"]["a1_rad_cryo_res"] * self.sc.danica_cryo_res_scale
             res += res_e if element == ELECTRO else res_c
-            if t <= self.danica_buff_until and not self.battle():
+            if t <= self.danica_buff_until:
                 m = (cfg["constellations"]["c1_defense_mult"] if c >= 1 else 1.0) * self.sc.danica_flat_scale
                 dan_ratio = cfg["burst_atk_ratio"] * m
                 dan_cap = cfg["burst_atk_cap"] * m
@@ -1074,19 +1068,10 @@ class Simulator(
             self.consume_toast(name, row)
 
     def consume_toast(self, name, row):
-        b = self.cfg["Danica"]["battle"]
         c = self.cfg["Danica"]["constellations"]
-        if name == "Danica" and self.battle() and self.dan_battle_on:
-            # V3: Cleaner form uses up to c2_battle_max_stacks for c2_battle_toast_ratio x ATK (read as pro rata per stack).
-            cap = b.get("c2_battle_max_stacks")
-            stacks = self.toast[name] if cap is None else min(cap, self.toast[name])
-            self.toast[name] -= stacks
-            self.toast_consumed += stacks
-            row["toast"] = b["c2_battle_toast_ratio"] * (stacks / cap if cap else stacks)
-        else:
-            self.toast[name] -= 1
-            self.toast_consumed += 1
-            row["toast"] = c["c2_toast_ratio"]
+        self.toast[name] -= 1
+        self.toast_consumed += 1
+        row["toast"] = c["c2_toast_ratio"]
         if c.get("c2_consumed_per_bonus") and self.toast_consumed >= c["c2_consumed_per_bonus"]:
             self.toast_consumed = 0
             active = self.active_char(row["t"])
@@ -1237,14 +1222,6 @@ def mitya_plan(members: Sequence[Member]) -> Plan:
     rank = {"Yae": 0, "Odette": 1, "Alyosha": 2, "Danica": 3, "CMC": 3, "Tsaritsa": 4, "Faruzan": 4, "Valeriy": 5, "Vody": 6, "Qiqi": 7, "Diona": 2, "Mitya": 9, 'Sucrose': 6}
     q_every = {n: 0 if n == "Yae" else 2 if n == "Odette" else 1 for n in names}
     return Plan(order=sorted(names, key=lambda n: rank[n]), ca_beams=[], q_every=q_every, mitya_mode="overload", mitya_field_s=12., mitya_min_beacons=3)
-
-
-def danica_plan(members: Sequence[Member]) -> Plan:
-    """Supports set up, then Danica holds the field in Battle Maid."""
-    names = [m.name for m in members]
-    rank = {"Yae": 0, "Odette": 1, "Alyosha": 2, "CMC": 3, "Tsaritsa": 4, "Faruzan": 4, "Mitya": 5, "Vody": 6, "Qiqi": 7, "Diona": 2, "Danica": 9, 'Sucrose': 6}
-    q_every = {n: 0 if n == "Yae" else 2 if n == "Odette" else 1 for n in names}
-    return Plan(order=sorted(names, key=lambda n: rank[n]), ca_beams=[], q_every=q_every, danica_mode="battle", danica_field_s=12., danica_q_after_e2=True)
 
 
 CARRY_PLAN_NAMES = ('Wriothesley', 'Cyno', 'CMC')

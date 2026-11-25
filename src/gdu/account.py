@@ -26,7 +26,6 @@ SANDRONE_POOL = ('Odette', 'Yae', 'Alyosha', 'Qiqi', 'Diona', 'Danica', 'Tsarits
 VESNA_POOL = ('Odette', 'Tsaritsa', 'CMC', 'Faruzan', 'Vody', 'Qiqi', 'Diona')
 # Sandrone and Vesna do their damage on field, so a Seal would waste them.
 TSARITSA_POOL = ('Odette', 'Yae', 'Alyosha', 'Qiqi', 'Diona', 'Danica', 'Mitya', 'CMC', 'Faruzan', 'Vody', 'Sucrose')
-DANICA_POOL = ('Odette', 'Yae', 'Alyosha', 'Qiqi', 'Diona', 'Tsaritsa', 'Mitya', 'CMC', 'Faruzan', 'Vody', 'Sucrose')
 MITYA_POOL = ('Odette', 'Yae', 'Alyosha', 'Qiqi', 'Diona', 'Danica', 'Tsaritsa', 'CMC', 'Faruzan', 'Vody', 'Valeriy', 'Sucrose')
 SIGNATURE_CAN_BE_BOUGHT = {'Sandrone', 'Vesna', 'Odette', 'Yae', 'Vody', 'Danica', 'Tsaritsa', 'Mitya'}
 
@@ -66,12 +65,12 @@ def member_options(name: str, gold: int) -> List[Tuple[str, int, bool, int]]:
 
 
 def compositions(carry: str, extra: Tuple[str,...] = ()) -> List[Tuple[str,...]]:
-    pool = {'Sandrone': SANDRONE_POOL, 'Vesna': VESNA_POOL, 'Tsaritsa': TSARITSA_POOL, 'Mitya': MITYA_POOL, 'Danica': DANICA_POOL}[carry] + tuple(extra)
+    pool = {'Sandrone': SANDRONE_POOL, 'Vesna': VESNA_POOL, 'Tsaritsa': TSARITSA_POOL, 'Mitya': MITYA_POOL}[carry] + tuple(extra)
     out = []
     for trio in combinations(pool, 3):
         kinds = {ELEMENT[n] for n in trio}
         # Stellar-Conduct needs Cryo on the target for his Electro to react with.
-        if carry in ('Mitya', 'Danica') and CRYO not in kinds:
+        if carry == 'Mitya' and CRYO not in kinds:
             continue
         # Her Normal Attacks need Radiance, which needs Electro for Stellar-Conduct or Anemo for Stellar Swirl.
         if carry == 'Tsaritsa' and not kinds & {ELECTRO, ANEMO}:

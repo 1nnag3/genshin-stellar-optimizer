@@ -69,7 +69,7 @@ def real_play_overhead():
 REAL_PLAY = real_play_overhead()
 DISPLAY = {'CMC': 'Cryo Traveler', 'Vody': 'Vodyanitsa (Vody)'}
 SHORT_DISPLAY = {'CMC': 'Cryo Traveler', 'Vody': 'Vody'}
-CARRY_PRIORITY = ('Sandrone', 'Vesna', 'Tsaritsa', 'Mitya', 'Danica', 'Wriothesley', 'Cyno', 'CMC')
+CARRY_PRIORITY = ('Sandrone', 'Vesna', 'Tsaritsa', 'Mitya', 'Wriothesley', 'Cyno', 'CMC')
 DEFAULT_STARTER = ('Sandrone', 'Odette', 'Yae', 'Vody')
 _MINOR_WORDS = frozenset({'of', 'in', 'the', 'to', 'and', 'for', 'on', 'with', 'from'})
 
@@ -203,7 +203,6 @@ def default_team(acc):
         DEFAULT_STARTER,
         ('Vesna', 'Odette', 'Faruzan', 'Vody'),
         ('Tsaritsa', 'Odette', 'Yae', 'Vody'),
-        ('Danica', 'Odette', 'Tsaritsa', 'Vody'),
         ('Mitya', 'Odette', 'Valeriy', 'CMC'),
     )
     for preset in presets:
@@ -218,7 +217,7 @@ def default_team(acc):
             cryo = [n for n in owned if ELEMENT[n] == CRYO and n not in picked]
             if cryo:
                 picked.append(cryo[0])
-        elif carry in ('Sandrone', 'Tsaritsa', 'Mitya', 'Danica'):
+        elif carry in ('Sandrone', 'Tsaritsa', 'Mitya'):
             need = ELECTRO if carry == 'Sandrone' else CRYO
             if all(ELEMENT[n] != need for n in picked):
                 match = [n for n in owned if ELEMENT[n] == need and n not in picked]
@@ -349,7 +348,7 @@ def names_has(members, *names):
 
 
 def carry_start_plan(mem):
-    from gdu.rotation import carry_plan, danica_plan, honor_plan, mitya_plan
+    from gdu.rotation import carry_plan, honor_plan, mitya_plan
     names = [m.name for m in mem]
     if 'Mitya' in names:
         return mitya_plan(mem)
@@ -358,11 +357,9 @@ def carry_start_plan(mem):
             return carry_plan(mem, c)
     if 'Tsaritsa' in names:
         return honor_plan(mem)
-    if 'Danica' in names:
-        return danica_plan(mem)
     if 'CMC' in names:
         return carry_plan(mem, 'CMC')
-    raise ValueError('No on-field carry in this team (Sandrone, Vesna, Mitya, Tsaritsa, Danica, Cyno, Wriothesley or Cryo Traveler).')
+    raise ValueError('No on-field carry in this team (Sandrone, Vesna, Mitya, Tsaritsa, Cyno, Wriothesley or Cryo Traveler).')
 
 
 def optimise(members, deep=True, fight='stygian'):
@@ -514,7 +511,7 @@ def cheapest_clear(carry, boss_key, acc, max_gold=8, per_gold=8, progress=None,
 
 # ---------------------------------------------------------------- best teams on the account
 
-CARRY_ORDER = ('Sandrone', 'Vesna', 'Tsaritsa', 'Mitya', 'Danica', 'CMC')
+CARRY_ORDER = ('Sandrone', 'Vesna', 'Tsaritsa', 'Mitya', 'CMC')
 
 
 def carry_of(members):
@@ -631,7 +628,7 @@ def generic_gold(members):
         return None, str(error)
 
 
-GENERIC_CARRIES = ('Sandrone', 'Vesna', 'Tsaritsa', 'Mitya', 'Danica')
+GENERIC_CARRIES = ('Sandrone', 'Vesna', 'Tsaritsa', 'Mitya')
 
 
 def _generic_saved():
@@ -679,12 +676,12 @@ def generic_saved():
 
 
 def _generic_plan(mem):
-    from gdu.rotation import default_plan, honor_plan, mitya_plan, danica_plan
+    from gdu.rotation import default_plan, honor_plan, mitya_plan
     names = [m.name for m in mem]
     if 'Sandrone' in names or 'Vesna' in names:
         return default_plan(mem)
     carry = next((c for c in GENERIC_CARRIES if c in names), None)
-    return {'Tsaritsa': honor_plan, 'Mitya': mitya_plan, 'Danica': danica_plan}.get(carry, carry_start_plan)(mem)
+    return {'Tsaritsa': honor_plan, 'Mitya': mitya_plan}.get(carry, carry_start_plan)(mem)
 
 
 def _generic_rescore(members, b):

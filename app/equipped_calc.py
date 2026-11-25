@@ -82,7 +82,6 @@ def default_equipped_team(available):
         SANDRONE,
         ('Vesna', 'Odette', 'Faruzan', 'Vody'),
         ('Tsaritsa', 'Odette', 'Yae', 'Vody'),
-        ('Danica', 'Odette', 'Tsaritsa', 'Vody'),
         ('Mitya', 'Odette', 'Valeriy', 'CMC'),
     )
     for preset in presets:

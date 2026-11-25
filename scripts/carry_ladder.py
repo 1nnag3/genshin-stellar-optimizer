@@ -24,19 +24,19 @@ from gdu.characters import Allocation,char_gold
 from gdu.constants import ELEMENT
 from gdu.evaluate import Gear
 from gdu.optimizer import FightContext,SETS_BY_ELEMENT,_result,initial_gear,normalize_gear,quick_rolls,refine,rotation_trials
-from gdu.rotation import BASELINE,Plan,carry_plan,danica_plan,default_plan,honor_plan,mitya_plan
+from gdu.rotation import BASELINE,Plan,carry_plan,default_plan,honor_plan,mitya_plan
 from gdu.unified_pipeline import lower_priority,record
 from gdu.weapons import signature_of,weapons_for
 from search_pruning import Plateau,within
 SC = replace(BASELINE,free_beams=True,name='carry_ladder')
 OUT = ROOT/'results/unified/carry_ladder'
-CARRIES = ('Sandrone','Vesna','Tsaritsa','Mitya','Danica')
+CARRIES = ('Sandrone','Vesna','Tsaritsa','Mitya')
 FREE = {'Alyosha':6,'CMC':6,'Faruzan':6,'Diona':6,'Qiqi':2,'Valeriy':6,'Beidou':6,'Sucrose':6}   # free four-stars and standard characters at fixed constellations
 EXCLUDE = {'Sandrone':{'CMC','Faruzan'}}
-PLANS = {'Sandrone':default_plan,'Vesna':default_plan,'Tsaritsa':honor_plan,'Mitya':mitya_plan,'Danica':danica_plan,
+PLANS = {'Sandrone':default_plan,'Vesna':default_plan,'Tsaritsa':honor_plan,'Mitya':mitya_plan,
        'Wriothesley':lambda ms:carry_plan(ms,'Wriothesley'),'Cyno':lambda ms:carry_plan(ms,'Cyno'),'CMC':lambda ms:carry_plan(ms,'CMC')}
 SEEDS = {'Sandrone':[('sandrone_scratch/state.json','dict'),('sandrone/ranked.json','list')],'Vesna':[('vesna/ranked.json','list')],
-       'Tsaritsa':[('tsaritsa_scratch/state.json','dict')],'Mitya':[('mitya_scratch/state.json','dict')],'Danica':[]}
+       'Tsaritsa':[('tsaritsa_scratch/state.json','dict')],'Mitya':[('mitya_scratch/state.json','dict')]}
 
 
 def options(carry,name):

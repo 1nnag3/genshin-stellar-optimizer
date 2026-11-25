@@ -24,7 +24,6 @@ _Q_FREQ = {1: 'Every rotation', 2: 'Every 2nd rotation', 3: 'Every 3rd rotation'
 _MODE_FIELDS = (
     ('tsaritsa_mode', 'Tsaritsa mode'),
     ('mitya_mode', 'Mitya mode'),
-    ('danica_mode', 'Danica mode'),
     ('sandrone_q_mode', 'Sandrone Burst'),
     ('carry_mode', 'Carry mode'),
     ('cmc_combo', 'Cryo Traveler combo'),
