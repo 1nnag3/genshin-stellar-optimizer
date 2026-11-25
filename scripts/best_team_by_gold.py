@@ -8,6 +8,10 @@ Tsaritsa on field (Blessing of Honor) goes up to C6 with --tsaritsa-c6.
 Per carry: screen every legal team at exactly --gold, grade the leaders on a plan grid, refine the best, also refine
 earlier best builds as seeds, then random restarts until --minutes or until --patience restarts in a row bring no 0.1%
 gain. Search-limited: a longer run can find a little more.
+The seeds include the best saved builds one gold cheaper, each upgraded by one gold (a constellation, or the signature
+swapped in) with its gear and plan kept. Every such upgrade is a team at this budget, so the search starts from what the
+cheaper level already found and a level can't come out below the one before it. The quick screen alone can miss those
+teams: it scores on borrowed starting gear and only the top few are refined.
 Writes results/unified/best_team_by_gold/targets_<carry><suffix>.json. (Earlier name: v3_targets.py.)
 
     python scripts/best_team_by_gold.py --carries Tsaritsa --gold 6 --tsaritsa-c6 --minutes 10
@@ -21,22 +25,78 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT/'scripts'),str(ROOT/'src')]
 import carry_ladder as L
-from gdu.account import has_protection,valeriy_allowed
+from gdu.account import compositions,has_protection
 from gdu.unified_pipeline import lower_priority
-from search_pruning import Plateau,within
+from search_pruning import Plateau,upgrades,within
+from gdu.account import with_partner_cons
+from gdu.weapons import signature_of
 OUT = ROOT/'results/unified/best_team_by_gold'
 NO_SIG = set()  # every signature can be bought (user, 2026-11-17)
 BANNED = set()  # characters left out entirely (--ban, e.g. Odette)
 GOLD = 8  # gold budget (--gold); every team found costs exactly this much
 
 
-def ok(m):
+def ok(m, carry=None):
+    """A team the search may keep: protected, no banned character, and (given the carry) the Generic rules, so seeds from
+    older results can't bring back a team today's rules forbid (pools, Sandrone's exclusions, the Valeriy/Alyosha rule)."""
     names = {n for n,_,_ in m}
-    return has_protection(names) and valeriy_allowed(m) and not any(s and n in NO_SIG for n,_,s in m) and not names&BANNED
+    if carry is not None:
+        pools = {tuple(sorted(t)) for t in compositions(carry)}
+        if not L.legal(m) or tuple(sorted(names - {carry})) not in pools or L.EXCLUDE.get(carry, set()) & names:
+            return False
+    return has_protection(names) and not any(s and n in NO_SIG for n,_,s in m) and not names&BANNED
 
 
-def seeds(carry):
-    """Previous best 8-gold builds for this carry, as (members, plan, gear)."""
+def carried_by(m, plan, carry):
+    """Whether a saved build is this carry's team. Mitya and Tsaritsa can share a team, so their builds are told apart by the
+    plan (Mitya's Overload mode, Tsaritsa's Blessing of Honor) rather than by L.carry_of, which always names Tsaritsa."""
+    if carry == 'Mitya':
+        return plan.get('mitya_mode') == 'overload' and any(n == 'Mitya' for n,_,_ in m)
+    if carry == 'Tsaritsa':
+        return plan.get('tsaritsa_mode') == 'honor' and plan.get('mitya_mode') != 'overload' and any(n == 'Tsaritsa' for n,_,_ in m)
+    return L.carry_of(m) == carry
+
+
+def upgraded(m, plan, gear, carry):
+    """One-gold upgrades of a saved build (members m), each with the build's gear and plan; the signature is swapped in
+    when that is the upgrade. Partner constellations (Valeriy, Alyosha) follow the Generic rule."""
+    by_name = dict(zip((n for n,_,_ in m), gear))
+    out = []
+    for u in upgrades(tuple(m), lambda n: L.options(carry, n), lambda x: L.gold_of([x])):
+        u = tuple(sorted(tuple(x) for x in with_partner_cons(u)))
+        if L.gold_of(u) != GOLD or not ok(u, carry) or not carried_by(u, plan, carry):
+            continue
+        old = {n: s for n,_,s in m}
+        g = []
+        for n,_,s in u:
+            x = dict(by_name[n])
+            if s and not old[n]:
+                x['weapon'] = signature_of(n)
+            g.append(x)
+        out.append((u, plan, g))
+    return out
+
+
+def rescore(job):
+    """A saved build's dps under today's engine (saved scores can predate a data change)."""
+    lower_priority()
+    from gdu.evaluate import Gear
+    from gdu.optimizer import FightContext,normalize_gear
+    from gdu.rotation import Plan
+    carry,raw,plan,gear = job
+    ms = L.team_of(raw)
+    by_name = dict(zip((n for n,_,_ in raw), gear))
+    try:
+        p = Plan(**{k:v for k,v in {**asdict(L.PLANS[carry](ms)),**plan}.items() if k in Plan.__dataclass_fields__})
+        return FightContext(ms,p,L.SC).dps([normalize_gear(Gear(**by_name[m.name])) for m in ms])
+    except Exception:
+        return 0.
+
+
+def seeds(carry, pool=None):
+    """Earlier best builds for this carry at this budget, plus one-gold upgrades of the best builds one gold cheaper, as
+    (members, plan, gear). With pool, both kinds are re-scored under today's engine before the best are kept (up to 3 builds
+    each of 40 teams at this budget and 24 one gold cheaper), since saved scores from before a data change can be far off."""
     files = glob.glob(str(ROOT/'results/unified/account_fi/**/targets.json'),recursive=True)+glob.glob(str(ROOT/'results/unified/team_check/state*.json'))
     files += glob.glob(str(ROOT/'results/unified/tsaritsa_*/*.json'))+glob.glob(str(ROOT/'results/unified/carry_ladder/state*.json'))
     files += glob.glob(str(ROOT/'results/unified/v3_7252/targets_*.json')) + glob.glob(str(ROOT/'results/unified/best_team_by_gold/targets_*.json'))  # earlier runs: re-refining them is cheap
@@ -51,17 +111,38 @@ def seeds(carry):
                 continue
             m = tuple(sorted(tuple(x) for x in r['members']))
             try:
-                if L.gold_of(m) != GOLD or not ok(m) or L.carry_of(m)!=carry:
+                if L.gold_of(m) not in (GOLD, GOLD-1) or not ok(m, carry) or not carried_by(m, r['plan'], carry):
                     continue
             except Exception:
                 continue
-            if carry=='Tsaritsa' and r['plan'].get('tsaritsa_mode')!='honor':
-                continue
-            rows.append((r['dps'],m,r['plan'],r['gear']))
-    best = {}
-    for v,m,p,g in sorted(rows,key=lambda x:-x[0]):
-        best.setdefault(m,(m,p,g))
-    return list(best.values())[:8]
+            rows.append((r['dps'],m,r['plan'],r['gear'],r['members']))
+    # Several builds per team go to the re-score, since a stale saved score can rank a team's best build below a worse one.
+    exact,cheaper = {},{}
+    for v,m,p,g,raw in sorted(rows,key=lambda x:-x[0]):
+        bucket = exact if L.gold_of(m) == GOLD else cheaper
+        if len(bucket.setdefault(m,[])) < 3:
+            bucket[m].append((tuple(tuple(x) for x in raw),p,g))
+
+    def ranked(bucket,teams):
+        flat = [b for builds in list(bucket.values())[:teams] for b in builds]
+        if pool is None or not flat:
+            return [builds[0] for builds in bucket.values()]
+        now = list(pool.map(rescore,[(carry,raw,p,g) for raw,p,g in flat]))
+        out = {}
+        for v,b in sorted(zip(now,flat),key=lambda z:-z[0]):
+            out.setdefault(tuple(sorted(b[0])),b)
+        return list(out.values())
+
+    exact = ranked(exact,40)
+    parents = ranked(cheaper,24)
+    ups = {}
+    for raw,p,g in parents[:4]:
+        for u,pu,gu in upgraded(raw,p,g,carry):
+            ups.setdefault(u,(u,pu,gu))
+    def by_name(raw,g):
+        gear = dict(zip((n for n,_,_ in raw),g))
+        return [gear[n] for n,_,_ in sorted(raw)]
+    return [(tuple(sorted(raw)),p,by_name(raw,g)) for raw,p,g in exact[:8]]+list(ups.values())[:16]
 
 
 if __name__=='__main__':
@@ -103,7 +184,7 @@ if __name__=='__main__':
             lead = within(scored,groups=lambda m:tuple(n for n,_,_ in m))[:a.grid]
             graded = sorted(pool.map(L.grid,[(carry,m) for _,m in lead],chunksize=2),key=lambda x:-x[0])
             jobs = {str(m):(carry,m,plan,None) for _,m,plan in graded[:a.refine]}
-            for m,plan,gear in seeds(carry):
+            for m,plan,gear in seeds(carry,pool):
                 ms = L.team_of(m)
                 jobs[str(m)+'#seed'] = (carry,m,{**asdict(L.PLANS[carry](ms)),**plan},gear)
             print(f'{carry}: graded {len(graded)}, refining {len(jobs)} ({time.time()-t0:.0f}s)',flush=True)

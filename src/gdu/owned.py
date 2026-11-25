@@ -36,16 +36,40 @@ def _read(path: Path) -> dict:
 
 
 _cache: Dict[str, tuple] = {}
+# A process reads the account files once and keeps them: searches read the account tens of thousands of times per
+# refine, and checking the file for changes each time (a stat, about 1 ms on a WSL /mnt/c drive) was ~70% of an
+# Account-mode search. A long-running process that should notice outside edits (the Streamlit app) calls watch();
+# code that writes these files calls invalidate() so its own change shows at once.
+_watching = False
+
+
+def watch() -> None:
+    """Check the account files for changes on every read, as the app needs (it runs while an export is re-imported)."""
+    global _watching
+    _watching = True
+
+
+def invalidate() -> None:
+    """Forget the cached account files, so the next read sees a file just written (call after writing one)."""
+    _cache.clear()
+
+
+def _fresh(key: str) -> bool:
+    """True when key is cached and doesn't need checking (the process isn't watching)."""
+    return key in _cache and not _watching
 
 
 def _cached(path: Path, build):
     """Re-read a file only when it changes (the app can import a new export while running)."""
+    key = str(path)
+    if _fresh(key):
+        return _cache[key][1]
     src = path if path.exists() else path.with_name(path.stem + '.sample.json')
     stamp = src.stat().st_mtime if src.exists() else None
-    hit = _cache.get(str(path))
+    hit = _cache.get(key)
     if hit is None or hit[0] != stamp:
         hit = (stamp, build(_read(path)))
-        _cache[str(path)] = hit
+        _cache[key] = hit
     return hit[1]
 
 
@@ -59,6 +83,8 @@ BUILT_LEVEL = 80
 
 def talents() -> Dict[str, Dict[str, int]]:
     """{character: {'na', 'skill', 'burst'}} base talent levels on the imported account (no constellation bonus)."""
+    if _fresh('talents'):
+        return dict(_cache['talents'][1])
     src = ACCOUNT if ACCOUNT.exists() else ACCOUNT.with_name(ACCOUNT.stem + '.sample.json')
     stamp = src.stat().st_mtime if src.exists() else None
     hit = _cache.get('talents')

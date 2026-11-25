@@ -50,10 +50,13 @@ class CmcActions:
         if token != self.cmc_token or t > self.cmc_star_until:
             return
         # In Radiance: Stellar-Conduct the star only fires on the Traveler's own attacks, and she is off field, so it stays quiet.
+        # meropide.cn: outside Radiance: Stellar-Conduct each volley fires two crystals quickly, one Frostglow each.
+        # The 1.5 s between volleys is still assumed.
         if not self.pole.active(t):
-            self.cmc_frost = min(8, self.cmc_frost + 1)
+            self.cmc_frost = min(8, self.cmc_frost + 2)
             self.cmc_em_until = t + 5.
-            self.add_hit(t, 'CMC', 'Ice crystal', TALENT, CRYO, 'skill', mv_atk=self.mv('CMC', 'crystal'), apply_tag='cmc_crystal')
+            for k in range(2):
+                self.add_hit(t + .1 * k, 'CMC', 'Ice crystal', TALENT, CRYO, 'skill', mv_atk=self.mv('CMC', 'crystal'), apply_tag='cmc_crystal')
         self.push(t + 1.5 * self.sc.cryo_interval_factor, self.cmc_crystal, token)
 
     def cmc_burst(self):

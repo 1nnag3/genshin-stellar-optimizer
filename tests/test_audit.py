@@ -205,7 +205,9 @@ def test_vody_c6_keeps_shared_bonus_on_burst():
     tl = sim.run()
     m = tl.labels=='Vody: Burst'
     i = tl.names.index('Vody')
-    assert m.any() and np.isclose(tl.arrays['p_common'][i][m],.864+.60).any()
+    # C6's shared +60% stays in the DMG Bonus sum; the Song's +86.4% is its own multiplier (meropide.cn).
+    assert m.any() and np.isclose(tl.arrays['p_common'][i][m],.60).all()
+    assert np.isclose(tl.arrays['mult'][m],1.864).any()
 
 
 def test_lament_scales_the_reaction_multiplier_not_additive_quill_damage():

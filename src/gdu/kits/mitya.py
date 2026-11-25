@@ -48,11 +48,13 @@ class MityaActions:
         t += frame("mitya", "gd_start_s") * self.ts
         self.push(t, self.hit_simple, "Mitya", "Gradient Detonation", TALENT, ELECTRO, "na", self.mv("Mitya", "gd_base"), "mitya_na")
         while t < self.tl.fight:
+            self.gd_spent_last = False
             self.push(t, self.mitya_gd_beacon, t)
             self.drive(t)
             t += self.sc.gd_beacon_s * self.ts
             self.drive(t)
-            if self.live_beacons(t) <= 0:
+            # meropide.cn: spending the last Beacon ends the attack, even if C6 makes a new one at that moment.
+            if self.gd_spent_last or self.live_beacons(t) <= 0:
                 break
         return t + frame("mitya", "gd_end_s") * self.ts
 
@@ -60,6 +62,7 @@ class MityaActions:
         if self.live_beacons(t) <= 0:
             return
         self.beacons -= 1
+        self.gd_spent_last = self.beacons <= 0
         self.add_hit(t, "Mitya", "Gradient Detonation Stellar", STELLAR, ELECTRO, "na", mv_em=self.mv("Mitya", "gd_sc_em"))
         self.mitya_consume(t, 1)
         if self.members["Mitya"].cons >= 6:
@@ -148,7 +151,21 @@ class MityaActions:
 
     def mitya_burst(self, t):
         self.add_hit(t + 0.4, "Mitya", "Burst", TALENT, ELECTRO, "burst", mv_atk=self.mv("Mitya", "burst_atk"), mv_em=self.mv("Mitya", "burst_em"), apply_tag="free")
-        self.push(t + 0.4, self.beacon_add, t + 0.4, self.cfg["Mitya"]["talents_lv10"]["beacons_on_q"])
+        self.push(t + 0.4, self.mitya_burst_beacons, t + 0.4)
+
+    def mitya_burst_beacons(self, t):
+        self.beacon_add(t, self.cfg["Mitya"]["talents_lv10"]["beacons_on_q"])
+        # meropide.cn: in the Steady state, Beacons the Burst pushes over the cap are spent at once, one hit each.
+        if not self.overload() and t <= self.mitya_core_until and self.beacon_excess > 0:
+            self.mitya_spend_excess(t)
+
+    def mitya_spend_excess(self, t):
+        n = self.beacon_excess
+        self.beacon_excess = 0
+        if self.pole.active(t):
+            for i in range(n):
+                self.add_hit(t + 0.01 * (i + 1), "Mitya", "Beacon consumption", STELLAR, ELECTRO, "skill", mv_em=self.mv("Mitya", "consume_em") * getattr(self, "core_mult", 1.0))
+            self.mitya_consume(t, n)
 
     def mitya_core_hit(self, token, count):
         t = self.now
@@ -159,12 +176,7 @@ class MityaActions:
         tag = "free" if count % every == 0 else None
         self.add_hit(t, "Mitya", "Steady Core", TALENT, ELECTRO, "skill", mv_atk=self.mv("Mitya", "core") * getattr(self, "core_mult", 1.0), apply_tag=tag)
         if self.beacon_excess > 0:
-            n = self.beacon_excess
-            self.beacon_excess = 0
-            if self.pole.active(t):
-                for i in range(n):
-                    self.add_hit(t + 0.01 * (i + 1), "Mitya", "Beacon consumption", STELLAR, ELECTRO, "skill", mv_em=self.mv("Mitya", "consume_em") * getattr(self, "core_mult", 1.0))
-                self.mitya_consume(t, n)
+            self.mitya_spend_excess(t)
         if self.beacons > 0 and t - self.beacon_last > frame("mitya", "beacon_lifetime_s"):
             self.beacons = 0
         self.push(t + frame("mitya", "core_interval_s"), self.mitya_core_hit, token, count + 1)

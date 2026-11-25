@@ -134,6 +134,7 @@ class StellarVortex:
             self.active = dict(token=self.token, start=t, owner=owner, count=1, contributors=set(contributors), enhanced=enhanced)
             return t + 3., self.token
         self.active['count'] += 1
+        self.active['owner'] = owner  # meropide.cn: the explosion's source is the last trigger's source
         self.active['contributors'].update(contributors)
         if self.active['count'] >= 6:
             return t, self.active['token']
@@ -211,9 +212,12 @@ class ReactionEvents:
         if cryo:
             # One explosion applies one unit, regardless of contributor count.
             # Ownership attribution must not create extra elemental applications.
-            self.aura.application('cryo', 1., t, cryo[0], self.sc.freezeable)
+            reaction, _ = self.aura.application('cryo', 1., t, cryo[0], self.sc.freezeable)
             if self.aura.element == 'cryo':
                 self.aura.cryo_owners.update(cryo)
+            if reaction == 'stellar_conduct':
+                # meropide.cn: this Cryo can trigger Stellar-Conduct, with the explosion's source as the trigger.
+                self.on_stellar_trigger(t, v['owner'], self.tl.rows[-1])
         self.tl.swirl_events.append(dict(t=t, event='vortex', owner=v['owner'], level=2 if v['multiplier'] == 3. else 1, contributors=list(v['contributors'])))
 
 
@@ -224,8 +228,11 @@ class Polestar:
     needs a Stellar-Conduct trigger to exist and to refresh.
     """
 
-    def __init__(self, duration: float, lament: str = "off", instant_on_prism: bool = False):
+    def __init__(self, duration: float, lament: str = "off", instant_on_prism: bool = False, grace: float = 0.0):
         self.duration = duration
+        # meropide.cn (Stellar reactions page, 2026-11): the Radiance buff stays about 1 s after the Field ends, and a new Field
+        # formed in that time keeps the stacks and the 4 s window clock. grace=0 is the old behaviour.
+        self.grace = grace
         self.lament = lament
         self.instant_on_prism = instant_on_prism
         self.expiry = -1e9
@@ -236,6 +243,11 @@ class Polestar:
         self.bonus_grants = 0
 
     def active(self, t: float) -> bool:
+        """Radiance: Stellar-Conduct (and its buffs) holds: the Field exists, or ended less than `grace` seconds ago."""
+        return t <= self.expiry + self.grace
+
+    def field(self, t: float) -> bool:
+        """The Field itself exists, so applications on enemies inside it are counted."""
         return t <= self.expiry
 
     def _roll(self, t):
@@ -273,7 +285,7 @@ class Polestar:
 
     def record(self, t: float):
         self._roll(t)
-        if self.active(t):
+        if self.field(t):
             self.recording += 1
 
     def state(self, t: float):

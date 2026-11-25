@@ -65,7 +65,7 @@ class VesnaActions:
             sword(3)
             if c >= 6:
                 self.cast(n, 'transpose', t)
-                self.push(t + .1, self.hit_simple, n, 'C6 Transpose', TALENT, ANEMO, 'na', 1.5, 'vesna_normal')
+                self.push(t + .1, self.hit_simple, n, 'C6 Transpose', TALENT, ANEMO, 'na', 1.5, 'free')
                 self.push(t + .25, self.vesna_spirit, 2., 'C6 Transpose spirit', 'skill')
                 t += .65 * self.ts
         for _ in range(self.plan.vesna_extra_normals):
@@ -80,8 +80,8 @@ class VesnaActions:
         self.vesna_free = self.members['Vesna'].cons >= 1
         self.vesna_a1 = 6 if self.members['Vesna'].cons >= 2 else 0
         self.vesna_stance_until = t + 15.
-        self.add_hit(t + .15, 'Vesna', 'Stance E', TALENT, ANEMO, 'skill', mv_atk=self.mv('Vesna', 'skill_initial'), apply_tag='vesna_slash')
-        self.emit_particle(t, 'Vesna', ANEMO, 3.)
+        self.add_hit(t + .15, 'Vesna', 'Stance E', TALENT, ANEMO, 'skill', mv_atk=self.mv('Vesna', 'skill_initial'), apply_tag='free')
+        self.vesna_particle(t + .15)
 
     def vesna_sword(self, level, isfree):
         t = self.now
@@ -93,24 +93,32 @@ class VesnaActions:
             raise ValueError('Sword Essence not earned')
         self.vesna_a1 = min(6, self.vesna_a1 + 1)
         self.tl.resource_events.append(dict(t=t, character=n, resource='Sword Essence', value=self.vesna_essence))
-        self.add_hit(t + .12, n, f'Windborne {level}', TALENT, ANEMO, 'skill', mv_atk=self.mv(n, 'windborne_1' if level == 1 else 'windborne_2'), apply_tag='vesna_slash')
+        self.add_hit(t + .12, n, f'Windborne {level}', TALENT, ANEMO, 'skill', mv_atk=self.mv(n, 'windborne_1' if level == 1 else 'windborne_2'), apply_tag='vesna_wind')
+        self.vesna_particle(t + .12)
         if level == 2:
             self.push(t + .30 * self.ts, self.vesna_spirit, self.mv(n, 'spirit_2'), 'Spirit blade L2', 'skill')
         if level == 3:
             for i in range(4):
                 self.push(t + (.20 + .10 * i) * self.ts, self.vesna_spirit, self.mv(n, 'spirit_3_each'), 'Spirit blade L3', 'skill')
             self.push(t + .68 * self.ts, self.vesna_spirit, self.mv(n, 'spirit_3_final'), 'Spirit blade L3 final', 'skill')
-            if self.proc_ready(n, 'skill_particles', 18., t):
-                self.emit_particle(t, n, ANEMO, 2.)
 
     def vesna_normals(self, t):
         n = 'Vesna'
         self.vesna_essence = min(3., self.vesna_essence + 1.25)
         self.tl.resource_events.append(dict(t=t, character=n, resource='Sword Essence', value=self.vesna_essence))
         for dt, key, label in ((.15, 'n1', 'N1'), (.45, 'n2', 'N2'), (.80, 'n3_each', 'N3a'), (1.02, 'n3_each', 'N3b'), (1.60, 'charged', 'Charged')):
-            self.add_hit(t + dt * self.ts, n, label, TALENT, ANEMO, 'na', mv_atk=self.mv(n, key), apply_tag='vesna_normal')
+            self.add_hit(t + dt * self.ts, n, label, TALENT, ANEMO, 'na', mv_atk=self.mv(n, key), apply_tag='vesna_ca' if label == 'Charged' else 'vesna_na')
         for dt in (.2, .5, .95, 1.65):
-            self.add_hit(t + dt * self.ts, n, 'Wind pinion', TALENT, ANEMO, 'skill', mv_atk=self.mv(n, 'pinion'), apply_tag='vesna_normal')
+            self.push(t + dt * self.ts, self.vesna_pinion)
+
+    def vesna_pinion(self):
+        t = self.now
+        self.add_hit(t, 'Vesna', 'Wind pinion', TALENT, ANEMO, 'skill', mv_atk=self.mv('Vesna', 'pinion'), apply_tag='vesna_wind')
+        self.vesna_particle(t)
+
+    def vesna_particle(self, t):
+        if self.proc_ready('Vesna', 'particle', 2.5, t):
+            self.emit_particle(t, 'Vesna', ANEMO, 1.)
 
     def vesna_burst(self):
         self.vesna_essence = min(3., self.vesna_essence + 1.)
@@ -121,4 +129,5 @@ class VesnaActions:
         t = self.now
         factor = 1 + .1 * self.vesna_a1
         direct = self.pole.active(t) or t < self.swirl_until
-        self.add_hit(t, 'Vesna', label, STELLAR if direct else TALENT, ANEMO, group, mv_atk=mv * factor, extra={'a1_factor': factor})
+        self.add_hit(t, 'Vesna', label, STELLAR if direct else TALENT, ANEMO, group, mv_atk=mv * factor, extra={'a1_factor': factor}, apply_tag=None if direct else 'vesna_wind')
+        self.vesna_particle(t)

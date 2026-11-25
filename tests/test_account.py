@@ -220,7 +220,7 @@ def test_every_allocation_respects_the_cap():
             for gold in range(0,6):
                 for a in allocations_at(carry,trio,gold):
                     for n,c,s in a.members:
-                        assert c==6 if n in ('Diona','Alyosha','CMC','Faruzan','Beidou') else c==2 if n=='Qiqi' else c<=2
+                        assert c==6 if n in ('Diona','Alyosha','CMC','Faruzan','Beidou','Sucrose') else c==2 if n=='Qiqi' else c<=2
     assert any('Mitya' in t for t in compositions('Sandrone')) and not any('Mitya' in t for t in compositions('Vesna'))
 
 

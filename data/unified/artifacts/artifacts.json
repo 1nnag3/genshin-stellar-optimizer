@@ -233,9 +233,27 @@
     "duration_s": 5.0
    },
    "confidence": "Gachabase v7.2.0 release (ID 15031), retrieved 2026-11-09. The 2-piece NA/CA bonus is applied in set_effects."
+  },
+  "INS": {
+   "name": "Instructor",
+   "rarity": 4,
+   "piece2": {
+    "em": 80.0
+   },
+   "piece4": {
+    "team_em": 120.0,
+    "duration_s": 8.0
+   },
+   "confidence": "Long-standing live 4-star set; 2pc EM +80, 4pc party EM +120 for 8 s after the holder triggers an Elemental Reaction (in-game description). Reaction trigger times use the same events as Heart of the Furnace."
   }
  },
  "not_modeled": {
   "Unnamed 7.3 Set (ID 15050)": "2pc ER +20%; 4pc +25% Skill/Burst DMG with text 'More effects will be revealed in later versions'. Incomplete, so excluded rather than guessed. Talent DMG only, so also low value in this archetype."
+ },
+ "four_star": {
+  "main_scale": 0.746,
+  "sub_value_scale": 0.8,
+  "liquid_scale": 0.75,
+  "confidence": "Main stats: 4-star +16 values over 5-star +20 (ATK% 34.8/46.6, flat ATK 232/311, HP 3571/4780, CR 23.2/31.1). Substat roll values 80% of 5-star (game data). ASSUMED: about 5 fewer substat rolls across the set (4 upgrades per piece instead of 5), so liquid rolls x0.75."
  }
 }

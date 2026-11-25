@@ -60,9 +60,24 @@ def refinement_scale(weapon_name: str, scenario) -> float:
     return (1 + 0.25 * (own - 1)) / (1 + 0.25 * (data_r - 1))
 
 
+_REFINED_CACHE: Dict[tuple, Dict[str, dict]] = {}
+
+
 def account_refined() -> Dict[str, dict]:
-    """Effect values at the owned refinement, for owned weapons whose refinement differs from the data's."""
+    """Effect values at the owned refinement, for owned weapons whose refinement differs from the data's.
+
+    Built once per set of owned weapons (the engine asks for it on every hit evaluation). Callers only read it."""
     own = owned_weapons()
+    key = tuple(sorted(own.items()))
+    hit = _REFINED_CACHE.get(key)
+    if hit is None:
+        if len(_REFINED_CACHE) > 4:
+            _REFINED_CACHE.clear()
+        hit = _REFINED_CACHE[key] = _build_refined(own)
+    return hit
+
+
+def _build_refined(own: Dict[str, int]) -> Dict[str, dict]:
     out = {}
     for w, r in own.items():
         try:
@@ -391,7 +406,7 @@ def weapon_effects(tl: Timeline, owner_idx: int, name: str, weapon_name: str, fu
     elif weapon_name == "Lion's Roar":
         out["talent"][own & (a["kind"] == TALENT)] += e["talent_dmg_vs_electro"] * 0.5
     elif weapon_name == "The Stringless":
-        out["talent"][own & (a["kind"] == TALENT) & (a["group"] >= 1)] += e["skill_burst_dmg"]
+        out["talent"][own & (a["kind"] == TALENT) & np.isin(a["group"], [1, 2])] += e["skill_burst_dmg"]
     elif weapon_name == 'Beyond the Chrysalis':
         entries = [x for x, y, who in tl.on_field if who == name]
         for start in entries:
