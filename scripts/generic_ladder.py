@@ -9,6 +9,7 @@ app/data/generic_ladder.json. Search-limited: a longer --minutes can find a litt
     python scripts/generic_ladder.py                       # 1-12 gold, all five carries, up to 6 minutes per carry and level
     python scripts/generic_ladder.py --gold 9-12 --minutes 10
     python scripts/generic_ladder.py --collect             # only rebuild app/data/generic_ladder.json from the result files
+    python scripts/generic_ladder.py --update --redo --minutes 3   # after a model change: re-refine the earlier winners only
 """
 import argparse
 import json
@@ -63,6 +64,10 @@ if __name__ == '__main__':
     p.add_argument('--minutes', type=float, default=6.)
     p.add_argument('--redo', action='store_true')
     p.add_argument('--collect', action='store_true')
+    p.add_argument('--update', action='store_true',
+                   help='after a model change: skip the screen and re-refine the earlier best builds and their one-gold upgrades '
+                        '(much faster; run a full search now and then to catch new teams)')
+    p.add_argument('--patience', type=int, default=None, help='restarts in a row without a 0.1%% gain before stopping (default 24)')
     a = p.parse_args()
     carries = a.carries.split(',')
     if not a.collect:
@@ -73,7 +78,8 @@ if __name__ == '__main__':
                 continue
             t0 = time.time()
             cmd = [sys.executable, '-u', '-W', 'ignore', str(ROOT / 'scripts/best_team_by_gold.py'), '--carries', ','.join(todo),
-                   '--gold', str(g), '--minutes', str(a.minutes), '--suffix', f'_ladder_{g}g', '--tsaritsa-c6']
+                   '--gold', str(g), '--minutes', str(a.minutes), '--suffix', f'_ladder_{g}g', '--tsaritsa-c6',
+                   '--patience', str(a.patience or 24)] + (['--update'] if a.update else [])
             print(f'{g} gold: {", ".join(todo)}', flush=True)
             subprocess.run(cmd, cwd=ROOT)
             collect(carries)

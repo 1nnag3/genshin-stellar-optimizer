@@ -119,10 +119,13 @@ def start_gear(carry,members):
 
 
 def quick(job):
+    """Starting-gear score of one allocation. job = (carry, members) or (carry, members, fight seconds): a shorter fight
+    ranks allocations almost exactly like the full one at a fraction of the cost (scripts/best_team_by_gold.py pre-screen)."""
     lower_priority()
-    carry,m = job
+    carry,m = job[:2]
+    sc = replace(SC,fight_seconds=job[2]) if len(job) > 2 else SC
     ms = team_of(m)
-    return FightContext(ms,PLANS[carry](ms),SC).dps(start_gear(carry,ms)),m
+    return FightContext(ms,PLANS[carry](ms),sc).dps(start_gear(carry,ms)),m
 
 
 def grid(job):
