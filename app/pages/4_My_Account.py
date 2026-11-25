@@ -30,6 +30,7 @@ def roster_view(account):
 
     with st.form('account_roster', border=False):
         st.subheader('Limited 5-stars')
+        st.caption('Mizuki is a standard-banner 5-star, listed here because her signature weapon can be bought.')
         limited_editor = st.data_editor(
             pd.DataFrame(limited_rows),
             hide_index=True,

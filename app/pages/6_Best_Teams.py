@@ -66,7 +66,7 @@ with generic:
     ladder = E.generic_ladder()
     if ladder and ladder.get('carries'):
         st.subheader('Ladder: best team per carry, 1–12 gold')
-        carries = [c for c in ('Sandrone', 'Vesna', 'Tsaritsa', 'Mitya') if c in ladder['carries']]
+        carries = [c for c in ('Sandrone', 'Vesna', 'Tsaritsa', 'Mitya', 'Mizuki') if c in ladder['carries']]
         levels = sorted({int(g) for c in carries for g in ladder['carries'][c]})
         cell = lambda c, g: ladder['carries'][c].get(str(g))
         st.dataframe(pd.DataFrame([{'Gold': g, **{E.display(c): round(cell(c, g)['dps']) if cell(c, g) else None for c in carries}}

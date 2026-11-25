@@ -143,13 +143,18 @@ def team_picker(prefix, default, names_only=False, options=None, generic=False):
         return choices
 
     # Generic mode ignores your account: free characters at their fixed constellations, everyone else from C0.
-    account = {n: {'cons': c, 'signature': False} for n, c in E.GENERIC_FIXED.items()} if generic else E.load_account()
+    account = ({n: {'cons': c, 'signature': False} for n, c in {**E.GENERIC_FIXED, **E.GENERIC_STANDARD}.items()}
+               if generic else E.load_account())
     settings = {**state.get(f'{prefix}_settings', {})}
     preview = []
     for name in choices:
         owned = account.get(name, {'cons': 0, 'signature': False})
         base_c, base_s = settings.get(name, (min(owned['cons'], 6), owned['signature']))
-        if name in (E.GENERIC_FIXED if generic else E.FREE):
+        if name in E.STANDARD_SIG:
+            # Standard five-star: constellation fixed (yours, or C0 in Generic mode); her signature can be bought.
+            c = owned['cons']
+            s = bool(state.get(f'_{prefix}_sig_{name}', base_s) and E.signature(name))
+        elif name in (E.GENERIC_FIXED if generic else E.FREE):
             c, s = owned['cons'], False
         else:
             c = state.get(f'_{prefix}_cons_{name}', base_c)
@@ -169,7 +174,17 @@ def team_picker(prefix, default, names_only=False, options=None, generic=False):
                 st.markdown(f'**{E.display(name)}**')
                 owned = account.get(name, {'cons': 0, 'signature': False})
                 cons, signature = settings.get(name, (min(owned['cons'], 6), owned['signature']))
-                if name in (E.GENERIC_FIXED if generic else E.FREE):
+                if name in E.STANDARD_SIG:
+                    cons = owned['cons']
+                    st.caption(f'C{cons} · standard banner, fixed in Generic mode' if generic else f'C{cons} · From your account (edit in My Account)')
+                    weapon = E.signature(name)
+                    sig_key = f'_{prefix}_sig_{name}'
+                    if sig_key in state:
+                        signature = st.checkbox('Signature', disabled=not weapon, help=weapon, key=sig_key)
+                    else:
+                        signature = st.checkbox('Signature', value=bool(signature and weapon), disabled=not weapon,
+                                                help=weapon, key=sig_key)
+                elif name in (E.GENERIC_FIXED if generic else E.FREE):
                     cons, signature = (partner[name] if generic else owned['cons']), False
                     rule = {'Alyosha': ' (C6 with Odette C2+, else C2)', 'Valeriy': ' (C6 with Mitya C2+, else C2)'}.get(name, '')
                     st.caption(f'C{cons} · fixed in Generic mode{rule}' if generic else f'C{cons} · From your account (edit in My Account)')

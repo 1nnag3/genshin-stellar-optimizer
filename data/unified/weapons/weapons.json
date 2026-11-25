@@ -216,6 +216,29 @@
     "max_stacks": 3,
     "duration_s": 10.0
    }
+  },
+  "Sunny Morning Sleep-In": {
+   "id": null,
+   "type": "catalyst",
+   "star": 5,
+   "base": 542,
+   "sub": [
+    "em",
+    265
+   ],
+   "owner": "Mizuki",
+   "refinement": 1,
+   "effect": {
+    "swirl_em": 120,
+    "swirl_s": 6.0,
+    "skill_hit_em": 96,
+    "skill_hit_s": 9.0,
+    "burst_hit_em": 32,
+    "burst_hit_s": 30.0
+   },
+   "source": "meropide (https://meropide.cn/chs/weapons/寝正月初晴/, read 2026-11-24): base ATK 541.83, EM 264.61; R1 +120 EM for 6 s after triggering Swirl or Stellar Swirl, +96 EM for 9 s after the Skill hits, +32 EM for 30 s after the Burst hits",
+   "confidence": "meropide",
+   "note": "meropide: none of the effects trigger off-field, and the +120 EM counts for the Swirl / reaction Stellar Swirl (Anemo) that triggers it. Always R1 here (bought as a signature), so the keys are not in weapons.SCALING_KEYS. Only Stellar Swirl triggers are tracked as her reaction triggers (tl.triggers), so an ordinary Swirl doesn't start the 120 EM (minor, assumed)."
   }
  },
  "alternatives": [

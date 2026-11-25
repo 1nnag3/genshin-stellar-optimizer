@@ -374,6 +374,14 @@ def weapon_effects(tl: Timeline, owner_idx: int, name: str, weapon_name: str, fu
         out["atk"][mask] += e["skill_atk_pct"]
     elif weapon_name == "Heretic's Molten Blade":
         out["atk"][own & (a["onfield"] == 1.0)] += e["onfield_atk_pct"]
+    elif weapon_name == "Sunny Morning Sleep-In":
+        # meropide: on-field only; the wielder's (Stellar) Swirl triggers, Skill hits and Burst hits each start an EM window.
+        on = a["onfield"] == 1.0
+        skill_hits = t[hit_own & (a["kind"] == TALENT) & (a["group"] == 1) & on].tolist()
+        burst_hits = t[hit_own & (a["kind"] == TALENT) & (a["group"] == 2) & on].tolist()
+        out["em"][own & window_mask(t, triggers, e["swirl_s"])] += e["swirl_em"]
+        out["em"][own & window_mask(t, skill_hits, e["skill_hit_s"])] += e["skill_hit_em"]
+        out["em"][own & window_mask(t, burst_hits, e["burst_hit_s"])] += e["burst_hit_em"]
     elif weapon_name == "Echoes of the Heart":
         mask = window_mask(t, triggers, e["duration_s"]) & own
         out["em"][mask] += e["self_reaction_em"]

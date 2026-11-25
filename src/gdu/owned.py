@@ -21,7 +21,7 @@ ACCOUNT = DATA / 'account.json'
 WEAPONS = DATA / 'owned_weapons.json'
 
 # GOOD character keys that differ from the model's names. The rest match after removing punctuation and case.
-GOOD_KEY = {'Yae': 'YaeMiko', 'Vody': 'Vodyanitsa', 'CMC': 'TravelerCryo'}
+GOOD_KEY = {'Yae': 'YaeMiko', 'Vody': 'Vodyanitsa', 'CMC': 'TravelerCryo', 'Mizuki': 'YumemizukiMizuki'}
 
 
 def norm(s: str) -> str:
