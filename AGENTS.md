@@ -1,7 +1,7 @@
 # Guide for coding agents (Claude Code, Codex, Gemini CLI and others)
 
 This repository is a hit-by-hit simulator, team optimizer and pull planner for Genshin Impact Stellar-reaction teams, with a Streamlit app.
-- **Carries:** Sandrone, Vesna, Tsaritsa, Mitya. Danica is a support only (her on-field carry was removed).
+- **Carries:** Sandrone, Vesna, Tsaritsa, Mitya, and Mizuki (on-field Stellar Swirl driver, `kits/mizuki.py`). Danica is a support only (her on-field carry was removed).
 - **Supports:** Odette, Yae, Vodyanitsa ("Vody"), Cryo Traveler ("CMC") and others.
 
 Read `README.md` for the user-facing overview. This file is how to work on it.

@@ -39,7 +39,8 @@ class VesnaActions:
             self.cast(n, 'normal_chain', t)
             self.push(t, self.vesna_normals, t)
             t += 1.9 * self.ts
-            essence = min(3., essence + 1.25)
+            # meropide.cn: each wind pinion restores 1/6 Sword Essence; N1, N2, N3 (2) and the Charged Attack (2) make 6.
+            essence = min(3., essence + 1.)
         q_done = False
         def burst():
             nonlocal t, essence, q_done
@@ -104,15 +105,18 @@ class VesnaActions:
 
     def vesna_normals(self, t):
         n = 'Vesna'
-        self.vesna_essence = min(3., self.vesna_essence + 1.25)
-        self.tl.resource_events.append(dict(t=t, character=n, resource='Sword Essence', value=self.vesna_essence))
         for dt, key, label in ((.15, 'n1', 'N1'), (.45, 'n2', 'N2'), (.80, 'n3_each', 'N3a'), (1.02, 'n3_each', 'N3b'), (1.60, 'charged', 'Charged')):
             self.add_hit(t + dt * self.ts, n, label, TALENT, ANEMO, 'na', mv_atk=self.mv(n, key), apply_tag='vesna_ca' if label == 'Charged' else 'vesna_na')
-        for dt in (.2, .5, .95, 1.65):
+        # meropide.cn: pinions spawn on use (no hit needed): N1 1, N2 1, N3 2, Charged Attack 2.
+        for dt in (.2, .5, .85, 1.07, 1.65, 1.70):
             self.push(t + dt * self.ts, self.vesna_pinion)
 
     def vesna_pinion(self):
         t = self.now
+        if t < getattr(self, 'vesna_stance_until', -1e9):
+            # meropide.cn: every pinion restores exactly 1/6 of a Sword Essence.
+            self.vesna_essence = min(3., self.vesna_essence + 1. / 6.)
+            self.tl.resource_events.append(dict(t=t, character='Vesna', resource='Sword Essence', value=self.vesna_essence))
         self.add_hit(t, 'Vesna', 'Wind pinion', TALENT, ANEMO, 'skill', mv_atk=self.mv('Vesna', 'pinion'), apply_tag='vesna_wind')
         self.vesna_particle(t)
 

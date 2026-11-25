@@ -1,4 +1,5 @@
-"""Best team per carry at a gold budget, from scratch (Generic mode): Sandrone, Vesna, and Tsaritsa on field.
+"""Best team per carry at a gold budget, from scratch (Generic mode): Sandrone, Vesna, and Tsaritsa on field
+(also Mitya and Mizuki with --carries; every carry in carry_ladder.CARRIES works).
 
 Generic rules (scripts/carry_ladder.py): nothing owned; a limited 5-star costs 1 gold plus 1 per constellation and 1 for
 its signature; free four-stars at fixed constellations; four-stars at R5, weapon-banner four-stars at R1; talents 10;
@@ -45,6 +46,27 @@ def ok(m, carry=None):
         if not L.legal(m) or tuple(sorted(names - {carry})) not in pools or L.EXCLUDE.get(carry, set()) & names:
             return False
     return has_protection(names) and not any(s and n in NO_SIG for n,_,s in m) and not names&BANNED
+
+
+PRE_SCREEN_S = 60.  # pre-screen fight length; 60 s ranks like 120 s (rank correlation 0.98-0.99 on 300-team samples)
+PRE_KEEP = .08  # share of allocations re-scored over the full fight, at least PRE_MIN, plus each composition's best two
+PRE_MIN = 300
+
+
+def shortlist(carry, allocs, pool):
+    """Allocations worth a full-length quick score: the best PRE_KEEP (at least PRE_MIN) on a PRE_SCREEN_S fight, plus the
+    two best of every composition. Small levels skip the pre-screen."""
+    if len(allocs) <= 2 * PRE_MIN:
+        return allocs
+    pre = sorted(pool.map(L.quick, [(carry, m, PRE_SCREEN_S) for m in allocs], chunksize=25), key=lambda x: -x[0])
+    keep = {m for _, m in pre[:max(PRE_MIN, int(PRE_KEEP * len(pre)))]}
+    seen = {}
+    for _, m in pre:
+        k = tuple(n for n, _, _ in m)
+        if seen.get(k, 0) < 2:
+            seen[k] = seen.get(k, 0) + 1
+            keep.add(m)
+    return [m for m in allocs if m in keep]
 
 
 def carried_by(m, plan, carry):
@@ -155,6 +177,7 @@ if __name__=='__main__':
     p.add_argument('--suffix',default='')
     p.add_argument('--ban',default='',help='comma-separated characters to leave out, e.g. Odette')
     p.add_argument('--gold',type=int,default=8,help='gold budget in Generic mode (from scratch); default 8')
+    p.add_argument('--update',action='store_true',help='skip the screen: refine earlier best builds and upgrades of the cheaper level only')
     p.add_argument('--patience',type=int,default=24,help='stop restarts after this many in a row with no gain of 0.1%% (search_pruning.Plateau)')
     a = p.parse_args()
     BANNED.update(x for x in a.ban.split(',') if x)
@@ -178,11 +201,17 @@ if __name__=='__main__':
                     state[k] = rec
                     file.write_text(json.dumps(state),encoding='utf-8')
                     print(f"  {label} {L.Allocation(tuple(m)).label()}: {rec['dps']:,.0f}",flush=True)
-            allocs = [m for m in L.allocations(carry, {GOLD}) if ok(m)]
-            print(f'{carry}: {len(allocs)} legal protected {GOLD}-gold teams',flush=True)
-            scored = sorted(pool.map(L.quick,[(carry,m) for m in allocs],chunksize=25),key=lambda x:-x[0])
-            lead = within(scored,groups=lambda m:tuple(n for n,_,_ in m))[:a.grid]
-            graded = sorted(pool.map(L.grid,[(carry,m) for _,m in lead],chunksize=2),key=lambda x:-x[0])
+            if a.update:
+                # Update mode: no screen. The earlier best builds at this budget and the one-gold upgrades of the cheaper
+                # level's best (re-scored under today's engine by seeds()) are refined, then restarts run as usual.
+                graded = []
+                print(f'{carry}: update mode, no screen',flush=True)
+            else:
+                allocs = [m for m in L.allocations(carry, {GOLD}) if ok(m)]
+                print(f'{carry}: {len(allocs)} legal protected {GOLD}-gold teams',flush=True)
+                scored = sorted(pool.map(L.quick,[(carry,m) for m in shortlist(carry,allocs,pool)],chunksize=25),key=lambda x:-x[0])
+                lead = within(scored,groups=lambda m:tuple(n for n,_,_ in m))[:a.grid]
+                graded = sorted(pool.map(L.grid,[(carry,m) for _,m in lead],chunksize=2),key=lambda x:-x[0])
             jobs = {str(m):(carry,m,plan,None) for _,m,plan in graded[:a.refine]}
             for m,plan,gear in seeds(carry,pool):
                 ms = L.team_of(m)

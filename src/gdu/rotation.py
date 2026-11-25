@@ -11,6 +11,7 @@ so one Timeline can be scored against many builds.
 from __future__ import annotations
 
 import heapq
+import operator
 from dataclasses import dataclass, field
 from typing import Dict, List, Optional, Sequence, Tuple
 
@@ -29,6 +30,7 @@ from .kits import (
     MityaActions,
     OdetteActions,
     SandroneActions,
+    MizukiActions,
     SucroseActions,
     TsaritsaActions,
     ValeriyActions,
@@ -234,9 +236,13 @@ class Timeline:
             'cmc_em', 'cmc_stellar', 'far_bonus', 'far_flat', 'cryo_aura',
             'vody_active', 'vody_heal', 'vody_horn', 'wandering', 'active_owner',
             'a1_factor', 'glimpse', 'val_ratio', 'suc_share', 'suc_c6',
+            'miz_dd', 'miz_c1',
         }
-        for key in keys:
-            self.arrays[key] = np.array([r.get(key, 0.0) for r in rows], dtype=float)
+        # One pass over the rows for every scalar column (same values as one list per key).
+        klist = sorted(keys)
+        mat = np.array([[r.get(k, 0.0) for k in klist] for r in rows], dtype=float).reshape(len(rows), len(klist))
+        for j, key in enumerate(klist):
+            self.arrays[key] = np.ascontiguousarray(mat[:, j])
         self.labels = np.array([r["label"] for r in rows], dtype=object)
         self.contributors = [r.get('contributors', ()) for r in rows]
         # Per-character snapshot arrays, built in one pass over the rows (same values as one list per key and character).
@@ -247,8 +253,10 @@ class Timeline:
             'wandering', 'swirl_radiance', 'cryo_aura', 'suc_share', 'suc_c6',
         )
         n = len(self.names)
+        defaults = dict.fromkeys(pkeys, 0.)
+        pick = operator.itemgetter(*pkeys)
         table = np.array(
-            [[[st.get(k, 0.) for k in pkeys] for st in (r.get('states') or [r] * n)] for r in rows],
+            [[pick({**defaults, **st}) for st in (r.get('states') or [r] * n)] for r in rows],
             dtype=float,
         ).reshape(len(rows), n, len(pkeys))
         for j, key in enumerate(pkeys):
@@ -274,6 +282,9 @@ class Timeline:
 # === Simulator ================================================================
 
 
+_MARK_KEYS = {tag: (f's_{tag}', f'a_{tag}') for tag in ('odette', 'tsaritsa', 'danica', 'yae', 'alyosha', 'sandrone')}
+
+
 class Simulator(
     ReactionEvents,
     NewCharacterActions,
@@ -288,6 +299,7 @@ class Simulator(
     BeidouActions,
     CarryActions,
     SucroseActions,
+    MizukiActions,
 ):
     def __init__(
         self,
@@ -431,6 +443,7 @@ class Simulator(
         self.far_c6_last = -1e9
         self.far_particle_last = -1e9
         self.suc_init()
+        self.miz_init()
         self.cmc_star_until = -1e9
         self.cmc_frost = 0
         self.cmc_em_until = -1e9
@@ -465,13 +478,14 @@ class Simulator(
         heapq.heappush(self.heap, (t, self.seq, fn, args))
 
     def owner_on_field(self, name: str, t: float) -> bool:
-        for a, b, who in self.onfield_segments:
-            if a <= t < b and who == name:
-                return True
+        # Segments are appended in time order and never overlap, so the newest ones are checked first (same answer).
+        for a, b, who in reversed(self.onfield_segments):
+            if a <= t < b:
+                return who == name
         return False
 
     def active_char(self, t: float) -> Optional[str]:
-        for a, b, who in self.onfield_segments:
+        for a, b, who in reversed(self.onfield_segments):
             if a <= t < b:
                 return who
         return None
@@ -548,13 +562,20 @@ class Simulator(
             return 0.0
         total = self.splendor_total()
         rate = 2.0 if self.members["Odette"].cons >= 1 else 1.0
-        off = 0.0
-        for a, b, who in self.onfield_segments:
-            if who == "Odette":
-                continue
-            lo, hi = max(a, self.odette_summon), min(b, t)
-            if hi > lo:
-                off += hi - lo
+        segs = self.onfield_segments
+        memo_key = (t, self.odette_summon, len(segs), segs[-1] if segs else None)
+        memo = self.__dict__.get('_splendor_memo')
+        if memo is not None and memo[0] == memo_key:
+            off = memo[1]
+        else:
+            off = 0.0
+            for a, b, who in segs:
+                if who == "Odette":
+                    continue
+                lo, hi = max(a, self.odette_summon), min(b, t)
+                if hi > lo:
+                    off += hi - lo
+            self._splendor_memo = (memo_key, off)
         moved = min(total, rate * off)
         return total - moved if name == "Odette" else moved
 
@@ -571,12 +592,15 @@ class Simulator(
         stellar, atk, em, cr, cd, sc_cd, elev, res, common = 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0
         on_field = self.owner_on_field(name, t)
         dan_ratio, dan_cap = 0.0, 0.0
-        cons = {n: self.members[n].cons for n in self.names}
+        cons = self.__dict__.get('_cons_map')
+        if cons is None:
+            cons = self._cons_map = {n: self.members[n].cons for n in self.names}
         sources = {}
 
         def mark(tag, s_before, a_before):
-            sources[f"s_{tag}"] = stellar - s_before
-            sources[f"a_{tag}"] = atk - a_before
+            ks, ka = _MARK_KEYS[tag]
+            sources[ks] = stellar - s_before
+            sources[ka] = atk - a_before
 
         s0, a0 = stellar, atk
 
@@ -795,6 +819,16 @@ class Simulator(
                 suc_share = 1.
         if 'Sucrose' in self.members and t < self.suc_c6_until and element == self.suc_c6_elem:
             suc_c6 = self.cfg['Sucrose']['constellations']['c6_absorbed_dmg']
+        miz_dd = 0.
+        if 'Mizuki' in self.members:
+            # Mizuki (kits/mizuki.py): A4 EM for herself, C2 RES shred in Dreamdrifter. EM-scaled buffs are resolved in evaluate.
+            mcfg = self.cfg['Mizuki']
+            if self.miz_dd(t):
+                miz_dd = 1.
+                if cons['Mizuki'] >= 2 and element in (CRYO, ELECTRO, HYDRO, ANEMO):
+                    res += mcfg['constellations']['c2_res']
+            if name == 'Mizuki' and t < self.miz_a4_until:
+                em += mcfg['passives']['a4_em']
         vactive = 'Vody' in self.members and t < self.vody_until
         wandering = (self.vortex.active is not None and self.vortex.active.get('wandering', False)) or t < self.wandering_until
         if 'Vody' in self.members:
@@ -831,6 +865,8 @@ class Simulator(
             wandering=float(wandering), cryo_aura=float(self.aura.element == 'cryo'),
             **sources,
         )
+        if 'Mizuki' in self.members:
+            s['miz_dd'] = miz_dd
         return s
 
     # === Hit Recording ========================================================
@@ -1018,6 +1054,8 @@ class Simulator(
             self.on_swirl_trigger(t, name, contributors)
         elif reaction and reaction.startswith('swirl_'):
             self.add_reaction_hit(t, name, ORDINARY_SWIRL, HYDRO if reaction.endswith('hydro') else ELECTRO, .6, (name,))
+        if 'Mizuki' in self.members and reaction and (reaction == 'stellar_swirl' or reaction.startswith('swirl_')):
+            self.miz_on_swirl(t, name, reaction)
         if self.sc.swirl_reapply and reaction and (reaction == 'stellar_swirl' or reaction.startswith('swirl_')):
             back = 'cryo' if reaction == 'stellar_swirl' else reaction[len('swirl_'):]
             r2, _ = self.aura.application(back, self.sc.swirl_reapply_units, t, name if back == 'cryo' else None, self.sc.freezeable)
@@ -1102,6 +1140,8 @@ class Simulator(
 
     def after_hit(self, t, name, element, kind, group, triggered):
         self.bd_arc(t, name, group)
+        if 'Mizuki' in self.members:
+            self.miz_other_hit(t, name, element)
         self.qiqi_active_hit(t, name, kind)
         if 'Faruzan' in self.members and t < self.far_until and self.owner_on_field(name, t) and t - self.far_c6_last >= 3. - 1e-8:
             self.far_c6_last = t
@@ -1192,7 +1232,7 @@ class Simulator(
 
 def default_order(names: Sequence[str]) -> List[str]:
     """Rotation order. Odette precedes the flex slots so Splendor drains early. Mitya feeds Sandrone last."""
-    rank = {"Yae": 0, "Odette": 1, "Alyosha": 2, "Danica": 3, "Tsaritsa": 4, "Mitya": 5, "Sandrone": 9, 'CMC': 3, 'Faruzan': 4, 'Vody': 6, 'Vesna': 9, 'Diona': 2, 'Qiqi': 7, 'Valeriy': 5, 'Beidou': 3, 'Wriothesley': 9, 'Cyno': 9, 'Sucrose': 6}
+    rank = {"Yae": 0, "Odette": 1, "Alyosha": 2, "Danica": 3, "Tsaritsa": 4, "Mitya": 5, "Sandrone": 9, 'CMC': 3, 'Faruzan': 4, 'Vody': 6, 'Vesna': 9, 'Diona': 2, 'Qiqi': 7, 'Valeriy': 5, 'Beidou': 3, 'Wriothesley': 9, 'Cyno': 9, 'Sucrose': 6, 'Mizuki': 9}
     return sorted(names, key=lambda n: rank[n])
 
 
@@ -1211,7 +1251,7 @@ def default_plan(members: Sequence[Member]) -> Plan:
 def honor_plan(members: Sequence[Member]) -> Plan:
     """Supports set up, then Tsaritsa holds the field in Blessing of Honor. Odette Bursts every second rotation at first."""
     names = [m.name for m in members]
-    rank = {"Yae": 0, "Odette": 1, "Alyosha": 2, "Danica": 3, "CMC": 3, "Faruzan": 4, "Mitya": 5, "Vody": 6, "Qiqi": 7, "Diona": 2, "Tsaritsa": 9, 'Sucrose': 6}
+    rank = {"Yae": 0, "Odette": 1, "Alyosha": 2, "Danica": 3, "CMC": 3, "Faruzan": 4, "Mitya": 5, "Vody": 6, "Qiqi": 7, "Diona": 2, "Tsaritsa": 9, 'Sucrose': 6, 'Beidou': 3}
     q_every = {n: 0 if n == "Yae" else 2 if n == "Odette" else 1 for n in names}
     return Plan(order=sorted(names, key=lambda n: rank[n]), ca_beams=[], q_every=q_every, tsaritsa_mode="honor", honor_pre=2, honor_tail=5)
 
@@ -1232,8 +1272,17 @@ def carry_plan(members: Sequence[Member], carry: str) -> Plan:
     names = [m.name for m in members]
     rank = {"Yae": 0, "Odette": 1, "Alyosha": 2, "Danica": 3, "CMC": 3, "Tsaritsa": 4, "Faruzan": 4, "Mitya": 5, "Valeriy": 5, "Vody": 6, "Qiqi": 7, "Diona": 2, "Beidou": 3, 'Sucrose': 6}
     q_every = {n: 0 if n == "Yae" else 2 if n == "Odette" else 1 for n in names}
+    if carry == 'Mizuki' and 'Odette' in q_every:
+        # Beside Mizuki, Odette starts out Bursting every rotation, as her Burst is the team's main Cryo (assumed starting
+        # point; the rotation search also tries 0 and 2).
+        q_every['Odette'] = 1
     order = sorted([n for n in names if n != carry], key=lambda n: rank[n]) + [carry]
     return Plan(order=order, ca_beams=[], q_every=q_every, carry_mode=carry, carry_field_s=12.)
+
+
+def mizuki_plan(members: Sequence[Member]) -> Plan:
+    """Supports set up, then Mizuki floats in Dreamdrifter (Skill, Burst inside it) until it ends (kits/mizuki.py)."""
+    return carry_plan(members, 'Mizuki')
 
 
 def simulate(members: Sequence[Member], plan: Optional[Plan] = None, scenario: Scenario = BASELINE, energy_profile: Optional[Dict] = None) -> Timeline:

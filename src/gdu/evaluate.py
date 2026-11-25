@@ -139,6 +139,44 @@ def base_stats(name, gear, tl, roll_budget='high'):
     return s
 
 
+def mizuki_buffs(tl, out):
+    """Mizuki's buffs that scale with her final EM (kits/mizuki.py; data/unified/characters/mizuki.json).
+
+    Added last, after every EM-to-ATK conversion: meropide says the 10% EM share can't be converted again. In Dreamdrifter
+    (row flag miz_dd): party EM +10% of hers (Mizuki included, from her EM before the share), party Stellar Swirl DMG
+    +4.5% per 100 EM and Swirl DMG +45% per 100 EM; C2 other members' Hydro/Cryo/Electro DMG +0.04% per EM; C6 party
+    Stellar Swirl CRIT +10% / +20%. Always: C6 her own CRIT from EM above 500."""
+    a = tl.arrays
+    cfg = character('Mizuki')
+    sk = cfg['skill']
+    c = cfg['constellations']
+    cons = tl.members['Mizuki'].cons
+    dd = a['miz_dd']
+    em = out['Mizuki']['em']
+    share = cfg['passives']['radiance_team_em_share'] * em * dd
+    for n in out:
+        out[n]['em'] = out[n]['em'] + share
+    em = out['Mizuki']['em']
+    swirl_family = (a['reaction'] == 1) & np.isin(a['kind'], [STELLAR, SWIRL_REACTION, VORTEX])
+    stellar_bonus = dd * swirl_family * sk['stellar_swirl_bonus_per_100_em'] * em / 100.
+    for n in out:
+        x = out[n]
+        x['stellar'] = x['stellar'] + stellar_bonus
+        x['miz_swirl'] = dd * sk['swirl_bonus_per_100_em'] * em / 100.
+        if cons >= 2 and n != 'Mizuki':
+            x['miz_elem'] = dd * np.isin(a['element'], [CRYO, ELECTRO, HYDRO]) * c['c2_elemental_per_em'] * em
+        if cons >= 6:
+            mask = dd * swirl_family
+            x['cr'] = x['cr'] + mask * c['c6_party_stellar_cr']
+            x['stellar_cd'] = x['stellar_cd'] + mask * c['c6_party_stellar_cd']
+            x['miz_swirl_crit'] = 1. + dd * (c['c6_swirl_crit_multiplier'] - 1.)
+    if cons >= 6:
+        m = out['Mizuki']
+        over = np.maximum(0., m['em'] - 500.)
+        m['cr'] = m['cr'] + np.minimum(c['c6_self_cr_cap'], c['c6_self_cr_per_em_over_500'] * over)
+        m['cd'] = m['cd'] + np.minimum(c['c6_self_cd_cap'], c['c6_self_cd_per_em_over_500'] * over)
+
+
 class TeamEval:
     def __init__(self, tl, scenario=None, roll_budget='high'):
         self.tl = tl
@@ -251,9 +289,9 @@ class TeamEval:
                         out[m]['em'] = out[m]['em'] + 40.
             if g.weapon == 'Breezeborne Refrain':
                 # meropide.cn: several copies in a team don't stack, so only the union of the holders' windows counts.
-                from .weapons import breezeborne_mask
+                from .weapons import account_effect, breezeborne_mask
                 wi = tl.names.index(n)
-                fx = weapon_data(g.weapon)['effect']
+                fx = account_effect(g.weapon, weapon_data(g.weapon)['effect'], self.scenario)
                 mask = breezeborne_mask(tl, wi, fx).astype(float)
                 new = np.maximum(breeze_mask, mask) if breeze_mask is not None else mask
                 gain = new - (breeze_mask if breeze_mask is not None else 0.)
@@ -294,6 +332,8 @@ class TeamEval:
             x['special'] = 1 + np.minimum(.30, np.maximum(0, x['atk'] - 1000) * .00015) if n == 'Odette' else np.ones(N)
             if gear[i].weapon == 'Finale of the Deep' and ('Vody' in out or 'Alyosha' in out):
                 x['atk'] += finale_flat_atk(tl, n, t, x['hp'])
+        if 'Mizuki' in out:
+            mizuki_buffs(tl, out)
         return out, base
 
     def jubilee(self, stats, swirl=False):
@@ -348,6 +388,7 @@ class TeamEval:
                 elemental += base[n]['phys'] * (a['element'] == NEUTRAL)
             elemental += base[n]['burst_dmg'] * (a['group'] == 2) + a['p_far_bonus'][i] * (a['element'] == ANEMO)
             elemental += a['p_suc_c6'][i]  # Sucrose C6: absorbed element, ordinary hits only
+            elemental += x.get('miz_elem', 0.)  # Mizuki C2
             if n == 'Yae':
                 elemental += a['sakura'] * character('Yae')['passives']['a4_sakura_per_em'] * x['em']
             if n == 'Alyosha':
@@ -385,13 +426,18 @@ class TeamEval:
             out[i, direct & own] = sd[direct & own]
             participant = np.array([n in c for c in tl.contributors])
             reaction_lament = lament
+            miz_add = a['miz_c1'] * (a['kind'] == SWIRL_REACTION) * stats['Mizuki']['em'] if 'Mizuki' in stats else 0.  # Mizuki C1
             rd = stellar_hit(1446.85 * a['mult'] * x['special'] * reaction_lament, 1., 1., jubi, x['em'], x['stellar'],
-                             0. if exact_swirl else x['cr'], critcd, res, elev, q)
+                             0. if exact_swirl else x['cr'], critcd, res, elev, q + miz_add)
             vals.append(rd * participant)
             if exact_swirl:
                 swirl_cr.append(x['cr'][reaction] * participant[reaction])
                 swirl_cd.append(critcd[reaction])
-            sw = .6 * 1446.85 * (1 + 16 * x['em'] / (x['em'] + 2000) + (.60 if g.artifact_set == 'VV' else 0.)) * res_multiplier(res)
+            sw = .6 * 1446.85 * (1 + 16 * x['em'] / (x['em'] + 2000) + (.60 if g.artifact_set == 'VV' else 0.) + x.get('miz_swirl', 0.))
+            if 'Mizuki' in stats:
+                # Mizuki C1 additive (1100% of her EM) and C6 Swirl crit (fixed 30% / 100%, expected x1.30) in Dreamdrifter.
+                sw = (sw + a['miz_c1'] * (a['kind'] == ORDINARY_SWIRL) * stats['Mizuki']['em']) * x.get('miz_swirl_crit', 1.)
+            sw = sw * res_multiplier(res)
             out[i, (a['kind'] == ORDINARY_SWIRL) & own] = sw[(a['kind'] == ORDINARY_SWIRL) & own]
         vals = np.array(vals)
         reaction_vals = vals[:, reaction]

@@ -72,6 +72,32 @@ def test_owned_refinement_scales_five_stars_and_unowned_weapons_are_unavailable(
     assert 'The Widsith' not in pool                                                              # not owned
 
 
+def test_breezeborne_party_bonus_uses_owned_refinement(monkeypatch):
+    import numpy as np
+
+    from gdu.evaluate import TeamEval
+    from gdu.optimizer import FightContext, initial_gear
+    from gdu.rotation import Member, mitya_plan
+
+    bow = 'Breezeborne Refrain'
+    inventory = {bow: 1}
+    monkeypatch.setattr(owned, 'weapons', lambda: inventory)
+    scenario = replace(BASELINE, account=True, owned_talents=False)
+    members = [Member('Diona', 6), Member('Mitya', 2), Member('Sucrose', 6), Member('Valeriy', 6)]
+    fight = FightContext(members, mitya_plan(members), scenario)
+    gear = initial_gear(fight)
+    gear[0] = replace(gear[0], weapon=bow)
+    timeline = fight.ev(gear).tl
+    active = W.breezeborne_mask(timeline, 0, W.weapon_data(bow)['effect'])
+    assert active.any()
+    rank_one, _ = TeamEval(timeline, scenario).stat_arrays(gear)
+
+    inventory[bow] = 5
+    rank_five, _ = TeamEval(timeline, scenario).stat_arrays(gear)
+
+    np.testing.assert_allclose(rank_five['Mitya']['stellar'] - rank_one['Mitya']['stellar'], .24 * active)
+
+
 def test_talent_levels_scale_multipliers_and_c3_adds_three():
     from gdu.data import TALENT_SCALE, character, talent, talent_ratio
     odette = character('Odette')

@@ -68,13 +68,16 @@ _TEAMS = OrderedDict()
 
 
 def _timeline(cons, pkey, scenario, profile):
-    team = _TEAMS.get(cons)
+    # The simulation never reads a member's signature flag (a signature only changes the weapon, which reaches the
+    # fight through the energy profile), so a team with and without signatures shares its fights.
+    tkey = tuple((n, c) for n, c, _ in cons)
+    team = _TEAMS.get(tkey)
     if team is None:
-        team = _TEAMS[cons] = OrderedDict()
+        team = _TEAMS[tkey] = OrderedDict()
         while len(_TEAMS) > 2:
             _TEAMS.popitem(last=False)
     else:
-        _TEAMS.move_to_end(cons)
+        _TEAMS.move_to_end(tkey)
     key = (pkey, scenario, profile)
     if key in team:
         team.move_to_end(key)
@@ -188,6 +191,8 @@ DEFAULT_WEAPONS = {
     'Wriothesley': 'The Widsith',
     'Cyno': 'Primordial Jade Winged-Spear',
     'Sucrose': 'Thrilling Tales of Dragon Slayers',
+    # Craftable R5 catalyst with reaction EM and a Stellar bonus; Game Rant's F2P pick for Stellar Swirl Mizuki (2026-08).
+    'Mizuki': 'Echoes of the Heart',
 }
 SETS_BY_ELEMENT = {
     CRYO: ['DDS', 'HotF', 'Starspark', 'ATK2', 'NO', 'ToM', 'GD', 'MH', 'INS'],
@@ -229,23 +234,23 @@ def quick_rolls(g, quality='high'):
 
 
 def initial_gear(ctx):
-    furnace = next((n for n in ('CMC', 'Danica', 'Alyosha', 'Odette', 'Tsaritsa', 'Mitya') if n in ctx.names), None)
+    furnace = next((n for n in ('CMC', 'Danica', 'Alyosha', 'Odette', 'Tsaritsa', 'Diona', 'Valeriy', 'Mitya') if n in ctx.names), None)
     ans = []
     for m in ctx.members:
         options = weapons_for(m.name, m.signature, ctx.scenario.allow_battle_pass)
         name = DEFAULT_WEAPONS[m.name] if DEFAULT_WEAPONS[m.name] in options else options[0]
         aset = (
             'VV' if m.name == 'Sucrose' else
-            'SP' if m.name == 'Vesna' else
+            'SP' if m.name in ('Vesna', 'Mizuki') else
             'DDS' if m.name == 'Sandrone' else
             'HotF' if m.name == furnace else
             'ToM' if m.name in ('Faruzan', 'Vody') else
             'Starspark' if ELEMENT[m.name] == CRYO else
             'NO'
         )
-        stat = 'hp_pct' if m.name == 'Vody' else 'em' if m.name in ('Mitya', 'Sucrose') else 'atk_pct'
+        stat = 'hp_pct' if m.name == 'Vody' else 'em' if m.name in ('Mitya', 'Sucrose', 'Mizuki') else 'atk_pct'
         circ = 'hp_pct' if m.name == 'Vody' else 'em' if m.name == 'Sucrose' else 'cr'
-        g = Gear(name, aset, 'er' if m.name == 'Faruzan' else stat, stat, circ, {'er': 6 if ctx.uses_burst(m.name) else 0})
+        g = Gear(name, aset, 'er' if m.name in ('Faruzan', 'Diona') else stat, stat, circ, {'er': 6 if ctx.uses_burst(m.name) else 0})
         if m.name == 'Vody':
             g.rolls = {'hp_pct': min(10, budget(ctx.roll_budget)['max_per_type'])}
         elif m.name == 'Sucrose':
@@ -323,7 +328,8 @@ def rotation_trials(members, plan, openings=True, free_beams=False):
             for cadence in (0, 1, 2):
                 if cadence != plan.q_every[n]:
                     yield replace(plan, q_every={**plan.q_every, n: cadence})
-        for field_s in CARRY_FIELD_S:
+        # Mizuki's turn lasts exactly her Dreamdrifter (kits/mizuki.py), so carry_field_s doesn't apply to her.
+        for field_s in (CARRY_FIELD_S if plan.carry_mode != 'Mizuki' else ()):
             yield replace(plan, carry_field_s=field_s)
         if plan.carry_mode == 'Cyno':
             yield replace(plan, cyno_wait_endseer=not plan.cyno_wait_endseer)
@@ -454,6 +460,14 @@ def policy_refit(alloc, best, scenario=BASELINE, quality='high'):
             for er in ((0,) if cadence == 0 else tuple(x for x in (0, 4, 8, 10) if x <= b['max_per_type'])):
                 gear = copy.deepcopy(best.gear)
                 gear[i].rolls['er'] = er
+                quick_rolls(gear[i], quality)
+                r = _result(alloc, ctx, gear, best.stage)
+                if r.dps > best.dps:
+                    best = r
+            if cadence == 1 and best.gear[i].sands != 'er':
+                gear = copy.deepcopy(best.gear)
+                gear[i].sands = 'er'
+                gear[i].rolls['er'] = min(10, b['max_per_type'])
                 quick_rolls(gear[i], quality)
                 r = _result(alloc, ctx, gear, best.stage)
                 if r.dps > best.dps:
