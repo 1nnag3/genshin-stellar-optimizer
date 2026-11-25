@@ -27,15 +27,17 @@ STANDARD_GENERIC_CONS = {'Mizuki': 0}
 # Every limited five-star stops at C2. Standard-banner constellations are never assumed beyond what is owned.
 LIMITED_CAP = 2
 # Free four-stars: Sucrose joins every carry except Vesna, and Valeriy only joins Mitya (user, 2026-11-24).
-SANDRONE_POOL = ('Odette', 'Yae', 'Alyosha', 'Qiqi', 'Diona', 'Danica', 'Tsaritsa', 'Mitya', 'Vody', 'Beidou', 'Sucrose')
+# Faruzan only joins Vesna: his buffs are Anemo-only, and when another carry needs an Anemo Swirler Sucrose is the
+# obvious choice (user, 2026-11-25). Beidou joins no pool: she never made a ladder team (user, 2026-11-25).
+SANDRONE_POOL = ('Odette', 'Yae', 'Alyosha', 'Qiqi', 'Diona', 'Danica', 'Tsaritsa', 'Mitya', 'Vody', 'Sucrose')
 VESNA_POOL = ('Odette', 'Tsaritsa', 'CMC', 'Faruzan', 'Vody', 'Qiqi', 'Diona')
 # Sandrone and Vesna do their damage on field, so a Seal would waste them.
-TSARITSA_POOL = ('Odette', 'Yae', 'Alyosha', 'Qiqi', 'Diona', 'Danica', 'Mitya', 'CMC', 'Faruzan', 'Vody', 'Sucrose')
-MITYA_POOL = ('Odette', 'Yae', 'Alyosha', 'Qiqi', 'Diona', 'Danica', 'Tsaritsa', 'CMC', 'Faruzan', 'Vody', 'Valeriy', 'Sucrose')
+TSARITSA_POOL = ('Odette', 'Yae', 'Alyosha', 'Qiqi', 'Diona', 'Danica', 'Mitya', 'CMC', 'Vody', 'Sucrose')
+MITYA_POOL = ('Odette', 'Yae', 'Alyosha', 'Qiqi', 'Diona', 'Danica', 'Tsaritsa', 'CMC', 'Vody', 'Valeriy', 'Sucrose')
 # Mizuki Stellar Swirl (results/unified/mizuki_ssw/report.md): she drives on field, so no other on-field carry; the team needs
 # a Stellar Swirl enabler that can sit off field (Odette or Cryo Traveler; Mobalytics lists Vesna, Odette, Sandrone and Cryo
 # Traveler as of 7.1) and Cryo to swirl. Electro is left out: Stellar-Conduct would use up the Cryo she swirls.
-MIZUKI_POOL = ('Odette', 'CMC', 'Tsaritsa', 'Qiqi', 'Diona', 'Sucrose', 'Faruzan', 'Vody')
+MIZUKI_POOL = ('Odette', 'CMC', 'Tsaritsa', 'Qiqi', 'Diona', 'Sucrose', 'Vody')
 STELLAR_SWIRL_ENABLERS = frozenset({'Vesna', 'Odette', 'Sandrone', 'CMC'})
 SIGNATURE_CAN_BE_BOUGHT = {'Sandrone', 'Vesna', 'Odette', 'Yae', 'Vody', 'Danica', 'Tsaritsa', 'Mitya'}
 

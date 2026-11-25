@@ -74,8 +74,9 @@ def test_costs_and_pool():
     assert member_cost('Beidou',6,False)==0 and char_gold('Beidou',6,False)==0
     with pytest.raises(ValueError):
         char_gold('Beidou',5,False)
-    assert 'Beidou' in SANDRONE_POOL and any('Beidou' in t for t in compositions('Sandrone'))
-    assert not any('Beidou' in t for c in ('Vesna','Tsaritsa','Mitya') for t in compositions(c))
+    # Beidou never made a ladder team, so no carry's search includes her (user, 2026-11-25); her kit stays for Equipped Gear.
+    assert 'Beidou' not in SANDRONE_POOL
+    assert not any('Beidou' in t for c in ('Sandrone','Vesna','Tsaritsa','Mitya','Mizuki') for t in compositions(c))
 
 
 def test_a_fight_runs():

@@ -1251,7 +1251,7 @@ def default_plan(members: Sequence[Member]) -> Plan:
 def honor_plan(members: Sequence[Member]) -> Plan:
     """Supports set up, then Tsaritsa holds the field in Blessing of Honor. Odette Bursts every second rotation at first."""
     names = [m.name for m in members]
-    rank = {"Yae": 0, "Odette": 1, "Alyosha": 2, "Danica": 3, "CMC": 3, "Faruzan": 4, "Mitya": 5, "Vody": 6, "Qiqi": 7, "Diona": 2, "Tsaritsa": 9, 'Sucrose': 6}
+    rank = {"Yae": 0, "Odette": 1, "Alyosha": 2, "Danica": 3, "CMC": 3, "Faruzan": 4, "Mitya": 5, "Vody": 6, "Qiqi": 7, "Diona": 2, "Tsaritsa": 9, 'Sucrose': 6, 'Beidou': 3}
     q_every = {n: 0 if n == "Yae" else 2 if n == "Odette" else 1 for n in names}
     return Plan(order=sorted(names, key=lambda n: rank[n]), ca_beams=[], q_every=q_every, tsaritsa_mode="honor", honor_pre=2, honor_tail=5)
 
