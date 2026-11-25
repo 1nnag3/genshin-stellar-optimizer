@@ -42,10 +42,26 @@ def test_readable_names_and_short_label():
 @pytest.mark.skipif(not E.LIBRARY.exists(), reason='library not built')
 def test_library_lookup_and_bosses():
     b, src = E.find_build(SANDRONE)
-    assert src in ('saved', 'optimised') and b['dps'] > 400_000
+    assert src in ('saved', 'optimised', 'adapted') and b['dps'] > 400_000
     rows = E.boss_times(b)
     assert {r['boss'] for r in rows} >= {'Chimeric Shellspinner', 'Guardian Blade'}
     assert all(r['verdict'] in ('Clears', 'Tight', 'Fails') for r in rows)
+
+
+def test_library_build_can_beat_older_personal_optimization(monkeypatch):
+    team = [['CMC', 6, False], ['Mitya', 2, True], ['Odette', 2, False], ['Valeriy', 6, False]]
+    relative = [['CMC', 6, False], ['Mitya', 2, True], ['Odette', 0, False], ['Valeriy', 6, False]]
+    personal_build = dict(members=team, dps=350_000, current_dps=270_000)
+    library_build = dict(members=relative, dps=250_000, current_dps=322_000)
+    monkeypatch.setattr(E, 'my_builds', lambda: {E.key(team): personal_build})
+    monkeypatch.setattr(E, 'library', lambda: {'teams': {E.key(relative): library_build}})
+    monkeypatch.setattr(E, '_adapt', lambda members, build: {**build, 'members': members, 'dps': build['current_dps']})
+
+    best, source = E.find_build(team)
+
+    assert source == 'adapted'
+    assert best['members'] == team
+    assert best['dps'] == 322_000
 
 
 def test_builds_other_carries_from_scratch():

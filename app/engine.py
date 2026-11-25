@@ -316,7 +316,7 @@ def _adapt(members, src):
 
 
 def find_build(members, fight='stygian'):
-    """(build, source) for a team: your optimised build, the library's, one adapted from a relative, or a fresh screen.
+    """(build, source) for the best re-scored saved build, or a fresh screen.
 
     For a fight other than Stygian: a build optimised for that fight if you have one, else the Stygian build re-scored
     under it (same gear and rotation, so usually a little low until you optimise for that fight)."""
@@ -330,20 +330,20 @@ def find_build(members, fight='stygian'):
     k = key(members)
     # Saved builds are re-scored under today's rules (your talents, weapons you own); an unowned weapon is swapped out.
     mine = my_builds().get(k)
-    if mine:
-        return (_adapt(members, mine) or mine), 'optimised'
     lib = library()['teams']
-    if k in lib:
-        return (_adapt(members, lib[k]) or lib[k]), 'saved'
     names = sorted(m[0] for m in members)
-    rel = sorted([b for b in lib.values() if sorted(m[0] for m in b['members']) == names], key=lambda b: -b['dps'])[:3]
+    rel = sorted((b for key_, b in lib.items() if key_ != k and sorted(m[0] for m in b['members']) == names),
+                 key=lambda b: -b['dps'])[:3]
+    candidates = [(mine, 'optimised'), (lib.get(k), 'saved')]
+    candidates.extend((build, 'adapted') for build in rel)
     best = None
-    for b in rel:
-        x = _adapt(members, b)
-        if x and (best is None or x['dps'] > best['dps']):
-            best = x
-    if best:
-        return best, 'adapted'
+    for build, source in candidates:
+        if build is not None:
+            scored = _adapt(members, build)
+            if scored is not None and (best is None or scored['dps'] > best[0]['dps']):
+                best = scored, source
+    if best is not None:
+        return best
     alloc = Allocation(tuple(sorted((n, c, s) for n, c, s in members)))
     if names_has(members, 'Sandrone', 'Vesna'):
         r, _ = screen(alloc, scenario=SCENARIO)

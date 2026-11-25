@@ -289,9 +289,9 @@ class TeamEval:
                         out[m]['em'] = out[m]['em'] + 40.
             if g.weapon == 'Breezeborne Refrain':
                 # meropide.cn: several copies in a team don't stack, so only the union of the holders' windows counts.
-                from .weapons import breezeborne_mask
+                from .weapons import account_effect, breezeborne_mask
                 wi = tl.names.index(n)
-                fx = weapon_data(g.weapon)['effect']
+                fx = account_effect(g.weapon, weapon_data(g.weapon)['effect'], self.scenario)
                 mask = breezeborne_mask(tl, wi, fx).astype(float)
                 new = np.maximum(breeze_mask, mask) if breeze_mask is not None else mask
                 gain = new - (breeze_mask if breeze_mask is not None else 0.)
