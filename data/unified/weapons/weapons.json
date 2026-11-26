@@ -1055,6 +1055,24 @@
    "confidence": "Fandom R1 text; conditions outside this archetype are left out"
   },
   {
+   "name": "Reliquary of Truth",
+   "type": "catalyst",
+   "star": 5,
+   "base": 542,
+   "sub": [
+    "cd",
+    0.882
+   ],
+   "class": "limited_5star",
+   "effect": {
+    "cr": 0.08,
+    "skill_em": 80,
+    "skill_em_duration_s": 12.0
+   },
+   "refinement": 1,
+   "confidence": "meropide.cn weapon page (R1 text; Lv90 base 542 (541.83), CRIT DMG 88.2%), retrieved 2026-11-24; passive text agrees with genshin.gg. CRIT Rate +8% always; EM +80 for 12 s after an Elemental Skill (Secret of Lies). Left out: Moon of Truth (CRIT DMG +24% for 4 s after dealing Lunar-Bloom DMG) and the +50% when both are active, since Stellar teams deal no Lunar-Bloom DMG."
+  },
+  {
    "name": "A Thousand Floating Dreams",
    "type": "catalyst",
    "star": 5,
