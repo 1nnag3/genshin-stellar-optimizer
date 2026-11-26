@@ -452,6 +452,11 @@ def weapon_effects(tl: Timeline, owner_idx: int, name: str, weapon_name: str, fu
         mask = own & window_mask(t, accepted, 6.)
         out['atk'][mask] += .28
         out['cd'][mask] += .20
+    elif weapon_name == 'Reliquary of Truth':
+        # Secret of Lies: EM for 12 s after an Elemental Skill (meropide.cn). Moon of Truth needs Lunar-Bloom DMG, which Stellar
+        # teams never deal, so neither it nor the both-active +50% applies. The +8% CRIT Rate is static (weapon_static).
+        mask = own & window_mask(t, casts(tl, name, *SKILL_ABILITIES), e['skill_em_duration_s'])
+        out['em'][mask] += e['skill_em']
     elif weapon_name == 'A Thousand Floating Dreams':
         other = sum(1 for x in tl.names if x != name and ELEMENT[x] != ELEMENT[name])
         out['talent'][own & (a['kind'] == TALENT)] += e['other_talent'] * other
