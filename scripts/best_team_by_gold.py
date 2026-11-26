@@ -1,44 +1,68 @@
-"""Best team per carry at a gold budget, from scratch (Generic mode): Sandrone, Vesna, and Tsaritsa on field
-(also Mitya and Mizuki with --carries; every carry in carry_ladder.CARRIES works).
+"""Best team per carry at a gold budget: Sandrone, Vesna, and Tsaritsa on field (also Mitya and Mizuki with --carries;
+every carry in carry_ladder.CARRIES works).
 
-Generic rules (scripts/carry_ladder.py): nothing owned; a limited 5-star costs 1 gold plus 1 per constellation and 1 for
-its signature; free four-stars at fixed constellations; four-stars at R5, weapon-banner four-stars at R1; talents 10;
-Stygian fight (120 s from 0 Energy). Every team has a healer or shielder (gdu.account.PROTECTORS).
-Tsaritsa on field (Blessing of Honor) goes up to C6 with --tsaritsa-c6.
+Two modes (AGENTS.md):
+- Generic (default): from scratch (scripts/carry_ladder.py rules): nothing owned; a limited 5-star costs 1 gold plus 1 per
+  constellation and 1 for its signature; free four-stars at fixed constellations; four-stars at R5, weapon-banner four-stars
+  at R1; talents 10.
+- Account (--account): your GOOD import (gdu.owned, gdu.account). Gold is only what a team costs on top of what you own:
+  owned constellations and signatures, Traveler and the free four-stars cost 0; each new limited character, constellation or
+  signature costs 1; limited characters stop at C2 (gdu.account.LIMITED_CAP). Only owned weapons (copy counts respected by
+  gdu.optimizer.weapon_room), plus a signature the plan buys. Owned characters use their imported talent levels, new pulls 10.
+  --unown Mitya,Tsaritsa treats those characters as not owned for this run (new pulls at full price, talents 10); the account
+  file is not changed.
+Both: Stygian fight (120 s from 0 Energy); every team has a healer or shielder (gdu.account.PROTECTORS); Sandrone never with
+Cryo Traveler or Faruzan. Generic uses carry_ladder's partner rules (Valeriy C6 beside Mitya C2+ and Alyosha C6 beside Odette
+C2+, otherwise C2; gdu.account.partner_rule_ok). Account mode uses the constellations you own instead, plus the player's own
+rule that Valeriy only joins on-field Mitya at exactly C2 (gdu.account.valeriy_allowed). --tsaritsa-c6 lets on-field Tsaritsa
+(Blessing of Honor) reach C6, also past the account C2 cap.
 
-Per carry: screen every legal team at exactly --gold, grade the leaders on a plan grid, refine the best, also refine
-earlier best builds as seeds, then random restarts until --minutes or until --patience restarts in a row bring no 0.1%
-gain. Search-limited: a longer run can find a little more.
+Gold levels: --gold N searches teams costing exactly N. --gold max starts at the most a team can cost for that carry and goes
+down one gold at a time to --min-gold (default 0 in Account mode, 1 in Generic). --gold N --min-gold M does N down to M.
+--minutes is per carry and level. A summary of every level is printed at the end.
+
+Per carry and level: screen every legal team (large levels first on a 60 s pre-screen), grade the leaders on a plan grid,
+refine the best, also refine earlier best builds as seeds, then random restarts until --minutes or until --patience restarts
+in a row bring no 0.1% gain. Search-limited: a longer run can find a little more. --update skips the screen and only refines
+the seeds before the restarts.
 The seeds include the best saved builds one gold cheaper, each upgraded by one gold (a constellation, or the signature
 swapped in) with its gear and plan kept. Every such upgrade is a team at this budget, so the search starts from what the
 cheaper level already found and a level can't come out below the one before it. The quick screen alone can miss those
-teams: it scores on borrowed starting gear and only the top few are refined.
-Writes results/unified/best_team_by_gold/targets_<carry><suffix>.json. (Earlier name: v3_targets.py.)
+teams: it scores on borrowed starting gear and only the top few are refined. Saved seeds are re-scored under today's engine
+before the best are kept. In Account mode only the seeds' plans are kept, since their weapons may not be owned.
+Writes results/unified/best_team_by_gold/targets_<carry>[_account][_<N>g]<suffix>.json. _<N>g is added when more than one
+level is searched or in Account mode, so a single Generic level keeps the old name the Best Teams page reads.
+(Earlier name: v3_targets.py.)
 
     python scripts/best_team_by_gold.py --carries Tsaritsa --gold 6 --tsaritsa-c6 --minutes 10
     python scripts/best_team_by_gold.py --carries Sandrone,Vesna --gold 8 --minutes 10
     python scripts/best_team_by_gold.py --gold 8 --ban Odette --suffix _no_odette
+    python scripts/best_team_by_gold.py --account --carries Sandrone,Vesna,Tsaritsa,Mitya,Mizuki --gold max --minutes 5
+    python scripts/best_team_by_gold.py --account --unown Mitya,Tsaritsa --gold 5 --minutes 5
 """
 import argparse,glob,json,random,sys,time
 from concurrent.futures import FIRST_COMPLETED,ProcessPoolExecutor,wait
-from dataclasses import asdict
+from dataclasses import asdict,replace
 from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT/'scripts'),str(ROOT/'src')]
 import carry_ladder as L
-from gdu.account import compositions,has_protection
+import gdu.account as A
+import gdu.characters
+import gdu.owned
+from gdu.account import compositions,has_protection,with_partner_cons
+from gdu.rotation import BASELINE
 from gdu.unified_pipeline import lower_priority
+from gdu.weapons import account_weapons,signature_of
 from search_pruning import Plateau,upgrades,within
-from gdu.account import with_partner_cons
-from gdu.weapons import signature_of
 OUT = ROOT/'results/unified/best_team_by_gold'
 NO_SIG = set()  # every signature can be bought (user, 2026-11-17)
 BANNED = set()  # characters left out entirely (--ban, e.g. Odette)
-GOLD = 8  # gold budget (--gold); every team found costs exactly this much
+MODE = dict(account=False,tsaritsa_c6=False)
 
 
 def ok(m, carry=None):
-    """A team the search may keep: protected, no banned character, and (given the carry) the Generic rules, so seeds from
+    """A team the search may keep: protected, no banned character, and (given the carry) the mode's rules, so seeds from
     older results can't bring back a team today's rules forbid (pools, Sandrone's exclusions, the Valeriy/Alyosha rule)."""
     names = {n for n,_,_ in m}
     if carry is not None:
@@ -46,6 +70,54 @@ def ok(m, carry=None):
         if not L.legal(m) or tuple(sorted(names - {carry})) not in pools or L.EXCLUDE.get(carry, set()) & names:
             return False
     return has_protection(names) and not any(s and n in NO_SIG for n,_,s in m) and not names&BANNED
+
+
+def account_cost(name,cons,sig):
+    """Extra gold over the account (gdu.account.member_cost), with on-field Tsaritsa allowed to C6 under --tsaritsa-c6."""
+    if name=='Tsaritsa' and MODE['tsaritsa_c6'] and cons>A.LIMITED_CAP:
+        if name not in A.OWNED:
+            return 1+cons+int(sig)
+        have_c,have_s = A.OWNED[name]
+        if cons<have_c or (have_s and not sig):
+            raise ValueError(f'{name} cannot be downgraded')
+        return (cons-have_c)+int(sig and not have_s)
+    return A.member_cost(name,cons,sig)
+
+
+def account_options(carry,name):
+    out = [(n,c,s) for n,c,s,_ in A.member_options(name,99)]
+    if carry=='Tsaritsa' and name=='Tsaritsa' and MODE['tsaritsa_c6']:
+        have = A.OWNED.get(name,(0,False))[0]
+        out += [(name,c,s) for c in range(max(A.LIMITED_CAP+1,have),7) for s in (False,True)]
+    return out
+
+
+def setup(account,tsaritsa_c6,unown=()):
+    """Switch carry_ladder (and gdu.characters' gold, which results record) to the chosen mode. Runs in every worker too."""
+    MODE.update(account=account,tsaritsa_c6=tsaritsa_c6)
+    if tsaritsa_c6 and not account:
+        # carry_ladder caps on-field Tsaritsa at C5; allow C6 now that it's modelled.
+        _opts = L.options
+        L.options = lambda carry,name:[(name,c,s) for c in range(7) for s in (False,True)] if carry=='Tsaritsa' and name=='Tsaritsa' else _opts(carry,name)
+    if account:
+        for n in unown:
+            A.OWNED.pop(n,None)
+        if unown:
+            # A character treated as a new pull gets talent level 10, like any new pull (gdu.rotation talent_levels).
+            _talents = gdu.owned.talents
+            gdu.owned.talents = lambda:{n:t for n,t in _talents().items() if n not in unown}
+        L.SC = replace(BASELINE,account=True,free_beams=True,name='best_team_by_gold_account')
+        L.options = account_options
+        # Owned constellations replace Generic's partner rule; the player's own Valeriy rule applies instead.
+        L.legal = A.valeriy_allowed
+        L.char_gold = account_cost
+        gdu.characters.char_gold = account_cost
+        L.weapons_for = lambda name,sig,allow_battle_pass=True:account_weapons(name,sig,L.SC)
+
+
+def worker_init(account,tsaritsa_c6,unown):
+    lower_priority()
+    setup(account,tsaritsa_c6,unown)
 
 
 PRE_SCREEN_S = 60.  # pre-screen fight length; 60 s ranks like 120 s (rank correlation 0.98-0.99 on 300-team samples)
@@ -79,14 +151,17 @@ def carried_by(m, plan, carry):
     return L.carry_of(m) == carry
 
 
-def upgraded(m, plan, gear, carry):
+def upgraded(m, plan, gear, carry, gold):
     """One-gold upgrades of a saved build (members m), each with the build's gear and plan; the signature is swapped in
-    when that is the upgrade. Partner constellations (Valeriy, Alyosha) follow the Generic rule."""
+    when that is the upgrade. Partner constellations (Valeriy, Alyosha) follow the Generic rule in Generic mode; Account
+    mode keeps the owned constellations."""
     by_name = dict(zip((n for n,_,_ in m), gear))
     out = []
     for u in upgrades(tuple(m), lambda n: L.options(carry, n), lambda x: L.gold_of([x])):
-        u = tuple(sorted(tuple(x) for x in with_partner_cons(u)))
-        if L.gold_of(u) != GOLD or not ok(u, carry) or not carried_by(u, plan, carry):
+        if not MODE['account']:
+            u = with_partner_cons(u)
+        u = tuple(sorted(tuple(x) for x in u))
+        if L.gold_of(u) != gold or not ok(u, carry) or not carried_by(u, plan, carry):
             continue
         old = {n: s for n,_,s in m}
         g = []
@@ -115,10 +190,11 @@ def rescore(job):
         return 0.
 
 
-def seeds(carry, pool=None):
+def seeds(carry, gold, pool=None):
     """Earlier best builds for this carry at this budget, plus one-gold upgrades of the best builds one gold cheaper, as
     (members, plan, gear). With pool, both kinds are re-scored under today's engine before the best are kept (up to 3 builds
-    each of 40 teams at this budget and 24 one gold cheaper), since saved scores from before a data change can be far off."""
+    each of 40 teams at this budget and 24 one gold cheaper), since saved scores from before a data change can be far off.
+    In Account mode gear is None (only the plan is kept), since a saved build's weapons may not be owned."""
     files = glob.glob(str(ROOT/'results/unified/account_fi/**/targets.json'),recursive=True)+glob.glob(str(ROOT/'results/unified/team_check/state*.json'))
     files += glob.glob(str(ROOT/'results/unified/tsaritsa_*/*.json'))+glob.glob(str(ROOT/'results/unified/carry_ladder/state*.json'))
     files += glob.glob(str(ROOT/'results/unified/v3_7252/targets_*.json')) + glob.glob(str(ROOT/'results/unified/best_team_by_gold/targets_*.json'))  # earlier runs: re-refining them is cheap
@@ -133,7 +209,7 @@ def seeds(carry, pool=None):
                 continue
             m = tuple(sorted(tuple(x) for x in r['members']))
             try:
-                if L.gold_of(m) not in (GOLD, GOLD-1) or not ok(m, carry) or not carried_by(m, r['plan'], carry):
+                if L.gold_of(m) not in (gold, gold-1) or not ok(m, carry) or not carried_by(m, r['plan'], carry):
                     continue
             except Exception:
                 continue
@@ -141,7 +217,7 @@ def seeds(carry, pool=None):
     # Several builds per team go to the re-score, since a stale saved score can rank a team's best build below a worse one.
     exact,cheaper = {},{}
     for v,m,p,g,raw in sorted(rows,key=lambda x:-x[0]):
-        bucket = exact if L.gold_of(m) == GOLD else cheaper
+        bucket = exact if L.gold_of(m) == gold else cheaper
         if len(bucket.setdefault(m,[])) < 3:
             bucket[m].append((tuple(tuple(x) for x in raw),p,g))
 
@@ -159,97 +235,150 @@ def seeds(carry, pool=None):
     parents = ranked(cheaper,24)
     ups = {}
     for raw,p,g in parents[:4]:
-        for u,pu,gu in upgraded(raw,p,g,carry):
+        for u,pu,gu in upgraded(raw,p,g,carry,gold):
             ups.setdefault(u,(u,pu,gu))
     def by_name(raw,g):
         gear = dict(zip((n for n,_,_ in raw),g))
         return [gear[n] for n,_,_ in sorted(raw)]
-    return [(tuple(sorted(raw)),p,by_name(raw,g)) for raw,p,g in exact[:8]]+list(ups.values())[:16]
+    out = [(tuple(sorted(raw)),p,by_name(raw,g)) for raw,p,g in exact[:8]]+list(ups.values())[:16]
+    if MODE['account']:
+        out = [(m,p,None) for m,p,_ in out]
+    return out
+
+
+def all_teams(carry,golds=None):
+    """Legal protected teams for this carry in the current mode, grouped by gold (only the given golds, if any)."""
+    by_gold = {}
+    for m in L.allocations(carry,golds if golds is not None else range(100)):
+        if ok(m):
+            by_gold.setdefault(L.gold_of(m),[]).append(m)
+    return by_gold
+
+
+def search_level(pool,a,rng,carry,gold,allocs,file):
+    """One carry at one gold level. Returns the saved records."""
+    t0 = time.time()
+    left = lambda:a.minutes-(time.time()-t0)/60
+    state = {}
+    def keep(m,rec,label):
+        k = str(m)
+        if k not in state or rec['dps']>state[k]['dps']+.5:
+            rec['mode'] = 'account' if a.account else 'generic'
+            rec['gold_level'] = gold
+            state[k] = rec
+            file.write_text(json.dumps(state),encoding='utf-8')
+            print(f"  {label} {L.Allocation(tuple(m)).label()}: {rec['dps']:,.0f}",flush=True)
+    if a.update:
+        # Update mode: no screen. The earlier best builds at this budget and the one-gold upgrades of the cheaper
+        # level's best (re-scored under today's engine by seeds()) are refined, then restarts run as usual.
+        graded = []
+        print(f'{carry} {gold}g: update mode, no screen',flush=True)
+    else:
+        print(f'{carry} {gold}g: {len(allocs)} legal protected teams',flush=True)
+        scored = sorted(pool.map(L.quick,[(carry,m) for m in shortlist(carry,allocs,pool)],chunksize=25),key=lambda x:-x[0])
+        lead = within(scored,groups=lambda m:tuple(n for n,_,_ in m))[:a.grid]
+        graded = sorted(pool.map(L.grid,[(carry,m) for _,m in lead],chunksize=2),key=lambda x:-x[0])
+    jobs = {str(m):(carry,m,plan,None) for _,m,plan in graded[:a.refine]}
+    for m,plan,gear in seeds(carry,gold,pool):
+        ms = L.team_of(m)
+        jobs[str(m)+'#seed'] = (carry,m,{**asdict(L.PLANS[carry](ms)),**plan},gear)
+    print(f'{carry} {gold}g: graded {len(graded)}, refining {len(jobs)} ({time.time()-t0:.0f}s)',flush=True)
+    running = {pool.submit(L.refine_job,j) for j in jobs.values()}
+    while running:
+        done,running = wait(running,return_when=FIRST_COMPLETED)
+        for f in done:
+            try:
+                m,rec = f.result()
+            except Exception as e:
+                print('  refine failed',repr(e)[:160],flush=True)
+                continue
+            keep(m,rec,'refine')
+    plateau = Plateau(patience=a.patience)
+    def pick():
+        rows = sorted(state.values(),key=lambda r:-r['dps'])[:3]
+        if not rows or left()<=0 or plateau.done(carry):
+            return None
+        r = rng.choice(rows)
+        return carry,tuple(tuple(x) for x in r['members']),r,rng.randrange(2**31)
+    running = {pool.submit(L.ils,j) for j in [pick() for _ in range(8)] if j}
+    steps = 0
+    while running:
+        done,running = wait(running,return_when=FIRST_COMPLETED)
+        for f in done:
+            steps += 1
+            try:
+                m,rec = f.result()
+                keep(m,rec,'step')
+            except Exception as e:
+                print('  step failed',repr(e)[:160],flush=True)
+            if state:
+                plateau.record(carry,max(r['dps'] for r in state.values()))
+            j = pick()
+            if j:
+                running.add(pool.submit(L.ils,j))
+    top = sorted(state.values(),key=lambda r:-r['dps'])[:5]
+    print(f'{carry} {gold}g: done in {time.time()-t0:.0f}s, {steps} restarts. Top:',flush=True)
+    for r in top:
+        print(f"    {r['dps']:>9,.0f}  {L.Allocation(tuple(tuple(x) for x in r['members'])).label()}",flush=True)
+    return state
 
 
 if __name__=='__main__':
     p = argparse.ArgumentParser()
     p.add_argument('--carries',default='Sandrone,Vesna,Tsaritsa')
-    p.add_argument('--minutes',type=float,default=14.)
+    p.add_argument('--account',action='store_true',help='Account mode: your GOOD import; gold is only the extra over what you own')
+    p.add_argument('--unown',default='',help='Account mode: comma-separated characters to treat as not owned (new pulls), e.g. Mitya,Tsaritsa')
+    p.add_argument('--gold',default='8',help="exact gold (default 8), or 'max' for the most a team can cost, then down to --min-gold")
+    p.add_argument('--min-gold',type=int,default=None,help='lowest level when going down (default: --gold itself; with --gold max, 0 in Account, 1 in Generic)')
+    p.add_argument('--minutes',type=float,default=14.,help='time cap per carry and gold level')
     p.add_argument('--grid',type=int,default=40)
     p.add_argument('--refine',type=int,default=8)
     p.add_argument('--tsaritsa-c6',action='store_true')
     p.add_argument('--suffix',default='')
     p.add_argument('--ban',default='',help='comma-separated characters to leave out, e.g. Odette')
-    p.add_argument('--gold',type=int,default=8,help='gold budget in Generic mode (from scratch); default 8')
     p.add_argument('--update',action='store_true',help='skip the screen: refine earlier best builds and upgrades of the cheaper level only')
     p.add_argument('--patience',type=int,default=24,help='stop restarts after this many in a row with no gain of 0.1%% (search_pruning.Plateau)')
     a = p.parse_args()
+    if a.gold!='max' and not a.gold.isdigit():
+        p.error("--gold must be a whole number or 'max'")
+    unown = tuple(x for x in a.unown.split(',') if x)
+    if unown and not a.account:
+        p.error('--unown only applies with --account')
     BANNED.update(x for x in a.ban.split(',') if x)
-    GOLD = a.gold
+    setup(a.account,a.tsaritsa_c6,unown)
     lower_priority()
     rng = random.Random(20261116)
     OUT.mkdir(parents=True,exist_ok=True)
-    if a.tsaritsa_c6:
-        # carry_ladder caps on-field Tsaritsa at C5; allow C6 now that it's modelled. Only the main process enumerates teams.
-        _opts = L.options
-        L.options = lambda carry,name:[(name,c,s) for c in range(7) for s in (False,True)] if carry=='Tsaritsa' and name=='Tsaritsa' else _opts(carry,name)
-    with ProcessPoolExecutor(8,initializer=lower_priority) as pool:
+    if a.account:
+        print(f"Account mode: {len(A.OWNED)} owned characters (limited cap C{A.LIMITED_CAP}"+(', on-field Tsaritsa to C6' if a.tsaritsa_c6 else '')+')'+(f"; treated as not owned: {', '.join(unown)}" if unown else ''),flush=True)
+    summary = []
+    with ProcessPoolExecutor(8,initializer=worker_init,initargs=(a.account,a.tsaritsa_c6,unown)) as pool:
         for carry in a.carries.split(','):
-            t0 = time.time()
-            left = lambda:a.minutes-(time.time()-t0)/60
-            file = OUT/f'targets_{carry}{a.suffix}.json'
-            state = {}
-            def keep(m,rec,label):
-                k = str(m)
-                if k not in state or rec['dps']>state[k]['dps']+.5:
-                    state[k] = rec
-                    file.write_text(json.dumps(state),encoding='utf-8')
-                    print(f"  {label} {L.Allocation(tuple(m)).label()}: {rec['dps']:,.0f}",flush=True)
-            if a.update:
-                # Update mode: no screen. The earlier best builds at this budget and the one-gold upgrades of the cheaper
-                # level's best (re-scored under today's engine by seeds()) are refined, then restarts run as usual.
-                graded = []
-                print(f'{carry}: update mode, no screen',flush=True)
+            many = a.gold=='max' or (a.min_gold is not None and a.min_gold!=int(a.gold))
+            if many:
+                teams = all_teams(carry)
+                if not teams:
+                    print(f'{carry}: no legal protected team in this mode',flush=True)
+                    continue
+                print(f"{carry}: costs run {min(teams)}-{max(teams)} gold; teams per level "+', '.join(f'{g}g:{len(teams[g])}' for g in sorted(teams,reverse=True)),flush=True)
+                top_gold = max(teams) if a.gold=='max' else int(a.gold)
+                bottom = a.min_gold if a.min_gold is not None else (0 if a.account else 1)
             else:
-                allocs = [m for m in L.allocations(carry, {GOLD}) if ok(m)]
-                print(f'{carry}: {len(allocs)} legal protected {GOLD}-gold teams',flush=True)
-                scored = sorted(pool.map(L.quick,[(carry,m) for m in shortlist(carry,allocs,pool)],chunksize=25),key=lambda x:-x[0])
-                lead = within(scored,groups=lambda m:tuple(n for n,_,_ in m))[:a.grid]
-                graded = sorted(pool.map(L.grid,[(carry,m) for _,m in lead],chunksize=2),key=lambda x:-x[0])
-            jobs = {str(m):(carry,m,plan,None) for _,m,plan in graded[:a.refine]}
-            for m,plan,gear in seeds(carry,pool):
-                ms = L.team_of(m)
-                jobs[str(m)+'#seed'] = (carry,m,{**asdict(L.PLANS[carry](ms)),**plan},gear)
-            print(f'{carry}: graded {len(graded)}, refining {len(jobs)} ({time.time()-t0:.0f}s)',flush=True)
-            running = {pool.submit(L.refine_job,j) for j in jobs.values()}
-            while running:
-                done,running = wait(running,return_when=FIRST_COMPLETED)
-                for f in done:
-                    try:
-                        m,rec = f.result()
-                    except Exception as e:
-                        print('  refine failed',repr(e)[:160],flush=True)
-                        continue
-                    keep(m,rec,'refine')
-            plateau = Plateau(patience=a.patience)
-            def pick():
-                rows = sorted(state.values(),key=lambda r:-r['dps'])[:3]
-                if not rows or left()<=0 or plateau.done(carry):
-                    return None
-                r = rng.choice(rows)
-                return carry,tuple(tuple(x) for x in r['members']),r,rng.randrange(2**31)
-            running = {pool.submit(L.ils,j) for j in [pick() for _ in range(8)] if j}
-            steps = 0
-            while running:
-                done,running = wait(running,return_when=FIRST_COMPLETED)
-                for f in done:
-                    steps += 1
-                    try:
-                        m,rec = f.result()
-                        keep(m,rec,'step')
-                    except Exception as e:
-                        print('  step failed',repr(e)[:160],flush=True)
-                    plateau.record(carry,max(r['dps'] for r in state.values()))
-                    j = pick()
-                    if j:
-                        running.add(pool.submit(L.ils,j))
-            top = sorted(state.values(),key=lambda r:-r['dps'])[:5]
-            print(f'{carry}: done in {time.time()-t0:.0f}s, {steps} restarts. Top:',flush=True)
-            for r in top:
-                print(f"    {r['dps']:>9,.0f}  {L.Allocation(tuple(tuple(x) for x in r['members'])).label()}",flush=True)
+                top_gold = bottom = int(a.gold)
+                teams = all_teams(carry,{top_gold})
+            levels = [g for g in range(top_gold,bottom-1,-1) if teams.get(g)]
+            if not levels:
+                print(f'{carry}: no legal protected team between {bottom} and {top_gold} gold',flush=True)
+                continue
+            if many:
+                print(f'{carry}: searching {levels[0]} down to {levels[-1]} gold, up to {a.minutes:g} min each',flush=True)
+            for gold in levels:
+                tag = ('_account' if a.account else '')+(f'_{gold}g' if (many or a.account) else '')
+                state = search_level(pool,a,rng,carry,gold,teams[gold],OUT/f'targets_{carry}{tag}{a.suffix}.json')
+                if state:
+                    best = max(state.values(),key=lambda r:r['dps'])
+                    summary.append((carry,gold,best['dps'],L.Allocation(tuple(tuple(x) for x in best['members'])).label()))
+    if summary:
+        print('\nBest per level:',flush=True)
+        for carry,gold,dps,label in sorted(summary,key=lambda x:-x[2]):
+            print(f'  {carry:<9} {gold:>2}g  {dps:>9,.0f}  {label}',flush=True)
