@@ -638,6 +638,37 @@ def strip_er(g, quality='high'):
     return g
 
 
+def er_sweep(ctx, base, i, quality='high'):
+    """'Whenever available' ER for character i, coarse to fine: ER substat rolls at 0, 3, 6, 9 and the maximum, then one
+    and two rolls either side of the two best; an ER sands is tried the same way only when the best was at the maximum rolls
+    (more ER was still paying). Each roll count is the same build an every-roll sweep would score. Returns the two best."""
+    top = budget(quality)['max_per_type']
+    memo = {}
+
+    def at(sands, k):
+        if (sands, k) not in memo:
+            g = copy.deepcopy(base)
+            if sands != g[i].sands:
+                g[i].sands = sands
+                quick_rolls(g[i], quality)
+            for _ in range(k):
+                add_er_roll(g[i], quality)
+            memo[(sands, k)] = (ctx.dps(g), g)
+        return memo[(sands, k)]
+
+    def sweep(sands):
+        coarse = sorted({0, 3, 6, 9, top} & set(range(top + 1)))
+        for k in sorted(coarse, key=lambda x: -at(sands, x)[0])[:2]:   # around the two best coarse points
+            for x in (k - 2, k - 1, k + 1, k + 2):
+                if 0 <= x <= top:
+                    at(sands, x)
+        return max((x for (s, x) in memo if s == sands), key=lambda x: at(sands, x)[0])
+
+    if sweep(base[i].sands) == top and base[i].sands != 'er':
+        sweep('er')
+    return [g for _, g in sorted(memo.values(), key=lambda x: -x[0])[:2]]
+
+
 def cadence_fit(alloc, best, scenario=BASELINE, quality='high'):
     """Scenario.require_bursts: for each Bursting character whose kit leaves the cadence to the team (burst_class 'test'),
     compare strict Bursts (ER raised to the rotation's threshold) with 'whenever available' (that character's ER swept one
@@ -662,18 +693,7 @@ def cadence_fit(alloc, best, scenario=BASELINE, quality='high'):
             if cadence != WHEN_AVAILABLE:
                 trials = [fit_er(ctx, copy.deepcopy(base), quality)]
             else:
-                trials = []
-                for sands in dict.fromkeys((base[i].sands, 'er')):
-                    g = copy.deepcopy(base)
-                    if sands != g[i].sands:
-                        g[i].sands = sands
-                        quick_rolls(g[i], quality)
-                    for _ in range(b['max_per_type'] + 1):
-                        trials.append(copy.deepcopy(g))
-                        if g[i].rolls.get('er', 0) >= b['max_per_type']:
-                            break
-                        add_er_roll(g[i], quality)
-                trials = sorted(trials, key=ctx.dps, reverse=True)[:2]
+                trials = er_sweep(ctx, base, i, quality)
             for g in trials:
                 g = fit_er(ctx, copy.deepcopy(g), quality)
                 optimize_rolls(ctx.ev(g), g, passes=1)

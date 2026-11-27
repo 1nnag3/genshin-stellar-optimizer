@@ -277,8 +277,10 @@ def weapon_effects(tl: Timeline, owner_idx: int, name: str, weapon_name: str, fu
     triggers = tl.triggers.get(name, [])
 
     if weapon_name == "A Teaspoon of Transcendence":
-        ca_hits = t[hit_own & np.isin(tl.labels, ["Sandrone: Sweeping fire", "Sandrone: Condensed beam", "Sandrone: Condensed beam (no Radiance)"])].tolist()
-        stacks = np.minimum(3, np.array([sum(0 <= time - h <= 5 for h in ca_hits) for time in t]))
+        ca_hits = t[hit_own & np.isin(tl.labels, ["Sandrone: Sweeping fire", "Sandrone: Condensed beam", "Sandrone: Condensed beam (no Radiance)"])]
+        # Charged Attack hits in the last 5 s, per hit: the same comparisons as a loop over every pair, done as one array.
+        gap = t[:, None] - ca_hits[None, :]
+        stacks = np.minimum(3, ((gap >= 0) & (gap <= 5)).sum(axis=1))
         out['stellar'][own] += stacks[own] * e['ca_stellar_bonus_stack']
     elif weapon_name == "Silverdawn":
         starts = sorted(casts(tl, name, "skill", "burst"))

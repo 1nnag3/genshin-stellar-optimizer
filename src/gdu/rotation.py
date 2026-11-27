@@ -11,6 +11,7 @@ so one Timeline can be scored against many builds.
 from __future__ import annotations
 
 import heapq
+import itertools
 import operator
 from dataclasses import dataclass, field
 from typing import Dict, List, Optional, Sequence, Tuple
@@ -253,7 +254,11 @@ class Timeline:
         }
         # One pass over the rows for every scalar column (same values as one list per key).
         klist = sorted(keys)
-        mat = np.array([[r.get(k, 0.0) for k in klist] for r in rows], dtype=float).reshape(len(rows), len(klist))
+        # Each row merged over the defaults and read with one itemgetter (C-level), flattened straight into an array.
+        kdefaults = dict.fromkeys(klist, 0.0)
+        kpick = operator.itemgetter(*klist)
+        mat = np.fromiter(itertools.chain.from_iterable(kpick({**kdefaults, **r}) for r in rows), dtype=float,
+                          count=len(rows) * len(klist)).reshape(len(rows), len(klist))
         for j, key in enumerate(klist):
             self.arrays[key] = np.ascontiguousarray(mat[:, j])
         self.labels = np.array([r["label"] for r in rows], dtype=object)
@@ -268,9 +273,9 @@ class Timeline:
         n = len(self.names)
         defaults = dict.fromkeys(pkeys, 0.)
         pick = operator.itemgetter(*pkeys)
-        table = np.array(
-            [[pick({**defaults, **st}) for st in (r.get('states') or [r] * n)] for r in rows],
-            dtype=float,
+        table = np.fromiter(
+            itertools.chain.from_iterable(pick({**defaults, **st}) for r in rows for st in (r.get('states') or [r] * n)),
+            dtype=float, count=len(rows) * n * len(pkeys),
         ).reshape(len(rows), n, len(pkeys))
         for j, key in enumerate(pkeys):
             self.arrays['p_' + key] = np.ascontiguousarray(table[:, :, j].T)
