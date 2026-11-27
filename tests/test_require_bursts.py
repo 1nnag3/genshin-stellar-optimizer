@@ -66,3 +66,22 @@ def test_when_available_never_fails_a_burst():
     ev = ctx.ev(gear)
     assert not any(n == 'Sandrone' for _, n in ev.counted_misses())
     assert ctx.dps(gear) > 0
+
+
+def test_kit_burst_classes():
+    from gdu.optimizer import cadences_for
+    from gdu.rotation import WHEN_AVAILABLE
+    assert cadences_for('Yae') == (0,)
+    assert WHEN_AVAILABLE not in cadences_for('Tsaritsa') and WHEN_AVAILABLE not in cadences_for('Alyosha')
+    assert WHEN_AVAILABLE in cadences_for('Sandrone') and WHEN_AVAILABLE in cadences_for('Danica')
+
+
+def test_cadence_fit_never_lowers_a_result():
+    from gdu.characters import Allocation
+    from gdu.optimizer import _result, cadence_fit
+    alloc = Allocation(tuple((m.name, m.cons, m.signature) for m in TEAM))
+    ctx = FightContext(TEAM, default_plan(TEAM), SC)
+    res = _result(alloc, ctx, low_er_gear(ctx), 'seed')
+    out = cadence_fit(alloc, res, SC)
+    assert out.dps >= res.dps
+    assert cadence_fit(alloc, res, BASELINE) is res   # off without require_bursts

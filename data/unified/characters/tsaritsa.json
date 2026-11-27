@@ -100,6 +100,8 @@
     "c6_honor_note": "V3 C6, Blessing of Honor (Gachabase raw params, 2026-11-16): after her Skill, the next tapped Skill (her first Doom) also triggers an effect equal to Doom's third attack at 250%, with every party member's Accolades (already the case in the Seal's sharing window); her Stellar damage is Elevated 20%. Lasts 30 s, once per 15 s, removed when the Seals end (read as: when the Doom sequence ends)."
   },
   "signature": "Silverdawn",
+  "burst_cadence": "strict",
+  "burst_cadence_source": "Kit: her Burst is the core of both modes (on-field Honor: Evernight, Seal, Doom, Blessing paused; support Love: +30% team Stellar DMG for 20 s). Measured 2026-11-27 under the ER rule: no Burst costs 50-60% team DPS on-field and about 18% as a support, so 'whenever available' is not tried.",
   "notes": "Blessing of Love is the support mode. Blessing of Honor is the on-field mode, used with Plan.tsaritsa_mode='honor'. It Seals the other three party members, so it cannot sit on an on-field Sandrone or Vesna team.",
   "honor": {
     "blessing_duration_s": 15.0,

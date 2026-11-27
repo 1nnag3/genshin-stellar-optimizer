@@ -41,6 +41,24 @@ PLAN_DEFAULTS = {f: Plan.__dataclass_fields__[f].default for f in PLAN_EXTRAS}
 CADENCES = (0, 1, 2, WHEN_AVAILABLE)
 
 
+def burst_class(name):
+    """The kit's Burst class (character data 'burst_cadence'): 'strict' (the Burst is the core of the kit, so it is always
+    paid for; 'whenever available' isn't tried), 'never' (the Burst is skipped), or 'test' (default: the team decides, so
+    cadence_fit compares strict with 'whenever available' after each refine)."""
+    from .data import character
+    return character(name).get('burst_cadence', 'test')
+
+
+def cadences_for(name):
+    """Burst cadences worth trying for this character, from the kit's Burst class."""
+    cls = burst_class(name)
+    if cls == 'never':
+        return (0,)
+    if cls == 'strict':
+        return (0, 1, 2)
+    return CADENCES
+
+
 def plan_key(p):
     return (
         tuple(p.order), tuple(p.ca_beams), tuple(sorted(p.q_every.items())),
@@ -350,7 +368,7 @@ def rotation_trials(members, plan, openings=True, free_beams=False):
         for n in plan.q_every:
             if n == 'Yae':
                 continue
-            for cadence in CADENCES:
+            for cadence in cadences_for(n):
                 if cadence != plan.q_every[n]:
                     yield replace(plan, q_every={**plan.q_every, n: cadence})
         # Mizuki's turn lasts exactly her Dreamdrifter (kits/mizuki.py), so carry_field_s doesn't apply to her.
@@ -377,7 +395,7 @@ def rotation_trials(members, plan, openings=True, free_beams=False):
     for n in plan.q_every:
         if n == 'Yae':
             continue
-        for cadence in CADENCES:
+        for cadence in cadences_for(n):
             if cadence != plan.q_every[n]:
                 yield replace(plan, q_every={**plan.q_every, n: cadence})
     if 'CMC' in plan.order:
@@ -479,7 +497,7 @@ def policy_refit(alloc, best, scenario=BASELINE, quality='high'):
         if n == 'Yae':
             continue
         i = sorted(alloc.names).index(n)
-        for cadence in CADENCES:
+        for cadence in cadences_for(n):
             plan = replace(best.plan, q_every={**best.plan.q_every, n: cadence})
             ctx = FightContext(members, plan, scenario, quality)
             for er in ((0,) if cadence == 0 else tuple(x for x in (0, 4, 8, 10) if x <= b['max_per_type'])):
@@ -606,6 +624,63 @@ def refine(alloc, seed, scenario=BASELINE, quality='high', deep=False):
         if r.dps > best.dps:
             best = r
     best = policy_refit(alloc, best, scenario, quality)
+    best = cadence_fit(alloc, best, scenario, quality)
+    return best
+
+
+def strip_er(g, quality='high'):
+    """The same build with no ER substat rolls and no ER sands (the freed rolls redistributed by quick_rolls)."""
+    g = copy.deepcopy(g)
+    g.rolls.pop('er', None)
+    if g.sands == 'er':
+        g.sands = 'atk_pct'
+    quick_rolls(g, quality)
+    return g
+
+
+def cadence_fit(alloc, best, scenario=BASELINE, quality='high'):
+    """Scenario.require_bursts: for each Bursting character whose kit leaves the cadence to the team (burst_class 'test'),
+    compare strict Bursts (ER raised to the rotation's threshold) with 'whenever available' (that character's ER swept one
+    roll at a time, with and without an ER sands). Both keep everything else, and both get their other substats re-optimised
+    (optimize_rolls, ER held), so the comparison is fair. Keeps whichever scores best; never returns a worse result."""
+    if not scenario.require_bursts:
+        return best
+    members = alloc.as_members()
+    b = budget(quality)
+    names = sorted(alloc.names)
+    for n in names:
+        q = best.plan.q_every.get(n, 0)
+        if q == 0 or burst_class(n) != 'test':
+            continue
+        i = names.index(n)
+        options = []
+        for cadence in ((q if q in (1, 2) else 1), WHEN_AVAILABLE):
+            plan = replace(best.plan, q_every={**best.plan.q_every, n: cadence})
+            ctx = FightContext(members, plan, scenario, quality)
+            base = copy.deepcopy(best.gear)
+            base[i] = strip_er(base[i], quality)
+            if cadence != WHEN_AVAILABLE:
+                trials = [fit_er(ctx, copy.deepcopy(base), quality)]
+            else:
+                trials = []
+                for sands in dict.fromkeys((base[i].sands, 'er')):
+                    g = copy.deepcopy(base)
+                    if sands != g[i].sands:
+                        g[i].sands = sands
+                        quick_rolls(g[i], quality)
+                    for _ in range(b['max_per_type'] + 1):
+                        trials.append(copy.deepcopy(g))
+                        if g[i].rolls.get('er', 0) >= b['max_per_type']:
+                            break
+                        add_er_roll(g[i], quality)
+                trials = sorted(trials, key=ctx.dps, reverse=True)[:2]
+            for g in trials:
+                g = fit_er(ctx, copy.deepcopy(g), quality)
+                optimize_rolls(ctx.ev(g), g, passes=1)
+                options.append(_result(alloc, ctx, g, best.stage))
+        top = max(options, key=lambda r: r.dps)
+        if top.dps > best.dps:
+            best = top
     return best
 
 
