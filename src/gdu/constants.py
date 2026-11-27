@@ -12,6 +12,7 @@ ELEMENT = {
     'CMC': CRYO,
     'Qiqi': CRYO,
     'Diona': CRYO,
+    'Escoffier': CRYO,
     'Wriothesley': CRYO,
     # Electro
     'Danica': ELECTRO,

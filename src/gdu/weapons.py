@@ -27,7 +27,7 @@ SCALING_KEYS = {
     'atk_per_stack', 'team_stellar', 'skill_atk_pct', 'skill_em', 'skill_em_stack', 'skill_burst_dmg', 'ca_em',
     'zero_energy_atk_pct', 'zero_energy_cd', 'cast_atk_pct', 'swirl_atk_pct', 'offfield_atk_pct', 'onfield_atk_pct',
     'self_reaction_atk_pct', 'self_reaction_em', 'self_reaction_energy', 'self_stellar_atk_pct', 'self_stellar_bonus',
-    'cycle_atk_pct', 'cycle_em', 'cycle_stellar', 'healed_atk_pct', 'talent_dmg_vs_electro', 'em_to_atk', 'others_energy',
+    'cycle_atk_pct', 'cycle_em', 'cycle_stellar', 'healed_atk_pct', 'team_atk_pct', 'hp_to_atk', 'talent_dmg_vs_electro', 'em_to_atk', 'others_energy',
 }
 # Passive values known from a source at R1, used instead of scaling the data value.
 # Jade Vista R1: +64 EM / +12% ATK per teammate (genshin-builds). Frostbreath R1: +20% ATK, 6 Energy to the others
@@ -539,6 +539,28 @@ def hp_change_stacks(tl: Timeline, name: str, t: np.ndarray, duration: float, ca
     arr = np.array(kept)
     count = np.searchsorted(arr, t, side='right') - np.searchsorted(arr, t - duration, side='left')
     return np.minimum(cap, count).astype(float)
+
+
+def elegy_mask(tl: Timeline, owner_idx: int, e: dict) -> np.ndarray:
+    """Elegy for the End (meropide.cn): a Sigil when the holder's Skill or Burst hits, at most one per 0.2 s, also off field.
+    Four Sigils give the party its buff for 12 s; no Sigils are gained for 20 s after it triggers."""
+    a = tl.arrays
+    t = a["t"]
+    hits = t[(a["owner"] == owner_idx) & np.isin(a["group"], [1, 2])]
+    starts = []
+    sigils = 0
+    last = -1e9
+    locked_until = -1e9
+    for h in hits:
+        if h < locked_until or h - last < e["sigil_icd_s"] - 1e-9:
+            continue
+        last = h
+        sigils += 1
+        if sigils >= e["sigils"]:
+            starts.append(h)
+            locked_until = h + e["sigil_lockout_s"]
+            sigils = 0
+    return window_mask(t, starts, e["duration_s"])
 
 
 def breezeborne_mask(tl: Timeline, owner_idx: int, e: dict) -> np.ndarray:

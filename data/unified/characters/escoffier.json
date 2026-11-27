@@ -1,0 +1,55 @@
+{
+ "name": "Escoffier",
+ "element": "cryo",
+ "weapon_type": "polearm",
+ "rarity": 5,
+ "source": "meropide.cn character page (https://meropide.cn/chs/characters/爱可菲/, read 2026-11-25); agrees with data/hydro/neuvillette_team.json (Gachabase 10000112)",
+ "confidence": "multipliers, cooldowns, energy, particles and passives from meropide.cn (level-10 values); Frosty Parfait interval and cast timings assumed",
+ "base": {
+  "hp": 13348,
+  "atk": 347,
+  "def": 732
+ },
+ "ascension": {
+  "stat": "cr",
+  "value": 0.192
+ },
+ "energy_cost": 60,
+ "burst_cd": 15.0,
+ "skill_cd": 15.0,
+ "cold_storage_s": 20.0,
+ "parfait_interval_s": 1.5,
+ "parfait_interval_note": "assumed; meropide.cn only says Frosty Parfait fires intermittently (same assumption as src/gdu/hydro.py)",
+ "skill_particles": 4.0,
+ "skill_particles_note": "meropide.cn: 4 particles when the Skill's damage hits",
+ "talents_lv10": {
+  "skill": 0.9072,
+  "parfait": 2.16,
+  "burst": 10.6704
+ },
+ "talent_group": {
+  "skill": "skill",
+  "parfait": "skill",
+  "burst": "burst"
+ },
+ "timings": {
+  "skill_s": 0.6,
+  "skill_hit_s": 0.3,
+  "burst_s": 1.4,
+  "burst_hit_s": 0.6,
+  "confidence": "assumed (meropide.cn gives no frame data); same values as src/gdu/hydro.py"
+ },
+ "passives": {
+  "a4_shred_by_hydro_cryo_count": [0.0, 0.05, 0.1, 0.15, 0.55],
+  "a4_shred_s": 12.0,
+  "a4_note": "Inspired Seasoning: Skill or Burst hits cut Hydro and Cryo RES by 5/10/15/55% for 1/2/3/4 Hydro or Cryo party members, 12 s (meropide.cn)",
+  "a1_note": "Food Beats Medicine: 9 s of healing (138.24% ATK per second) after the Burst. Healing is not modelled; she counts as a healer (gdu.account.PROTECTORS)."
+ },
+ "constellations": {
+  "c3_target": "skill",
+  "c5_target": "burst",
+  "not_modelled": "C1 (+60% Cryo CRIT DMG, needs four Hydro/Cryo members), C2 (5 stacks of +240% ATK flat on other characters' Cryo hits), C4 (healing crits and Energy) and C6 (extra 500% ATK Parfaits on Normal Attack hits) are not modelled, so the search never buys them."
+ },
+ "signature": null,
+ "notes": "Off-field Cryo support. Ripple Blade (60.48%, every 10 s) and the Hold Skill (Improvised Cooking) are left out. Her signature, Symphonist of Scents, is not offered as a signature (its healing-triggered buff isn't modelled); she uses the ordinary polearm list."
+}

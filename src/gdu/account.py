@@ -10,6 +10,7 @@ from typing import Iterable, List, Tuple
 
 from .constants import ANEMO, CRYO, ELECTRO, ELEMENT
 from .characters import Allocation
+from .data import character
 
 TARGETS = {'Sandrone': 453764., 'Vesna': 399748.}
 # What the account owns comes from app/data/account.json (written by the app's GOOD import; gdu.owned), or the shipped
@@ -29,21 +30,23 @@ LIMITED_CAP = 2
 # Free four-stars: Sucrose joins every carry except Vesna, and Valeriy only joins Mitya (user, 2026-11-24).
 # Faruzan only joins Vesna: his buffs are Anemo-only, and when another carry needs an Anemo Swirler Sucrose is the
 # obvious choice (user, 2026-11-25). Beidou joins no pool: she never made a ladder team (user, 2026-11-25).
-SANDRONE_POOL = ('Odette', 'Yae', 'Alyosha', 'Qiqi', 'Diona', 'Danica', 'Tsaritsa', 'Mitya', 'Vody', 'Sucrose')
-VESNA_POOL = ('Odette', 'Tsaritsa', 'CMC', 'Faruzan', 'Vody', 'Qiqi', 'Diona')
+SANDRONE_POOL = ('Odette', 'Yae', 'Alyosha', 'Qiqi', 'Diona', 'Danica', 'Tsaritsa', 'Mitya', 'Vody', 'Sucrose', 'Escoffier')
+VESNA_POOL = ('Odette', 'Tsaritsa', 'CMC', 'Faruzan', 'Vody', 'Qiqi', 'Diona', 'Escoffier')
 # Sandrone and Vesna do their damage on field, so a Seal would waste them.
-TSARITSA_POOL = ('Odette', 'Yae', 'Alyosha', 'Qiqi', 'Diona', 'Danica', 'Mitya', 'CMC', 'Vody', 'Sucrose')
-MITYA_POOL = ('Odette', 'Yae', 'Alyosha', 'Qiqi', 'Diona', 'Danica', 'Tsaritsa', 'CMC', 'Vody', 'Valeriy', 'Sucrose')
+TSARITSA_POOL = ('Odette', 'Yae', 'Alyosha', 'Qiqi', 'Diona', 'Danica', 'Mitya', 'CMC', 'Vody', 'Sucrose', 'Escoffier')
+MITYA_POOL = ('Odette', 'Yae', 'Alyosha', 'Qiqi', 'Diona', 'Danica', 'Tsaritsa', 'CMC', 'Vody', 'Valeriy', 'Sucrose', 'Escoffier')
 # Mizuki Stellar Swirl (results/unified/mizuki_ssw/report.md): she drives on field, so no other on-field carry; the team needs
 # a Stellar Swirl enabler that can sit off field (Odette or Cryo Traveler; Mobalytics lists Vesna, Odette, Sandrone and Cryo
 # Traveler as of 7.1) and Cryo to swirl. Electro is left out: Stellar-Conduct would use up the Cryo she swirls.
-MIZUKI_POOL = ('Odette', 'CMC', 'Tsaritsa', 'Qiqi', 'Diona', 'Sucrose', 'Vody')
+MIZUKI_POOL = ('Odette', 'CMC', 'Tsaritsa', 'Qiqi', 'Diona', 'Sucrose', 'Vody', 'Escoffier')
 STELLAR_SWIRL_ENABLERS = frozenset({'Vesna', 'Odette', 'Sandrone', 'CMC'})
 SIGNATURE_CAN_BE_BOUGHT = {'Sandrone', 'Vesna', 'Odette', 'Yae', 'Vody', 'Danica', 'Tsaritsa', 'Mitya'}
 
 
 def member_cost(name: str, cons: int, sig: bool) -> int:
     """Additional gold for one character. Raises on a downgrade or an unsupported state."""
+    if sig and character(name).get("signature") is None:
+        raise ValueError(f"{name} has no signature weapon in the data")  # e.g. Escoffier: nothing to buy
     if name in STANDARD_WITH_SIGNATURE:
         if name not in OWNED:
             raise ValueError(f'{name} is not on the account')
@@ -127,7 +130,7 @@ def minimum_gold(carry: str, trio: Tuple[str,...]) -> int:
 # Beidou shield. Sandrone, Odette, Tsaritsa, Mitya, Yae, Vesna, Cryo Traveler and Faruzan do neither.
 # Mizuki heals: a Snack from her Burst picked up below 70% HP heals instead of exploding (meropide). The damage model
 # assumes full HP, so her Snacks always explode there.
-PROTECTORS = frozenset({'Vody', 'Qiqi', 'Alyosha', 'Diona', 'Danica', 'Valeriy', 'Beidou', 'Mizuki'})
+PROTECTORS = frozenset({'Vody', 'Qiqi', 'Alyosha', 'Diona', 'Danica', 'Valeriy', 'Beidou', 'Mizuki', 'Escoffier'})
 
 
 def has_protection(names) -> bool:

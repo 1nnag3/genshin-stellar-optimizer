@@ -101,6 +101,15 @@ def finale_flat_atk(tl, name, t, hp):
     return window_mask(t, granted, 15.) * np.minimum(300., .048 * .25 * hp)
 
 
+def emblem_bonus(s, gear):
+    """Emblem of Severed Fate 4pc: Burst DMG +25% of total Energy Recharge, at most +75% (meropide.cn). Uses the wearer's
+    static ER (gear and passives), which is what the stats here hold."""
+    if gear.artifact_set == 'EoSF':
+        p4 = artifacts()['sets']['EoSF']['piece4']
+        s['burst_dmg'] += min(p4['burst_dmg_cap'], p4['burst_dmg_per_er'] * s['er'])
+    return s
+
+
 def base_stats(name, gear, tl, roll_budget='high'):
     c = character(name)
     w = weapon_data(gear.weapon)
@@ -115,7 +124,7 @@ def base_stats(name, gear, tl, roll_budget='high'):
     if gear.artifact_stats is not None:
         for k, v in gear.artifact_stats.items():
             s[k] = s.get(k, 0.) + v
-        return s
+        return emblem_bonus(s, gear)
     a = artifacts()
     b = budget(roll_budget)
     if sum(gear.rolls.values()) > b['liquid'] or any(v < 0 or v > b['max_per_type'] for v in gear.rolls.values()):
@@ -136,7 +145,7 @@ def base_stats(name, gear, tl, roll_budget='high'):
         s[stat] = s.get(stat, 0.) + sum(tiers) / len(tiers) * b['fixed_per_type'] * fixed_k
     for k, count in gear.rolls.items():
         s['flat' if k == 'atk_flat' else k] += count * roll_value(k) * liquid_k
-    return s
+    return emblem_bonus(s, gear)
 
 
 def mizuki_buffs(tl, out):
@@ -242,6 +251,10 @@ class TeamEval:
                 x['atk_pct'] = x['atk_pct'] + min(.8, .28 * max(0., b['er'] - 1.))
             if g.weapon == 'Staff of Homa':
                 x['flat'] = x['flat'] + .008 * x['hp']
+            if g.weapon == 'Primordial Jade Cutter':
+                # meropide.cn: ATK +1.2% of max HP at R1 (the account's refinement in Account mode); its +20% HP is static.
+                from .weapons import account_effect
+                x['flat'] = x['flat'] + account_effect(g.weapon, weapon_data(g.weapon)['effect'], self.scenario)['hp_to_atk'] * x['hp']
             if g.weapon == 'Staff of the Scarlet Sands':
                 own_skill = t[(a['owner'] == i) & np.array([str(l).endswith(('Secret Rite', 'Mortuary Rite')) for l in tl.labels], dtype=bool)]
                 stacks = np.minimum(3, np.searchsorted(own_skill, t, side='right') - np.searchsorted(own_skill, t - 10., side='left')) if len(own_skill) else np.zeros(N)
@@ -298,6 +311,14 @@ class TeamEval:
                 breeze_mask = new
                 for m in out:
                     out[m]['stellar'] = out[m]['stellar'] + fx['team_stellar'] * gain
+            if g.weapon == 'Elegy for the End':
+                # The party buff (EM and ATK%) for every member while the holder's Millennial Movement is up.
+                from .weapons import account_effect, elegy_mask
+                fx = account_effect(g.weapon, weapon_data(g.weapon)['effect'], self.scenario)
+                mask = elegy_mask(tl, tl.names.index(n), fx).astype(float)
+                for m in out:
+                    out[m]['em'] = out[m]['em'] + fx['team_em'] * mask
+                    out[m]['atk_pct'] = out[m]['atk_pct'] + fx['team_atk_pct'] * mask
             if g.weapon in ('Wandering Evenstar', 'Makhaira Aquamarine'):
                 fx = dict(weapon_data(g.weapon)['effect'])
                 if getattr(self.scenario, 'account', False):

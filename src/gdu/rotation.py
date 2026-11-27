@@ -31,6 +31,7 @@ from .kits import (
     OdetteActions,
     SandroneActions,
     MizukiActions,
+    EscoffierActions,
     SucroseActions,
     TsaritsaActions,
     ValeriyActions,
@@ -300,6 +301,7 @@ class Simulator(
     CarryActions,
     SucroseActions,
     MizukiActions,
+    EscoffierActions,
 ):
     def __init__(
         self,
@@ -453,6 +455,7 @@ class Simulator(
         self.vody_heal_until = -1e9
         self.vody_horn_until = -1e9
         self.vody_shred_until = -1e9
+        self.esc_shred_until = -1e9
         self.vody_quill_until = -1e9
         self.vody_anemo_until = -1e9
         self.lead = 0
@@ -829,6 +832,10 @@ class Simulator(
                     res += mcfg['constellations']['c2_res']
             if name == 'Mizuki' and t < self.miz_a4_until:
                 em += mcfg['passives']['a4_em']
+        if 'Escoffier' in self.members and element in (CRYO, HYDRO) and t < self.esc_shred_until:
+            # Escoffier A4 (kits/escoffier.py): Hydro/Cryo RES shred by the party's Hydro and Cryo member count.
+            count = sum(ELEMENT[n] in (CRYO, HYDRO) for n in self.names)
+            res += self.cfg['Escoffier']['passives']['a4_shred_by_hydro_cryo_count'][min(4, count)]
         vactive = 'Vody' in self.members and t < self.vody_until
         wandering = (self.vortex.active is not None and self.vortex.active.get('wandering', False)) or t < self.wandering_until
         if 'Vody' in self.members:
@@ -1232,7 +1239,7 @@ class Simulator(
 
 def default_order(names: Sequence[str]) -> List[str]:
     """Rotation order. Odette precedes the flex slots so Splendor drains early. Mitya feeds Sandrone last."""
-    rank = {"Yae": 0, "Odette": 1, "Alyosha": 2, "Danica": 3, "Tsaritsa": 4, "Mitya": 5, "Sandrone": 9, 'CMC': 3, 'Faruzan': 4, 'Vody': 6, 'Vesna': 9, 'Diona': 2, 'Qiqi': 7, 'Valeriy': 5, 'Beidou': 3, 'Wriothesley': 9, 'Cyno': 9, 'Sucrose': 6, 'Mizuki': 9}
+    rank = {"Yae": 0, "Odette": 1, "Alyosha": 2, "Danica": 3, "Tsaritsa": 4, "Mitya": 5, "Sandrone": 9, 'CMC': 3, 'Faruzan': 4, 'Vody': 6, 'Vesna': 9, 'Diona': 2, 'Qiqi': 7, 'Valeriy': 5, 'Beidou': 3, 'Wriothesley': 9, 'Cyno': 9, 'Sucrose': 6, 'Mizuki': 9, 'Escoffier': 2}
     return sorted(names, key=lambda n: rank[n])
 
 
@@ -1251,7 +1258,7 @@ def default_plan(members: Sequence[Member]) -> Plan:
 def honor_plan(members: Sequence[Member]) -> Plan:
     """Supports set up, then Tsaritsa holds the field in Blessing of Honor. Odette Bursts every second rotation at first."""
     names = [m.name for m in members]
-    rank = {"Yae": 0, "Odette": 1, "Alyosha": 2, "Danica": 3, "CMC": 3, "Faruzan": 4, "Mitya": 5, "Vody": 6, "Qiqi": 7, "Diona": 2, "Tsaritsa": 9, 'Sucrose': 6, 'Beidou': 3}
+    rank = {"Yae": 0, "Odette": 1, "Alyosha": 2, "Danica": 3, "CMC": 3, "Faruzan": 4, "Mitya": 5, "Vody": 6, "Qiqi": 7, "Diona": 2, "Tsaritsa": 9, 'Sucrose': 6, 'Beidou': 3, 'Escoffier': 2}
     q_every = {n: 0 if n == "Yae" else 2 if n == "Odette" else 1 for n in names}
     return Plan(order=sorted(names, key=lambda n: rank[n]), ca_beams=[], q_every=q_every, tsaritsa_mode="honor", honor_pre=2, honor_tail=5)
 
@@ -1259,7 +1266,7 @@ def honor_plan(members: Sequence[Member]) -> Plan:
 def mitya_plan(members: Sequence[Member]) -> Plan:
     """Supports set up, then Mitya holds the field with an Overloaded core."""
     names = [m.name for m in members]
-    rank = {"Yae": 0, "Odette": 1, "Alyosha": 2, "Danica": 3, "CMC": 3, "Tsaritsa": 4, "Faruzan": 4, "Valeriy": 5, "Vody": 6, "Qiqi": 7, "Diona": 2, "Mitya": 9, 'Sucrose': 6}
+    rank = {"Yae": 0, "Odette": 1, "Alyosha": 2, "Danica": 3, "CMC": 3, "Tsaritsa": 4, "Faruzan": 4, "Valeriy": 5, "Vody": 6, "Qiqi": 7, "Diona": 2, "Mitya": 9, 'Sucrose': 6, 'Escoffier': 2}
     q_every = {n: 0 if n == "Yae" else 2 if n == "Odette" else 1 for n in names}
     return Plan(order=sorted(names, key=lambda n: rank[n]), ca_beams=[], q_every=q_every, mitya_mode="overload", mitya_field_s=12., mitya_min_beacons=3)
 
@@ -1270,7 +1277,7 @@ CARRY_PLAN_NAMES = ('Wriothesley', 'Cyno', 'CMC')
 def carry_plan(members: Sequence[Member], carry: str) -> Plan:
     """Supports set up, then Wriothesley, Cyno or the Cryo Traveler holds the field for carry_field_s."""
     names = [m.name for m in members]
-    rank = {"Yae": 0, "Odette": 1, "Alyosha": 2, "Danica": 3, "CMC": 3, "Tsaritsa": 4, "Faruzan": 4, "Mitya": 5, "Valeriy": 5, "Vody": 6, "Qiqi": 7, "Diona": 2, "Beidou": 3, 'Sucrose': 6}
+    rank = {"Yae": 0, "Odette": 1, "Alyosha": 2, "Danica": 3, "CMC": 3, "Tsaritsa": 4, "Faruzan": 4, "Mitya": 5, "Valeriy": 5, "Vody": 6, "Qiqi": 7, "Diona": 2, "Beidou": 3, 'Sucrose': 6, 'Escoffier': 2}
     q_every = {n: 0 if n == "Yae" else 2 if n == "Odette" else 1 for n in names}
     if carry == 'Mizuki' and 'Odette' in q_every:
         # Beside Mizuki, Odette starts out Bursting every rotation, as her Burst is the team's main Cryo (assumed starting
