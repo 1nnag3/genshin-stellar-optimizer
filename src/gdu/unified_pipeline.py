@@ -49,9 +49,12 @@ def record(result, scenario=BASELINE):
     names = result.tl.names
     ev = FightContext(result.allocation.as_members(), result.plan, scenario).ev(result.gear)
     damage = ev.character_damage(result.gear)
+    # Under Scenario.require_bursts a rotation whose ER threshold the build can't meet scores 0 (burst_shortfall says how
+    # many Bursts failed); its damage per character is kept for reference.
     return dict(id=key(result.allocation.members), target='Vesna' if 'Vesna' in names else 'Sandrone',
         members=[list(x) for x in result.allocation.members], configuration=result.allocation.label(), gold=result.allocation.gold,
-        dps=float(damage.sum() / 120), total_damage=float(damage.sum()), character_dps=dict(zip(names, (damage.sum(axis=1) / 120).tolist())),
+        burst_shortfall=ev.burst_shortfall() if scenario.require_bursts else 0,
+        dps=float(damage.sum() / 120) * ev.burst_factor(), total_damage=float(damage.sum()), character_dps=dict(zip(names, (damage.sum(axis=1) / 120).tolist())),
         names=names, gear=[asdict(g) for g in result.gear], plan=asdict(result.plan), scenario=asdict(scenario),
         fight_seconds=120, rotation_seconds=result.tl.avg_rotation, bursts=result.bursts, er_built=result.er_built,
         end_energy=result.tl.end_energy, stage=result.stage)

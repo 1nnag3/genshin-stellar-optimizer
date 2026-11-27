@@ -117,7 +117,9 @@ def setup(account,tsaritsa_c6,unown=(),limited_cap=None):
             # A character treated as a new pull gets talent level 10, like any new pull (gdu.rotation talent_levels).
             _talents = gdu.owned.talents
             gdu.owned.talents = lambda:{n:t for n,t in _talents().items() if n not in unown}
-        L.SC = replace(BASELINE,account=True,free_beams=True,name='best_team_by_gold_account')
+        # A Burst cadence needs the Energy for it (Scenario.require_bursts); BTBG_ALLOW_MISSED=1 restores the old scoring.
+        L.SC = replace(BASELINE,account=True,free_beams=True,name='best_team_by_gold_account',
+                       require_bursts=not os.environ.get('BTBG_ALLOW_MISSED'))
         L.options = account_options
         # Owned constellations replace Generic's partner rule; the player's own Valeriy rule applies instead.
         L.legal = A.valeriy_allowed

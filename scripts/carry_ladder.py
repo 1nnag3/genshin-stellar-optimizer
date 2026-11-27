@@ -124,6 +124,9 @@ def quick(job):
     lower_priority()
     carry,m = job[:2]
     sc = replace(SC,fight_seconds=job[2]) if len(job) > 2 else SC
+    # Screening ranks teams on borrowed starting gear, whose ER isn't tuned yet, so missed Bursts aren't penalised here;
+    # refine applies Scenario.require_bursts.
+    sc = replace(sc,require_bursts=False)
     ms = team_of(m)
     return FightContext(ms,PLANS[carry](ms),sc).dps(start_gear(carry,ms)),m
 
@@ -140,7 +143,7 @@ def grid(job):
     trials = trials[:1]+rng.sample(trials[1:],min(24,len(trials)-1))
     best = (0.,base)
     for p in trials:
-        v = FightContext(ms,p,SC).dps(gear)
+        v = FightContext(ms,p,replace(SC,require_bursts=False)).dps(gear)
         if v>best[0]:
             best = (v,p)
     return best[0],m,asdict(best[1])

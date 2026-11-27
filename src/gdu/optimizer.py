@@ -121,17 +121,33 @@ class FightContext:
             ans.append((name, (round(b['er'], 6), weapon, cr, aset)))
         return tuple(ans)
 
+    def er_cap(self, gear):
+        """The most ER each character can reach on this weapon and set: an ER sands and every ER roll."""
+        out = {}
+        b = budget(self.roll_budget)
+        for name, g in zip(self.names, gear):
+            top = copy.deepcopy(g)
+            top.sands = 'er'
+            top.rolls = {'er': b['max_per_type']}
+            out[name] = base_stats(name, top, self.holder, self.roll_budget)['er']
+        return out
+
     def ev(self, gear):
         profile = self.profile_key(gear)
         if profile not in self._ev_cache:
             geometry = replace(self.scenario, base_bonus='highest', name='geometry')
             tl = _timeline(self.cons_key, self.plan_key, geometry, profile)
             self._ev_cache[profile] = TeamEval(tl, self.scenario, self.roll_budget)
+        if self.scenario.require_bursts:
+            self._ev_cache[profile].er_cap = self.er_cap(gear)
             if len(self._ev_cache) > 8:
                 self._ev_cache.pop(next(iter(self._ev_cache)))
         return self._ev_cache[profile]
 
     def dps(self, gear):
+        if self.scenario.require_bursts:
+            # The rotation sets the ER floor: score the build raised to it (on a copy; the caller's gear is unchanged).
+            gear = fit_er(self, copy.deepcopy(gear), self.roll_budget)
         return self.ev(gear).dps(gear)
 
 
@@ -263,6 +279,8 @@ def initial_gear(ctx):
 
 
 def _result(alloc, ctx, gear, stage):
+    if ctx.scenario.require_bursts:
+        gear = fit_er(ctx, copy.deepcopy(gear), ctx.roll_budget)   # the result keeps the build raised to the ER floor
     ev = ctx.ev(gear)
     er = {n: base_stats(n, g, ctx.holder, ctx.roll_budget)['er'] for n, g in zip(ctx.names, gear)}
     return Result(alloc, ev.dps(gear), copy.deepcopy(gear), copy.deepcopy(ctx.plan), ev.tl, burst_summary(ev.tl), er, stage)
@@ -476,6 +494,83 @@ def policy_refit(alloc, best, scenario=BASELINE, quality='high'):
                 if r.dps > best.dps:
                     best = r
     return best
+
+
+def rotation_er(tl, name, er_now, counted=None):
+    """The ER a character needs for every Burst the rotation asked for in this fight: for each failed request, the Energy
+    cost less flat refunds since the last Burst, over the particle Energy (before ER) received in that time. Largest over
+    the failed requests; None when there is none, or when no particles arrive (ER can't help)."""
+    counted = set(counted or ())
+    cost = None
+    flat = 0.
+    raw = 0.
+    need = None
+    for e in getattr(tl, 'energy_events', []):
+        if e['character'] != name or e['t'] >= tl.fight:
+            continue
+        if e['event'] == 'particle':
+            raw += e['amount'] / max(er_now, 1e-9)
+        elif e['event'] == 'refund':
+            flat += e['amount']
+        elif e['event'] == 'burst':
+            cost = -e['amount']
+            flat = 0.
+            raw = 0.
+        elif e['event'] == 'missed_burst' and (e['t'], name) in counted:
+            from .data import character
+            c = cost or character(name)['energy_cost']
+            if raw <= 0:
+                return None
+            need = max(need or 0., (c - flat) / raw)
+    return need
+
+
+def add_er_roll(g, quality='high'):
+    """One more ER substat roll, taken from the most-stacked other substat, so the rest of the build's rolls are kept."""
+    others = {k: v for k, v in g.rolls.items() if k != 'er' and v > 0}
+    if others and sum(g.rolls.values()) >= budget(quality)['liquid']:
+        k = max(others, key=others.get)
+        g.rolls[k] -= 1
+        if not g.rolls[k]:
+            del g.rolls[k]
+    g.rolls['er'] = g.rolls.get('er', 0) + 1
+
+
+def fit_er(ctx, gear, quality='high'):
+    """Scenario.require_bursts: the rotation sets the ER floor. Simulate, find each character whose planned Bursts fail,
+    raise their ER to what the fight's Energy record says the rotation needs (ER rolls first, then an ER sands), and repeat
+    (a Burst moved in time changes the fight) until none fail or nothing more can be done. ER is only ever raised, so the
+    search can still add ER where it pays. Changes gear in place and returns it."""
+    if not ctx.scenario.require_bursts:
+        return gear
+    b = budget(quality)
+    for _ in range(5):
+        ev = ctx.ev(gear)
+        tl = ev.tl
+        counted = ev.counted_misses()
+        short = sorted({n for _, n in counted})
+        changed = False
+        for n in short:
+            i = ctx.names.index(n)
+            g = gear[i]
+            er_now = base_stats(n, g, ctx.holder, quality)['er']
+            need = rotation_er(tl, n, er_now, counted)
+            if need is None:
+                continue
+            need = max(need * 1.005, er_now + 1e-6)   # just over the requirement; at least one step up
+            while base_stats(n, g, ctx.holder, quality)['er'] < need:
+                if g.rolls.get('er', 0) < b['max_per_type']:
+                    add_er_roll(g, quality)
+                elif g.sands != 'er':
+                    g.sands = 'er'
+                    g.rolls['er'] = 0
+                    quick_rolls(g, quality)
+                else:
+                    break
+                changed = True
+        if not changed:
+            break
+    return gear
 
 
 def refine(alloc, seed, scenario=BASELINE, quality='high', deep=False):
