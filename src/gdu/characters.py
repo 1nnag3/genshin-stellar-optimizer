@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from itertools import combinations, product
 from typing import Dict, Iterable, List, Optional, Sequence, Tuple
 
-from .data import POOL
+from .data import POOL, character
 from .rotation import ELEMENT, CRYO, ELECTRO, Member
 
 BUDGET = 8
@@ -14,6 +14,8 @@ MAX_NORMAL_CONS = 6
 
 def char_gold(name: str, cons: int, signature: bool) -> int:
     """Gold cost of one character. Raises for an illegal state."""
+    if signature and character(name).get("signature") is None:
+        raise ValueError(f"{name} has no signature weapon in the data")  # e.g. Escoffier: nothing to buy
     if name in ('Qiqi', 'Valeriy'):
         return 0
     if name == 'Mizuki':

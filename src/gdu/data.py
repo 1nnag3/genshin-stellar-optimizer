@@ -9,7 +9,7 @@ ROOT = Path(__file__).resolve().parents[2]
 DATA = ROOT / "data" / "unified"
 RESULTS = ROOT / "results" / "unified"
 
-CHARACTERS = ["sandrone", "vesna", "tsaritsa", "danica", "odette", "yae", "mitya", "alyosha", "cmc", "faruzan", "vody", "qiqi", "diona", "valeriy", "beidou", "sucrose", "mizuki"]
+CHARACTERS = ["sandrone", "vesna", "tsaritsa", "danica", "odette", "yae", "mitya", "alyosha", "cmc", "faruzan", "vody", "qiqi", "diona", "valeriy", "beidou", "sucrose", "mizuki", "escoffier"]
 POOL = ["Tsaritsa", "Danica", "Yae", "Odette", "Mitya", "Alyosha"]
 HOLDERS = {"Sandrone", "Vesna", "Tsaritsa", "Danica", "Odette", "Mitya", "CMC"}
 

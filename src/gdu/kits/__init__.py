@@ -22,3 +22,4 @@ from .beidou import BeidouActions
 from .carries import CarryActions
 from .sucrose import SucroseActions
 from .mizuki import MizukiActions
+from .escoffier import EscoffierActions

@@ -193,12 +193,13 @@ DEFAULT_WEAPONS = {
     'Sucrose': 'Thrilling Tales of Dragon Slayers',
     # Craftable R5 catalyst with reaction EM and a Stellar bonus; Game Rant's F2P pick for Stellar Swirl Mizuki (2026-08).
     'Mizuki': 'Echoes of the Heart',
+    'Escoffier': 'Favonius Lance',  # assumed default: an Energy-friendly polearm; the search tries the others
 }
 SETS_BY_ELEMENT = {
-    CRYO: ['DDS', 'HotF', 'Starspark', 'ATK2', 'NO', 'ToM', 'GD', 'MH', 'INS'],
-    ELECTRO: ['DDS', 'HotF', 'ATK2', 'NO', 'ToM', 'TF', 'GD', 'INS'],
-    ANEMO: ['SP', 'HotF', 'VV', 'ATK2', 'NO', 'ToM', 'GD', 'INS'],
-    HYDRO: ['HotF', 'ToM', 'NO', 'ATK2', 'GD', 'INS'],
+    CRYO: ['DDS', 'HotF', 'Starspark', 'ATK2', 'NO', 'ToM', 'GD', 'MH', 'INS', 'EoSF'],
+    ELECTRO: ['DDS', 'HotF', 'ATK2', 'NO', 'ToM', 'TF', 'GD', 'INS', 'EoSF'],
+    ANEMO: ['SP', 'HotF', 'VV', 'ATK2', 'NO', 'ToM', 'GD', 'INS', 'EoSF'],
+    HYDRO: ['HotF', 'ToM', 'NO', 'ATK2', 'GD', 'INS', 'EoSF'],
 }
 
 
@@ -244,7 +245,9 @@ def initial_gear(ctx):
             'SP' if m.name in ('Vesna', 'Mizuki') else
             'DDS' if m.name == 'Sandrone' else
             'HotF' if m.name == furnace else
-            'ToM' if m.name in ('Faruzan', 'Vody') else
+            # Escoffier: her Frosty Parfaits (Skill DMG) keep ToM's team ATK up almost all the time; with Starspark her teams
+            # screened below Qiqi's although they tie once refined (2026-11-26 check).
+            'ToM' if m.name in ('Faruzan', 'Vody', 'Escoffier') else
             'Starspark' if ELEMENT[m.name] == CRYO else
             'NO'
         )
