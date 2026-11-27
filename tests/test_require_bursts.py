@@ -55,3 +55,14 @@ def test_unreachable_threshold_makes_the_rotation_unrealistic():
 def test_off_by_default():
     ctx = FightContext(TEAM, default_plan(TEAM), BASELINE)
     assert ctx.ev(low_er_gear(ctx)).burst_factor() == 1.
+
+
+def test_when_available_never_fails_a_burst():
+    from gdu.rotation import WHEN_AVAILABLE
+    plan = default_plan(TEAM)
+    plan.q_every['Sandrone'] = WHEN_AVAILABLE
+    ctx = FightContext(TEAM, plan, SC)
+    gear = low_er_gear(ctx)
+    ev = ctx.ev(gear)
+    assert not any(n == 'Sandrone' for _, n in ev.counted_misses())
+    assert ctx.dps(gear) > 0

@@ -506,15 +506,18 @@ class TeamEval:
                 flat[n] = 0.
                 raw[n] = 0.
             elif e['event'] == 'missed_burst':
+                if n in getattr(self.tl, 'when_available', ()):
+                    continue   # Bursts whenever the Energy is there: a Burst it can't afford isn't a failure
                 need = character(n)['energy_cost'] - flat.get(n, 0.)
                 cap = getattr(self, 'er_cap', {}).get(n, self.OPENING_ER_CAP)
                 if n not in cast and need > raw.get(n, 0.) * cap:
                     continue   # an opening Burst no build could have had the Energy for
                 out.append((e['t'], n))
+        flexible = getattr(self.tl, 'when_available', set())
         if not getattr(self.tl, 'energy_events', None):
-            out = [(t, n) for t, n in self.tl.burst_missed if t < self.tl.fight]
+            out = [(t, n) for t, n in self.tl.burst_missed if t < self.tl.fight and n not in flexible]
         # A character asked to Burst who never manages one isn't in an opening: all their failed requests count.
-        never = {n for t, n in self.tl.burst_missed if t < self.tl.fight} - cast
+        never = {n for t, n in self.tl.burst_missed if t < self.tl.fight} - cast - flexible
         out += [(t, n) for t, n in self.tl.burst_missed if t < self.tl.fight and n in never and (t, n) not in out]
         return out
 
