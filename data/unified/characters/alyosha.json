@@ -23,5 +23,7 @@
     "c6_stacks": 2, "c6_active_em": 100
   },
   "fixed_constellation": 6,
+  "burst_cadence": "strict",
+  "burst_cadence_source": "Kit: his Burst (field plus Tugarin) carries his buffs and damage. Measured 2026-11-27 under the ER rule: no Burst costs 21-61% team DPS, so 'whenever available' is not tried.",
   "notes": "Fixed at C6 R0 per project rules. C6 means E and Q are level 13 and Hunter's Precision stacks twice. Buffs apply only to the on-field character. No Stellar Jubilee Base DMG bonus."
 }
