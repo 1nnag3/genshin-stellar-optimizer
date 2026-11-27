@@ -85,3 +85,14 @@ def test_cadence_fit_never_lowers_a_result():
     out = cadence_fit(alloc, res, SC)
     assert out.dps >= res.dps
     assert cadence_fit(alloc, res, BASELINE) is res   # off without require_bursts
+
+
+def test_fight_cache_stays_bounded_without_require_bursts():
+    """FightContext keeps at most 8 scored fights in every scenario, not only under require_bursts."""
+    ctx = FightContext(TEAM, default_plan(TEAM), replace(SC, require_bursts=False))
+    gear = low_er_gear(ctx)
+    for k in range(10):   # ten ER roll counts, more than the cache keeps
+        g = copy.deepcopy(gear)
+        g[0].rolls = {'er': k}   # a different ER is a different fight profile
+        ctx.ev(g)
+    assert len(ctx._ev_cache) <= 8

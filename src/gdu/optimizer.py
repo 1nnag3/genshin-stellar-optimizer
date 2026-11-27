@@ -160,10 +160,10 @@ class FightContext:
             geometry = replace(self.scenario, base_bonus='highest', name='geometry')
             tl = _timeline(self.cons_key, self.plan_key, geometry, profile)
             self._ev_cache[profile] = TeamEval(tl, self.scenario, self.roll_budget)
-        if self.scenario.require_bursts:
-            self._ev_cache[profile].er_cap = self.er_cap(gear)
             if len(self._ev_cache) > 8:
                 self._ev_cache.pop(next(iter(self._ev_cache)))
+        if self.scenario.require_bursts:
+            self._ev_cache[profile].er_cap = self.er_cap(gear)
         return self._ev_cache[profile]
 
     def dps(self, gear):

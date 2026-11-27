@@ -5,7 +5,7 @@ import numpy as np
 from .constants import *
 from .data import character, artifacts, mechanics, HOLDERS
 from .artifacts import budget, four_star_scales, roll_value, set_effects, set_static, team_set_effects
-from .weapons import weapon_data, weapon_static, weapon_effects, window_mask, casts
+from .weapons import weapon_data, weapon_static, weapon_effects, window_mask, casts, account_effect
 from .damage import stellar_hit, talent_hit, crit_multiplier, res_multiplier, def_multiplier
 
 
@@ -253,7 +253,6 @@ class TeamEval:
                 x['flat'] = x['flat'] + .008 * x['hp']
             if g.weapon == 'Primordial Jade Cutter':
                 # meropide.cn: ATK +1.2% of max HP at R1 (the account's refinement in Account mode); its +20% HP is static.
-                from .weapons import account_effect
                 x['flat'] = x['flat'] + account_effect(g.weapon, weapon_data(g.weapon)['effect'], self.scenario)['hp_to_atk'] * x['hp']
             if g.weapon == 'Staff of the Scarlet Sands':
                 own_skill = t[(a['owner'] == i) & np.array([str(l).endswith(('Secret Rite', 'Mortuary Rite')) for l in tl.labels], dtype=bool)]
@@ -302,7 +301,7 @@ class TeamEval:
                         out[m]['em'] = out[m]['em'] + 40.
             if g.weapon == 'Breezeborne Refrain':
                 # meropide.cn: several copies in a team don't stack, so only the union of the holders' windows counts.
-                from .weapons import account_effect, breezeborne_mask
+                from .weapons import breezeborne_mask
                 wi = tl.names.index(n)
                 fx = account_effect(g.weapon, weapon_data(g.weapon)['effect'], self.scenario)
                 mask = breezeborne_mask(tl, wi, fx).astype(float)
@@ -313,7 +312,7 @@ class TeamEval:
                     out[m]['stellar'] = out[m]['stellar'] + fx['team_stellar'] * gain
             if g.weapon == 'Elegy for the End':
                 # The party buff (EM and ATK%) for every member while the holder's Millennial Movement is up.
-                from .weapons import account_effect, elegy_mask
+                from .weapons import elegy_mask
                 fx = account_effect(g.weapon, weapon_data(g.weapon)['effect'], self.scenario)
                 mask = elegy_mask(tl, tl.names.index(n), fx).astype(float)
                 for m in out:
