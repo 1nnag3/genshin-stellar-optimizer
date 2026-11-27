@@ -51,6 +51,9 @@ ENERGY_WEAPONS = {
 ENERGY_WEAPONS |= {'Cashflow Supervision', 'Beyond the Chrysalis', 'Exaiphanes Blade', 'Amenoma Kageuchi', 'Prototype Amber'}
 
 
+WHEN_AVAILABLE = -1   # Plan.q_every: Burst whenever the Energy is there (the player's rule, 2026-11-27)
+
+
 @dataclass(frozen=True)
 class Scenario:
     """Uncertain mechanics and timing. Every field is exercised in sensitivity runs."""
@@ -156,6 +159,8 @@ class Plan:
     """What the team does during one rotation."""
     order: Sequence[str]
     ca_beams: Sequence[int]
+    # Burst cadence per character: 1 every rotation, 2 every other, 0 never, WHEN_AVAILABLE (-1) whenever the Energy is there.
+    # Under Scenario.require_bursts, 1 and 2 are strict (the ER must pay for each), WHEN_AVAILABLE never fails a Burst.
     q_every: Dict[str, int] = field(default_factory=dict)
     sandrone_q_after: int = 0
     vesna_q_early: bool = True
@@ -1220,6 +1225,8 @@ class Simulator(
         self.tl.t_end = t
         self.drive(self.tl.fight - 1e-8)
         self.tl.energy_events = self.ledger.events if self.ledger else []
+        # Characters who Burst whenever the Energy is there: a Burst they can't afford isn't a failed plan.
+        self.tl.when_available = {n for n, v in self.plan.q_every.items() if v == WHEN_AVAILABLE}
         self.tl.er_profile = dict(self.er)   # each character's ER in this fight (gdu.evaluate.TeamEval.counted_misses)
         self.tl.end_energy = dict(self.energy or {})
         self.tl.finalize()
@@ -1236,7 +1243,7 @@ class Simulator(
         every = self.plan.q_every.get(name, 1)
         if every == 0:
             return False
-        if every == 1:
+        if every in (1, WHEN_AVAILABLE):
             return True
         return cycle % every == 0
 

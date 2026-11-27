@@ -6,7 +6,7 @@ from functools import lru_cache
 from itertools import permutations
 from types import SimpleNamespace
 import numpy as np
-from .rotation import Member, Plan, Scenario, BASELINE, LOCKED_C1_BEAMS, default_plan, default_order, simulate, ENERGY_WEAPONS
+from .rotation import Member, Plan, Scenario, BASELINE, LOCKED_C1_BEAMS, default_plan, default_order, simulate, ENERGY_WEAPONS, WHEN_AVAILABLE
 from .characters import Allocation
 from .constants import *
 from .evaluate import Gear, TeamEval, base_stats, optimize_rolls
@@ -35,6 +35,10 @@ PLAN_EXTRAS = (
     'cmc_q_end', 'cmc_combo', 'cmc_support_ca_s', 'cmc_freezing_ice',
 )
 PLAN_DEFAULTS = {f: Plan.__dataclass_fields__[f].default for f in PLAN_EXTRAS}
+
+
+# Burst cadences the rotation search tries: never, every rotation, every other, whenever the Energy is there.
+CADENCES = (0, 1, 2, WHEN_AVAILABLE)
 
 
 def plan_key(p):
@@ -346,7 +350,7 @@ def rotation_trials(members, plan, openings=True, free_beams=False):
         for n in plan.q_every:
             if n == 'Yae':
                 continue
-            for cadence in (0, 1, 2):
+            for cadence in CADENCES:
                 if cadence != plan.q_every[n]:
                     yield replace(plan, q_every={**plan.q_every, n: cadence})
         # Mizuki's turn lasts exactly her Dreamdrifter (kits/mizuki.py), so carry_field_s doesn't apply to her.
@@ -373,7 +377,7 @@ def rotation_trials(members, plan, openings=True, free_beams=False):
     for n in plan.q_every:
         if n == 'Yae':
             continue
-        for cadence in (0, 1, 2):
+        for cadence in CADENCES:
             if cadence != plan.q_every[n]:
                 yield replace(plan, q_every={**plan.q_every, n: cadence})
     if 'CMC' in plan.order:
@@ -475,7 +479,7 @@ def policy_refit(alloc, best, scenario=BASELINE, quality='high'):
         if n == 'Yae':
             continue
         i = sorted(alloc.names).index(n)
-        for cadence in (0, 1, 2):
+        for cadence in CADENCES:
             plan = replace(best.plan, q_every={**best.plan.q_every, n: cadence})
             ctx = FightContext(members, plan, scenario, quality)
             for er in ((0,) if cadence == 0 else tuple(x for x in (0, 4, 8, 10) if x <= b['max_per_type'])):
@@ -485,7 +489,7 @@ def policy_refit(alloc, best, scenario=BASELINE, quality='high'):
                 r = _result(alloc, ctx, gear, best.stage)
                 if r.dps > best.dps:
                     best = r
-            if cadence == 1 and best.gear[i].sands != 'er':
+            if cadence in (1, WHEN_AVAILABLE) and best.gear[i].sands != 'er':
                 gear = copy.deepcopy(best.gear)
                 gear[i].sands = 'er'
                 gear[i].rolls['er'] = min(10, b['max_per_type'])
