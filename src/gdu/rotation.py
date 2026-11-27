@@ -124,6 +124,10 @@ class Scenario:
     val_flat_scale: float = 1.
     # Stygian boss key from gdu.bosses.BOSSES. Empty: the standard 10% RES dummy with no mechanics.
     boss: str = ''
+    # True: a Burst cadence (Plan.q_every) is part of the rotation. Once the rotation is fixed, its fight sets an ER threshold
+    # per character (gdu.optimizer.fit_er raises gear to it); only builds meeting it count, and a rotation whose threshold
+    # can't be met is unrealistic and scores 0 (gdu.evaluate.TeamEval.burst_factor). The player's rule, 2026-11-26.
+    require_bursts: bool = False
 
     def __post_init__(self):
         object.__setattr__(self, 'sweep_icd', tuple(self.sweep_icd))
@@ -1210,6 +1214,7 @@ class Simulator(
         self.tl.t_end = t
         self.drive(self.tl.fight - 1e-8)
         self.tl.energy_events = self.ledger.events if self.ledger else []
+        self.tl.er_profile = dict(self.er)   # each character's ER in this fight (gdu.evaluate.TeamEval.counted_misses)
         self.tl.end_energy = dict(self.energy or {})
         self.tl.finalize()
         return self.tl
