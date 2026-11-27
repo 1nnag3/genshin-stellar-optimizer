@@ -6,7 +6,7 @@ from functools import lru_cache
 from itertools import permutations
 from types import SimpleNamespace
 import numpy as np
-from .rotation import Member, Plan, Scenario, BASELINE, LOCKED_C1_BEAMS, default_plan, default_order, simulate, ENERGY_WEAPONS
+from .rotation import Member, Plan, Scenario, BASELINE, LOCKED_C1_BEAMS, default_plan, default_order, simulate, ENERGY_WEAPONS, WHEN_AVAILABLE
 from .characters import Allocation
 from .constants import *
 from .evaluate import Gear, TeamEval, base_stats, optimize_rolls
@@ -35,6 +35,28 @@ PLAN_EXTRAS = (
     'cmc_q_end', 'cmc_combo', 'cmc_support_ca_s', 'cmc_freezing_ice',
 )
 PLAN_DEFAULTS = {f: Plan.__dataclass_fields__[f].default for f in PLAN_EXTRAS}
+
+
+# Burst cadences the rotation search tries: never, every rotation, every other, whenever the Energy is there.
+CADENCES = (0, 1, 2, WHEN_AVAILABLE)
+
+
+def burst_class(name):
+    """The kit's Burst class (character data 'burst_cadence'): 'strict' (the Burst is the core of the kit, so it is always
+    paid for; 'whenever available' isn't tried), 'never' (the Burst is skipped), or 'test' (default: the team decides, so
+    cadence_fit compares strict with 'whenever available' after each refine)."""
+    from .data import character
+    return character(name).get('burst_cadence', 'test')
+
+
+def cadences_for(name):
+    """Burst cadences worth trying for this character, from the kit's Burst class."""
+    cls = burst_class(name)
+    if cls == 'never':
+        return (0,)
+    if cls == 'strict':
+        return (0, 1, 2)
+    return CADENCES
 
 
 def plan_key(p):
@@ -121,6 +143,17 @@ class FightContext:
             ans.append((name, (round(b['er'], 6), weapon, cr, aset)))
         return tuple(ans)
 
+    def er_cap(self, gear):
+        """The most ER each character can reach on this weapon and set: an ER sands and every ER roll."""
+        out = {}
+        b = budget(self.roll_budget)
+        for name, g in zip(self.names, gear):
+            top = copy.deepcopy(g)
+            top.sands = 'er'
+            top.rolls = {'er': b['max_per_type']}
+            out[name] = base_stats(name, top, self.holder, self.roll_budget)['er']
+        return out
+
     def ev(self, gear):
         profile = self.profile_key(gear)
         if profile not in self._ev_cache:
@@ -129,9 +162,14 @@ class FightContext:
             self._ev_cache[profile] = TeamEval(tl, self.scenario, self.roll_budget)
             if len(self._ev_cache) > 8:
                 self._ev_cache.pop(next(iter(self._ev_cache)))
+        if self.scenario.require_bursts:
+            self._ev_cache[profile].er_cap = self.er_cap(gear)
         return self._ev_cache[profile]
 
     def dps(self, gear):
+        if self.scenario.require_bursts:
+            # The rotation sets the ER floor: score the build raised to it (on a copy; the caller's gear is unchanged).
+            gear = fit_er(self, copy.deepcopy(gear), self.roll_budget)
         return self.ev(gear).dps(gear)
 
 
@@ -193,12 +231,13 @@ DEFAULT_WEAPONS = {
     'Sucrose': 'Thrilling Tales of Dragon Slayers',
     # Craftable R5 catalyst with reaction EM and a Stellar bonus; Game Rant's F2P pick for Stellar Swirl Mizuki (2026-08).
     'Mizuki': 'Echoes of the Heart',
+    'Escoffier': 'Favonius Lance',  # assumed default: an Energy-friendly polearm; the search tries the others
 }
 SETS_BY_ELEMENT = {
-    CRYO: ['DDS', 'HotF', 'Starspark', 'ATK2', 'NO', 'ToM', 'GD', 'MH', 'INS'],
-    ELECTRO: ['DDS', 'HotF', 'ATK2', 'NO', 'ToM', 'TF', 'GD', 'INS'],
-    ANEMO: ['SP', 'HotF', 'VV', 'ATK2', 'NO', 'ToM', 'GD', 'INS'],
-    HYDRO: ['HotF', 'ToM', 'NO', 'ATK2', 'GD', 'INS'],
+    CRYO: ['DDS', 'HotF', 'Starspark', 'ATK2', 'NO', 'ToM', 'GD', 'MH', 'INS', 'EoSF'],
+    ELECTRO: ['DDS', 'HotF', 'ATK2', 'NO', 'ToM', 'TF', 'GD', 'INS', 'EoSF'],
+    ANEMO: ['SP', 'HotF', 'VV', 'ATK2', 'NO', 'ToM', 'GD', 'INS', 'EoSF'],
+    HYDRO: ['HotF', 'ToM', 'NO', 'ATK2', 'GD', 'INS', 'EoSF'],
 }
 
 
@@ -244,7 +283,9 @@ def initial_gear(ctx):
             'SP' if m.name in ('Vesna', 'Mizuki') else
             'DDS' if m.name == 'Sandrone' else
             'HotF' if m.name == furnace else
-            'ToM' if m.name in ('Faruzan', 'Vody') else
+            # Escoffier: her Frosty Parfaits (Skill DMG) keep ToM's team ATK up almost all the time; with Starspark her teams
+            # screened below Qiqi's although they tie once refined (2026-11-26 check).
+            'ToM' if m.name in ('Faruzan', 'Vody', 'Escoffier') else
             'Starspark' if ELEMENT[m.name] == CRYO else
             'NO'
         )
@@ -260,6 +301,8 @@ def initial_gear(ctx):
 
 
 def _result(alloc, ctx, gear, stage):
+    if ctx.scenario.require_bursts:
+        gear = fit_er(ctx, copy.deepcopy(gear), ctx.roll_budget)   # the result keeps the build raised to the ER floor
     ev = ctx.ev(gear)
     er = {n: base_stats(n, g, ctx.holder, ctx.roll_budget)['er'] for n, g in zip(ctx.names, gear)}
     return Result(alloc, ev.dps(gear), copy.deepcopy(gear), copy.deepcopy(ctx.plan), ev.tl, burst_summary(ev.tl), er, stage)
@@ -325,7 +368,7 @@ def rotation_trials(members, plan, openings=True, free_beams=False):
         for n in plan.q_every:
             if n == 'Yae':
                 continue
-            for cadence in (0, 1, 2):
+            for cadence in cadences_for(n):
                 if cadence != plan.q_every[n]:
                     yield replace(plan, q_every={**plan.q_every, n: cadence})
         # Mizuki's turn lasts exactly her Dreamdrifter (kits/mizuki.py), so carry_field_s doesn't apply to her.
@@ -352,7 +395,7 @@ def rotation_trials(members, plan, openings=True, free_beams=False):
     for n in plan.q_every:
         if n == 'Yae':
             continue
-        for cadence in (0, 1, 2):
+        for cadence in cadences_for(n):
             if cadence != plan.q_every[n]:
                 yield replace(plan, q_every={**plan.q_every, n: cadence})
     if 'CMC' in plan.order:
@@ -454,7 +497,7 @@ def policy_refit(alloc, best, scenario=BASELINE, quality='high'):
         if n == 'Yae':
             continue
         i = sorted(alloc.names).index(n)
-        for cadence in (0, 1, 2):
+        for cadence in cadences_for(n):
             plan = replace(best.plan, q_every={**best.plan.q_every, n: cadence})
             ctx = FightContext(members, plan, scenario, quality)
             for er in ((0,) if cadence == 0 else tuple(x for x in (0, 4, 8, 10) if x <= b['max_per_type'])):
@@ -464,7 +507,7 @@ def policy_refit(alloc, best, scenario=BASELINE, quality='high'):
                 r = _result(alloc, ctx, gear, best.stage)
                 if r.dps > best.dps:
                     best = r
-            if cadence == 1 and best.gear[i].sands != 'er':
+            if cadence in (1, WHEN_AVAILABLE) and best.gear[i].sands != 'er':
                 gear = copy.deepcopy(best.gear)
                 gear[i].sands = 'er'
                 gear[i].rolls['er'] = min(10, b['max_per_type'])
@@ -473,6 +516,83 @@ def policy_refit(alloc, best, scenario=BASELINE, quality='high'):
                 if r.dps > best.dps:
                     best = r
     return best
+
+
+def rotation_er(tl, name, er_now, counted=None):
+    """The ER a character needs for every Burst the rotation asked for in this fight: for each failed request, the Energy
+    cost less flat refunds since the last Burst, over the particle Energy (before ER) received in that time. Largest over
+    the failed requests; None when there is none, or when no particles arrive (ER can't help)."""
+    counted = set(counted or ())
+    cost = None
+    flat = 0.
+    raw = 0.
+    need = None
+    for e in getattr(tl, 'energy_events', []):
+        if e['character'] != name or e['t'] >= tl.fight:
+            continue
+        if e['event'] == 'particle':
+            raw += e['amount'] / max(er_now, 1e-9)
+        elif e['event'] == 'refund':
+            flat += e['amount']
+        elif e['event'] == 'burst':
+            cost = -e['amount']
+            flat = 0.
+            raw = 0.
+        elif e['event'] == 'missed_burst' and (e['t'], name) in counted:
+            from .data import character
+            c = cost or character(name)['energy_cost']
+            if raw <= 0:
+                return None
+            need = max(need or 0., (c - flat) / raw)
+    return need
+
+
+def add_er_roll(g, quality='high'):
+    """One more ER substat roll, taken from the most-stacked other substat, so the rest of the build's rolls are kept."""
+    others = {k: v for k, v in g.rolls.items() if k != 'er' and v > 0}
+    if others and sum(g.rolls.values()) >= budget(quality)['liquid']:
+        k = max(others, key=others.get)
+        g.rolls[k] -= 1
+        if not g.rolls[k]:
+            del g.rolls[k]
+    g.rolls['er'] = g.rolls.get('er', 0) + 1
+
+
+def fit_er(ctx, gear, quality='high'):
+    """Scenario.require_bursts: the rotation sets the ER floor. Simulate, find each character whose planned Bursts fail,
+    raise their ER to what the fight's Energy record says the rotation needs (ER rolls first, then an ER sands), and repeat
+    (a Burst moved in time changes the fight) until none fail or nothing more can be done. ER is only ever raised, so the
+    search can still add ER where it pays. Changes gear in place and returns it."""
+    if not ctx.scenario.require_bursts:
+        return gear
+    b = budget(quality)
+    for _ in range(5):
+        ev = ctx.ev(gear)
+        tl = ev.tl
+        counted = ev.counted_misses()
+        short = sorted({n for _, n in counted})
+        changed = False
+        for n in short:
+            i = ctx.names.index(n)
+            g = gear[i]
+            er_now = base_stats(n, g, ctx.holder, quality)['er']
+            need = rotation_er(tl, n, er_now, counted)
+            if need is None:
+                continue
+            need = max(need * 1.005, er_now + 1e-6)   # just over the requirement; at least one step up
+            while base_stats(n, g, ctx.holder, quality)['er'] < need:
+                if g.rolls.get('er', 0) < b['max_per_type']:
+                    add_er_roll(g, quality)
+                elif g.sands != 'er':
+                    g.sands = 'er'
+                    g.rolls['er'] = 0
+                    quick_rolls(g, quality)
+                else:
+                    break
+                changed = True
+        if not changed:
+            break
+    return gear
 
 
 def refine(alloc, seed, scenario=BASELINE, quality='high', deep=False):
@@ -504,6 +624,83 @@ def refine(alloc, seed, scenario=BASELINE, quality='high', deep=False):
         if r.dps > best.dps:
             best = r
     best = policy_refit(alloc, best, scenario, quality)
+    best = cadence_fit(alloc, best, scenario, quality)
+    return best
+
+
+def strip_er(g, quality='high'):
+    """The same build with no ER substat rolls and no ER sands (the freed rolls redistributed by quick_rolls)."""
+    g = copy.deepcopy(g)
+    g.rolls.pop('er', None)
+    if g.sands == 'er':
+        g.sands = 'atk_pct'
+    quick_rolls(g, quality)
+    return g
+
+
+def er_sweep(ctx, base, i, quality='high'):
+    """'Whenever available' ER for character i, coarse to fine: ER substat rolls at 0, 3, 6, 9 and the maximum, then one
+    and two rolls either side of the two best; an ER sands is tried the same way only when the best was at the maximum rolls
+    (more ER was still paying). Each roll count is the same build an every-roll sweep would score. Returns the two best."""
+    top = budget(quality)['max_per_type']
+    memo = {}
+
+    def at(sands, k):
+        if (sands, k) not in memo:
+            g = copy.deepcopy(base)
+            if sands != g[i].sands:
+                g[i].sands = sands
+                quick_rolls(g[i], quality)
+            for _ in range(k):
+                add_er_roll(g[i], quality)
+            memo[(sands, k)] = (ctx.dps(g), g)
+        return memo[(sands, k)]
+
+    def sweep(sands):
+        coarse = sorted({0, 3, 6, 9, top} & set(range(top + 1)))
+        for k in sorted(coarse, key=lambda x: -at(sands, x)[0])[:2]:   # around the two best coarse points
+            for x in (k - 2, k - 1, k + 1, k + 2):
+                if 0 <= x <= top:
+                    at(sands, x)
+        return max((x for (s, x) in memo if s == sands), key=lambda x: at(sands, x)[0])
+
+    if sweep(base[i].sands) == top and base[i].sands != 'er':
+        sweep('er')
+    return [g for _, g in sorted(memo.values(), key=lambda x: -x[0])[:2]]
+
+
+def cadence_fit(alloc, best, scenario=BASELINE, quality='high'):
+    """Scenario.require_bursts: for each Bursting character whose kit leaves the cadence to the team (burst_class 'test'),
+    compare strict Bursts (ER raised to the rotation's threshold) with 'whenever available' (that character's ER swept one
+    roll at a time, with and without an ER sands). Both keep everything else, and both get their other substats re-optimised
+    (optimize_rolls, ER held), so the comparison is fair. Keeps whichever scores best; never returns a worse result."""
+    if not scenario.require_bursts:
+        return best
+    members = alloc.as_members()
+    b = budget(quality)
+    names = sorted(alloc.names)
+    for n in names:
+        q = best.plan.q_every.get(n, 0)
+        if q == 0 or burst_class(n) != 'test':
+            continue
+        i = names.index(n)
+        options = []
+        for cadence in ((q if q in (1, 2) else 1), WHEN_AVAILABLE):
+            plan = replace(best.plan, q_every={**best.plan.q_every, n: cadence})
+            ctx = FightContext(members, plan, scenario, quality)
+            base = copy.deepcopy(best.gear)
+            base[i] = strip_er(base[i], quality)
+            if cadence != WHEN_AVAILABLE:
+                trials = [fit_er(ctx, copy.deepcopy(base), quality)]
+            else:
+                trials = er_sweep(ctx, base, i, quality)
+            for g in trials:
+                g = fit_er(ctx, copy.deepcopy(g), quality)
+                optimize_rolls(ctx.ev(g), g, passes=1)
+                options.append(_result(alloc, ctx, g, best.stage))
+        top = max(options, key=lambda r: r.dps)
+        if top.dps > best.dps:
+            best = top
     return best
 
 

@@ -11,6 +11,7 @@ so one Timeline can be scored against many builds.
 from __future__ import annotations
 
 import heapq
+import itertools
 import operator
 from dataclasses import dataclass, field
 from typing import Dict, List, Optional, Sequence, Tuple
@@ -31,6 +32,7 @@ from .kits import (
     OdetteActions,
     SandroneActions,
     MizukiActions,
+    EscoffierActions,
     SucroseActions,
     TsaritsaActions,
     ValeriyActions,
@@ -48,6 +50,9 @@ ENERGY_WEAPONS = {
 
 # Cashflow Supervision is here because its ATK SPD changes Wriothesley's timeline.
 ENERGY_WEAPONS |= {'Cashflow Supervision', 'Beyond the Chrysalis', 'Exaiphanes Blade', 'Amenoma Kageuchi', 'Prototype Amber'}
+
+
+WHEN_AVAILABLE = -1   # Plan.q_every: Burst whenever the Energy is there (the player's rule, 2026-11-27)
 
 
 @dataclass(frozen=True)
@@ -85,6 +90,9 @@ class Scenario:
     particle_factor: float = 1.0
     cryo_interval_factor: float = 1.0
     fav_mode: str = 'credit'
+    # True: Favonius procs from the wielder's off-field hits too (the game's behaviour); False: on-field hits only (before
+    # 2026-11-26).
+    fav_offfield: bool = True
     seed: int = 0
     freezeable: bool = False
     # Swirl re-applies the swirled element to the swirled target (gauge swirl_reapply_units). Off by default: sources disagree
@@ -123,6 +131,10 @@ class Scenario:
     val_flat_scale: float = 1.
     # Stygian boss key from gdu.bosses.BOSSES. Empty: the standard 10% RES dummy with no mechanics.
     boss: str = ''
+    # True: a Burst cadence (Plan.q_every) is part of the rotation. Once the rotation is fixed, its fight sets an ER threshold
+    # per character (gdu.optimizer.fit_er raises gear to it); only builds meeting it count, and a rotation whose threshold
+    # can't be met is unrealistic and scores 0 (gdu.evaluate.TeamEval.burst_factor). The player's rule, 2026-11-26.
+    require_bursts: bool = False
 
     def __post_init__(self):
         object.__setattr__(self, 'sweep_icd', tuple(self.sweep_icd))
@@ -148,6 +160,8 @@ class Plan:
     """What the team does during one rotation."""
     order: Sequence[str]
     ca_beams: Sequence[int]
+    # Burst cadence per character: 1 every rotation, 2 every other, 0 never, WHEN_AVAILABLE (-1) whenever the Energy is there.
+    # Under Scenario.require_bursts, 1 and 2 are strict (the ER must pay for each), WHEN_AVAILABLE never fails a Burst.
     q_every: Dict[str, int] = field(default_factory=dict)
     sandrone_q_after: int = 0
     vesna_q_early: bool = True
@@ -236,11 +250,15 @@ class Timeline:
             'cmc_em', 'cmc_stellar', 'far_bonus', 'far_flat', 'cryo_aura',
             'vody_active', 'vody_heal', 'vody_horn', 'wandering', 'active_owner',
             'a1_factor', 'glimpse', 'val_ratio', 'suc_share', 'suc_c6',
-            'miz_dd', 'miz_c1',
+            'miz_dd', 'miz_c1', 'esc_c2',
         }
         # One pass over the rows for every scalar column (same values as one list per key).
         klist = sorted(keys)
-        mat = np.array([[r.get(k, 0.0) for k in klist] for r in rows], dtype=float).reshape(len(rows), len(klist))
+        # Each row merged over the defaults and read with one itemgetter (C-level), flattened straight into an array.
+        kdefaults = dict.fromkeys(klist, 0.0)
+        kpick = operator.itemgetter(*klist)
+        mat = np.fromiter(itertools.chain.from_iterable(kpick({**kdefaults, **r}) for r in rows), dtype=float,
+                          count=len(rows) * len(klist)).reshape(len(rows), len(klist))
         for j, key in enumerate(klist):
             self.arrays[key] = np.ascontiguousarray(mat[:, j])
         self.labels = np.array([r["label"] for r in rows], dtype=object)
@@ -255,9 +273,9 @@ class Timeline:
         n = len(self.names)
         defaults = dict.fromkeys(pkeys, 0.)
         pick = operator.itemgetter(*pkeys)
-        table = np.array(
-            [[pick({**defaults, **st}) for st in (r.get('states') or [r] * n)] for r in rows],
-            dtype=float,
+        table = np.fromiter(
+            itertools.chain.from_iterable(pick({**defaults, **st}) for r in rows for st in (r.get('states') or [r] * n)),
+            dtype=float, count=len(rows) * n * len(pkeys),
         ).reshape(len(rows), n, len(pkeys))
         for j, key in enumerate(pkeys):
             self.arrays['p_' + key] = np.ascontiguousarray(table[:, :, j].T)
@@ -300,6 +318,7 @@ class Simulator(
     CarryActions,
     SucroseActions,
     MizukiActions,
+    EscoffierActions,
 ):
     def __init__(
         self,
@@ -453,6 +472,9 @@ class Simulator(
         self.vody_heal_until = -1e9
         self.vody_horn_until = -1e9
         self.vody_shred_until = -1e9
+        self.esc_shred_until = -1e9
+        self.esc_c2_stacks = 0
+        self.esc_c2_until = -1e9
         self.vody_quill_until = -1e9
         self.vody_anemo_until = -1e9
         self.lead = 0
@@ -829,6 +851,10 @@ class Simulator(
                     res += mcfg['constellations']['c2_res']
             if name == 'Mizuki' and t < self.miz_a4_until:
                 em += mcfg['passives']['a4_em']
+        if 'Escoffier' in self.members and element in (CRYO, HYDRO) and t < self.esc_shred_until:
+            # Escoffier A4 (kits/escoffier.py): Hydro/Cryo RES shred by the party's Hydro and Cryo member count.
+            count = sum(ELEMENT[n] in (CRYO, HYDRO) for n in self.names)
+            res += self.cfg['Escoffier']['passives']['a4_shred_by_hydro_cryo_count'][min(4, count)]
         vactive = 'Vody' in self.members and t < self.vody_until
         wandering = (self.vortex.active is not None and self.vortex.active.get('wandering', False)) or t < self.wandering_until
         if 'Vody' in self.members:
@@ -911,6 +937,8 @@ class Simulator(
             row['states'][self.owner_id[name]].update({k: v for k, v in extra.items() if k in row['states'][self.owner_id[name]]})
         row['quill'] = self.consume_quill(name, t, kind, element)
         row['states'][self.owner_id[name]]['quill'] = row['quill']
+        if 'Escoffier' in self.members:
+            row['esc_c2'] = self.esc_c2_ratio(t, name, kind, element, group)
         if kind == TALENT and element == ANEMO and t < self.far_until and self.proc_ready(name, 'Faruzan A4', .8, t):
             row['far_flat'] = 1.
         self.tl.rows.append(row)
@@ -951,14 +979,17 @@ class Simulator(
         return False
 
     def energy_hooks(self, t, name, kind, triggered):
-        """Actual on-field Favonius opportunity; no elemental or off-field Favonius particles."""
+        """Favonius: a CRIT hit by the wielder, on or off the field, makes 3 particles (6 s cooldown at R5), which the
+        on-field character catches in full and the others at the off-field rate (receive_particle). Off-field procs added
+        2026-11-26 (the player's correction): Favonius triggers on any of the wielder's hits, e.g. Yae's Sakura while she's off
+        the field. Off-field procs can be switched off with Scenario.fav_offfield = False."""
         if self.energy is None:
             return
         weapon = self.weapon.get(name)
         if not weapon:
             return
         e = self.effects.get(weapon, {})
-        if e.get("favonius") and self.owner_on_field(name, t) and t - self.proc_last.get((name, 'favonius'), -1e9) >= 6.:
+        if e.get("favonius") and (self.sc.fav_offfield or self.owner_on_field(name, t)) and t - self.proc_last.get((name, 'favonius'), -1e9) >= 6.:
             cr = float(np.clip(self.cr_profile[name] + self.snapshot(name, t, ELEMENT[name])['cr'], 0, 1))
             aset = self.artifact_profile[name]
             if aset == 'Starspark' and ELEMENT[name] == CRYO:
@@ -1203,6 +1234,9 @@ class Simulator(
         self.tl.t_end = t
         self.drive(self.tl.fight - 1e-8)
         self.tl.energy_events = self.ledger.events if self.ledger else []
+        # Characters who Burst whenever the Energy is there: a Burst they can't afford isn't a failed plan.
+        self.tl.when_available = {n for n, v in self.plan.q_every.items() if v == WHEN_AVAILABLE}
+        self.tl.er_profile = dict(self.er)   # each character's ER in this fight (gdu.evaluate.TeamEval.counted_misses)
         self.tl.end_energy = dict(self.energy or {})
         self.tl.finalize()
         return self.tl
@@ -1218,7 +1252,7 @@ class Simulator(
         every = self.plan.q_every.get(name, 1)
         if every == 0:
             return False
-        if every == 1:
+        if every in (1, WHEN_AVAILABLE):
             return True
         return cycle % every == 0
 
@@ -1232,7 +1266,7 @@ class Simulator(
 
 def default_order(names: Sequence[str]) -> List[str]:
     """Rotation order. Odette precedes the flex slots so Splendor drains early. Mitya feeds Sandrone last."""
-    rank = {"Yae": 0, "Odette": 1, "Alyosha": 2, "Danica": 3, "Tsaritsa": 4, "Mitya": 5, "Sandrone": 9, 'CMC': 3, 'Faruzan': 4, 'Vody': 6, 'Vesna': 9, 'Diona': 2, 'Qiqi': 7, 'Valeriy': 5, 'Beidou': 3, 'Wriothesley': 9, 'Cyno': 9, 'Sucrose': 6, 'Mizuki': 9}
+    rank = {"Yae": 0, "Odette": 1, "Alyosha": 2, "Danica": 3, "Tsaritsa": 4, "Mitya": 5, "Sandrone": 9, 'CMC': 3, 'Faruzan': 4, 'Vody': 6, 'Vesna': 9, 'Diona': 2, 'Qiqi': 7, 'Valeriy': 5, 'Beidou': 3, 'Wriothesley': 9, 'Cyno': 9, 'Sucrose': 6, 'Mizuki': 9, 'Escoffier': 2}
     return sorted(names, key=lambda n: rank[n])
 
 
@@ -1251,7 +1285,7 @@ def default_plan(members: Sequence[Member]) -> Plan:
 def honor_plan(members: Sequence[Member]) -> Plan:
     """Supports set up, then Tsaritsa holds the field in Blessing of Honor. Odette Bursts every second rotation at first."""
     names = [m.name for m in members]
-    rank = {"Yae": 0, "Odette": 1, "Alyosha": 2, "Danica": 3, "CMC": 3, "Faruzan": 4, "Mitya": 5, "Vody": 6, "Qiqi": 7, "Diona": 2, "Tsaritsa": 9, 'Sucrose': 6, 'Beidou': 3}
+    rank = {"Yae": 0, "Odette": 1, "Alyosha": 2, "Danica": 3, "CMC": 3, "Faruzan": 4, "Mitya": 5, "Vody": 6, "Qiqi": 7, "Diona": 2, "Tsaritsa": 9, 'Sucrose': 6, 'Beidou': 3, 'Escoffier': 2}
     q_every = {n: 0 if n == "Yae" else 2 if n == "Odette" else 1 for n in names}
     return Plan(order=sorted(names, key=lambda n: rank[n]), ca_beams=[], q_every=q_every, tsaritsa_mode="honor", honor_pre=2, honor_tail=5)
 
@@ -1259,7 +1293,7 @@ def honor_plan(members: Sequence[Member]) -> Plan:
 def mitya_plan(members: Sequence[Member]) -> Plan:
     """Supports set up, then Mitya holds the field with an Overloaded core."""
     names = [m.name for m in members]
-    rank = {"Yae": 0, "Odette": 1, "Alyosha": 2, "Danica": 3, "CMC": 3, "Tsaritsa": 4, "Faruzan": 4, "Valeriy": 5, "Vody": 6, "Qiqi": 7, "Diona": 2, "Mitya": 9, 'Sucrose': 6}
+    rank = {"Yae": 0, "Odette": 1, "Alyosha": 2, "Danica": 3, "CMC": 3, "Tsaritsa": 4, "Faruzan": 4, "Valeriy": 5, "Vody": 6, "Qiqi": 7, "Diona": 2, "Mitya": 9, 'Sucrose': 6, 'Escoffier': 2}
     q_every = {n: 0 if n == "Yae" else 2 if n == "Odette" else 1 for n in names}
     return Plan(order=sorted(names, key=lambda n: rank[n]), ca_beams=[], q_every=q_every, mitya_mode="overload", mitya_field_s=12., mitya_min_beacons=3)
 
@@ -1270,7 +1304,7 @@ CARRY_PLAN_NAMES = ('Wriothesley', 'Cyno', 'CMC')
 def carry_plan(members: Sequence[Member], carry: str) -> Plan:
     """Supports set up, then Wriothesley, Cyno or the Cryo Traveler holds the field for carry_field_s."""
     names = [m.name for m in members]
-    rank = {"Yae": 0, "Odette": 1, "Alyosha": 2, "Danica": 3, "CMC": 3, "Tsaritsa": 4, "Faruzan": 4, "Mitya": 5, "Valeriy": 5, "Vody": 6, "Qiqi": 7, "Diona": 2, "Beidou": 3, 'Sucrose': 6}
+    rank = {"Yae": 0, "Odette": 1, "Alyosha": 2, "Danica": 3, "CMC": 3, "Tsaritsa": 4, "Faruzan": 4, "Mitya": 5, "Valeriy": 5, "Vody": 6, "Qiqi": 7, "Diona": 2, "Beidou": 3, 'Sucrose': 6, 'Escoffier': 2}
     q_every = {n: 0 if n == "Yae" else 2 if n == "Odette" else 1 for n in names}
     if carry == 'Mizuki' and 'Odette' in q_every:
         # Beside Mizuki, Odette starts out Bursting every rotation, as her Burst is the team's main Cryo (assumed starting

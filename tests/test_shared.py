@@ -110,7 +110,8 @@ def test_actual_120s_no_free_burst_and_deterministic(team):
     assert all(v>0 for v in ev.character_damage(gear).sum(axis=1))
 
 def test_favonius_is_neutral_onfield_r5():
-    ctx = FightContext(V,default_plan(V))
+    # With Scenario.fav_offfield=False (the rule before 2026-11-26), Favonius procs only from on-field hits.
+    ctx = FightContext(V,default_plan(V),replace(BASELINE,fav_offfield=False))
     g = initial_gear(ctx)
     tl = ctx.ev(g).tl
     for arrival,source,count,element in tl.particles:
@@ -118,6 +119,17 @@ def test_favonius_is_neutral_onfield_r5():
             assert element==4 and count==3
             name = source.removeprefix('Favonius (').removesuffix(')')
             assert any(a<=arrival-1.<b and who==name for a,b,who in tl.on_field)
+
+
+def test_favonius_procs_off_field_by_default():
+    # The game's behaviour (default): the wielder's off-field hits proc Favonius too, so there are at least as many procs,
+    # some of them while the wielder is off the field, and a fixed build never loses Energy.
+    procs = {}
+    for off in (False,True):
+        ctx = FightContext(V,default_plan(V),replace(BASELINE,fav_offfield=off))
+        tl = ctx.ev(initial_gear(ctx)).tl
+        procs[off] = [(arrival,source) for arrival,source,count,element in tl.particles if source.startswith('Favonius')]
+    assert len(procs[True]) >= len(procs[False])
 
 def test_vortex_six_triggers_and_stale_timer():
     v = StellarVortex()
@@ -191,3 +203,23 @@ def test_vortex_applies_one_unit_not_one_per_contributor():
     sim.now = .5
     sim.explode_vortex(1)
     assert sim.aura.element is None and sim.aura.gauge==0.
+
+def test_blazing_lionfang_offfield_atk_and_cancel():
+    from gdu.evaluate import sacrificial_jade_mask
+    team = [Member('Sandrone',0),Member('Tsaritsa',0),Member('Odette',2),Member('Danica',2)]
+    ctx = FightContext(team,default_plan(team))
+    gear_fav = initial_gear(ctx)
+    di = ctx.names.index('Danica')
+    gear_fav[di] = replace(gear_fav[di],weapon='Favonius Greatsword')
+    gear_lion = list(gear_fav)
+    gear_lion[di] = replace(gear_fav[di],weapon='Blazing Lionfang')
+    ev = ctx.ev(gear_lion)
+    out_fav, _ = ev.stat_arrays(gear_fav)
+    out_lion, _ = ev.stat_arrays(gear_lion)
+    mask = sacrificial_jade_mask(ev.tl,'Danica',ev.tl.arrays['t'])
+    assert np.any(mask==1.) and np.any(mask==0.)
+    diff = out_lion['Danica']['atk_pct'] - out_fav['Danica']['atk_pct']
+    assert diff[mask==1.] == pytest.approx(0.40)
+    assert diff[mask==0.] == pytest.approx(0.0)
+    dummy = type('TL',(),{'on_field':[(0.,2.,'Other'),(2.,8.,'Other'),(8.,22.,'Danica')]})()
+    assert sacrificial_jade_mask(dummy,'Danica',np.array([7.5,10.0,17.9,18.1])) == pytest.approx([1.,1.,1.,0.])

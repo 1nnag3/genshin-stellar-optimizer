@@ -137,10 +137,10 @@ def test_c2_multiplies_na_burst_and_doom_for_fifteen_seconds_only():
     start = first_turn(tl)[0]
     a = tl.arrays
     burst = rows(tl, "The Evernight")[0]
-    assert a["mult"][burst] == pytest.approx(1.25)
+    assert a["mult"][burst] == pytest.approx(1.30)
     assert a["mult"][rows(tl, "Hold Skill")[0]] == pytest.approx(1.0)
     nas = [i for i in rows(tl, "Honor N") if start < a["t"][i] < start + 14.5]
-    assert all(a["mult"][i] == pytest.approx(1.25) for i in nas)
+    assert all(a["mult"][i] == pytest.approx(1.30) for i in nas)
     # This Burst comes late enough that the Seal, and so Doom, ends after C2's fifteen seconds.
     doom = [i for i in rows(tl, "Tsaritsa: Doom 1") if a["t"][i] < start + 30.]
     assert a["t"][doom[0]] > start + 15. and a["mult"][doom[0]] == pytest.approx(1.0)

@@ -20,9 +20,14 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT/'app'),str(ROOT/'src')]
 
 
-def in_scope(b):
+def in_scope(b,tag=''):
     names = {m[0]:m for m in b['members']}
     p = b.get('plan',{})
+    if tag=='v5':
+        ts = names.get('Tsaritsa')
+        if ts and ts[1]>=2 and p.get('tsaritsa_mode')=='honor':
+            return True
+        return any(g.get('weapon') in ('Blazing Lionfang','Torrents of Spring') for g in b['gear'])
     if 'Tsaritsa' in names and p.get('tsaritsa_mode')=='honor':
         return True
     if any(g.get('weapon')=='Silverdawn' for g in b['gear']):
@@ -31,7 +36,7 @@ def in_scope(b):
     return bool(d and d[1]>=2 and p.get('danica_mode')=='battle')
 
 
-def sources():
+def sources(tag=''):
     """(file, key, build) for every saved build in scope. key is a dict key or a list index."""
     out = []
     for f in [ROOT/'app/data/library.json',ROOT/'app/data/my_builds.json']:
@@ -39,16 +44,16 @@ def sources():
             continue
         d = json.loads(f.read_text(encoding='utf-8'))
         d = d['teams'] if 'teams' in d else d
-        out += [(str(f),k,b) for k,b in d.items() if in_scope(b)]
+        out += [(str(f),k,b) for k,b in d.items() if in_scope(b,tag)]
     f = ROOT/'results/unified/tsaritsa_main_account/teams.json'
     if f.exists():
         for i,(v,m,g,p) in enumerate(json.loads(f.read_text(encoding='utf-8'))):
             b = dict(dps=v,members=m,gear=g,plan=p)
-            if in_scope(b):
+            if in_scope(b,tag):
                 out.append((str(f),i,b))
     for f in glob.glob(str(ROOT/'results/unified/v3_7252/targets_*.json')):
         d = json.loads(Path(f).read_text(encoding='utf-8'))
-        out += [(f,k,b) for k,b in d.items() if isinstance(b,dict) and 'gear' in b and in_scope(b)]
+        out += [(f,k,b) for k,b in d.items() if isinstance(b,dict) and 'gear' in b and in_scope(b,tag)]
     return out
 
 
@@ -76,14 +81,18 @@ if __name__=='__main__':
     ap = argparse.ArgumentParser()
     ap.add_argument('mode',choices=('before','after','apply'))
     ap.add_argument('--tag',required=True)
+    ap.add_argument('--workers',type=int,default=8,help='worker processes (1 runs in this process)')
     a = ap.parse_args()
     out = ROOT/f'results/unified/data_change_{a.tag}'
     out.mkdir(parents=True,exist_ok=True)
-    jobs = sources()
+    jobs = sources(a.tag)
     print(len(jobs),'builds in scope',flush=True)
     if a.mode in ('before','after'):
-        with ProcessPoolExecutor(8,initializer=lower_priority) as pool:
-            res = dict(pool.map(score,jobs,chunksize=8))
+        if a.workers<=1:
+            res = dict(score(j) for j in jobs)
+        else:
+            with ProcessPoolExecutor(a.workers,initializer=lower_priority) as pool:
+                res = dict(pool.map(score,jobs,chunksize=8))
         (out/f'{a.mode}.json').write_text(json.dumps(res),encoding='utf-8')
         print(a.mode,sum(v is not None for v in res.values()),'scored')
     else:

@@ -51,7 +51,7 @@ def test_compositions_and_exact_gold():
     s = compositions('Sandrone')
     v = compositions('Vesna')
     assert all({'Yae','Alyosha','Danica','Mitya','Beidou'}&set(c) for c in s)
-    assert all({'Odette','Tsaritsa','CMC','Qiqi','Diona'}&set(c) for c in v)
+    assert all({'Odette','Tsaritsa','CMC','Qiqi','Diona','Escoffier'}&set(c) for c in v)
     assert minimum_gold('Sandrone',('Odette','Yae','Qiqi'))==0 and minimum_gold('Sandrone',('Tsaritsa','Danica','Odette'))==2
     for g in (0,1,2):
         for a in allocations_at('Sandrone',('Odette','Yae','Qiqi'),g):

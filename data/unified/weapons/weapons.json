@@ -1305,8 +1305,55 @@
    ],
    "class": "event",
    "r5_inferred": true,
-   "effect": {},
-   "confidence": "Gachabase beta v7.2.51 (ID 12438): stats only, passive text not published yet. Free 7.3 event weapon per the user (from beta leaks). Scored as a stat stick, so it is a lower bound."
+   "effect": {
+    "offfield_atk_pct": 0.4,
+    "offfield_s": 5.0,
+    "onfield_cancel_s": 10.0,
+    "switch_proc_atk": 5.6,
+    "switch_proc_cd_s": 14.0
+   },
+   "confidence": "Gachabase beta v7.2.54 (D49700932, ID 12438): free 7.3 event 4-star claymore (Song of Our Covenant). The page shows R1: +20% ATK after >=5s off-field, canceled after >10s on-field; switch-in AoE 280% ATK, 14s CD. R5 values (+40%, 560%) are inferred at the usual +25% of R1 per refinement. The switch-in proc is omitted like other minor weapon procs, so the weapon scores as a lower bound."
+  },
+  {
+   "name": "Primordial Jade Cutter",
+   "type": "sword",
+   "star": 5,
+   "base": 542,
+   "sub": [
+    "cr",
+    0.441
+   ],
+   "class": "limited_5star",
+   "effect": {
+    "hp_pct": 0.2,
+    "hp_to_atk": 0.012
+   },
+   "refinement": 1,
+   "source": "meropide.cn weapon page (https://meropide.cn/chs/weapons/磐岩结绿/, read 2026-11-26): base ATK 542 (541.83), CRIT Rate 44.1%",
+   "confidence": "meropide.cn R1 text: HP +20%, and ATK equal to 1.2% of the wielder's max HP (no condition or cap). Assumed: the max HP includes the weapon's own +20%, as for Staff of Homa."
+  },
+  {
+   "name": "Elegy for the End",
+   "type": "bow",
+   "star": 5,
+   "base": 608,
+   "sub": [
+    "er",
+    0.551
+   ],
+   "class": "limited_5star",
+   "effect": {
+    "em": 60,
+    "team_em": 100,
+    "team_atk_pct": 0.2,
+    "sigils": 4,
+    "sigil_icd_s": 0.2,
+    "duration_s": 12.0,
+    "sigil_lockout_s": 20.0
+   },
+   "refinement": 1,
+   "source": "meropide.cn weapon page (https://meropide.cn/chs/weapons/终末嗟叹之诗/, read 2026-11-26): base ATK 608 (608.07), Energy Recharge 55.13%",
+   "confidence": "meropide.cn R1 text: EM +60 for the wielder; a Sigil of Remembrance when the wielder's Skill or Burst hits (at most once per 0.2 s, also off field); 4 Sigils give the party EM +100 and ATK +20% for 12 s, and no Sigils can be gained for 20 s after that. Not modelled: Millennial Movement buffs of the same type don't stack, so an Elegy and a Freedom-Sworn in one team would overlap (no current team has both)."
   },
   {
    "name": "Breezeborne Refrain",
@@ -1428,7 +1475,6 @@
    "The Unforged",
    "Azurelight",
    "Absolution",
-   "Primordial Jade Cutter",
    "Mistsplitter Reforged",
    "Haran Geppaku Futsu",
    "Summit Shaper",

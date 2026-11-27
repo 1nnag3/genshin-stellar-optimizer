@@ -10,7 +10,8 @@ Two modes (AGENTS.md):
   signature costs 1; limited characters stop at C2 (gdu.account.LIMITED_CAP). Only owned weapons (copy counts respected by
   gdu.optimizer.weapon_room), plus a signature the plan buys. Owned characters use their imported talent levels, new pulls 10.
   --unown Mitya,Tsaritsa treats those characters as not owned for this run (new pulls at full price, talents 10); the account
-  file is not changed.
+  file is not changed. --limited-cap N raises (or lowers) the C2 cap on limited characters for this run; the cap is a
+  default plan rule (gdu.account.LIMITED_CAP), so with --limited-cap 6 the gold budget is the only limit.
 Both: Stygian fight (120 s from 0 Energy); every team has a healer or shielder (gdu.account.PROTECTORS); Sandrone never with
 Cryo Traveler or Faruzan. Generic uses carry_ladder's partner rules (Valeriy C6 beside Mitya C2+ and Alyosha C6 beside Odette
 C2+, otherwise C2; gdu.account.partner_rule_ok). Account mode uses the constellations you own instead, plus the player's own
@@ -40,7 +41,7 @@ level is searched or in Account mode, so a single Generic level keeps the old na
     python scripts/best_team_by_gold.py --account --carries Sandrone,Vesna,Tsaritsa,Mitya,Mizuki --gold max --minutes 5
     python scripts/best_team_by_gold.py --account --unown Mitya,Tsaritsa --gold 5 --minutes 5
 """
-import argparse,glob,json,random,sys,time
+import argparse,os,glob,json,random,sys,time
 from concurrent.futures import FIRST_COMPLETED,ProcessPoolExecutor,wait
 from dataclasses import asdict,replace
 from pathlib import Path
@@ -69,6 +70,8 @@ def ok(m, carry=None):
         pools = {tuple(sorted(t)) for t in compositions(carry)}
         if not L.legal(m) or tuple(sorted(names - {carry})) not in pools or L.EXCLUDE.get(carry, set()) & names:
             return False
+    if os.environ.get('BTBG_BUY') and any((n,c,s) not in account_options(carry or '',n) for n,c,s in m):
+        return False   # --buy: a seed that spends gold outside the list
     return has_protection(names) and not any(s and n in NO_SIG for n,_,s in m) and not names&BANNED
 
 
@@ -86,15 +89,23 @@ def account_cost(name,cons,sig):
 
 def account_options(carry,name):
     out = [(n,c,s) for n,c,s,_ in A.member_options(name,99)]
+    buy = os.environ.get('BTBG_BUY')
+    if buy:
+        # --buy: gold may only go on these characters; everyone else stays as owned (or free), and unowned limited
+        # characters outside the list are left out.
+        allowed = set(buy.split(','))
+        out = [(n,c,s) for n,c,s in out if n in allowed or account_cost(n,c,s)==0]
     if carry=='Tsaritsa' and name=='Tsaritsa' and MODE['tsaritsa_c6']:
         have = A.OWNED.get(name,(0,False))[0]
         out += [(name,c,s) for c in range(max(A.LIMITED_CAP+1,have),7) for s in (False,True)]
     return out
 
 
-def setup(account,tsaritsa_c6,unown=()):
+def setup(account,tsaritsa_c6,unown=(),limited_cap=None):
     """Switch carry_ladder (and gdu.characters' gold, which results record) to the chosen mode. Runs in every worker too."""
     MODE.update(account=account,tsaritsa_c6=tsaritsa_c6)
+    if limited_cap is not None:
+        A.LIMITED_CAP = limited_cap
     if tsaritsa_c6 and not account:
         # carry_ladder caps on-field Tsaritsa at C5; allow C6 now that it's modelled.
         _opts = L.options
@@ -106,7 +117,9 @@ def setup(account,tsaritsa_c6,unown=()):
             # A character treated as a new pull gets talent level 10, like any new pull (gdu.rotation talent_levels).
             _talents = gdu.owned.talents
             gdu.owned.talents = lambda:{n:t for n,t in _talents().items() if n not in unown}
-        L.SC = replace(BASELINE,account=True,free_beams=True,name='best_team_by_gold_account')
+        # A Burst cadence needs the Energy for it (Scenario.require_bursts); BTBG_ALLOW_MISSED=1 restores the old scoring.
+        L.SC = replace(BASELINE,account=True,free_beams=True,name='best_team_by_gold_account',
+                       require_bursts=not os.environ.get('BTBG_ALLOW_MISSED'))
         L.options = account_options
         # Owned constellations replace Generic's partner rule; the player's own Valeriy rule applies instead.
         L.legal = A.valeriy_allowed
@@ -115,9 +128,9 @@ def setup(account,tsaritsa_c6,unown=()):
         L.weapons_for = lambda name,sig,allow_battle_pass=True:account_weapons(name,sig,L.SC)
 
 
-def worker_init(account,tsaritsa_c6,unown):
+def worker_init(account,tsaritsa_c6,unown,limited_cap=None):
     lower_priority()
-    setup(account,tsaritsa_c6,unown)
+    setup(account,tsaritsa_c6,unown,limited_cap)
 
 
 PRE_SCREEN_S = 60.  # pre-screen fight length; 60 s ranks like 120 s (rank correlation 0.98-0.99 on 300-team samples)
@@ -329,6 +342,7 @@ if __name__=='__main__':
     p.add_argument('--account',action='store_true',help='Account mode: your GOOD import; gold is only the extra over what you own')
     p.add_argument('--unown',default='',help='Account mode: comma-separated characters to treat as not owned (new pulls), e.g. Mitya,Tsaritsa')
     p.add_argument('--gold',default='8',help="exact gold (default 8), or 'max' for the most a team can cost, then down to --min-gold")
+    p.add_argument('--limited-cap',type=int,default=None,choices=range(7),help='Account mode: highest constellation for limited characters (default: gdu.account.LIMITED_CAP, C2)')
     p.add_argument('--min-gold',type=int,default=None,help='lowest level when going down (default: --gold itself; with --gold max, 0 in Account, 1 in Generic)')
     p.add_argument('--minutes',type=float,default=14.,help='time cap per carry and gold level')
     p.add_argument('--grid',type=int,default=40)
@@ -336,6 +350,7 @@ if __name__=='__main__':
     p.add_argument('--tsaritsa-c6',action='store_true')
     p.add_argument('--suffix',default='')
     p.add_argument('--ban',default='',help='comma-separated characters to leave out, e.g. Odette')
+    p.add_argument('--buy',default='',help='Account mode: gold may only go on these characters, e.g. Tsaritsa,Sandrone')
     p.add_argument('--update',action='store_true',help='skip the screen: refine earlier best builds and upgrades of the cheaper level only')
     p.add_argument('--patience',type=int,default=24,help='stop restarts after this many in a row with no gain of 0.1%% (search_pruning.Plateau)')
     a = p.parse_args()
@@ -344,15 +359,21 @@ if __name__=='__main__':
     unown = tuple(x for x in a.unown.split(',') if x)
     if unown and not a.account:
         p.error('--unown only applies with --account')
+    if a.limited_cap is not None and not a.account:
+        p.error('--limited-cap only applies with --account')
     BANNED.update(x for x in a.ban.split(',') if x)
-    setup(a.account,a.tsaritsa_c6,unown)
+    if a.buy:
+        if not a.account:
+            p.error('--buy only applies with --account')
+        os.environ['BTBG_BUY'] = a.buy   # read by account_options here and in every worker
+    setup(a.account,a.tsaritsa_c6,unown,a.limited_cap)
     lower_priority()
     rng = random.Random(20261116)
     OUT.mkdir(parents=True,exist_ok=True)
     if a.account:
         print(f"Account mode: {len(A.OWNED)} owned characters (limited cap C{A.LIMITED_CAP}"+(', on-field Tsaritsa to C6' if a.tsaritsa_c6 else '')+')'+(f"; treated as not owned: {', '.join(unown)}" if unown else ''),flush=True)
     summary = []
-    with ProcessPoolExecutor(8,initializer=worker_init,initargs=(a.account,a.tsaritsa_c6,unown)) as pool:
+    with ProcessPoolExecutor(8,initializer=worker_init,initargs=(a.account,a.tsaritsa_c6,unown,a.limited_cap)) as pool:
         for carry in a.carries.split(','):
             many = a.gold=='max' or (a.min_gold is not None and a.min_gold!=int(a.gold))
             if many:

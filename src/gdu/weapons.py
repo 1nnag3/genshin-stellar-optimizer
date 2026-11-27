@@ -27,7 +27,7 @@ SCALING_KEYS = {
     'atk_per_stack', 'team_stellar', 'skill_atk_pct', 'skill_em', 'skill_em_stack', 'skill_burst_dmg', 'ca_em',
     'zero_energy_atk_pct', 'zero_energy_cd', 'cast_atk_pct', 'swirl_atk_pct', 'offfield_atk_pct', 'onfield_atk_pct',
     'self_reaction_atk_pct', 'self_reaction_em', 'self_reaction_energy', 'self_stellar_atk_pct', 'self_stellar_bonus',
-    'cycle_atk_pct', 'cycle_em', 'cycle_stellar', 'healed_atk_pct', 'talent_dmg_vs_electro', 'em_to_atk', 'others_energy',
+    'cycle_atk_pct', 'cycle_em', 'cycle_stellar', 'healed_atk_pct', 'team_atk_pct', 'hp_to_atk', 'talent_dmg_vs_electro', 'em_to_atk', 'others_energy',
 }
 # Passive values known from a source at R1, used instead of scaling the data value.
 # Jade Vista R1: +64 EM / +12% ATK per teammate (genshin-builds). Frostbreath R1: +20% ATK, 6 Energy to the others
@@ -277,8 +277,10 @@ def weapon_effects(tl: Timeline, owner_idx: int, name: str, weapon_name: str, fu
     triggers = tl.triggers.get(name, [])
 
     if weapon_name == "A Teaspoon of Transcendence":
-        ca_hits = t[hit_own & np.isin(tl.labels, ["Sandrone: Sweeping fire", "Sandrone: Condensed beam", "Sandrone: Condensed beam (no Radiance)"])].tolist()
-        stacks = np.minimum(3, np.array([sum(0 <= time - h <= 5 for h in ca_hits) for time in t]))
+        ca_hits = t[hit_own & np.isin(tl.labels, ["Sandrone: Sweeping fire", "Sandrone: Condensed beam", "Sandrone: Condensed beam (no Radiance)"])]
+        # Charged Attack hits in the last 5 s, per hit: the same comparisons as a loop over every pair, done as one array.
+        gap = t[:, None] - ca_hits[None, :]
+        stacks = np.minimum(3, ((gap >= 0) & (gap <= 5)).sum(axis=1))
         out['stellar'][own] += stacks[own] * e['ca_stellar_bonus_stack']
     elif weapon_name == "Silverdawn":
         starts = sorted(casts(tl, name, "skill", "burst"))
@@ -297,7 +299,9 @@ def weapon_effects(tl: Timeline, owner_idx: int, name: str, weapon_name: str, fu
         out["stellar_cd"][mask] += e["cast_stellar_cd"]
     elif weapon_name == "Torrents of Spring":
         electro_hits = t[hit_own & (a["element"] == ELECTRO)].tolist()
-        sc_hits = stellar_times(tl, owner_idx)
+        # The passive also counts the wielder's hits that trigger Stellar-Conduct. tl.triggers holds Stellar Swirl triggers
+        # too, which only an Anemo wielder makes; Danica is Electro, so for her these are all Stellar-Conduct.
+        sc_hits = stellar_times(tl, owner_idx) + triggers
         decree = window_mask(t, electro_hits, e["decree_duration_s"])
         complete = window_mask(t, sc_hits, e["decree_duration_s"])
         active = a['active_owner'] == owner_idx if full_self else a["onfield"] == 1.0
@@ -539,6 +543,28 @@ def hp_change_stacks(tl: Timeline, name: str, t: np.ndarray, duration: float, ca
     arr = np.array(kept)
     count = np.searchsorted(arr, t, side='right') - np.searchsorted(arr, t - duration, side='left')
     return np.minimum(cap, count).astype(float)
+
+
+def elegy_mask(tl: Timeline, owner_idx: int, e: dict) -> np.ndarray:
+    """Elegy for the End (meropide.cn): a Sigil when the holder's Skill or Burst hits, at most one per 0.2 s, also off field.
+    Four Sigils give the party its buff for 12 s; no Sigils are gained for 20 s after it triggers."""
+    a = tl.arrays
+    t = a["t"]
+    hits = t[(a["owner"] == owner_idx) & np.isin(a["group"], [1, 2])]
+    starts = []
+    sigils = 0
+    last = -1e9
+    locked_until = -1e9
+    for h in hits:
+        if h < locked_until or h - last < e["sigil_icd_s"] - 1e-9:
+            continue
+        last = h
+        sigils += 1
+        if sigils >= e["sigils"]:
+            starts.append(h)
+            locked_until = h + e["sigil_lockout_s"]
+            sigils = 0
+    return window_mask(t, starts, e["duration_s"])
 
 
 def breezeborne_mask(tl: Timeline, owner_idx: int, e: dict) -> np.ndarray:

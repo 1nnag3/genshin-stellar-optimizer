@@ -245,6 +245,18 @@
     "duration_s": 8.0
    },
    "confidence": "Long-standing live 4-star set; 2pc EM +80, 4pc party EM +120 for 8 s after the holder triggers an Elemental Reaction (in-game description). Reaction trigger times use the same events as Heart of the Furnace."
+  },
+  "EoSF": {
+   "name": "Emblem of Severed Fate",
+   "piece2": {
+    "er": 0.2
+   },
+   "piece4": {
+    "burst_dmg_per_er": 0.25,
+    "burst_dmg_cap": 0.75
+   },
+   "source": "meropide.cn artifact page (https://meropide.cn/chs/artifacts/绝缘之旗印/, read 2026-11-26)",
+   "confidence": "meropide.cn text: 2pc Energy Recharge +20%; 4pc Elemental Burst DMG +25% of Energy Recharge, at most +75%. Assumed: total ER (100% base included) from the wearer's static stats, as the page's mechanics section is empty."
   }
  },
  "not_modeled": {

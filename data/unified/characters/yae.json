@@ -21,5 +21,7 @@
   },
   "signature": "Kagura's Verity",
   "cap_constellation": 1,
+  "burst_cadence": "never",
+  "burst_cadence_source": "Kit: Burst skipped per KQM and Mobalytics (not modelled); her Sakuras do the work.",
   "notes": "Investment fixed at C1 per project rules. Burst skipped per KQM and Mobalytics. Yae holds no Stellar Jubilee Base DMG bonus."
 }
