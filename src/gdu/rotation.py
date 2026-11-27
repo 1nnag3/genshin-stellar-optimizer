@@ -86,6 +86,9 @@ class Scenario:
     particle_factor: float = 1.0
     cryo_interval_factor: float = 1.0
     fav_mode: str = 'credit'
+    # True: Favonius procs from the wielder's off-field hits too (the game's behaviour); False: on-field hits only (before
+    # 2026-11-26).
+    fav_offfield: bool = True
     seed: int = 0
     freezeable: bool = False
     # Swirl re-applies the swirled element to the swirled target (gauge swirl_reapply_units). Off by default: sources disagree
@@ -962,14 +965,17 @@ class Simulator(
         return False
 
     def energy_hooks(self, t, name, kind, triggered):
-        """Actual on-field Favonius opportunity; no elemental or off-field Favonius particles."""
+        """Favonius: a CRIT hit by the wielder, on or off the field, makes 3 particles (6 s cooldown at R5), which the
+        on-field character catches in full and the others at the off-field rate (receive_particle). Off-field procs added
+        2026-11-26 (the player's correction): Favonius triggers on any of the wielder's hits, e.g. Yae's Sakura while she's off
+        the field. Off-field procs can be switched off with Scenario.fav_offfield = False."""
         if self.energy is None:
             return
         weapon = self.weapon.get(name)
         if not weapon:
             return
         e = self.effects.get(weapon, {})
-        if e.get("favonius") and self.owner_on_field(name, t) and t - self.proc_last.get((name, 'favonius'), -1e9) >= 6.:
+        if e.get("favonius") and (self.sc.fav_offfield or self.owner_on_field(name, t)) and t - self.proc_last.get((name, 'favonius'), -1e9) >= 6.:
             cr = float(np.clip(self.cr_profile[name] + self.snapshot(name, t, ELEMENT[name])['cr'], 0, 1))
             aset = self.artifact_profile[name]
             if aset == 'Starspark' and ELEMENT[name] == CRYO:

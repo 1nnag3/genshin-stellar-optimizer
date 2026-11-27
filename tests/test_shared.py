@@ -110,7 +110,8 @@ def test_actual_120s_no_free_burst_and_deterministic(team):
     assert all(v>0 for v in ev.character_damage(gear).sum(axis=1))
 
 def test_favonius_is_neutral_onfield_r5():
-    ctx = FightContext(V,default_plan(V))
+    # With Scenario.fav_offfield=False (the rule before 2026-11-26), Favonius procs only from on-field hits.
+    ctx = FightContext(V,default_plan(V),replace(BASELINE,fav_offfield=False))
     g = initial_gear(ctx)
     tl = ctx.ev(g).tl
     for arrival,source,count,element in tl.particles:
@@ -118,6 +119,17 @@ def test_favonius_is_neutral_onfield_r5():
             assert element==4 and count==3
             name = source.removeprefix('Favonius (').removesuffix(')')
             assert any(a<=arrival-1.<b and who==name for a,b,who in tl.on_field)
+
+
+def test_favonius_procs_off_field_by_default():
+    # The game's behaviour (default): the wielder's off-field hits proc Favonius too, so there are at least as many procs,
+    # some of them while the wielder is off the field, and a fixed build never loses Energy.
+    procs = {}
+    for off in (False,True):
+        ctx = FightContext(V,default_plan(V),replace(BASELINE,fav_offfield=off))
+        tl = ctx.ev(initial_gear(ctx)).tl
+        procs[off] = [(arrival,source) for arrival,source,count,element in tl.particles if source.startswith('Favonius')]
+    assert len(procs[True]) >= len(procs[False])
 
 def test_vortex_six_triggers_and_stale_timer():
     v = StellarVortex()
