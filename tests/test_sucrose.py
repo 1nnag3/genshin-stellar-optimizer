@@ -86,9 +86,7 @@ def test_sucrose_weaves_n1_for_reliable_vv_on_mitya():
 
 def test_sucrose_reliable_vv_on_sandrone():
     ms = sorted([Member('Sandrone', 0), Member('Odette', 2), Member('Alyosha', 6), Member('Sucrose', 6)], key=lambda m: m.name)
-    # Sucrose's VV timing on fixed starting gear, measured with on-field-only Favonius (off-field procs, added 2026-11-26,
-    # give the supports extra Energy and shift Burst timing on this unfitted gear: 0.567).
-    ctx = FightContext(ms, default_plan(ms), replace(BASELINE, free_beams=True, fav_offfield=False))
+    ctx = FightContext(ms, default_plan(ms), replace(BASELINE, free_beams=True))
     g = initial_gear(ctx)
     ev = ctx.ev(g)
     tl = ev.tl

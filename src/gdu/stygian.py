@@ -11,6 +11,7 @@ fields named in each dataclass and marked "assumed".
 from __future__ import annotations
 from dataclasses import dataclass, replace
 import numpy as np
+from .bosses import WAVEBINDER_N6_72
 from .constants import ANEMO, CRYO, ELECTRO, HYDRO, STELLAR, SWIRL_REACTION, VORTEX
 
 
@@ -388,13 +389,14 @@ def shellspinner(ev, gear, b=Shellspinner(), limit=120.):
 
 
 def wavebinder(ev, gear, limit=120.):
-    from .bosses import BOSSES, evaluate
-    r = evaluate(ev, gear, BOSSES['wavebinder_n6'])
+    from .bosses import evaluate
+    from .calibration import wavebinder as calibrated_wavebinder
+    r = evaluate(ev, gear, calibrated_wavebinder(), limit=limit)
     return dict(kill=r['kill'], damage=r['damage'])
 
 
 BOSSES = {'Pioneer': pioneer, 'Lion': lion, 'Domovoy': domovoy, 'Guardian': guardian, 'Wavebinder': wavebinder, 'Shellspinner': shellspinner}
-HP = {'Pioneer': Pioneer.hp, 'Lion': Lion.hp, 'Domovoy': Domovoy.hp, 'Guardian': Guardian.hp, 'Wavebinder': 33_517_377., 'Shellspinner': Shellspinner.hp}
+HP = {'Pioneer': Pioneer.hp, 'Lion': Lion.hp, 'Domovoy': Domovoy.hp, 'Guardian': Guardian.hp, 'Wavebinder': WAVEBINDER_N6_72.hp, 'Shellspinner': Shellspinner.hp}
 
 
 def kill_times(ev, gear, limit=120.):

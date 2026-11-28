@@ -37,8 +37,7 @@ EXAMPLE_COPIES = {'Favonius Sword': 3, 'Favonius Greatsword': 3, 'Favonius Lance
 
 @pytest.fixture(autouse=True)
 def example_account(monkeypatch):
-    from gdu import account, owned
-    monkeypatch.setattr(account, 'OWNED', dict(EXAMPLE_CHARACTERS))
+    from gdu import owned
     monkeypatch.setattr(owned, 'characters', lambda: dict(EXAMPLE_CHARACTERS))
     weapons = example_weapons()
     monkeypatch.setattr(owned, 'weapons', lambda: dict(weapons))

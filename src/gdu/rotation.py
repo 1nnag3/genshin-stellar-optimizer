@@ -90,9 +90,8 @@ class Scenario:
     particle_factor: float = 1.0
     cryo_interval_factor: float = 1.0
     fav_mode: str = 'credit'
-    # True: Favonius procs from the wielder's off-field hits too (the game's behaviour); False: on-field hits only (before
-    # 2026-11-26).
-    fav_offfield: bool = True
+    # Enable only to reproduce results from the older model that credited off-field hits.
+    fav_offfield: bool = False
     seed: int = 0
     freezeable: bool = False
     # Swirl re-applies the swirled element to the swirled target (gauge swirl_reapply_units). Off by default: sources disagree
@@ -979,10 +978,7 @@ class Simulator(
         return False
 
     def energy_hooks(self, t, name, kind, triggered):
-        """Favonius: a CRIT hit by the wielder, on or off the field, makes 3 particles (6 s cooldown at R5), which the
-        on-field character catches in full and the others at the off-field rate (receive_particle). Off-field procs added
-        2026-11-26 (the player's correction): Favonius triggers on any of the wielder's hits, e.g. Yae's Sakura while she's off
-        the field. Off-field procs can be switched off with Scenario.fav_offfield = False."""
+        """At R5, Favonius generates three neutral particles on an on-field CRIT hit, with a six-second cooldown."""
         if self.energy is None:
             return
         weapon = self.weapon.get(name)
