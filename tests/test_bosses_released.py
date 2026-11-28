@@ -2,7 +2,11 @@
 import numpy as np
 import pytest
 from dataclasses import replace
+from types import SimpleNamespace
+from gdu import stygian
 from gdu.bosses import WAVEBINDER_N6_72 as B,valiant_windows_released,electro_effects,outcome
+from gdu.constants import CRYO, TALENT
+from gdu.rotation import BASELINE
 
 T = np.arange(0.,120.,.5)
 Z = np.zeros(len(T))
@@ -40,3 +44,27 @@ def test_backlash_capped_at_15_percent():
     d = np.full(len(T),1e6)
     o = outcome(T,d,d,np.ones(len(T),dtype=bool),Z.astype(bool),Z.astype(bool),Z,B,cut=Z,drain=Z)
     assert o['backlash']==pytest.approx(2*.15*B.hp)
+
+
+@pytest.mark.parametrize(('limit', 'damage'), [(120.0, 46_000.0), (30.0, 10_000.0)])
+def test_stygian_wavebinder_uses_calibrated_released_rules(monkeypatch, limit, damage):
+    t = np.array([14.0, 16.0, 56.0, 58.0, 119.0])
+    zeros = np.zeros(len(t))
+    timeline = SimpleNamespace(arrays=dict(
+        t=t,
+        element=np.full(len(t), CRYO),
+        kind=np.full(len(t), TALENT),
+        in_field=zeros,
+        swirl_radiance=zeros,
+        cryo_aura=zeros,
+    ))
+    ev = SimpleNamespace(tl=timeline, scenario=BASELINE, damage=lambda gear: np.full(len(t), 10_000.0))
+    monkeypatch.setattr(stygian, 'BOSSES', {'Wavebinder': stygian.BOSSES['Wavebinder']})
+
+    # The calibrated first Valiant window runs from 15 to 55 s.
+    assert stygian.HP['Wavebinder'] == B.hp
+    assert stygian.kill_times(ev, None, limit=limit)['Wavebinder'] == {
+        'kill': None,
+        'hp_share': pytest.approx(damage / B.hp),
+    }
+    assert ev.scenario is BASELINE

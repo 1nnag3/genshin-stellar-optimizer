@@ -239,8 +239,8 @@ def outcome(t, d_normal, d_valiant, stellar, electro_stellar, radiance, cryo, bo
                 backlash=float(sum(events_d)), normal_only=float(d_normal.sum()))
 
 
-def evaluate(ev, gear, boss=None):
-    """Scores a TeamEval against a boss. ev.scenario.enemy_res is swapped for per-hit arrays and then restored."""
+def evaluate(ev, gear, boss=None, *, limit=None):
+    """Scores a TeamEval against a boss, optionally stopping before the scenario ends."""
     boss = boss or BOSSES[ev.scenario.boss]
     a = ev.tl.arrays
     el = a['element']
@@ -252,12 +252,20 @@ def evaluate(ev, gear, boss=None):
         dv = ev.damage(gear)
     finally:
         ev.scenario = s0
-    stellar = np.isin(a['kind'], [STELLAR, SWIRL_REACTION, VORTEX])
+    fight_end = s0.fight_seconds if limit is None else min(s0.fight_seconds, limit)
+    t = a['t']
+    hits = slice(None) if limit is None else slice(np.searchsorted(t, fight_end))
+    el = el[hits]
+    kind = a['kind'][hits]
+    stellar = np.isin(kind, [STELLAR, SWIRL_REACTION, VORTEX])
+    rad = a['in_field'][hits]
+    cut = drain = None
     if boss.rules == 'released':
-        cut, drain = electro_effects(el == ELECTRO, a.get('applied', np.zeros(len(el))), a['kind'] == STELLAR, boss)
-        rad = (a['in_field'] > 0) | (a['swirl_radiance'] > 0)
-        return outcome(a['t'], dn, dv, stellar, stellar & (el == ELECTRO), rad, a['cryo_aura'], boss, s0.fight_seconds, cut, drain)
-    return outcome(a['t'], dn, dv, stellar, stellar & (el == ELECTRO), a['in_field'], a['cryo_aura'], boss, s0.fight_seconds)
+        applied = a['applied'][hits] if 'applied' in a else np.zeros(len(el))
+        cut, drain = electro_effects(el == ELECTRO, applied, kind == STELLAR, boss)
+        rad = (rad > 0) | (a['swirl_radiance'][hits] > 0)
+    return outcome(t[hits], dn[hits], dv[hits], stellar, stellar & (el == ELECTRO), rad,
+                   a['cryo_aura'][hits], boss, fight_end, cut, drain)
 
 
 def score(result, boss, limit=120.):

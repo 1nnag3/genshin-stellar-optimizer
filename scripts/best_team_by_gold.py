@@ -59,7 +59,7 @@ from search_pruning import Plateau,upgrades,within
 OUT = ROOT/'results/unified/best_team_by_gold'
 NO_SIG = set()  # every signature can be bought (user, 2026-11-17)
 BANNED = set()  # characters left out entirely (--ban, e.g. Odette)
-MODE = dict(account=False,tsaritsa_c6=False)
+MODE = dict(account=False,tsaritsa_c6=False,roster=None)
 
 
 def ok(m, carry=None):
@@ -77,18 +77,24 @@ def ok(m, carry=None):
 
 def account_cost(name,cons,sig):
     """Extra gold over the account (gdu.account.member_cost), with on-field Tsaritsa allowed to C6 under --tsaritsa-c6."""
+    roster = MODE['roster']
+    if roster is None:
+        roster = gdu.owned.characters()
     if name=='Tsaritsa' and MODE['tsaritsa_c6'] and cons>A.LIMITED_CAP:
-        if name not in A.OWNED:
+        if name not in roster:
             return 1+cons+int(sig)
-        have_c,have_s = A.OWNED[name]
+        have_c,have_s = roster[name]
         if cons<have_c or (have_s and not sig):
             raise ValueError(f'{name} cannot be downgraded')
         return (cons-have_c)+int(sig and not have_s)
-    return A.member_cost(name,cons,sig)
+    return A.member_cost(name,cons,sig,roster=roster)
 
 
 def account_options(carry,name):
-    out = [(n,c,s) for n,c,s,_ in A.member_options(name,99)]
+    roster = MODE['roster']
+    if roster is None:
+        roster = gdu.owned.characters()
+    out = [(n,c,s) for n,c,s,_ in A.member_options(name,99,roster=roster)]
     buy = os.environ.get('BTBG_BUY')
     if buy:
         # --buy: gold may only go on these characters; everyone else stays as owned (or free), and unowned limited
@@ -96,14 +102,14 @@ def account_options(carry,name):
         allowed = set(buy.split(','))
         out = [(n,c,s) for n,c,s in out if n in allowed or account_cost(n,c,s)==0]
     if carry=='Tsaritsa' and name=='Tsaritsa' and MODE['tsaritsa_c6']:
-        have = A.OWNED.get(name,(0,False))[0]
+        have = roster.get(name,(0,False))[0]
         out += [(name,c,s) for c in range(max(A.LIMITED_CAP+1,have),7) for s in (False,True)]
     return out
 
 
-def setup(account,tsaritsa_c6,unown=(),limited_cap=None):
+def setup(account,tsaritsa_c6,unown=(),limited_cap=None,roster=None):
     """Switch carry_ladder (and gdu.characters' gold, which results record) to the chosen mode. Runs in every worker too."""
-    MODE.update(account=account,tsaritsa_c6=tsaritsa_c6)
+    MODE.update(account=account,tsaritsa_c6=tsaritsa_c6,roster=None)
     if limited_cap is not None:
         A.LIMITED_CAP = limited_cap
     if tsaritsa_c6 and not account:
@@ -111,8 +117,9 @@ def setup(account,tsaritsa_c6,unown=(),limited_cap=None):
         _opts = L.options
         L.options = lambda carry,name:[(name,c,s) for c in range(7) for s in (False,True)] if carry=='Tsaritsa' and name=='Tsaritsa' else _opts(carry,name)
     if account:
-        for n in unown:
-            A.OWNED.pop(n,None)
+        if roster is None:
+            roster = gdu.owned.characters()
+        MODE['roster'] = {n: state for n, state in roster.items() if n not in unown}
         if unown:
             # A character treated as a new pull gets talent level 10, like any new pull (gdu.rotation talent_levels).
             _talents = gdu.owned.talents
@@ -128,9 +135,9 @@ def setup(account,tsaritsa_c6,unown=(),limited_cap=None):
         L.weapons_for = lambda name,sig,allow_battle_pass=True:account_weapons(name,sig,L.SC)
 
 
-def worker_init(account,tsaritsa_c6,unown,limited_cap=None):
+def worker_init(account,tsaritsa_c6,unown,limited_cap=None,roster=None):
     lower_priority()
-    setup(account,tsaritsa_c6,unown,limited_cap)
+    setup(account,tsaritsa_c6,unown,limited_cap,roster)
 
 
 PRE_SCREEN_S = 60.  # pre-screen fight length; 60 s ranks like 120 s (rank correlation 0.98-0.99 on 300-team samples)
@@ -371,9 +378,10 @@ if __name__=='__main__':
     rng = random.Random(20261116)
     OUT.mkdir(parents=True,exist_ok=True)
     if a.account:
-        print(f"Account mode: {len(A.OWNED)} owned characters (limited cap C{A.LIMITED_CAP}"+(', on-field Tsaritsa to C6' if a.tsaritsa_c6 else '')+')'+(f"; treated as not owned: {', '.join(unown)}" if unown else ''),flush=True)
+        print(f"Account mode: {len(MODE['roster'])} owned characters (limited cap C{A.LIMITED_CAP}"+(', on-field Tsaritsa to C6' if a.tsaritsa_c6 else '')+')'+(f"; treated as not owned: {', '.join(unown)}" if unown else ''),flush=True)
     summary = []
-    with ProcessPoolExecutor(8,initializer=worker_init,initargs=(a.account,a.tsaritsa_c6,unown,a.limited_cap)) as pool:
+    worker_args = (a.account, a.tsaritsa_c6, unown, a.limited_cap, MODE['roster'])
+    with ProcessPoolExecutor(8,initializer=worker_init,initargs=worker_args) as pool:
         for carry in a.carries.split(','):
             many = a.gold=='max' or (a.min_gold is not None and a.min_gold!=int(a.gold))
             if many:

@@ -94,12 +94,11 @@ def test_team_scores_and_buffs():
     assert (stats['Odette']['stellar'][swirl] > a['p_stellar'][oi][swirl]).all()
 
 
-def test_account_rules(monkeypatch):
+def test_account_rules():
     from gdu import account
-    owned = {**account.OWNED, 'Mizuki': (3, False)}
-    monkeypatch.setattr(account, 'OWNED', owned)
-    assert account.member_cost('Mizuki', 3, False) == 0
-    assert account.member_cost('Mizuki', 3, True) == 1
+    roster = {'Mizuki': (3, False)}
+    assert account.member_cost('Mizuki', 3, False, roster=roster) == 0
+    assert account.member_cost('Mizuki', 3, True, roster=roster) == 1
     trios = account.compositions('Mizuki')
     assert trios and all(set(t) & account.STELLAR_SWIRL_ENABLERS for t in trios)
     assert account.has_protection(('Mizuki', 'Odette', 'CMC', 'Faruzan'))

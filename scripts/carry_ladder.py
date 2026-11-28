@@ -50,7 +50,8 @@ def options(carry,name):
     if name=='Yae':
         return [(name,c,s) for c in (1,2) for s in (False,True)]
     top = 5 if (carry=='Tsaritsa' and name=='Tsaritsa') else 6
-    return [(name,c,s) for c in range(top+1) for s in (False,True)]
+    sigs = (False,True) if signature_of(name) else (False,)
+    return [(name,c,s) for c in range(top+1) for s in sigs]
 
 
 def legal(members):

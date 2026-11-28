@@ -79,3 +79,24 @@ def test_traveler_carry_uses_freezing_ice():
     ctx = FightContext(ms, carry_plan(ms, 'CMC'), replace(BASELINE, free_beams=True))
     ev = ctx.ev(initial_gear(ctx))
     assert any('Freezing Ice' in l for l in ev.tl.labels)
+
+
+def test_rotation_diagnostics():
+    import diagnostics as D
+    from gdu.optimizer import FightContext, initial_gear
+    from gdu.rotation import BASELINE, Member, default_plan
+    ms = sorted([Member('Odette', 2), Member('Sandrone', 0), Member('Tsaritsa', 2), Member('Yae', 1)], key=lambda m: m.name)
+    plan = default_plan(ms)
+    gear = initial_gear(FightContext(ms, plan, BASELINE))
+    build = dict(
+        members=[[m.name, m.cons, m.signature] for m in ms],
+        gear=[dict(g.__dict__) for g in gear],
+        plan=dict(plan.__dict__),
+        mode='generic',
+    )
+    diag = D.rotation_diagnostics(build)
+    assert len(diag['characters']) == 4
+    total_field = sum(r['field_pct'] for r in diag['characters'])
+    assert 95. <= total_field <= 105.
+    assert all(r['casts'] >= 0 and r['missed'] >= 0 and r['er_pct'] >= 100. for r in diag['characters'])
+    assert diag['buffs'] and all(0. <= r['uptime_pct'] <= 100. for r in diag['buffs'])

@@ -45,7 +45,7 @@ def gear_table(rows):
     })
 
 
-def rotation_details(plan):
+def rotation_details(plan, diag=None):
     if plan.get('order'):
         st.write(' → '.join(E.display(name) for name in plan['order']))
         opening = plan.get('opening_order')
@@ -76,6 +76,28 @@ def rotation_details(plan):
             notes.append(f"Sandrone Charged Attacks: {plan['ca_beams']}")
         if notes:
             st.caption(' · '.join(notes))
+
+    if diag:
+        if diag.get('total_missed'):
+            st.warning(f"{diag['total_missed']} Burst request(s) missed due to Energy.")
+        if diag.get('characters'):
+            st.caption('**Energy & field time**')
+            st.dataframe(pd.DataFrame([{
+                'Character': E.display(r['character']),
+                'Field %': r['field_pct'],
+                'Bursts': r['casts'],
+                'Missed': r['missed'],
+                'First Q': '–' if r['first_cast'] is None else f"{r['first_cast']:.1f} s",
+                'Avg gap': '–' if r['avg_gap'] is None else f"{r['avg_gap']:.1f} s",
+                'ER%': r['er_pct'],
+                'Wasted E': r['wasted_energy'],
+            } for r in diag['characters']]), hide_index=True, width='stretch', height='content')
+        if diag.get('buffs'):
+            st.caption('**Buff uptime (across fight hits)**')
+            st.dataframe(pd.DataFrame([{
+                'Buff': r['buff'],
+                'Uptime %': r['uptime_pct'],
+            } for r in diag['buffs']]), hide_index=True, width='stretch', height='content')
 
     with st.expander('Advanced: raw simulation settings'):
         st.json(plan, expanded=False)
@@ -240,7 +262,7 @@ def equipped_view():
             'Goblet': row['goblet'], 'Circlet': row['circlet'], 'DPS': row['dps'],
         } for row in result['builds']])
     with rotation:
-        rotation_details(result['plan'])
+        rotation_details(result['plan'], C.diagnostics(result['build']) if result.get('build') else None)
 
 
 def build_search_view(fight, generic=False):
@@ -301,7 +323,7 @@ def build_search_view(fight, generic=False):
             'Circlet': row['circlet'], 'DPS': row['dps'],
         } for row in C.breakdown(build)])
     with rotation:
-        rotation_details(build['plan'])
+        rotation_details(build['plan'], C.diagnostics(build))
 
     problems = E.rule_problems(members)
     if problems:

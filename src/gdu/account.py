@@ -5,19 +5,50 @@ Standard-banner five-stars, four-stars and Traveler cost nothing. Nothing is eve
 """
 from __future__ import annotations
 
+from collections.abc import MutableMapping
 from itertools import combinations, product
 from typing import Iterable, List, Tuple
 
+from . import owned
 from .constants import ANEMO, CRYO, ELECTRO, ELEMENT
 from .characters import Allocation
 from .data import character
 
+
+class _LegacyRoster(MutableMapping[str, tuple[int, bool]]):
+    """Expose the live roster until an older study edits it for a what-if search."""
+
+    def __init__(self):
+        self._override = None
+
+    def _current(self):
+        return owned.characters() if self._override is None else self._override
+
+    def snapshot(self):
+        return owned.characters() if self._override is None else self._override.copy()
+
+    def __getitem__(self, name):
+        return self._current()[name]
+
+    def __iter__(self):
+        return iter(self._current())
+
+    def __len__(self):
+        return len(self._current())
+
+    def __setitem__(self, name, state):
+        roster = self._current()
+        roster[name] = state
+        self._override = roster
+
+    def __delitem__(self, name):
+        roster = self._current()
+        del roster[name]
+        self._override = roster
+
+
+OWNED = _LegacyRoster()
 TARGETS = {'Sandrone': 453764., 'Vesna': 399748.}
-# What the account owns comes from app/data/account.json (written by the app's GOOD import; gdu.owned), or the shipped
-# sample when there is none. Account studies may also apply the player's own rule that Valeriy only joins on-field Mitya C2
-# (valeriy_allowed); Generic searches don't.
-from .owned import characters as _owned_characters
-OWNED = _owned_characters()
 FREE_FIXED = {'Qiqi', 'Diona', 'Alyosha', 'CMC', 'Faruzan', 'Valeriy', 'Beidou', 'Sucrose'}
 PULLABLE = ('Danica', 'Tsaritsa', 'Mitya')
 # Standard-banner five-stars whose signature is a limited weapon: free at the constellation owned (never bought), but the
@@ -40,50 +71,54 @@ MITYA_POOL = ('Odette', 'Yae', 'Alyosha', 'Qiqi', 'Diona', 'Danica', 'Tsaritsa',
 # Traveler as of 7.1) and Cryo to swirl. Electro is left out: Stellar-Conduct would use up the Cryo she swirls.
 MIZUKI_POOL = ('Odette', 'CMC', 'Tsaritsa', 'Qiqi', 'Diona', 'Sucrose', 'Vody', 'Escoffier')
 STELLAR_SWIRL_ENABLERS = frozenset({'Vesna', 'Odette', 'Sandrone', 'CMC'})
-SIGNATURE_CAN_BE_BOUGHT = {'Sandrone', 'Vesna', 'Odette', 'Yae', 'Vody', 'Danica', 'Tsaritsa', 'Mitya'}
+SIGNATURE_CAN_BE_BOUGHT = {'Sandrone', 'Vesna', 'Odette', 'Yae', 'Vody', 'Danica', 'Tsaritsa', 'Mitya', 'Escoffier'}
 
 
-def member_cost(name: str, cons: int, sig: bool) -> int:
+def member_cost(name: str, cons: int, sig: bool, *, roster: dict[str, tuple[int, bool]] | None = None) -> int:
     """Additional gold for one character. Raises on a downgrade or an unsupported state."""
+    if roster is None:
+        roster = OWNED.snapshot()
     if sig and character(name).get("signature") is None:
         raise ValueError(f"{name} has no signature weapon in the data")  # e.g. Escoffier: nothing to buy
     if name in STANDARD_WITH_SIGNATURE:
-        if name not in OWNED:
+        if name not in roster:
             raise ValueError(f'{name} is not on the account')
-        have_c, have_s = OWNED[name]
+        have_c, have_s = roster[name]
         if cons != have_c or (have_s and not sig):
             raise ValueError(f'{name} is owned at C{have_c}' + (' with the signature' if have_s else ''))
         return int(sig and not have_s)
     if name in FREE_FIXED:
-        if name not in OWNED:
+        if name not in roster:
             raise ValueError(f'{name} is not on the account')
-        if cons != OWNED[name][0] or sig:
-            raise ValueError(f'{name} is owned at C{OWNED[name][0]} without a signature')
+        if cons != roster[name][0] or sig:
+            raise ValueError(f'{name} is owned at C{roster[name][0]} without a signature')
         return 0
     if cons > LIMITED_CAP:
         raise ValueError(f'{name} is capped at C{LIMITED_CAP}')
-    if name in OWNED:
-        have_c, have_s = OWNED[name]
+    if name in roster:
+        have_c, have_s = roster[name]
         if cons < have_c or (have_s and not sig):
             raise ValueError(f'{name} cannot be downgraded')
         return (cons - have_c) + int(sig and not have_s)
     return 1 + cons + int(sig)
 
 
-def member_options(name: str, gold: int) -> List[Tuple[str, int, bool, int]]:
+def member_options(name: str, gold: int, *, roster: dict[str, tuple[int, bool]] | None = None) -> List[Tuple[str, int, bool, int]]:
     """Every state of one character costing at most gold, as (name, constellation, signature, cost)."""
+    if roster is None:
+        roster = OWNED.snapshot()
     if name in FREE_FIXED:
-        return [(name, OWNED[name][0], False, 0)] if name in OWNED else []
+        return [(name, roster[name][0], False, 0)] if name in roster else []
     if name in STANDARD_WITH_SIGNATURE:
-        if name not in OWNED:
+        if name not in roster:
             return []
-        have_c, have_s = OWNED[name]
+        have_c, have_s = roster[name]
         return [(name, have_c, s, int(s and not have_s)) for s in (False, True) if (s or not have_s) and int(s and not have_s) <= gold]
     out = []
     for cons in range(0, LIMITED_CAP + 1):
         for sig in (False, True):
             try:
-                cost = member_cost(name, cons, sig)
+                cost = member_cost(name, cons, sig, roster=roster)
             except ValueError:
                 continue
             if cost <= gold:
@@ -116,13 +151,15 @@ def compositions(carry: str, extra: Tuple[str,...] = ()) -> List[Tuple[str,...]]
 def allocations_at(carry: str, trio: Tuple[str,...], gold: int) -> Iterable[Allocation]:
     """Every allocation of exactly this much additional gold for one composition."""
     names = tuple(sorted((carry,) + trio))
-    for picks in product(*(member_options(n, gold) for n in names)):
+    roster = OWNED.snapshot()
+    for picks in product(*(member_options(n, gold, roster=roster) for n in names)):
         if sum(p[3] for p in picks) == gold:
             yield Allocation(tuple((p[0], p[1], p[2]) for p in picks))
 
 
 def minimum_gold(carry: str, trio: Tuple[str,...]) -> int:
-    return sum(min(p[3] for p in member_options(n, 99)) for n in (carry,) + trio)
+    roster = OWNED.snapshot()
+    return sum(min(p[3] for p in member_options(n, 99, roster=roster)) for n in (carry,) + trio)
 
 
 # The player requires every team to have at least some healing or shielding (2026-11-10). From the kit text on
@@ -164,7 +201,8 @@ def valeriy_allowed(members) -> bool:
 
 
 def additional_gold(alloc: Allocation) -> int:
-    return sum(member_cost(n, c, s) for n, c, s in alloc.members)
+    roster = OWNED.snapshot()
+    return sum(member_cost(n, c, s, roster=roster) for n, c, s in alloc.members)
 
 
 def disjoint(a: Tuple[str,...], b: Tuple[str,...]) -> bool:

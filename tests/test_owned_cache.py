@@ -7,6 +7,8 @@ import os
 
 import gdu.owned as O
 import gdu.weapons as W
+from gdu.account import OWNED, member_cost, member_options
+from gdu.owned import characters as read_characters
 
 
 def _read(path):
@@ -51,6 +53,30 @@ def test_watching_sees_an_outside_edit(monkeypatch, tmp_path):
     path = _start(monkeypatch, tmp_path, watching=True)
     _write(path, {'Favonius Sword': 5}, bump=5)
     assert _read(path) == {'Favonius Sword': 5}
+
+
+def test_roster_changes_update_account_costs_until_a_study_overrides_it(monkeypatch, tmp_path):
+    path = tmp_path / 'account.json'
+    monkeypatch.setattr(O, 'ACCOUNT', path)
+    monkeypatch.setattr(O, '_cache', {})
+    monkeypatch.setattr(O, '_watching', True)
+    monkeypatch.setattr(O, 'characters', read_characters)
+    monkeypatch.setattr(OWNED, '_override', None)
+    _write(path, {'Diona': {'cons': 2}})
+    assert dict(OWNED) == {'Diona': (2, False)}
+    assert member_options('Diona', 0) == [('Diona', 2, False, 0)]
+    assert member_cost('Diona', 2, False) == 0
+
+    _write(path, {'Diona': {'cons': 6}})
+    O.invalidate()
+    assert dict(OWNED) == {'Diona': (6, False)}
+    assert member_options('Diona', 0) == [('Diona', 6, False, 0)]
+    assert member_cost('Diona', 6, False) == 0
+
+    assert OWNED.pop('Diona') == (6, False)
+    assert not OWNED
+    assert member_options('Diona', 0) == []
+    assert O.characters() == {'Diona': (6, False)}
 
 
 def test_account_refined_follows_owned_weapons(monkeypatch):

@@ -316,9 +316,7 @@ def test_mitya_diona_valeriy_sucrose_overload_dps_and_gd_hits():
     from gdu.optimizer import refine
     alloc = Allocation((('Diona', 6, False), ('Mitya', 2, False), ('Sucrose', 6, False), ('Valeriy', 6, False)))
     members = alloc.as_members()
-    # Pinned to on-field-only Favonius: with off-field procs (2026-11-26) the one-pass refine takes another path from the
-    # same start and stops at 185k, although its 217.6k build scores 218.4k with them (search path-dependence, not the kit).
-    sc = replace(BASELINE, account=False, free_beams=True, fav_offfield=False)
+    sc = replace(BASELINE, account=False, free_beams=True)
     ctx = FightContext(members, mitya_plan(members), sc)
     seed = ctx.dps(initial_gear(ctx))
     from gdu.optimizer import _result

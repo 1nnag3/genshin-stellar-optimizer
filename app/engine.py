@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT / 'src') not in sys.path:
     sys.path.insert(0, str(ROOT / 'src'))
 
-from gdu.account import FREE_FIXED, OWNED, PROTECTORS, STANDARD_GENERIC_CONS, STANDARD_WITH_SIGNATURE
+from gdu.account import FREE_FIXED, PROTECTORS, STANDARD_GENERIC_CONS, STANDARD_WITH_SIGNATURE
 from gdu.calibration import overhead as _overhead
 from gdu.characters import Allocation
 from gdu.constants import CRYO, ELECTRO, ELEMENT, ELEMENT_NAMES
@@ -149,7 +149,8 @@ def default_account():
     try:
         return json.loads((DATA / 'account.sample.json').read_text(encoding='utf-8'))
     except Exception:
-        return {n: dict(cons=c, signature=s) for n, (c, s) in OWNED.items()}
+        from gdu import owned
+        return {n: dict(cons=c, signature=s) for n, (c, s) in owned.characters().items()}
 
 
 def load_account():
@@ -446,18 +447,13 @@ NOT_MODELLED = ['7.3 Glacial Wolf (only modelled for Flins and Mavuika)', '7.2 E
 
 def boss_times(b):
     from gdu import stygian as S, moongecko as M
-    from gdu.bosses import evaluate
-    from gdu.calibration import MOONGECKO_WARD_S, wavebinder
+    from gdu.calibration import MOONGECKO_WARD_S
     mem, plan, gear = _ctx_gear(b)
     ev = FightContext(mem, plan, scenario_of(b)).ev(gear)
     rows = []
     for ver, name, k in BOSS_LIST:
         try:
-            if k == 'Wavebinder':
-                bo = wavebinder()
-                r = evaluate(ev, gear, bo)
-                kill, share = r['kill'], min(1., r['damage'] / bo.hp)
-            elif k == 'Moongecko':
+            if k == 'Moongecko':
                 r = M.evaluate(ev, gear, M.Case(ward_s=MOONGECKO_WARD_S))
                 kill, share = r['kill'], min(1., r['share'])
             else:
@@ -478,14 +474,9 @@ def boss_times(b):
 def boss_time(b, boss_key):
     """(modelled kill or None, share) for one boss key from BOSS_LIST."""
     from gdu import stygian as S, moongecko as M
-    from gdu.bosses import evaluate
-    from gdu.calibration import MOONGECKO_WARD_S, wavebinder
+    from gdu.calibration import MOONGECKO_WARD_S
     mem, plan, gear = _ctx_gear(b)
     ev = FightContext(mem, plan, scenario_of(b)).ev(gear)
-    if boss_key == 'Wavebinder':
-        bo = wavebinder()
-        r = evaluate(ev, gear, bo)
-        return r['kill'], min(1., r['damage'] / bo.hp)
     if boss_key == 'Moongecko':
         r = M.evaluate(ev, gear, M.Case(ward_s=MOONGECKO_WARD_S))
         return r['kill'], min(1., r['share'])

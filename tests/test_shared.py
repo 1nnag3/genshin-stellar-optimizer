@@ -7,6 +7,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'src'))
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]))
 from gdu.damage import talent_hit,stellar_hit,res_multiplier,def_multiplier
 from gdu.energy import EnergyLedger
+from gdu.constants import NEUTRAL, TALENT
 from gdu.characters import enumerate_allocations,char_gold,violations,Allocation
 from gdu.rotation import Simulator,simulate,Member,BASELINE,HIGHEST_ONLY,Scenario,default_plan
 from gdu.optimizer import FightContext,initial_gear,normalize_gear
@@ -110,26 +111,15 @@ def test_actual_120s_no_free_burst_and_deterministic(team):
     assert all(v>0 for v in ev.character_damage(gear).sum(axis=1))
 
 def test_favonius_is_neutral_onfield_r5():
-    # With Scenario.fav_offfield=False (the rule before 2026-11-26), Favonius procs only from on-field hits.
-    ctx = FightContext(V,default_plan(V),replace(BASELINE,fav_offfield=False))
-    g = initial_gear(ctx)
-    tl = ctx.ev(g).tl
-    for arrival,source,count,element in tl.particles:
-        if source.startswith('Favonius'):
-            assert element==4 and count==3
-            name = source.removeprefix('Favonius (').removesuffix(')')
-            assert any(a<=arrival-1.<b and who==name for a,b,who in tl.on_field)
+    members = [Member('Yae', 0), Member('Sandrone', 0)]
+    profile = {'Yae': (1.0, 'Favonius Codex', 1.0), 'Sandrone': (1.0, None)}
+    sim = Simulator(members, default_plan(members), energy_profile=profile)
+    sim.onfield_segments = [(0.0, 4.0, 'Sandrone'), (4.0, 10.0, 'Yae')]
 
-
-def test_favonius_procs_off_field_by_default():
-    # The game's behaviour (default): the wielder's off-field hits proc Favonius too, so there are at least as many procs,
-    # some of them while the wielder is off the field, and a fixed build never loses Energy.
-    procs = {}
-    for off in (False,True):
-        ctx = FightContext(V,default_plan(V),replace(BASELINE,fav_offfield=off))
-        tl = ctx.ev(initial_gear(ctx)).tl
-        procs[off] = [(arrival,source) for arrival,source,count,element in tl.particles if source.startswith('Favonius')]
-    assert len(procs[True]) >= len(procs[False])
+    sim.energy_hooks(1.0, 'Yae', TALENT, False)
+    assert sim.tl.particles == []
+    sim.energy_hooks(5.0, 'Yae', TALENT, False)
+    assert sim.tl.particles == [(6.0, 'Favonius (Yae)', 3.0, NEUTRAL)]
 
 def test_vortex_six_triggers_and_stale_timer():
     v = StellarVortex()

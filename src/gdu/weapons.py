@@ -27,7 +27,7 @@ SCALING_KEYS = {
     'atk_per_stack', 'team_stellar', 'skill_atk_pct', 'skill_em', 'skill_em_stack', 'skill_burst_dmg', 'ca_em',
     'zero_energy_atk_pct', 'zero_energy_cd', 'cast_atk_pct', 'swirl_atk_pct', 'offfield_atk_pct', 'onfield_atk_pct',
     'self_reaction_atk_pct', 'self_reaction_em', 'self_reaction_energy', 'self_stellar_atk_pct', 'self_stellar_bonus',
-    'cycle_atk_pct', 'cycle_em', 'cycle_stellar', 'healed_atk_pct', 'team_atk_pct', 'hp_to_atk', 'talent_dmg_vs_electro', 'em_to_atk', 'others_energy',
+    'cycle_atk_pct', 'cycle_em', 'cycle_stellar', 'healed_atk_pct', 'heal_atk_pct', 'team_atk_pct', 'hp_to_atk', 'talent_dmg_vs_electro', 'em_to_atk', 'others_energy',
 }
 # Passive values known from a source at R1, used instead of scaling the data value.
 # Jade Vista R1: +64 EM / +12% ATK per teammate (genshin-builds). Frostbreath R1: +20% ATK, 6 Energy to the others
@@ -586,3 +586,163 @@ def breezeborne_mask(tl: Timeline, owner_idx: int, e: dict) -> np.ndarray:
             until = h + e["duration_s"]
             stacks = 0
     return window_mask(t, starts, e["duration_s"])
+
+
+def sacrificial_jade_mask(tl, name, t, off_s=5., cancel_s=10.):
+    """Active after more than off_s seconds off field; cancelled after cancel_s seconds on field (five and ten for
+    Sacrificial Jade and Blazing Lionfang).
+
+    Each off-field gap is checked on its own, so the buff lapses on re-entry once it runs out
+    and only returns five seconds after the wielder leaves again.
+    """
+    eligible = np.zeros(len(t), dtype=bool)
+    previous_end = 0.
+    segments = sorted((a, b) for a, b, who in tl.on_field if who == name)
+    for start, end in segments:
+        if start - previous_end >= off_s:
+            eligible |= (t >= previous_end + off_s) & (t < start)
+            eligible |= (t >= start) & (t < min(end, start + cancel_s))
+        previous_end = end
+    eligible |= t >= previous_end + off_s
+    return eligible
+
+
+def freedom_sworn_mask(tl, name, t):
+    """Two reactions, 0.5s apart or more, give the party 20% ATK for 12s. No new sigils for 20s after that."""
+    sigils = 0
+    last = -1e9
+    locked = -1e9
+    starts = []
+    for x in sorted(tl.triggers.get(name, [])):
+        if x < locked or x - last < .5:
+            continue
+        last = x
+        sigils += 1
+        if sigils == 2:
+            starts.append(x)
+            sigils = 0
+            locked = x + 20.
+    return window_mask(t, starts, 12.)
+
+
+def finale_flat_atk(tl, name, t, hp):
+    """Finale of the Deep flat ATK: min(300, 4.8% of the Bond of Life cleared) for 15s.
+
+    A Skill grants a Bond of Life worth 25% of Max HP, once every 10s. Vody and Alyosha heal the
+    active character, so the Bond clears on the first heal tick while the wielder is on field.
+    """
+    heals = sorted(casts(tl, 'Vody', 'heal') + casts(tl, 'Alyosha', 'heal'))
+    on_field = sorted((a, b) for a, b, who in tl.on_field if who == name)
+    granted = []
+    last = -1e9
+    for cast in sorted(casts(tl, name, 'skill', 'coda', 'windborne')):
+        if cast - last < 10.:
+            continue
+        last = cast
+        clear = next((h for h in heals if h >= cast and any(a <= h < b for a, b in on_field)), None)
+        if clear is not None:
+            granted.append(clear)
+    return window_mask(t, granted, 15.) * np.minimum(300., .048 * .25 * hp)
+
+
+def apply_pre_hp_weapon_stats(tl: Timeline, name: str, weapon_name: str, x: dict, scenario, t: np.ndarray) -> None:
+    """Apply off-field weapon passives whose HP%/ATK%/EM adjust stats before HP totals are computed."""
+    if weapon_name == 'Sacrificial Jade':
+        eligible = sacrificial_jade_mask(tl, name, t)
+        x['hp_pct'] += eligible * .64
+        x['em'] += eligible * 80.
+    elif weapon_name == 'Blazing Lionfang':
+        e = account_effect(weapon_name, weapon_data(weapon_name)['effect'], scenario)
+        active = sacrificial_jade_mask(tl, name, t, e['offfield_s'], e['onfield_cancel_s'])
+        x['atk_pct'] += active * e['offfield_atk_pct']
+
+
+def apply_post_hp_weapon_stats(tl: Timeline, i: int, weapon_name: str, base_er: float, x: dict, scenario, t: np.ndarray) -> None:
+    """Apply self stat conversions evaluated after HP totals are computed."""
+    if weapon_name == 'Engulfing Lightning':
+        x['atk_pct'] = x['atk_pct'] + min(.8, .28 * max(0., base_er - 1.))
+    elif weapon_name == 'Staff of Homa':
+        x['flat'] = x['flat'] + .008 * x['hp']
+    elif weapon_name == 'Primordial Jade Cutter':
+        # meropide.cn: ATK +1.2% of max HP at R1 (the account's refinement in Account mode); its +20% HP is static.
+        x['flat'] = x['flat'] + account_effect(weapon_name, weapon_data(weapon_name)['effect'], scenario)['hp_to_atk'] * x['hp']
+    elif weapon_name == 'Staff of the Scarlet Sands':
+        own_skill = t[(tl.arrays['owner'] == i) & np.array([str(l).endswith(('Secret Rite', 'Mortuary Rite')) for l in tl.labels], dtype=bool)]
+        stacks = np.minimum(3, np.searchsorted(own_skill, t, side='right') - np.searchsorted(own_skill, t - 10., side='left')) if len(own_skill) else np.zeros(len(t))
+        x['flat'] = x['flat'] + (.52 + .28 * stacks) * x['em']
+
+
+def apply_team_weapon_effects(tl: Timeline, gear, out: dict, scenario, t: np.ndarray) -> None:
+    """Apply shared team-wide weapon buffs and transfers across party members."""
+    a = tl.arrays
+    # TTDS transfers to the character who actually follows the holder; no pre-fight proc.
+    for n, g in zip(tl.names, gear):
+        if g.weapon != 'Thrilling Tales of Dragon Slayers':
+            continue
+        last = -1e9
+        segments = tl.on_field
+        for j, (start, end, who) in enumerate(segments[:-1]):
+            if who != n or end - last < 21.:  # meropide.cn: the real cooldown is ~21 s
+                continue
+            nextname = segments[j + 1][2]
+            out[nextname]['atk_pct'] += window_mask(t, [end], 10.) * .48
+            last = end
+    breeze_mask = None
+    for n, g in zip(tl.names, gear):
+        if g.weapon == 'A Thousand Floating Dreams':
+            for m in out:
+                if m != n:
+                    out[m]['em'] = out[m]['em'] + 40.
+        if g.weapon == 'Breezeborne Refrain':
+            # meropide.cn: several copies in a team don't stack, so only the union of the holders' windows counts.
+            wi = tl.names.index(n)
+            fx = account_effect(g.weapon, weapon_data(g.weapon)['effect'], scenario)
+            mask = breezeborne_mask(tl, wi, fx).astype(float)
+            new = np.maximum(breeze_mask, mask) if breeze_mask is not None else mask
+            gain = new - (breeze_mask if breeze_mask is not None else 0.)
+            breeze_mask = new
+            for m in out:
+                out[m]['stellar'] = out[m]['stellar'] + fx['team_stellar'] * gain
+        if g.weapon == 'Elegy for the End':
+            # The party buff (EM and ATK%) for every member while the holder's Millennial Movement is up.
+            fx = account_effect(g.weapon, weapon_data(g.weapon)['effect'], scenario)
+            mask = elegy_mask(tl, tl.names.index(n), fx).astype(float)
+            for m in out:
+                out[m]['em'] = out[m]['em'] + fx['team_em'] * mask
+                out[m]['atk_pct'] = out[m]['atk_pct'] + fx['team_atk_pct'] * mask
+        if g.weapon in ('Wandering Evenstar', 'Makhaira Aquamarine'):
+            fx = dict(weapon_data(g.weapon)['effect'])
+            if getattr(scenario, 'account', False):
+                fx.update(account_refined().get(g.weapon, {}))
+            gain = fx['em_to_atk'] * out[n]['em']
+            for m in out:
+                out[m]['flat'] = out[m]['flat'] + gain * (1. if m == n else fx['team_share'])
+        if g.weapon == 'Freedom-Sworn':
+            scale = refinement_scale('Freedom-Sworn', scenario)   # R1 values in the code; account uses its refinement
+            mask = freedom_sworn_mask(tl, n, t)
+            for m in out:
+                out[m]['atk_pct'] = out[m]['atk_pct'] + .20 * scale * mask
+        if g.weapon == 'Symphonist of Scents':
+            fx = account_effect(g.weapon, weapon_data(g.weapon)['effect'], scenario)
+            dur = fx.get('heal_duration_s', 3.0)
+            heals = casts(tl, n, 'heal')
+            wielder_mask = window_mask(t, heals, dur)
+            out[n]['atk_pct'] = out[n]['atk_pct'] + fx['heal_atk_pct'] * wielder_mask
+            burst_heals = [x + character('Escoffier')['timings']['burst_hit_s'] for x in casts(tl, n, 'burst')] if n == 'Escoffier' else []
+            party_mask = window_mask(t, burst_heals, dur)
+            for mi, m in enumerate(tl.names):
+                if m == n:
+                    continue
+                mask = party_mask | (wielder_mask & (a['active_owner'] == mi))
+                out[m]['atk_pct'] = out[m]['atk_pct'] + fx['heal_atk_pct'] * mask
+    # Danica's signature buffs the actual active recipient, while its ATK buff stays personal.
+    if 'Danica' in out:
+        di = tl.names.index('Danica')
+        if gear[di].weapon == 'Torrents of Spring':
+            electro = t[(a['owner'] == di) & (a['element'] == ELECTRO)].tolist()
+            stellar = t[(a['owner'] == di) & (a['kind'] == STELLAR)].tolist() + tl.triggers.get('Danica', [])
+            active_bonus = .20 * window_mask(t, electro, 15.) + .20 * window_mask(t, stellar, 15.)
+            for i, n in enumerate(tl.names):
+                out[n]['stellar'] += active_bonus * (a['active_owner'] == i)
+            # The old per-holder function also includes the active component for Danica.
+            out['Danica']['stellar'] -= active_bonus * (a['active_owner'] == di)

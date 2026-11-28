@@ -1,12 +1,12 @@
-# Runs the test suite on GitHub. To save the free monthly minutes of a private repository it runs only when a push to
-# main changes code, data or tests (not docs), cancels a run that a newer push supersedes, and can be started by hand
-# from the Actions tab ("Run workflow").
+# Runs the test suite on GitHub. To save the free monthly minutes of a private repository it runs only when a push or
+# pull request to main changes code, data or tests (not docs), cancels a run that a newer push supersedes, and can be
+# started by hand from the Actions tab ("Run workflow").
 name: tests
 
 on:
   push:
     branches: [main]
-    paths:
+    paths: &watch_paths
       - 'src/**'
       - 'app/**'
       - 'data/**'
@@ -15,6 +15,9 @@ on:
       - 'pyproject.toml'
       - 'requirements.txt'
       - '.github/workflows/tests.yml'
+  pull_request:
+    branches: [main]
+    paths: *watch_paths
   workflow_dispatch:
 
 concurrency:

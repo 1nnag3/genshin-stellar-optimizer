@@ -300,6 +300,29 @@ def initial_gear(ctx):
     return ans
 
 
+def alt_gear_seeds(ctx):
+    """Alternative ER/Favonius-support seed for deep search to escape damage-weapon local optima."""
+    base = initial_gear(ctx)
+    alt = copy.deepcopy(base)
+    non_mitya_carry = any(x in ctx.names for x in ('Sandrone', 'Vesna', 'Mizuki')) or ctx.plan.tsaritsa_mode == 'honor'
+    changed = False
+    for i, m in enumerate(ctx.members):
+        n = m.name
+        is_carry = n in ('Sandrone', 'Vesna', 'Mizuki') or (n == 'Tsaritsa' and ctx.plan.tsaritsa_mode == 'honor') or (n == 'Mitya' and not non_mitya_carry)
+        if is_carry or not ctx.uses_burst(n):
+            continue
+        pool = account_weapons(n, m.signature, ctx.scenario) if ctx.scenario.account else weapons_for(n, m.signature, ctx.scenario.allow_battle_pass)
+        fav = next((w for w in pool if w.startswith('Favonius') and weapon_room(w, alt, i, ctx.scenario)), None)
+        if fav and alt[i].weapon != fav:
+            alt[i].weapon = fav
+            changed = True
+        if n != 'Vody' and alt[i].sands != 'er':
+            alt[i].sands = 'er'
+            quick_rolls(alt[i], ctx.roll_budget)
+            changed = True
+    return [alt] if changed else []
+
+
 def _result(alloc, ctx, gear, stage):
     if ctx.scenario.require_bursts:
         gear = fit_er(ctx, copy.deepcopy(gear), ctx.roll_budget)   # the result keeps the build raised to the ER floor
@@ -618,6 +641,17 @@ def refine(alloc, seed, scenario=BASELINE, quality='high', deep=False):
     result = _result(alloc, ctx, gear, 'B+' if deep else 'B')
     if result.dps > best.dps:
         best = result
+    if deep:
+        for alt in alt_gear_seeds(ctx):
+            search_gear(ctx, alt, sweeps=1)
+            prev_alt = copy.deepcopy(alt)
+            before_alt = ctx.dps(alt)
+            optimize_rolls(ctx.ev(alt), alt, passes=1)
+            if ctx.dps(alt) < before_alt:
+                alt = prev_alt
+            cand = _result(alloc, ctx, alt, 'B+')
+            if cand.dps > best.dps:
+                best = cand
     for p in rotation_trials(members, best.plan, openings=deep, free_beams=scenario.free_beams):
         ctx = FightContext(members, p, scenario, quality)
         r = _result(alloc, ctx, best.gear, best.stage)

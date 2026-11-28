@@ -135,6 +135,7 @@ def test_c1_buff_only_runs_during_decoding_mode():
         assert any(c-1e-6<=x<=c+4*4/3+1e-6 for c in charged) or any(q-1e-6<=x<=q+1. for q in bursts)
 
 
+@pytest.mark.slow
 def test_c1_search_offers_six_beams_and_the_screen_tries_more_than_one_plan():
     plans = [p.ca_beams for p in rotation_trials(S,default_plan(S),openings=False)]
     for beams in C1_BEAM_PLANS:
@@ -143,6 +144,7 @@ def test_c1_search_offers_six_beams_and_the_screen_tries_more_than_one_plan():
     assert best.dps>0
 
 
+@pytest.mark.slow
 def test_single_copy_weapon_is_not_duplicated_by_search():
     members = [Member('CMC',6),Member('Faruzan',6),Member('Odette',2),Member('Vesna',2,True)]
     ctx = FightContext(members,default_plan(members))
@@ -243,6 +245,7 @@ def test_additive_is_the_default_and_highest_only_stays_available():
     assert 'jubilee_additive' not in SCENARIOS
 
 
+@pytest.mark.slow
 def test_screen_returns_the_default_reading_first():
     alloc = Allocation(tuple((m.name,m.cons,m.signature) for m in S))
     primary,alternate = screen(alloc)
@@ -366,6 +369,7 @@ def test_new_rotation_options_are_searched():
         assert beams in C1_FREE_BEAM_PLANS
 
 
+@pytest.mark.slow
 def test_c1_plus_is_locked_to_six_six_and_c0_is_not():
     assert default_plan(S).ca_beams==[6,6]
     best,alternate = screen(Allocation(tuple((m.name,m.cons,m.signature) for m in S)))
@@ -373,6 +377,7 @@ def test_c1_plus_is_locked_to_six_six_and_c0_is_not():
     assert default_plan(sorted([Member('Odette',2),Member('Sandrone',0),Member('Tsaritsa',2),Member('Yae',1)],key=lambda m:m.name)).ca_beams==[3,3,3]
 
 
+@pytest.mark.slow
 def test_refine_replaces_a_seed_beam_plan_with_the_lock():
     from gdu.optimizer import _result,refine
     alloc = Allocation(tuple((m.name,m.cons,m.signature) for m in S))

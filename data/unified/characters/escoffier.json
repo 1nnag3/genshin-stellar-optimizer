@@ -43,6 +43,7 @@
   "a4_shred_by_hydro_cryo_count": [0.0, 0.05, 0.1, 0.15, 0.55],
   "a4_shred_s": 12.0,
   "a4_note": "Inspired Seasoning: Skill or Burst hits cut Hydro and Cryo RES by 5/10/15/55% for 1/2/3/4 Hydro or Cryo party members, 12 s (meropide.cn)",
+  "a1_heal_s": 9.0,
   "a1_note": "Food Beats Medicine: 9 s of healing (138.24% ATK per second) after the Burst. Healing is not modelled; she counts as a healer (gdu.account.PROTECTORS)."
  },
  "constellations": {
@@ -54,6 +55,6 @@
   "c2_note": "meropide.cn (read 2026-11-27): tapping the Skill gives 5 Cold Dish stacks for 15 s. A Normal, Charged or Plunging Attack, Skill or Burst hit by the on-field character other than Escoffier that deals Cryo DMG uses one stack and deals additional DMG equal to 240% of Escoffier's ATK (one stack per enemy hit; the model has one enemy). Assumed: hits dealing Stellar reaction DMG are not Normal Attack/Skill/Burst DMG, so they neither use nor gain from a stack; a new tap resets the stacks to 5.",
   "not_modelled": "C1 (+60% Cryo CRIT DMG, needs four Hydro/Cryo members), C4 (healing crits and Energy) and C6 (extra 500% ATK Parfaits on Normal Attack hits) are not modelled, so the search never buys them."
  },
- "signature": null,
- "notes": "Off-field Cryo support. Ripple Blade (60.48%, every 10 s) and the Hold Skill (Improvised Cooking) are left out. Her signature, Symphonist of Scents, is not offered as a signature (its healing-triggered buff isn't modelled); she uses the ordinary polearm list."
+ "signature": "Symphonist of Scents",
+ "notes": "Off-field Cryo support. Ripple Blade (60.48%, every 10 s) and the Hold Skill (Improvised Cooking) are left out. Burst + 9 s A1 heal ticks trigger Symphonist of Scents' +32% ATK buff (healing amounts themselves are not modelled)."
 }
