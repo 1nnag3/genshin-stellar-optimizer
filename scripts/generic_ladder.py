@@ -87,7 +87,7 @@ if __name__ == '__main__':
                    '--gold', str(g), '--minutes', str(a.minutes), '--suffix', f'_ladder_{g}g', '--tsaritsa-c6',
                    '--patience', str(a.patience or 24)] + (['--update'] if a.update else [])
             print(f'{g} gold: {", ".join(todo)}', flush=True)
-            subprocess.run(cmd, cwd=ROOT)
+            subprocess.run(cmd, cwd=ROOT, check=True)
             collect(carries)
             print(f'{g} gold done in {time.time() - t0:.0f}s', flush=True)
     data = collect(carries)

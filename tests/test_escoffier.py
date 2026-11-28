@@ -73,3 +73,40 @@ def test_c2_cold_dish_stacks():
         assert len(window) <= 5
     team0 = [Member(m.name, 0, False) if m.name == 'Escoffier' else m for m in team]
     assert not (Simulator(team0, default_plan(team0), BASELINE).run().arrays['esc_c2'] > 0).any()
+
+
+def test_symphonist_of_scents_healing_buff():
+    from gdu.characters import char_gold
+    from gdu.evaluate import Gear
+    from gdu.optimizer import FightContext, initial_gear
+    from gdu.rotation import default_plan
+
+    assert character('Escoffier')['signature'] == 'Symphonist of Scents'
+    assert char_gold('Escoffier', 0, True) == 2
+
+    team = sorted([Member('Escoffier', 0, True), Member('Odette', 2, False), Member('Sandrone', 0, False), Member('Yae', 1, False)],
+                  key=lambda m: m.name)
+    ctx = FightContext(team, default_plan(team), BASELINE)
+    ei = ctx.names.index('Escoffier')
+    si = ctx.names.index('Sandrone')
+    gear_fav = initial_gear(ctx)
+    gear_fav[ei] = Gear('Favonius Lance', gear_fav[ei].artifact_set, gear_fav[ei].sands, gear_fav[ei].goblet, gear_fav[ei].circlet, dict(gear_fav[ei].rolls))
+    gear_sym = list(gear_fav)
+    gear_sym[ei] = Gear('Symphonist of Scents', gear_fav[ei].artifact_set, gear_fav[ei].sands, gear_fav[ei].goblet, gear_fav[ei].circlet, dict(gear_fav[ei].rolls))
+
+    ev = ctx.ev(gear_sym)
+    tl = ev.tl
+    a = tl.arrays
+    t = a['t']
+    out_fav, _ = ev.stat_arrays(gear_fav)
+    out_sym, _ = ev.stat_arrays(gear_sym)
+    burst_hit = min(x for x in [c + character('Escoffier')['timings']['burst_hit_s'] for n, act, c in tl.casts if n == 'Escoffier' and act == 'burst'])
+
+    before_off = (t < burst_hit) & (a['active_owner'] != ei)
+    assert np.allclose((out_sym['Escoffier']['atk_pct'] - out_fav['Escoffier']['atk_pct'])[before_off], 0.24)
+    assert np.allclose((out_sym['Sandrone']['atk_pct'] - out_fav['Sandrone']['atk_pct'])[t < burst_hit], 0.0)
+
+    healed_active = (t >= burst_hit) & (t <= burst_hit + 12.0) & (a['active_owner'] == si)
+    assert healed_active.any()
+    assert np.allclose((out_sym['Escoffier']['atk_pct'] - out_fav['Escoffier']['atk_pct'])[healed_active], 0.56)
+    assert np.allclose((out_sym['Sandrone']['atk_pct'] - out_fav['Sandrone']['atk_pct'])[healed_active], 0.32)

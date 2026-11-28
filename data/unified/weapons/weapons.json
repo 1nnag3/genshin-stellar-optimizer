@@ -239,6 +239,24 @@
    "source": "meropide (https://meropide.cn/chs/weapons/寝正月初晴/, read 2026-11-24): base ATK 541.83, EM 264.61; R1 +120 EM for 6 s after triggering Swirl or Stellar Swirl, +96 EM for 9 s after the Skill hits, +32 EM for 30 s after the Burst hits",
    "confidence": "meropide",
    "note": "meropide: none of the effects trigger off-field, and the +120 EM counts for the Swirl / reaction Stellar Swirl (Anemo) that triggers it. Always R1 here (bought as a signature), so the keys are not in weapons.SCALING_KEYS. Only Stellar Swirl triggers are tracked as her reaction triggers (tl.triggers), so an ordinary Swirl doesn't start the 120 EM (minor, assumed)."
+  },
+  "Symphonist of Scents": {
+   "type": "polearm",
+   "star": 5,
+   "base": 608,
+   "sub": [
+    "cd",
+    0.662
+   ],
+   "owner": "Escoffier",
+   "refinement": 1,
+   "effect": {
+    "atk_pct": 0.12,
+    "offfield_atk_pct": 0.12,
+    "heal_atk_pct": 0.32,
+    "heal_duration_s": 3.0
+   },
+   "confidence": "Fandom / meropide R1: +12% ATK, +12% ATK off-field, and +32% ATK for 3 s to wielder and healed character when healing (Burst party heal + 9 s A1 active heal)."
   }
  },
  "alternatives": [
@@ -1116,23 +1134,6 @@
    "class": "limited_5star",
    "effect": {
     "cast_atk_pct": 0.24
-   },
-   "refinement": 1,
-   "confidence": "Fandom R1 text; conditions outside this archetype are left out"
-  },
-  {
-   "name": "Symphonist of Scents",
-   "type": "polearm",
-   "star": 5,
-   "base": 608,
-   "sub": [
-    "cd",
-    0.662
-   ],
-   "class": "limited_5star",
-   "effect": {
-    "atk_pct": 0.12,
-    "offfield_atk_pct": 0.12
    },
    "refinement": 1,
    "confidence": "Fandom R1 text; conditions outside this archetype are left out"

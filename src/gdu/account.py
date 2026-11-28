@@ -71,7 +71,7 @@ MITYA_POOL = ('Odette', 'Yae', 'Alyosha', 'Qiqi', 'Diona', 'Danica', 'Tsaritsa',
 # Traveler as of 7.1) and Cryo to swirl. Electro is left out: Stellar-Conduct would use up the Cryo she swirls.
 MIZUKI_POOL = ('Odette', 'CMC', 'Tsaritsa', 'Qiqi', 'Diona', 'Sucrose', 'Vody', 'Escoffier')
 STELLAR_SWIRL_ENABLERS = frozenset({'Vesna', 'Odette', 'Sandrone', 'CMC'})
-SIGNATURE_CAN_BE_BOUGHT = {'Sandrone', 'Vesna', 'Odette', 'Yae', 'Vody', 'Danica', 'Tsaritsa', 'Mitya'}
+SIGNATURE_CAN_BE_BOUGHT = {'Sandrone', 'Vesna', 'Odette', 'Yae', 'Vody', 'Danica', 'Tsaritsa', 'Mitya', 'Escoffier'}
 
 
 def member_cost(name: str, cons: int, sig: bool, *, roster: dict[str, tuple[int, bool]] | None = None) -> int:

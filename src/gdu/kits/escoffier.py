@@ -1,7 +1,7 @@
-"""Escoffier actions: Low-Temperature Cooking (tap Skill, Frosty Parfaits for 20 s), Scoring Cuts (Burst), and her A4
-Hydro/Cryo RES shred. Multipliers from meropide.cn (data/unified/characters/escoffier.json); the Parfait interval and cast
-timings are labelled assumptions there. C2 (Cold Dish stacks) is used up in Simulator.add_hit. Healing and C1, C4 and C6
-are not modelled."""
+"""Escoffier actions: Low-Temperature Cooking (tap Skill, Frosty Parfaits for 20 s), Scoring Cuts (Burst + A1 heal ticks),
+and her A4 Hydro/Cryo RES shred. Multipliers from meropide.cn (data/unified/characters/escoffier.json); the Parfait
+interval and cast timings are labelled assumptions there. C2 (Cold Dish stacks) is used up in Simulator.add_hit.
+Heal cast events are emitted for weapon triggers; healing amounts and C1, C4 and C6 are not modelled."""
 from __future__ import annotations
 from ..constants import *
 
@@ -45,9 +45,13 @@ class EscoffierActions:
 
     def esc_burst(self):
         t = self.now
-        hit = t + self.cfg['Escoffier']['timings']['burst_hit_s']
+        cfg = self.cfg['Escoffier']
+        hit = t + cfg['timings']['burst_hit_s']
         self.add_hit(hit, 'Escoffier', 'Burst', TALENT, CRYO, 'burst', mv_atk=self.mv('Escoffier', 'burst'), apply_tag='esc_q')
         self.push(hit, self.esc_shred, hit)
+        self.cast('Escoffier', 'heal', hit)
+        for k in range(1, int(cfg['passives']['a1_heal_s']) + 1):
+            self.cast('Escoffier', 'heal', hit + k)
 
     def esc_c2_ratio(self, t, name, kind, element, group):
         """C2 Cold Dish: the share of Escoffier's ATK added to this hit (0 when no stack is used). Only the on-field character

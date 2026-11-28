@@ -27,7 +27,7 @@ SCALING_KEYS = {
     'atk_per_stack', 'team_stellar', 'skill_atk_pct', 'skill_em', 'skill_em_stack', 'skill_burst_dmg', 'ca_em',
     'zero_energy_atk_pct', 'zero_energy_cd', 'cast_atk_pct', 'swirl_atk_pct', 'offfield_atk_pct', 'onfield_atk_pct',
     'self_reaction_atk_pct', 'self_reaction_em', 'self_reaction_energy', 'self_stellar_atk_pct', 'self_stellar_bonus',
-    'cycle_atk_pct', 'cycle_em', 'cycle_stellar', 'healed_atk_pct', 'team_atk_pct', 'hp_to_atk', 'talent_dmg_vs_electro', 'em_to_atk', 'others_energy',
+    'cycle_atk_pct', 'cycle_em', 'cycle_stellar', 'healed_atk_pct', 'heal_atk_pct', 'team_atk_pct', 'hp_to_atk', 'talent_dmg_vs_electro', 'em_to_atk', 'others_energy',
 }
 # Passive values known from a source at R1, used instead of scaling the data value.
 # Jade Vista R1: +64 EM / +12% ATK per teammate (genshin-builds). Frostbreath R1: +20% ATK, 6 Energy to the others
@@ -722,6 +722,19 @@ def apply_team_weapon_effects(tl: Timeline, gear, out: dict, scenario, t: np.nda
             mask = freedom_sworn_mask(tl, n, t)
             for m in out:
                 out[m]['atk_pct'] = out[m]['atk_pct'] + .20 * scale * mask
+        if g.weapon == 'Symphonist of Scents':
+            fx = account_effect(g.weapon, weapon_data(g.weapon)['effect'], scenario)
+            dur = fx.get('heal_duration_s', 3.0)
+            heals = casts(tl, n, 'heal')
+            wielder_mask = window_mask(t, heals, dur)
+            out[n]['atk_pct'] = out[n]['atk_pct'] + fx['heal_atk_pct'] * wielder_mask
+            burst_heals = [x + character('Escoffier')['timings']['burst_hit_s'] for x in casts(tl, n, 'burst')] if n == 'Escoffier' else []
+            party_mask = window_mask(t, burst_heals, dur)
+            for mi, m in enumerate(tl.names):
+                if m == n:
+                    continue
+                mask = party_mask | (wielder_mask & (a['active_owner'] == mi))
+                out[m]['atk_pct'] = out[m]['atk_pct'] + fx['heal_atk_pct'] * mask
     # Danica's signature buffs the actual active recipient, while its ATK buff stays personal.
     if 'Danica' in out:
         di = tl.names.index('Danica')

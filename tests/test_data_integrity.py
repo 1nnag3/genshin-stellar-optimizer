@@ -64,3 +64,19 @@ def test_deep_refine_never_regresses_below_seed():
     seed = _result(alloc, ctx, ctx.ev(alt_gear_seeds(ctx)[0]).tl and alt_gear_seeds(ctx)[0], 'A')
     refined = refine(alloc, seed, BASELINE, deep=True)
     assert refined.dps >= seed.dps - 1e-6
+
+
+def test_carry_ladder_allocations_skip_missing_signatures():
+    import sys
+    sys.path.insert(0, str(ROOT / 'scripts'))
+    import carry_ladder as L
+    from gdu.characters import char_gold
+    from gdu.data import POOL
+    from gdu.weapons import signature_of
+    opts = L.options('Sandrone', 'Escoffier')
+    assert {s for _, _, s in opts} == {False, True}
+    for n in POOL:
+        n_opts = L.options('Sandrone', n)
+        if signature_of(n) is None:
+            assert all(s is False for _, _, s in n_opts), n
+        assert all(char_gold(*p) >= 0 for p in n_opts), n
