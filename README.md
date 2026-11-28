@@ -17,6 +17,7 @@ Commands below work the same in Windows PowerShell or Command Prompt and in a ma
 
    ```powershell
    pip install -r requirements.txt
+   pip install -e . --no-deps
    ```
 
 2. **Start the app** with either:
@@ -24,8 +25,9 @@ Commands below work the same in Windows PowerShell or Command Prompt and in a ma
    - **Any system:**
 
      ```powershell
-     python -m streamlit run app/Home.py
+     gdu app
      ```
+     *(or `python -m streamlit run app/Home.py` without installing the `gdu` CLI).*
 
 3. **Load your account.** In the app, open **My Account → Import**.
    - In [Genshin Optimizer](https://frzyc.github.io/genshin-optimizer/), download your database from Settings to get the export (GOOD format, `.json`).
@@ -97,7 +99,8 @@ Without an import, Account mode falls back to Generic weapons so a fresh checkou
 ## Running the studies and tests
 
 ```powershell
-python -m pytest -n 8 -q
+python -m pytest -m "not slow" -q   # fast unit tests (< 15 s)
+python -m pytest -n 8 -q           # full suite including optimization tests (~3.5 min)
 ```
 
 `-n 8` runs the tests on 8 processes (pytest-xdist), about 3½ minutes instead of much longer one at a time. Use a smaller number on a smaller machine, or leave `-n` off to run them one by one.

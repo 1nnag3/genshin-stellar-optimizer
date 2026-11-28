@@ -41,6 +41,7 @@ def test_as_stats_keeps_every_stat_and_moves_elemental_to_the_element():
         assert exact.artifact_set == g.artifact_set and exact.weapon == g.weapon
 
 
+@pytest.mark.slow
 def test_optimum_never_loses_to_its_seed_and_keeps_the_weapon():
     ctx, theory, real = team()
     i = ctx.names.index('Odette')

@@ -1,3 +1,7 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
 [project]
 name = "genshin-stellar-optimizer"
 version = "0.3.0"
@@ -5,10 +9,19 @@ description = "Hit-by-hit simulator, optimizer and pull planner for Genshin Impa
 requires-python = ">=3.10"
 dependencies = ["numpy", "pandas", "openpyxl", "streamlit"]
 
+[project.scripts]
+gdu = "gdu.cli:main"
+
 [project.optional-dependencies]
 dev = ["pytest", "pytest-xdist"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
 
 [tool.pytest.ini_options]
 pythonpath = ["src"]
 testpaths = ["tests"]
 addopts = "--import-mode=importlib"
+markers = [
+    "slow: slow optimization or full-search integration tests",
+]

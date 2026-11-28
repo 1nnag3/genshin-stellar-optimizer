@@ -5,7 +5,20 @@ import numpy as np
 from .constants import *
 from .data import character, artifacts, mechanics, HOLDERS
 from .artifacts import budget, four_star_scales, roll_value, set_effects, set_static, team_set_effects
-from .weapons import weapon_data, weapon_static, weapon_effects, window_mask, casts, account_effect
+from .weapons import (
+    account_effect,
+    apply_post_hp_weapon_stats,
+    apply_pre_hp_weapon_stats,
+    apply_team_weapon_effects,
+    casts,
+    finale_flat_atk,
+    freedom_sworn_mask,
+    sacrificial_jade_mask,
+    weapon_data,
+    weapon_effects,
+    weapon_static,
+    window_mask,
+)
 from .damage import stellar_hit, talent_hit, crit_multiplier, res_multiplier, def_multiplier
 
 
@@ -43,63 +56,6 @@ def expected_swirl_contributions(noncrit, crit_rate, crit_damage):
         probability = np.where(crit, crit_rate, 1. - crit_rate).prod(axis=0)
         expected += rolled * swirl_rank_weights(rolled) * probability
     return expected
-
-
-def sacrificial_jade_mask(tl, name, t, off_s=5., cancel_s=10.):
-    """Active after more than off_s seconds off field; cancelled after cancel_s seconds on field (five and ten for
-    Sacrificial Jade and Blazing Lionfang).
-
-    Each off-field gap is checked on its own, so the buff lapses on re-entry once it runs out
-    and only returns five seconds after the wielder leaves again.
-    """
-    eligible = np.zeros(len(t), dtype=bool)
-    previous_end = 0.
-    segments = sorted((a, b) for a, b, who in tl.on_field if who == name)
-    for start, end in segments:
-        if start - previous_end >= off_s:
-            eligible |= (t >= previous_end + off_s) & (t < start)
-            eligible |= (t >= start) & (t < min(end, start + cancel_s))
-        previous_end = end
-    eligible |= t >= previous_end + off_s
-    return eligible
-
-
-def freedom_sworn_mask(tl, name, t):
-    """Two reactions, 0.5s apart or more, give the party 20% ATK for 12s. No new sigils for 20s after that."""
-    sigils = 0
-    last = -1e9
-    locked = -1e9
-    starts = []
-    for x in sorted(tl.triggers.get(name, [])):
-        if x < locked or x - last < .5:
-            continue
-        last = x
-        sigils += 1
-        if sigils == 2:
-            starts.append(x)
-            sigils = 0
-            locked = x + 20.
-    return window_mask(t, starts, 12.)
-
-
-def finale_flat_atk(tl, name, t, hp):
-    """Finale of the Deep flat ATK: min(300, 4.8% of the Bond of Life cleared) for 15s.
-
-    A Skill grants a Bond of Life worth 25% of Max HP, once every 10s. Vody and Alyosha heal the
-    active character, so the Bond clears on the first heal tick while the wielder is on field.
-    """
-    heals = sorted(casts(tl, 'Vody', 'heal') + casts(tl, 'Alyosha', 'heal'))
-    on_field = sorted((a, b) for a, b, who in tl.on_field if who == name)
-    granted = []
-    last = -1e9
-    for cast in sorted(casts(tl, name, 'skill', 'coda', 'windborne')):
-        if cast - last < 10.:
-            continue
-        last = cast
-        clear = next((h for h in heals if h >= cast and any(a <= h < b for a, b in on_field)), None)
-        if clear is not None:
-            granted.append(clear)
-    return window_mask(t, granted, 15.) * np.minimum(300., .048 * .25 * hp)
 
 
 def emblem_bonus(s, gear):
@@ -233,16 +189,7 @@ class TeamEval:
             x['common'] = a['p_common'][i] + fx['common']
             x['er'] = b['er']
             x['base'] = b['base']
-            if n == 'Faruzan':
-                pass
-            if g.weapon == 'Sacrificial Jade':
-                eligible = sacrificial_jade_mask(tl, n, t)
-                x['hp_pct'] += eligible * .64
-                x['em'] += eligible * 80.
-            if g.weapon == 'Blazing Lionfang':
-                e = account_effect(g.weapon, weapon_data(g.weapon)['effect'], self.scenario)
-                active = sacrificial_jade_mask(tl, n, t, e['offfield_s'], e['onfield_cancel_s'])
-                x['atk_pct'] += active * e['offfield_atk_pct']
+            apply_pre_hp_weapon_stats(tl, n, g.weapon, x, self.scenario, t)
             if n == 'Vody':
                 heals = np.array(casts(tl, n, 'heal'))
                 recent = np.searchsorted(heals, t, side='right') - np.searchsorted(heals, t - 6., side='right') if len(heals) else np.zeros(N)
@@ -252,17 +199,7 @@ class TeamEval:
                 if g.weapon == 'Hymn of the Maelstrom':
                     x['hp_pct'] += x['hymn_count'] * .04 * np.where(a['p_wandering'][i] > 0, 1.75, 1.)
             x['hp'] = b['hp_base'] * (1 + x['hp_pct']) + b['hp_flat']
-            if g.weapon == 'Engulfing Lightning':
-                x['atk_pct'] = x['atk_pct'] + min(.8, .28 * max(0., b['er'] - 1.))
-            if g.weapon == 'Staff of Homa':
-                x['flat'] = x['flat'] + .008 * x['hp']
-            if g.weapon == 'Primordial Jade Cutter':
-                # meropide.cn: ATK +1.2% of max HP at R1 (the account's refinement in Account mode); its +20% HP is static.
-                x['flat'] = x['flat'] + account_effect(g.weapon, weapon_data(g.weapon)['effect'], self.scenario)['hp_to_atk'] * x['hp']
-            if g.weapon == 'Staff of the Scarlet Sands':
-                own_skill = t[(a['owner'] == i) & np.array([str(l).endswith(('Secret Rite', 'Mortuary Rite')) for l in tl.labels], dtype=bool)]
-                stacks = np.minimum(3, np.searchsorted(own_skill, t, side='right') - np.searchsorted(own_skill, t - 10., side='left')) if len(own_skill) else np.zeros(N)
-                x['flat'] = x['flat'] + (.52 + .28 * stacks) * x['em']
+            apply_post_hp_weapon_stats(tl, i, g.weapon, b['er'], x, self.scenario, t)
             x['atk'] = b['base'] * (1 + x['atk_pct']) + x['flat']
             out[n] = x
         if 'Danica' in out:
@@ -286,68 +223,7 @@ class TeamEval:
                 if vg.weapon == 'Hymn of the Maelstrom':
                     boost = np.where(a['p_wandering'][vi] > 0, 1.75, 1.)
                     out[n]['atk_pct'] += np.minimum(.08, np.maximum(0, v['hp'] - 40000) / 1000 * .004) * v['hymn_count'] * boost * (a['active_owner'] == i)
-        # TTDS transfers to the character who actually follows the holder; no pre-fight proc.
-        for wi, (n, g) in enumerate(zip(tl.names, gear)):
-            if g.weapon != 'Thrilling Tales of Dragon Slayers':
-                continue
-            last = -1e9
-            segments = tl.on_field
-            for j, (start, end, who) in enumerate(segments[:-1]):
-                if who != n or end - last < 21.:  # meropide.cn: the real cooldown is ~21 s
-                    continue
-                nextname = segments[j + 1][2]
-                out[nextname]['atk_pct'] += window_mask(t, [end], 10.) * .48
-                last = end
-        breeze_mask = None
-        for n, g in zip(tl.names, gear):
-            if g.weapon == 'A Thousand Floating Dreams':
-                for m in out:
-                    if m != n:
-                        out[m]['em'] = out[m]['em'] + 40.
-            if g.weapon == 'Breezeborne Refrain':
-                # meropide.cn: several copies in a team don't stack, so only the union of the holders' windows counts.
-                from .weapons import breezeborne_mask
-                wi = tl.names.index(n)
-                fx = account_effect(g.weapon, weapon_data(g.weapon)['effect'], self.scenario)
-                mask = breezeborne_mask(tl, wi, fx).astype(float)
-                new = np.maximum(breeze_mask, mask) if breeze_mask is not None else mask
-                gain = new - (breeze_mask if breeze_mask is not None else 0.)
-                breeze_mask = new
-                for m in out:
-                    out[m]['stellar'] = out[m]['stellar'] + fx['team_stellar'] * gain
-            if g.weapon == 'Elegy for the End':
-                # The party buff (EM and ATK%) for every member while the holder's Millennial Movement is up.
-                from .weapons import elegy_mask
-                fx = account_effect(g.weapon, weapon_data(g.weapon)['effect'], self.scenario)
-                mask = elegy_mask(tl, tl.names.index(n), fx).astype(float)
-                for m in out:
-                    out[m]['em'] = out[m]['em'] + fx['team_em'] * mask
-                    out[m]['atk_pct'] = out[m]['atk_pct'] + fx['team_atk_pct'] * mask
-            if g.weapon in ('Wandering Evenstar', 'Makhaira Aquamarine'):
-                fx = dict(weapon_data(g.weapon)['effect'])
-                if getattr(self.scenario, 'account', False):
-                    from .weapons import account_refined
-                    fx.update(account_refined().get(g.weapon, {}))
-                gain = fx['em_to_atk'] * out[n]['em']
-                for m in out:
-                    out[m]['flat'] = out[m]['flat'] + gain * (1. if m == n else fx['team_share'])
-            if g.weapon == 'Freedom-Sworn':
-                from .weapons import refinement_scale
-                scale = refinement_scale('Freedom-Sworn', self.scenario)   # R1 values in the code; account uses its refinement
-                mask = freedom_sworn_mask(tl, n, t)
-                for m in out:
-                    out[m]['atk_pct'] = out[m]['atk_pct'] + .20 * scale * mask
-        # Danica's signature buffs the actual active recipient, while its ATK buff stays personal.
-        if 'Danica' in out:
-            di = tl.names.index('Danica')
-            if gear[di].weapon == 'Torrents of Spring':
-                electro = t[(a['owner'] == di) & (a['element'] == ELECTRO)].tolist()
-                stellar = t[(a['owner'] == di) & (a['kind'] == STELLAR)].tolist() + tl.triggers.get('Danica', [])
-                active_bonus = .20 * window_mask(t, electro, 15.) + .20 * window_mask(t, stellar, 15.)
-                for i, n in enumerate(tl.names):
-                    out[n]['stellar'] += active_bonus * (a['active_owner'] == i)
-                # The old per-holder function also includes the active component for Danica.
-                out['Danica']['stellar'] -= active_bonus * (a['active_owner'] == di)
+        apply_team_weapon_effects(tl, gear, out, self.scenario, t)
         for i, n in enumerate(tl.names):
             x = out[n]
             b = base[n]

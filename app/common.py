@@ -112,6 +112,16 @@ def breakdown(build):
     return _breakdown(json.dumps(build, sort_keys=True))
 
 
+@st.cache_data(show_spinner=False)
+def _diagnostics(build_json):
+    import diagnostics as D
+    return D.rotation_diagnostics(json.loads(build_json))
+
+
+def diagnostics(build):
+    return _diagnostics(json.dumps(build, sort_keys=True))
+
+
 def team_picker(prefix, default, names_only=False, options=None, generic=False):
     """Pick four distinct characters and keep per-character overrides in session."""
     state = st.session_state
