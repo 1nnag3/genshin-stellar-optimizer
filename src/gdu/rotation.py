@@ -90,8 +90,6 @@ class Scenario:
     particle_factor: float = 1.0
     cryo_interval_factor: float = 1.0
     fav_mode: str = 'credit'
-    # Enable only to reproduce results from the older model that credited off-field hits.
-    fav_offfield: bool = False
     seed: int = 0
     freezeable: bool = False
     # Swirl re-applies the swirled element to the swirled target (gauge swirl_reapply_units). Off by default: sources disagree
@@ -985,7 +983,7 @@ class Simulator(
         if not weapon:
             return
         e = self.effects.get(weapon, {})
-        if e.get("favonius") and (self.sc.fav_offfield or self.owner_on_field(name, t)) and t - self.proc_last.get((name, 'favonius'), -1e9) >= 6.:
+        if e.get("favonius") and self.owner_on_field(name, t) and t - self.proc_last.get((name, 'favonius'), -1e9) >= 6.:
             cr = float(np.clip(self.cr_profile[name] + self.snapshot(name, t, ELEMENT[name])['cr'], 0, 1))
             aset = self.artifact_profile[name]
             if aset == 'Starspark' and ELEMENT[name] == CRYO:
