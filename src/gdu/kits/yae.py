@@ -48,7 +48,12 @@ class YaeActions:
         self.add_hit(t, "Yae", "Sesshou Sakura", TALENT, ELECTRO, "skill", mv_atk=mv + add, apply_tag="yae_sakura", extra={"sakura": 1.0, "yae_enhanced": float(enhanced)})
         if enhanced and self.pole.active(t):
             self.add_hit(t + 0.02, "Yae", "Edict of Cleansing", STELLAR, ELECTRO, "skill", mv_atk=self.cfg["Yae"]["passives"]["enhance_sc_mv"])
-        if t - self.yae_part_last >= 3.0:
-            self.yae_part_last = t
-            self.emit_particle(t, "Yae", ELECTRO)
+        # KQM: only the first (oldest) live Sakura makes particles, 1 on each of its hits; the cast makes none.
+        oldest = min(self.yae_sakuras, key=lambda s: s["until"])
+        if token is oldest:
+            self.emit_particle(t, "Yae", ELECTRO, count=float(self.cfg["Yae"]["particles"]["per_first_sakura_hit"]))
+        # C4: Sakura lightning hits restore 8 Energy to Yae, once every 5 s.
+        c = self.cfg["Yae"]["constellations"]
+        if self.members["Yae"].cons >= 4 and self.proc_ready("Yae", "c4_energy", c["c4_icd_s"], t):
+            self.add_flat(t, "Yae", c["c4_energy"], "Yae C4")
         self.push(t + frame("yae", "sakura_strike_interval_s"), self.yae_strike, token)

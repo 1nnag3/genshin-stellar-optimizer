@@ -38,6 +38,8 @@
     "c3_skill_levels": 3,
     "c5_burst_levels": 3,
     "c6_anemo_cd": 0.4,
+    "c4_energy_single": 2,
+    "c4_source": "Game text: each Pressurized Collapse vortex restores 2 Energy for one enemy hit, +0.5 per extra enemy, at most 4. The model fights one target.",
     "c3_target": "skill",
     "c5_target": "burst"
   },

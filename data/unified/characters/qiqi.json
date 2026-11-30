@@ -18,6 +18,8 @@
  "burst_cd": 20.0,
  "skill_cd": 15.0,
  "herald_duration_s": 15.0,
+ "talisman_duration_s": 15.0,
+ "talisman_duration_source": "Fortune-Preserving Talisman lasts 15 s (game text)",
  "talents_lv10": {
   "skill": 1.73,
   "coordinated": 0.432,
@@ -42,6 +44,8 @@
  },
  "constellations": {
   "c1_energy": 6,
+  "c1_talisman_energy": 2,
+  "c1_talisman_source": "Game text, Prydwen and Icy Veins: 2 Energy when Herald of Frost hits an enemy marked by a Fortune-Preserving Talisman. Every coordinated attack is assumed to hit a marked enemy while the Talisman lasts (single target).",
   "c2_atk": 0.5,
   "c3_target": "burst",
   "c5_target": "skill",

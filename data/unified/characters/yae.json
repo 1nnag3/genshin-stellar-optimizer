@@ -17,7 +17,15 @@
     "sakura_extended_s": 10.0
   },
   "constellations": {
-    "c1_energy_per_tenko": 8, "c1_bonus": 0.50, "c1_duration_s": 10.0
+    "c1_energy_per_tenko": 8, "c1_bonus": 0.50, "c1_duration_s": 10.0,
+    "c4_energy": 8, "c4_icd_s": 5.0,
+    "c4_source": "KQM Yae page and Icy Veins: Sakura lightning hits restore 8 Energy to Yae, once every 5 s. The C4 +20% party Electro DMG is not modelled."
+  },
+  "particles": {
+    "per_first_sakura_hit": 1,
+    "source": "kqm_yae; KQM Elemental Skill Particles database (20.7 per minute)",
+    "confidence": "community",
+    "note": "Only the first (oldest) live Sakura makes particles, 1 on each of its hits; the cast makes none. Replaces a 3.0 s shared cooldown on any Sakura, which gave about 0.26/s instead of about 0.34/s."
   },
   "signature": "Kagura's Verity",
   "cap_constellation": 1,
