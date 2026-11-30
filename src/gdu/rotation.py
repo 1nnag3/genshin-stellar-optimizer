@@ -382,7 +382,6 @@ class Simulator(
         self.yae_ready = False
         self.yae_last_enh = -1e9
         self.yae_c1_until = -1e9
-        self.yae_part_last = -1e9
         self.odette_summon = -1e9
         self.odette_double_token = 0
         self.odette_double_sc = False
@@ -484,6 +483,7 @@ class Simulator(
         self.vesna_free = False
         self.vortex_enhance_last = -1e9
         self.qiqi_until = -1e9
+        self.qiqi_talisman_until = -1e9
         self.qiqi_coord_last = {}  # per character (meropide.cn)
         self.qiqi_glimpse = 0
         self.qiqi_glimpse_until = -1e9

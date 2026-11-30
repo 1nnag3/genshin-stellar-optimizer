@@ -27,6 +27,9 @@ class FaruzanActions:
         t = self.now
         self.far_shred_until = t + 4.
         self.add_hit(t, 'Faruzan', label, TALENT, ANEMO, 'skill', mv_atk=self.mv('Faruzan', 'collapse'), apply_tag='free')
+        # C4: each vortex (Pressurized Collapse) restores 2 Energy for one enemy hit, +0.5 per extra enemy, up to 4. Single target here.
+        if self.members['Faruzan'].cons >= 4:
+            self.add_flat(t, 'Faruzan', self.cfg['Faruzan']['constellations']['c4_energy_single'], 'Faruzan C4')
         if t - self.far_particle_last >= 5.5 - 1e-8:
             self.far_particle_last = t
             self.emit_particle(t, 'Faruzan', ANEMO, 2.)
