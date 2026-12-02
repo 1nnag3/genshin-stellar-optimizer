@@ -208,13 +208,15 @@ def valiant_windows_released(t, cut, drain, radiance, boss, fight_end=120.):
     return windows
 
 
-def outcome(t, d_normal, d_valiant, stellar, electro_stellar, radiance, cryo, boss, fight_end=120., cut=None, drain=None):
+def outcome(t, d_normal, d_valiant, stellar, electro_stellar, radiance, cryo, boss, fight_end=120., cut=None, drain=None,
+            *, windows=None):
     """Applies the boss to per-hit damage. Returns damage to HP, kill time and the windows.
     Under the released rules, cut and drain (from electro_effects) are required."""
-    if boss.rules == 'released':
-        windows = valiant_windows_released(t, cut, drain, radiance, boss, fight_end)
-    else:
-        windows = valiant_windows(t, electro_stellar, radiance, cryo, boss, fight_end)
+    if windows is None:
+        if boss.rules == 'released':
+            windows = valiant_windows_released(t, cut, drain, radiance, boss, fight_end)
+        else:
+            windows = valiant_windows(t, electro_stellar, radiance, cryo, boss, fight_end)
     inside = np.zeros(len(t), dtype=bool)
     events_t = []
     events_d = []
@@ -234,7 +236,7 @@ def outcome(t, d_normal, d_valiant, stellar, electro_stellar, radiance, cryo, bo
     cum = np.cumsum(dd[order])
     hit = np.nonzero(cum >= boss.hp)[0]
     kill = float(tt[hit[0]]) if len(hit) else None
-    return dict(damage=float(cum[-1]) if len(cum) else 0., kill=kill, windows=windows,
+    return dict(damage=float(cum[-1]) if len(cum) else 0., kill=kill, windows=list(windows),
                 valiant_s=sum((e if e is not None else fight_end) - s for s, e in windows),
                 backlash=float(sum(events_d)), normal_only=float(d_normal.sum()))
 
@@ -245,13 +247,17 @@ def evaluate(ev, gear, boss=None, *, limit=None):
     a = ev.tl.arrays
     el = a['element']
     s0 = ev.scenario
-    try:
-        ev.scenario = replace(s0, enemy_res=res_array(el, boss.res_normal))
-        dn = ev.damage(gear)
-        ev.scenario = replace(s0, enemy_res=res_array(el, boss.res_valiant))
-        dv = ev.damage(gear)
-    finally:
-        ev.scenario = s0
+    normal_res, valiant_res = res_array(el, boss.res_normal), res_array(el, boss.res_valiant)
+    if hasattr(ev, 'damage_at_resistances'):
+        dn, dv = ev.damage_at_resistances(gear, normal_res, valiant_res)
+    else:
+        try:
+            ev.scenario = replace(s0, enemy_res=normal_res)
+            dn = ev.damage(gear)
+            ev.scenario = replace(s0, enemy_res=valiant_res)
+            dv = ev.damage(gear)
+        finally:
+            ev.scenario = s0
     fight_end = s0.fight_seconds if limit is None else min(s0.fight_seconds, limit)
     t = a['t']
     hits = slice(None) if limit is None else slice(np.searchsorted(t, fight_end))
@@ -259,13 +265,25 @@ def evaluate(ev, gear, boss=None, *, limit=None):
     kind = a['kind'][hits]
     stellar = np.isin(kind, [STELLAR, SWIRL_REACTION, VORTEX])
     rad = a['in_field'][hits]
-    cut = drain = None
-    if boss.rules == 'released':
-        applied = a['applied'][hits] if 'applied' in a else np.zeros(len(el))
-        cut, drain = electro_effects(el == ELECTRO, applied, kind == STELLAR, boss)
-        rad = (rad > 0) | (a['swirl_radiance'][hits] > 0)
-    return outcome(t[hits], dn[hits], dv[hits], stellar, stellar & (el == ELECTRO), rad,
-                   a['cryo_aura'][hits], boss, fight_end, cut, drain)
+    electro_stellar = stellar & (el == ELECTRO)
+    cryo = a['cryo_aura'][hits]
+    # Valiant timing depends on the hit list, not on the damage scored for that list.
+    cache = getattr(ev.tl, 'boss_windows', None)
+    key = (boss, fight_end, hits.stop)
+    windows = cache.get(key) if cache is not None else None
+    if windows is None:
+        if boss.rules == 'released':
+            applied = a['applied'][hits] if 'applied' in a else np.zeros(len(el))
+            cut, drain = electro_effects(el == ELECTRO, applied, kind == STELLAR, boss)
+            radiance = (rad > 0) | (a['swirl_radiance'][hits] > 0)
+            windows = valiant_windows_released(t[hits], cut, drain, radiance, boss, fight_end)
+        else:
+            windows = valiant_windows(t[hits], electro_stellar, rad, cryo, boss, fight_end)
+        if cache is not None:
+            if len(cache) >= 8:
+                cache.pop(next(iter(cache)))
+            cache[key] = tuple(windows)
+    return outcome(t[hits], dn[hits], dv[hits], stellar, electro_stellar, rad, cryo, boss, fight_end, windows=windows)
 
 
 def score(result, boss, limit=120.):

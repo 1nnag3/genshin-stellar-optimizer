@@ -104,7 +104,7 @@ def pioneer(ev, gear, b=Pioneer(), limit=120.):
             else:
                 v = d_sh[i] * (b.conduct_shield_mult if conduct[i] else 1.)
                 shield -= v
-                taken += v
+                taken += d_sh[i]
             if shield <= 0:
                 back = min(b.backlash_cap * b.hp, taken)
                 hp -= back
@@ -155,14 +155,13 @@ def lion(ev, gear, b=Lion(), limit=120.):
     # The ward breaks at the shockwave that takes its last 16U; each needs Radiance, which these teams always have.
     if b.fast_break:
         first = t[st & (a['in_field'] == 1)]
-        br = float(first[0]) if len(first) else limit
+        br = float(first[0]) if len(first) else None
     else:
         n = int(np.ceil(b.ward_u / b.shock_u))
-        br = b.shock_first + b.shock_every * (n - 1)
         rad = a['in_field']
         k = 0
         x = b.shock_first
-        br = limit
+        br = None
         while x < limit:
             j = np.searchsorted(t, x, side='right') - 1
             if j >= 0 and rad[j] == 1:
@@ -171,6 +170,8 @@ def lion(ev, gear, b=Lion(), limit=120.):
                 br = x
                 break
             x += b.shock_every
+    if br is None or br >= limit:
+        return dict(kill=None, damage=0., ward_break=None)
     pre = t < br
     burst = b.true_stellar * d_w[pre & st].sum() + b.true_other * d_w[pre & ~st].sum()
     after = (t >= br) & (t < limit)
@@ -221,7 +222,8 @@ def domovoy(ev, gear, b=Domovoy(), limit=120.):
         live = (t >= x) & (t < upto) & (t <= x + b.stack_s)
         stacks[live] = level
     d = np.choose(stacks, levels)
-    kill, total = _kill(np.concatenate([t, times]), np.concatenate([d, [b.explosion] * len(times)]), b.hp)
+    in_limit = t < limit
+    kill, total = _kill(np.concatenate([t[in_limit], times]), np.concatenate([d[in_limit], [b.explosion] * len(times)]), b.hp)
     return dict(kill=kill, damage=total, explosions=len(times))
 
 
@@ -333,10 +335,8 @@ def shellspinner(ev, gear, b=Shellspinner(), limit=120.):
     d_shell = damage_under(ev, gear, {'other': b.res_shell})
     d_mid = damage_under(ev, gear, {'other': b.res_mid})
     d_vul = damage_under(ev, gear, {CRYO: b.res_vuln_cryo, 'other': b.res_vuln_other})
-    swirl_team = bool(np.isin(a['kind'], [SWIRL_REACTION, VORTEX]).any())
-    big = (a['kind'] == STELLAR) if b.rage_reading == 'superconduct' else st
-    if b.rage_reading == 'superconduct' and swirl_team:
-        big = np.zeros(len(t), bool)
+    # Only direct Cryo Stellar-Conduct hits (reaction == 0) count for the +10 Rage reading; Swirl teams keep +3 Rage.
+    big = ((a['kind'] == STELLAR) & (a['reaction'] == 0)) if b.rage_reading == 'superconduct' else st
     gain = np.where(el == CRYO, np.where(big, b.rage_cryo_stellar, b.rage_cryo), b.rage_other)
     hp = b.hp
     rage = 0

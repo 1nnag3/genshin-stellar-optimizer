@@ -10,7 +10,7 @@ from tempfile import NamedTemporaryFile
 from .data import ROOT, artifacts, character
 from .evaluate import Gear
 from .owned import GOOD_KEY, norm
-from .weapons import REFINEMENT_R1, owned_weapons, refinement, weapon_data
+from .weapons import owned_weapons, refinement, weapon_data
 
 
 INVENTORY = ROOT / 'app/data/equipped_good.json'
@@ -137,8 +137,8 @@ def stellar_gear(loadout, weapon_names):
     if weapon_name is None:
         raise ValueError(f'{name} equips {weapon_key}, which the Stellar model does not support.')
     weapon = weapon_data(weapon_name)
-    expected = (owned_weapons().get(weapon_name, refinement(weapon))
-                if weapon_name in REFINEMENT_R1 else refinement(weapon))
+    # Account mode scales any owned weapon to its imported refinement (gdu.weapons.account_refined / refinement_scale).
+    expected = owned_weapons().get(weapon_name, refinement(weapon))
     if loadout.weapon.get('refinement') != expected:
         raise ValueError(f'{name} equips {weapon_name} at R{loadout.weapon.get("refinement")}. '
                          f'The Stellar model uses R{expected}.')

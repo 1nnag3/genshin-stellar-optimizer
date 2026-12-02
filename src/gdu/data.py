@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import json
+import os
+import tempfile
 from functools import lru_cache
 from pathlib import Path
 
@@ -9,7 +11,11 @@ ROOT = Path(__file__).resolve().parents[2]
 DATA = ROOT / "data" / "unified"
 RESULTS = ROOT / "results" / "unified"
 
-CHARACTERS = ["sandrone", "vesna", "tsaritsa", "danica", "odette", "yae", "mitya", "alyosha", "cmc", "faruzan", "vody", "qiqi", "diona", "valeriy", "beidou", "sucrose", "mizuki", "escoffier"]
+CHARACTERS = [
+    "sandrone", "vesna", "tsaritsa", "danica", "odette", "yae", "mitya", "alyosha",
+    "cmc", "faruzan", "vody", "qiqi", "diona", "valeriy", "beidou", "sucrose",
+    "mizuki", "escoffier", "cyno", "wriothesley",
+]
 POOL = ["Tsaritsa", "Danica", "Yae", "Odette", "Mitya", "Alyosha"]
 HOLDERS = {"Sandrone", "Vesna", "Tsaritsa", "Danica", "Odette", "Mitya", "CMC"}
 
@@ -35,6 +41,30 @@ def talent_ratio(char: dict, group, cons: int, levels=None) -> float:
 def _load(path: Path):
     with path.open(encoding="utf-8") as fh:
         return json.load(fh)
+
+
+def write_text_atomic(path: Path | str, text: str) -> None:
+    """Write UTF-8 text via a same-directory temporary file and os.replace so interruptions never leave partial files."""
+    target = Path(path)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    fd, tmp_name = tempfile.mkstemp(dir=target.parent, prefix=f".{target.name}.", suffix=".tmp")
+    tmp = Path(tmp_name)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as fh:
+            fh.write(text)
+            fh.flush()
+        os.replace(tmp, target)
+    except BaseException:
+        try:
+            tmp.unlink(missing_ok=True)
+        except OSError:
+            pass
+        raise
+
+
+def write_json_atomic(path: Path | str, payload, **dump_kw) -> None:
+    """Serialize payload as JSON and atomically replace path."""
+    write_text_atomic(path, json.dumps(payload, **dump_kw))
 
 
 @lru_cache(maxsize=None)

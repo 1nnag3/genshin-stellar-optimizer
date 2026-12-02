@@ -64,6 +64,14 @@ class DanicaActions:
         for i in range(3):
             self.add_hit(t + 0.3 + 0.1 * i, "Danica", "Burst mid hit", TALENT, ELECTRO, "burst", mv_atk=self.mv("Danica", "q_mid"), apply_tag="dan_q")
         self.add_hit(t + 0.7, "Danica", "Burst hit 5", TALENT, ELECTRO, "burst", mv_atk=self.mv("Danica", "q5"), apply_tag="dan_q")
-        if self.pole.active(t):
-            self.add_hit(t + 0.22, "Danica", "Burst Stellar 1", STELLAR, ELECTRO, "burst", mv_atk=self.mv("Danica", "q1_sc"))
-            self.add_hit(t + 0.72, "Danica", "Burst Stellar 5", STELLAR, ELECTRO, "burst", mv_atk=self.mv("Danica", "q5_sc"))
+        # Check Polestar after Burst hit 1 / hit 5 land so Danica's own Electro application can open Radiance.
+        self.push(t + 0.22, self.dan_burst_stellar, "Burst Stellar 1", "q1_sc", t)
+        self.push(t + 0.72, self.dan_burst_stellar, "Burst Stellar 5", "q5_sc", t)
+
+    def dan_burst_stellar(self, label, key, cast_t):
+        t = self.now
+        if not self.pole.active(t):
+            return
+        if getattr(self, "danica_in_maid", False) and self.danica_buff_until < cast_t + self.cfg["Danica"]["burst_buff_duration_s"]:
+            self.danica_buff_until = cast_t + self.cfg["Danica"]["burst_buff_duration_s"]
+        self.add_hit(t, "Danica", label, STELLAR, ELECTRO, "burst", mv_atk=self.mv("Danica", key))

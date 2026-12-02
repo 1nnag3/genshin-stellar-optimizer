@@ -10,19 +10,41 @@ The models stay as they are; these numbers are applied on top. Each personal num
 """
 import json
 from dataclasses import replace
-from functools import lru_cache
 from pathlib import Path
 
 PERSONAL_FILE = Path(__file__).resolve().parents[2] / 'app' / 'data' / 'calibration.json'
+_PERSONAL_CACHE: dict = {}
 
 
-@lru_cache(maxsize=1)
+def _personal_stamp(path: Path):
+    try:
+        st = path.stat()
+        return (str(path), st.st_mtime_ns, st.st_size)
+    except OSError:
+        return None
+
+
 def personal() -> dict:
-    """The player's calibration file, or the neutral sample."""
+    """The player's calibration file, or the neutral sample (auto-reloads when the file changes)."""
     for p in (PERSONAL_FILE, PERSONAL_FILE.with_name('calibration.sample.json')):
-        if p.exists():
-            return json.loads(p.read_text(encoding='utf-8'))
+        stamp = _personal_stamp(p)
+        if stamp is None:
+            continue
+        if _PERSONAL_CACHE.get('stamp') == stamp:
+            return _PERSONAL_CACHE['data']
+        data = json.loads(p.read_text(encoding='utf-8'))
+        _PERSONAL_CACHE['stamp'] = stamp
+        _PERSONAL_CACHE['data'] = data
+        return data
+    _PERSONAL_CACHE.clear()
     return {}
+
+
+def _clear_personal_cache():
+    _PERSONAL_CACHE.clear()
+
+
+personal.cache_clear = _clear_personal_cache
 
 
 def overhead(team_type: str = 'stellar') -> float:
@@ -30,7 +52,12 @@ def overhead(team_type: str = 'stellar') -> float:
     return float(personal().get('execution_overhead', {}).get(team_type, 1.0))
 
 
-# Back-compatible names (Stellar teams are this project's subject).
+def damage_scale_for(name: str) -> float:
+    """Per-carry damage calibration multiplier (1.0 when not calibrated)."""
+    return float(personal().get('damage_scale', {}).get(name, 1.0))
+
+
+# Back-compatible snapshots (functions above always reflect current calibration.json).
 EXECUTION_OVERHEAD = overhead('stellar')
 DAMAGE_SCALE = {'Flins': 1.0, 'Neuvillette': 1.0, 'Sandrone': 1.0, **personal().get('damage_scale', {})}
 
@@ -63,7 +90,7 @@ def wavebinder_lunar(fight, builds, boss=None, damage_scale=None, cut_scale=LUNA
     from .constants import ELECTRO
     from .lunar import STELLAR
     boss = boss or wavebinder()
-    k = DAMAGE_SCALE['Flins'] if damage_scale is None else damage_scale
+    k = damage_scale_for('Flins') if damage_scale is None else damage_scale
     dn = fight.damage(builds, boss.res_normal) * k
     dv = fight.damage(builds, boss.res_valiant) * k
     z = np.zeros(len(fight.t))

@@ -11,16 +11,18 @@ from equipped_calc import (
     NEUVILLETTE,
     RECORDED_DIRE,
     SETUPS,
+    TEAM_TYPE,
     artifact_gap_rows,
     default_equipped_team,
     export_characters,
     recorded_dire,
     score,
+    score_engine_build,
 )
 from gdu.equipped import available_export
 
 
-_Q_FREQ = {1: 'Every rotation', 2: 'Every 2nd rotation', 3: 'Every 3rd rotation', 0: 'Skipped'}
+_Q_FREQ = {1: 'Every rotation', 2: 'Every 2nd rotation', 3: 'Every 3rd rotation', -1: 'When energy is ready', 0: 'Skipped'}
 _MODE_FIELDS = (
     ('tsaritsa_mode', 'Tsaritsa mode'),
     ('mitya_mode', 'Mitya mode'),
@@ -59,7 +61,7 @@ def rotation_details(plan, diag=None):
                 if name in q_every:
                     freq = int(q_every[name])
                     groups.setdefault(freq, []).append(E.short_display(name))
-            for freq in sorted(groups, key=lambda v: (v == 0, v)):
+            for freq in sorted(groups, key=lambda v: (v == 0, v < 0, v)):
                 label = _Q_FREQ.get(freq, f'Every {freq} rotations')
                 st.caption(f'{label}: {", ".join(groups[freq])}')
 
@@ -221,48 +223,83 @@ def equipped_view():
         st.warning(str(error))
         return
 
-    st.metric('Dummy DPS', C.fmt_dps(result['dps']),
+    active_result = result
+    view = 'Equipped'
+    if result.get('build'):
+        base_build = result['build']
+        team_key = E.key(base_build['members'])
+        tuned_key = (team_key, snapshot.stat().st_mtime)
+        tuned_store = st.session_state.setdefault('equipped_tuned', {})
+        tuned_entry = tuned_store.get(tuned_key)
+        inv_build = E.saved_inventory_build(base_build['members'])
+        view_key = f'_eq_view_{team_key}'
+
+        view_options = ['Equipped']
+        if tuned_entry is not None:
+            view_options.append('Tuned rotation')
+        if inv_build is not None:
+            view_options.append('Optimized from inventory')
+        if len(view_options) > 1:
+            if st.session_state.get(view_key) not in view_options:
+                st.session_state[view_key] = view_options[-1]
+            view = st.segmented_control('Displayed gear & rotation', view_options, key=view_key, required=True)
+        if view == 'Tuned rotation' and tuned_entry is not None:
+            active_result = score_engine_build(tuned_entry['build'], base_result=result)
+        elif view == 'Optimized from inventory' and inv_build is not None:
+            active_result = score_engine_build(inv_build)
+
+    delta = None
+    if view == 'Tuned rotation':
+        delta = f"{active_result['dps'] - result['dps']:+,.0f} vs equipped"
+    elif view == 'Optimized from inventory':
+        delta = f"{active_result['dps'] - result['dps']:+,.0f} vs equipped"
+    st.metric('Dummy DPS', C.fmt_dps(active_result['dps']), delta=delta,
               help='Talent levels come from your imported account (owned characters below level 80 default to 10).')
     if result.get('build'):
         tune, inv = st.columns(2)
         if tune.button('Tune rotation', help='Keeps your equipped gear exactly and searches the rotation (turn order, Bursts, timing).'):
             with st.spinner('Tuning the rotation…'):
-                tuned, before = E.tune_rotation(result['build'])
-            st.success(f"Rotation tuned: {before:,.0f} → {tuned['dps']:,.0f} DPS with the same gear.")
-            st.session_state['tuned_plan'] = tuned['plan']
+                tuned, before = E.tune_rotation(base_build)
+            tuned_store[tuned_key] = {'build': tuned, 'before': before}
+            st.session_state[view_key] = 'Tuned rotation'
+            st.rerun()
         if inv.button('Optimize with my artifacts', help='Picks the best pieces from your whole GOOD inventory for this team, plus weapons and rotation. 2–5 minutes.'):
-            acc = E.load_account()
-            team = [[n, acc.get(n, {}).get('cons', 0), bool(acc.get(n, {}).get('signature', False))] for n in sorted(lineup)]
             try:
                 with st.spinner('Searching your artifacts…'):
-                    out = E.optimise_from_inventory(team)
+                    E.optimise_from_inventory(base_build['members'], build=base_build)
             except ValueError as error:
                 st.warning(str(error))
             else:
-                st.success(f"With your artifacts: {out['dps']:,.0f} DPS (currently equipped: {out['start_dps']:,.0f}).")
-                moves = [p for p in out['pieces'] if p['move']]
-                if moves:
-                    st.dataframe(pd.DataFrame([{'To': E.display(p['character']), 'Slot': p['slot'], 'Set': p['set'],
-                                                'Main stat': E.STAT.get(p['main'], p['main']), 'From': p['from_']}
-                                               for p in moves]), hide_index=True, width='stretch')
-                st.caption('Weapons: ' + E.weapons_line(out['members'], out['gear']))
-    labels = ['Bosses', 'Gear', 'Rotation'] + (['Artifacts vs optimal'] if result.get('build') else [])
+                st.session_state[view_key] = 'Optimized from inventory'
+                st.rerun()
+        if view == 'Optimized from inventory' and active_result.get('pieces'):
+            moves = [p for p in active_result['pieces'] if p['move']]
+            if moves:
+                st.caption(f'{len(moves)} pieces to move from your GOOD inventory:')
+                st.dataframe(pd.DataFrame([{'To': E.display(p['character']), 'Slot': p['slot'], 'Set': E.readable_set(p['set']),
+                                            'Main stat': E.STAT.get(p['main'], p['main']), 'From': p['from_']}
+                                           for p in moves]), hide_index=True, width='stretch', height='content')
+            else:
+                st.caption('Everything is already on the right character.')
+            st.caption('Weapons: ' + E.weapons_line(active_result['build']['members'], active_result['build']['gear']))
+    labels = ['Bosses', 'Gear', 'Rotation'] + (['Artifacts vs optimal'] if active_result.get('build') else [])
     tabs = st.tabs(labels)
     bosses, gear, rotation = tabs[:3]
-    if result.get('build'):
+    if active_result.get('build'):
         with tabs[3]:
-            artifact_gap_view(result, snapshot)
+            artifact_gap_view(active_result, snapshot)
     with bosses:
-        C.boss_table(result['bosses'], show_coverage=choice == 'Custom Stellar team')
+        team_type = TEAM_TYPE.get(choice.split(' · ')[0], 'stellar')
+        C.boss_table(active_result['bosses'], show_coverage=choice == 'Custom Stellar team', team_type=team_type)
     with gear:
         gear_table([{
             'Character': row['character'], 'Cons': f"C{row['constellation']}",
             'Weapon': f"{row['weapon']} R{row['refinement']}",
             'Artifacts': row['sets'], 'Sands': row['sands'],
             'Goblet': row['goblet'], 'Circlet': row['circlet'], 'DPS': row['dps'],
-        } for row in result['builds']])
+        } for row in active_result['builds']])
     with rotation:
-        rotation_details(result['plan'], C.diagnostics(result['build']) if result.get('build') else None)
+        rotation_details(active_result['plan'], C.diagnostics(active_result['build']) if active_result.get('build') else None)
 
 
 def build_search_view(fight, generic=False):
@@ -337,15 +374,17 @@ st.title('Team Calculator')
 
 state = st.session_state
 incoming = state.pop('calc_open_team', None)
+incoming_mode = state.pop('calc_open_mode', 'Build search')
 if incoming:
-    state['calc_selection'] = [name for name, _, _ in incoming]
-    state['calc_settings'] = {name: (cons, signature) for name, cons, signature in incoming}
-    state['calc_last_mode'] = 'Build search'
-    state.pop('_calc_names', None)
+    prefix = 'generic' if incoming_mode == 'Generic' else 'calc'
+    state[f'{prefix}_selection'] = [name for name, _, _ in incoming]
+    state[f'{prefix}_settings'] = {name: (cons, signature) for name, cons, signature in incoming}
+    state['calc_last_mode'] = incoming_mode
+    state.pop(f'_{prefix}_names', None)
     state.pop('_calc_mode', None)
     for name, _, _ in incoming:
-        state.pop(f'_calc_cons_{name}', None)
-        state.pop(f'_calc_sig_{name}', None)
+        state.pop(f'_{prefix}_cons_{name}', None)
+        state.pop(f'_{prefix}_sig_{name}', None)
 
 mode_col, fight_col = st.columns([2, 3], vertical_alignment='bottom')
 with mode_col:

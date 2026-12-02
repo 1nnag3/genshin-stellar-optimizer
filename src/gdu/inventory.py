@@ -31,9 +31,9 @@ from .owned import GOOD_KEY
 from .weapons import account_weapons
 
 SLOTS = ('flower', 'plume', 'sands', 'goblet', 'circlet')
-# Finite-difference steps per stat (a little more than one average roll).
-STEPS = {'atk_pct': .05, 'flat': 40., 'cr': .033, 'cd': .066, 'em': 20., 'er': .055, 'hp_pct': .05, 'hp_flat': 300.,
-         'def_pct': .062, 'def_flat': 23., 'healing': .1}
+# Finite-difference steps per stat (a little more than one average roll). Only stats that enter Stellar damage.
+STEPS = {'atk_pct': .05, 'flat': 40., 'cr': .033, 'cd': .066, 'em': 20., 'er': .055, 'hp_pct': .05, 'hp_flat': 300.}
+FOUR_STAR_SETS = frozenset(k for k, v in artifacts()['sets'].items() if v.get('rarity') == 4)
 
 
 @dataclass(frozen=True)
@@ -49,17 +49,23 @@ class Piece:
 
 
 def inventory(export, min_rarity=5):
-    """Every usable artifact in a GOOD export as Pieces (5-star by default)."""
+    """Every usable artifact in a GOOD export as Pieces (5-star by default, plus supported 4-star sets like Instructor)."""
     out = []
     for i, p in enumerate(export.get('artifacts', [])):
-        if int(p.get('rarity', 0)) < min_rarity or p.get('slotKey') not in SLOTS:
+        set_good = p.get('setKey', '')
+        set_key = SET_KEYS.get(norm(set_good))
+        rarity = int(p.get('rarity', 0))
+        if p.get('slotKey') not in SLOTS:
+            continue
+        if rarity < min_rarity and not (rarity == 4 and set_key in FOUR_STAR_SETS):
             continue
         try:
             stats = artifact_stats(p)
         except (ValueError, KeyError):
             continue
-        out.append(Piece(str(p.get('id', f'artifact_{i}')), p['slotKey'], p.get('setKey', ''), SET_KEYS.get(norm(p.get('setKey', ''))),
-                         STAT_KEYS[p['mainStatKey']], tuple(sorted(stats.items())), p.get('location', '') or '', int(p.get('level', 0))))
+        pid = str(p.get('id') or f'artifact_{i}')
+        out.append(Piece(pid, p['slotKey'], set_good, set_key, STAT_KEYS[p['mainStatKey']],
+                         tuple(sorted(stats.items())), p.get('location', '') or '', int(p.get('level', 0))))
     return out
 
 
@@ -84,21 +90,38 @@ def gear_for(weapon, pieces):
     return Gear(weapon, full, main['sands'], main['goblet'], main['circlet'], artifact_stats=dict(stats))
 
 
-def _dps(members, plan, scenario, gear):
-    return FightContext(members, plan, scenario).dps(gear)
+def _dps(members, plan, scenario, gear, ctx=None):
+    return (ctx or FightContext(members, plan, scenario)).dps(gear)
 
 
-def stat_weights(members, plan, scenario, gear, i, base):
+def stat_weights(members, plan, scenario, gear, i, base, ctx=None):
     """Team DPS per unit of each stat on character i (finite differences on the full simulation)."""
-    element = ELEMENT_NAMES[ELEMENT[members[i].name]].lower()
+    ctx = ctx or FightContext(members, plan, scenario)
+    name = members[i].name
+    element = ELEMENT_NAMES[ELEMENT[name]].lower()
     steps = dict(STEPS, **{element: .058})
     out = {}
     for key, step in steps.items():
-        trial = copy.deepcopy(gear)
-        stats = dict(trial[i].artifact_stats or {})
+        trial = list(gear)
+        stats = dict(gear[i].artifact_stats or {})
         stats[key] = stats.get(key, 0.) + step
+        trial[i] = copy.deepcopy(gear[i])
         trial[i].artifact_stats = stats
-        out[key] = (_dps(members, plan, scenario, trial) - base) / step
+        w = (ctx.dps(trial) - base) / step
+        # Near the 100% CRIT Rate cap, a positive step reads 0; probe backward so CR isn't stripped off.
+        if key == 'cr' and w <= 1e-6:
+            stats_m = dict(gear[i].artifact_stats or {})
+            stats_m['cr'] = max(0., stats_m.get('cr', 0.) - step)
+            trial[i].artifact_stats = stats_m
+            w = max(w, (base - ctx.dps(trial)) / step)
+        # Vody's 40,000 HP floor (Quills / Hymn): probe a sands-sized jump when a small step sits below the threshold.
+        if key == 'hp_pct' and name == 'Vody' and w <= 1e-6:
+            big = .466
+            stats_b = dict(gear[i].artifact_stats or {})
+            stats_b['hp_pct'] = stats_b.get('hp_pct', 0.) + big
+            trial[i].artifact_stats = stats_b
+            w = max(w, (ctx.dps(trial) - base) / big)
+        out[key] = w
     return out
 
 
@@ -106,10 +129,11 @@ def _score(piece, w):
     return sum(w.get(k, 0.) * v for k, v in piece.stats)
 
 
-def candidates(pool, w, top_sets=6, sets=None):
+def candidates(pool, w, top_sets=None, sets=None):
     """Candidate five-piece loadouts: best four of each allowed set plus the best off-piece, and best-per-slot.
 
-    sets: the 4-piece sets this character may use (the same per-element lists the theorycrafted optimizer uses)."""
+    sets: the 4-piece sets this character may use (the same per-element lists the theorycrafted optimizer uses).
+    All allowed 4-piece sets are kept when top_sets is None so 4-piece bonuses aren't pruned before scoring."""
     by_slot = {s: sorted((p for p in pool if p.slot == s), key=lambda p: -_score(p, w)) for s in SLOTS}
     if any(not by_slot[s] for s in SLOTS):
         return []
@@ -133,16 +157,22 @@ def candidates(pool, w, top_sets=6, sets=None):
         if options:
             per_set.append(max(options, key=lambda x: x[0]))
     per_set.sort(key=lambda x: -x[0])
-    out += [pieces for _, pieces in per_set[:top_sets]]
+    out += [pieces for _, pieces in (per_set[:top_sets] if top_sets is not None else per_set)]
     return out
 
 
 def optimise(members, plan, scenario, export, weapons=None, passes=3, allow_others=True, progress=None):
     """Best gear from the inventory for this team, plus weapons and rotation. Returns a result dict.
 
-    members: gdu.rotation.Member list (sorted by name as the engine expects); plan: the starting rotation;
-    weapons: starting weapon per member (defaults to each member's first owned option); allow_others: pieces worn by
-    characters outside the team may be taken."""
+    members: gdu.rotation.Member list (sorted automatically by name to match FightContext); plan: the starting rotation;
+    weapons: starting weapon per member (defaults to each member's first owned option respecting copies); allow_others:
+    pieces worn by characters outside the team may be taken."""
+    if weapons is not None:
+        order = sorted(range(len(members)), key=lambda i: members[i].name)
+        members = [members[i] for i in order]
+        weapons = [weapons[i] for i in order]
+    else:
+        members = sorted(members, key=lambda m: m.name)
     pool = inventory(export)
     team_locs = {location_key(m.name) for m in members} | ({'traveler'} if any(m.name == 'CMC' for m in members) else set())
     if not allow_others:
@@ -150,30 +180,38 @@ def optimise(members, plan, scenario, export, weapons=None, passes=3, allow_othe
     worn = {}
     for i, m in enumerate(members):
         locs = {location_key(m.name)} | ({'traveler'} if m.name == 'CMC' else set())
-        worn[i] = [p for p in pool if norm(p.location) in locs]
+        by_slot = {}
+        for p in pool:
+            if norm(p.location) in locs and p.slot not in by_slot:
+                by_slot[p.slot] = p
+        worn[i] = list(by_slot.values())
     if weapons is None:
         weapons = []
+        picked_gear = []
         for m in members:
             options = account_weapons(m.name, m.signature, scenario)
-            weapons.append(options[0])
+            wname = next((w for w in options if weapon_room(w, picked_gear, len(picked_gear), scenario)), options[0])
+            weapons.append(wname)
+            picked_gear.append(Gear(wname, ''))
     gear = [gear_for(weapons[i], worn[i]) for i in range(len(members))]
-    start = _dps(members, plan, scenario, gear)
+    ctx = FightContext(members, plan, scenario)
+    start = ctx.dps(gear)
     best = start
     assigned = dict(worn)
     evaluations = 0
     for step in range(passes):
         improved = False
-        shares = FightContext(members, plan, scenario).ev(gear).character_damage(gear).sum(axis=1)
+        shares = ctx.ev(gear).character_damage(gear).sum(axis=1)
         for i in sorted(range(len(members)), key=lambda j: -shares[j]):
             used = {p.id for j, ps in assigned.items() if j != i for p in ps}
             free = [p for p in pool if p.id not in used]
-            w = stat_weights(members, plan, scenario, gear, i, best)
+            w = stat_weights(members, plan, scenario, gear, i, best, ctx=ctx)
             evaluations += len(w)
             allowed = SETS_BY_ELEMENT[ELEMENT[members[i].name]] + (['RW'] if scenario.account else [])
             for pieces in candidates(free, w, sets=allowed):
                 trial = list(gear)
                 trial[i] = gear_for(gear[i].weapon, pieces)
-                d = _dps(members, plan, scenario, trial)
+                d = ctx.dps(trial)
                 evaluations += 1
                 if d > best * 1.0001:
                     best, gear, assigned[i], improved = d, trial, pieces, True
@@ -183,17 +221,18 @@ def optimise(members, plan, scenario, export, weapons=None, passes=3, allow_othe
                 trial = list(gear)
                 trial[i] = copy.deepcopy(gear[i])
                 trial[i].weapon = weapon
-                d = _dps(members, plan, scenario, trial)
+                d = ctx.dps(trial)
                 evaluations += 1
                 if d > best * 1.0001:
                     best, gear, improved = d, trial, True
             if progress:
                 progress(step, i, best)
         for p in rotation_trials(members, plan, openings=True, free_beams=scenario.free_beams):
-            d = _dps(members, p, scenario, gear)
+            tctx = FightContext(members, p, scenario)
+            d = tctx.dps(gear)
             evaluations += 1
             if d > best * 1.0001:
-                best, plan, improved = d, p, True
+                best, plan, ctx, improved = d, p, tctx, True
         if not improved:
             break
     moves = []

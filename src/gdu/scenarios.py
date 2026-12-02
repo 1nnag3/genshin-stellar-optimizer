@@ -15,7 +15,7 @@ SCENARIOS: Dict[str, Tuple[Scenario, str, str]] = {
     "toast_on_stellar_hit": (replace(BASELINE, name="toast_on_stellar_hit", toast="on_stellar_hit"), "high", "Danica C2 consumes on every Stellar hit"),
     "accolade_share_only": (replace(BASELINE, name="accolade_share_only", accolade="share_only"), "high", "Tsaritsa C1 sealed x3 does not apply"),
     "accolade_share_plus_triple": (replace(BASELINE, name="accolade_share_plus_triple", accolade="share_plus_triple"), "high", "Tsaritsa C1 x3 plus Accolade split"),
-    "field_7s": (replace(BASELINE, name="field_7s", field_duration=7.0), "high", "Polestar Field lasts 7 s rather than 6 s"),
+    "field_6s": (replace(BASELINE, name="field_6s", field_duration=6.0), "high", "Polestar Field lasts 6 s (pre-meropide Mobalytics reading) rather than 7 s"),
     "timing_fast": (replace(BASELINE, name="timing_fast", timing_scale=0.85), "high", "All action timings 15% faster"),
     "timing_slow": (replace(BASELINE, name="timing_slow", timing_scale=1.15), "high", "All action timings 15% slower"),
     "double_icd_every_2": (replace(BASELINE, name="double_icd_every_2", odette_double_every=2), "high", "Odette double applies Cryo on every 2nd hit"),

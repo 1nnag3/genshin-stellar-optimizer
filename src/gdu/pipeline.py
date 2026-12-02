@@ -8,7 +8,7 @@ from typing import Dict, List
 from .characters import Allocation
 from .energy import burst_summary
 from .evaluate import Gear, base_stats, optimize_char_rolls
-from .optimizer import FightContext, Result, gear_from_payload, quick_rolls, scenario_best, stage_a, stage_b
+from .optimizer import FightContext, Result, gear_from_payload, quick_rolls, refine, stage_a, stage_b
 from .rotation import BASELINE, Plan
 from .scenarios import SCENARIOS
 
@@ -56,7 +56,7 @@ def run_scenario(args) -> dict:
     members, scenario_name, seed = args
     alloc = Allocation(tuple(members))
     scenario, budget_name, _ = SCENARIOS[scenario_name]
-    result = scenario_best(alloc, scenario, budget_name, seed)
+    result = refine(alloc, seed or stage_a(alloc, scenario, budget_name), scenario, budget_name)
     out = _summary(result, alloc)
     out["scenario"] = scenario_name
     return out
@@ -87,7 +87,7 @@ def run_er_tradeoff(row) -> List[dict]:
         info = burst_summary(ev.tl)["Sandrone"]
         d = ev.damage(gear)
         ray = d[[("Inhibition Ray" in l or "Ray (no" in l or "Bombardment" in l) for l in ev.tl.labels]].sum()
-        out.append(dict(lineup=alloc.label(), case =label, er_rolls=rolls, sands=sands,
+        out.append(dict(lineup=alloc.label(), case=label, er_rolls=rolls, sands=sands,
                         sandrone_er=round(base_stats("Sandrone", gear[i], context.holder, "high")["er"], 3),
                         bursts_cast=info["cast"], first_burst_s=info["first_cast"], burst_share_of_team=round(100 * ray / d.sum(), 1), team_dps=round(ev.dps(gear))))
 

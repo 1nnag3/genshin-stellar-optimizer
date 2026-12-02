@@ -38,7 +38,7 @@ class MizukiActions:
 
     def miz_dd(self, t) -> bool:
         """Dreamdrifter is active (she is on field: the state ends when she leaves)."""
-        return self.miz_dd_start <= t < self.miz_dd_until
+        return self.miz_dd_start <= t <= self.miz_dd_until + 1e-9
 
     def turn_mizuki(self, t, cycle):
         n = NAME

@@ -157,6 +157,8 @@ class Team:
         self.h(t + .3, 'Furina', 'hydro', f['ousia_bubble_hp'], 'hp', 'skill', 1., True, 'furina_e')
         cd[('Furina', 'e')] = t + f['skill_cd']
         start = t + .5
+        # Recasting Skill replaces existing Salon Members rather than overlapping them across rotations.
+        self.hits = [h for h in self.hits if not (h.tag == 'salon' and h.t >= start)]
         for name, mv in (('usher', 'usher_hp'), ('chevalmarin', 'chevalmarin_hp'), ('crabaletta', 'crabaletta_hp')):
             iv = f['salon_intervals_s'][name]
             x = start + iv
@@ -224,9 +226,11 @@ class Team:
         self.active.append((t, 'Escoffier'))
         self.h(t + .3, 'Escoffier', 'cryo', e['skill'], 'atk', 'skill', 1., True, 'esc_e')
         cd[('Escoffier', 'e')] = t + e['skill_cd']
-        x = t + .3 + e['parfait_interval_s']
+        start = t + .3
+        self.hits = [h for h in self.hits if not (h.tag == 'parfait' and h.t >= start)]
+        x = start + e['parfait_interval_s']
         k = 0
-        while x < t + .3 + e['cold_storage_s']:
+        while x < start + e['cold_storage_s']:
             self.h(x, 'Escoffier', 'cryo', e['parfait'], 'atk', 'skill', 1. if k % 3 == 0 else 0., False, 'parfait')
             x += e['parfait_interval_s']
             k += 1
@@ -265,6 +269,10 @@ class Team:
         self.active.append((t, 'Vody'))
         self.h(t + .15, 'Vody', 'hydro', v['skill_hp'], 'hp', 'skill', 1., False, 'vody_e')
         cd[('Vody', 'e')] = t + v['skill_cd']
+        start = t + .15
+        self.hits = [h for h in self.hits if not (h.tag == 'vody_horn' and h.t >= start)]
+        if 'vody_horn' in self.win:
+            self.win['vody_horn'] = [x for x in self.win['vody_horn'] if x < start]
         x = t + 3.
         k = 0
         while x < t + v['song_s_c2']:
@@ -341,7 +349,7 @@ class Team:
         cr = .05 + r['cr'] * SUB['cr'] + (.311 if b.circlet == 'cr' else 0) + .36
         cd = .50 + n['base']['cd'] + .882 + r['cd'] * SUB['cd'] + (.622 if b.circlet == 'cd' else 0)
         em = r['em'] * SUB['em']
-        dmg = (.466 if b.goblet == 'hydro' else 0) + min(.30, .006 * max(0, (.70 if healer else .50) * 100 - 30)) + .42 + .15  # A4, Tome x3, MH CA
+        dmg = (.466 if b.goblet == 'hydro' else 0) + min(.30, .006 * max(0, (.70 if healer else .50) * 100 - 30))
         return dict(hp=hp, cr=cr, cd=cd, em=em, dmg=dmg)
 
     def support_stat(self, n):
@@ -349,18 +357,31 @@ class Team:
         if self.artifact_stats is not None:
             a = self.artifact_stats[n]
             base = D[n]['base']
-            weapon_name = {'Furina': 'Splendor of Tranquil Waters R1', 'Citlali': "Starcaller's Watch R1",
-                           'Escoffier': 'Symphonist of Scents R1'}[n]
-            weapon = D['weapons'][weapon_name]
-            hp_pct = weapon['hp_per_stack'] * weapon['hp_stacks'] if n == 'Furina' else 0.
+            weapon_map = {
+                'Furina': 'Splendor of Tranquil Waters R1',
+                'Citlali': "Starcaller's Watch R1",
+                'Escoffier': 'Symphonist of Scents R1',
+                'Kazuha': 'Freedom-Sworn R2',
+                'Xilonen': 'Peak Patrol Song R1',
+                'Vody': 'Hymn of the Maelstrom R1',
+            }
+            weapon = D['weapons'][weapon_map[n]]
+            hp_pct = base.get('hp_pct_asc', 0.) + weapon.get('hp_pct', 0.)
+            if n == 'Furina':
+                hp_pct += weapon['hp_per_stack'] * weapon['hp_stacks']
             atk_pct = weapon['atk_pct'] + weapon['heal_atk'] if n == 'Escoffier' else 0.
             em = base.get('em', 0.) + weapon.get('em', 0.) + a.get('em', 0.)
             if n == 'Citlali':
-                em += self.starcaller_em + D['Citlali']['c2_party_em']
-            return dict(hp=base['hp'] * (1 + hp_pct + a.get('hp_pct', 0.)) + a.get('hp_flat', 0.),
-                        atk=(base['atk'] + weapon['atk']) * (1 + atk_pct + a.get('atk_pct', 0.)) + a.get('flat', 0.),
-                        cr=.05 + base.get('cr', 0.) + a.get('cr', 0.), cd=.50 + weapon.get('cd', 0.) + a.get('cd', 0.),
-                        dmg=a.get(ELEM[n], 0.), em=em)
+                em += self.starcaller_em + D['Citlali']['c2_self_em']
+            out = dict(hp=base['hp'] * (1 + hp_pct + a.get('hp_pct', 0.)) + a.get('hp_flat', 0.),
+                       atk=(base['atk'] + weapon['atk']) * (1 + atk_pct + a.get('atk_pct', 0.)) + a.get('flat', 0.),
+                       cr=.05 + base.get('cr', 0.) + weapon.get('cr', 0.) + a.get('cr', 0.),
+                       cd=.50 + base.get('cd', 0.) + weapon.get('cd', 0.) + a.get('cd', 0.),
+                       dmg=a.get(ELEM[n], 0.) + weapon.get('dmg', 0.), em=em)
+            if 'def' in base:
+                def_pct = base.get('def_pct', 0.) + weapon.get('def_pct', 0.) + weapon.get('self_def', 0.)
+                out['def_'] = base['def'] * (1 + def_pct + a.get('def_pct', 0.)) + a.get('def_flat', 0.)
+            return out
         if n == 'Furina':
             return dict(hp=15307 * (1 + .466 + .28 + .20) + 4780, cr=.05 + .192 + .311 + .20, cd=.5 + .882 + .50, dmg=.466, em=40)
         if n == 'Kazuha':
@@ -450,7 +471,7 @@ class Team:
         sup = {n: self.support_stat(n) for n in self.sup}
         damage = {name: 0. for name in self.members}
         for x in self.hits:
-            damage[x.owner] += self._hit_damage(x, x.t, False, healer, sup)[1]
+            damage[x.owner] += self._hit_damage(x, x.t, False, healer, sup, dummy=True)[1]
         if by_owner:
             return {name: value / self.a.fight_s for name, value in damage.items()}
         return sum(damage.values()) / self.a.fight_s
@@ -461,7 +482,7 @@ class Team:
             out[o] = out.get(o, 0.) + d
         return out
 
-    def _hit_damage(self, x, t, horns, healer, sup):
+    def _hit_damage(self, x, t, horns, healer, sup, dummy=False):
         """Damage of one hit on the boss (before Vaporize) and on a crab, plus the attacker's EM for Vaporize."""
         on = self.active_at(t)
         el = x.element
@@ -495,10 +516,13 @@ class Team:
             if 'Citlali' in self.sup and self.after('itzpapa', t, 20.):
                 em += D['Citlali']['c2_party_em']
             if x.group == 'ca':
-                stat_mult = D['Neuvillette']['a1_mult'][3]
-                if self.artifact_stats is not None:
-                    tome = D['weapons']['Tome of the Eternal Flow R1']
-                    dmg += tome['ca_per_stack'] * tome['stacks'] + D['artifacts']['MH']['ca']
+                other_elems = {ELEM[n] for n in self.sup if ELEM[n] != 'hydro'}
+                if not dummy:
+                    other_elems.add('pyro')
+                stacks = min(3, D['Neuvillette']['c1_stack_on_field'] + len(other_elems))
+                stat_mult = D['Neuvillette']['a1_mult'][stacks]
+                tome = D['weapons']['Tome of the Eternal Flow R1']
+                dmg += tome['ca_per_stack'] * tome['stacks'] + D['artifacts']['MH']['ca']
             else:
                 stat_mult = 1.
             if 'Vody' in self.sup and on == 'Neuvillette' and self.after('vody_horn', t, 5.):

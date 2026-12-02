@@ -34,16 +34,20 @@ def total_atk(base, atk_pct, flat):
     return base * (1 + atk_pct) + flat
 
 
-def talent_hit(stat, mv, dmg_bonus, cr, cd, res, def_mult, additive=0.0):
+def talent_hit(stat, mv, dmg_bonus, cr, cd, res, def_mult, additive=0.0, *, res_mult=None):
     """Regular talent damage. Uses DEF and RES and regular DMG% bonuses."""
-    return (stat * mv + additive) * (1 + dmg_bonus) * crit_multiplier(cr, cd) * res_multiplier(res) * def_mult
+    if res_mult is None:
+        res_mult = res_multiplier(res)
+    return (stat * mv + additive) * (1 + dmg_bonus) * crit_multiplier(cr, cd) * res_mult * def_mult
 
 
-def stellar_hit(stat, mv, reaction_mult, base_bonus, em, reaction_bonus, cr, cd, res, elevation=0.0, additive=0.0):
+def stellar_hit(stat, mv, reaction_mult, base_bonus, em, reaction_bonus, cr, cd, res, elevation=0.0, additive=0.0, *, res_mult=None):
     """Direct Stellar-Conduct damage from the KQM formula.
 
     (ReactionMult * Stat * MV * (1+Base%) * (1+EM%+Reaction%) + Additive) * CRIT * RES * Elevation
     No DEF, no level, no regular DMG%.
     """
     core = reaction_mult * stat * mv * (1 + base_bonus) * (1 + em_bonus_stellar(em) + reaction_bonus) + additive
-    return core * crit_multiplier(cr, cd) * res_multiplier(res) * (1 + elevation)
+    if res_mult is None:
+        res_mult = res_multiplier(res)
+    return core * crit_multiplier(cr, cd) * res_mult * (1 + elevation)

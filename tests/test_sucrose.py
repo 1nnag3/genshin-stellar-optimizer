@@ -86,7 +86,10 @@ def test_sucrose_weaves_n1_for_reliable_vv_on_mitya():
 
 def test_sucrose_reliable_vv_on_sandrone():
     ms = sorted([Member('Sandrone', 0), Member('Odette', 2), Member('Alyosha', 6), Member('Sucrose', 6)], key=lambda m: m.name)
-    ctx = FightContext(ms, default_plan(ms), replace(BASELINE, free_beams=True))
+    # With Odette's Skill and Coda DoT on separate ICD tags (per frames.json / meropide.cn), running Odette right before
+    # Sucrose avoids Alyosha wiping Cryo right before Sucrose takes the field.
+    plan = replace(default_plan(ms), order=['Alyosha', 'Odette', 'Sucrose', 'Sandrone'])
+    ctx = FightContext(ms, plan, replace(BASELINE, free_beams=True))
     g = initial_gear(ctx)
     ev = ctx.ev(g)
     tl = ev.tl
@@ -96,5 +99,4 @@ def test_sucrose_reliable_vv_on_sandrone():
     assert len(sw_c) >= 6
     vv_c = window_mask(a['t'], sw_c.tolist(), 10.0)
     cryo_st = (a['element'] == CRYO) & (a['kind'] == STELLAR)
-    # 0.65 before the 2026-11-24 meropide.cn timings (Sucrose Burst ticks from ~2.2 s, absorption after the first tick); 0.61 after.
     assert vv_c[cryo_st].mean() >= 0.60

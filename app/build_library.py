@@ -46,8 +46,6 @@ def collect():
 
 
 def score(r):
-    from gdu.unified_pipeline import lower_priority
-    lower_priority()
     from gdu.evaluate import Gear
     from gdu.optimizer import FightContext, normalize_gear, weapon_room
     from gdu.rotation import BASELINE, Member, Plan
@@ -58,8 +56,12 @@ def score(r):
     except Exception:
         return None
     best = None
-    for pairs in (list(zip(r['members'], r['gear'])), list(zip(sorted(r['members'], key=lambda m: m[0]), r['gear']))):
-        pairs = sorted(pairs, key=lambda p: p[0][0])
+    orders = [r['members']]
+    sorted_members = sorted(r['members'], key=lambda m: m[0])
+    if sorted_members != r['members']:
+        orders.append(sorted_members)
+    for order in orders:
+        pairs = sorted(zip(order, r['gear']), key=lambda p: p[0][0])
         try:
             mem = [Member(*m) for m, _ in pairs]
             gear = [normalize_gear(Gear(**g)) for _, g in pairs]
@@ -108,6 +110,7 @@ if __name__ == '__main__':
                     best[k] = x
             if i % 2000 == 0:
                 print(f'{i}/{len(builds)} scored, {len(best)} teams, {time.time()-t0:.0f}s', flush=True)
+    from gdu.data import write_json_atomic
     OUT.parent.mkdir(parents=True, exist_ok=True)
-    OUT.write_text(json.dumps(dict(built=time.strftime('%Y-%m-%d %H:%M'), teams=best)), encoding='utf-8')
+    write_json_atomic(OUT, dict(built=time.strftime('%Y-%m-%d %H:%M'), teams=best))
     print('teams', len(best), 'written to', OUT, f'in {time.time()-t0:.0f}s')

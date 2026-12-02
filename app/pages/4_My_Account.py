@@ -9,6 +9,16 @@ import engine as E
 from gdu import equipped as EQ, owned as OW
 
 
+def _safe_cons(value):
+    return 0 if pd.isna(value) else max(0, min(6, int(value)))
+
+
+def _merged_roster(account, found, replace_existing):
+    if replace_existing or not E.ACCOUNT.exists():
+        return dict(found)
+    return {**account, **found}
+
+
 def _roster_row(account, name):
     return {
         'character': E.display(name),
@@ -70,12 +80,12 @@ def roster_view(account):
         updated = {}
         for row in limited_editor.to_dict('records'):
             if row['owned']:
-                updated[row['key']] = {**account.get(row['key'], {}), 'cons': int(row['cons']), 'signature': bool(row['signature'])}
+                updated[row['key']] = {**account.get(row['key'], {}), 'cons': _safe_cons(row['cons']), 'signature': bool(row['signature'])}
         for row in standard_editor.to_dict('records'):
             if row['owned']:
-                updated[row['key']] = {**account.get(row['key'], {}), 'cons': int(row['cons']), 'signature': False}
+                updated[row['key']] = {**account.get(row['key'], {}), 'cons': _safe_cons(row['cons']), 'signature': False}
         E.save_account(updated)
-        st.cache_data.clear()
+        C.clear_account_state()
         st.toast('Roster saved.')
         st.rerun()
 
@@ -83,7 +93,7 @@ def roster_view(account):
         st.caption('Replace your planning roster with the default starter characters.')
         if st.button('Reset roster to sample'):
             E.save_account(E.default_account())
-            st.cache_data.clear()
+            C.clear_account_state()
             st.rerun()
 
 
@@ -95,42 +105,49 @@ def import_view(account):
         st.caption(f'Saved gear export: {summary}' if summary else 'No gear export saved yet.')
         return
     try:
-        snapshot = EQ.validate_good(json.loads(upload.getvalue()))
+        snapshot = EQ.validate_good(json.loads(upload.getvalue().decode('utf-8-sig')))
         found, weapons, missing = OW.from_good(snapshot)
-    except (ValueError, TypeError, AttributeError) as error:
+    except (ValueError, TypeError, AttributeError, UnicodeDecodeError) as error:
         st.error(f'Could not read the export. {error}')
         return
 
     st.caption(f"{len(found)} supported characters · {len(weapons)} supported weapons · {len(snapshot.get('artifacts', [])):,} artifacts")
+    replace_existing = st.checkbox(
+        'Replace existing roster with this export', value=True,
+        help='Uncheck to keep manually added characters that are not in the export (never keeps sample starter entries).',
+    ) if E.ACCOUNT.exists() else True
     if st.button('Import roster, weapons & equipped gear', type='primary',
                  help='Updates your planning roster, owned weapons, and equipped gear snapshot together.'):
-        E.save_account({**account, **found})
-        OW.WEAPONS.write_text(json.dumps(OW.weapon_file(snapshot), indent=1), encoding='utf-8')
+        E.save_account(_merged_roster(account, found, replace_existing))
+        E.write_json_atomic(OW.WEAPONS, OW.weapon_file(snapshot), indent=1)
         OW.invalidate()
         try:
             EQ.save_export(snapshot)
         except OSError as error:
             st.error(f'Roster and weapons updated, but could not save equipped gear. {error}')
         else:
-            st.cache_data.clear()
-            st.success('Imported roster, weapons, and equipped gear.')
+            C.clear_account_state()
+            st.toast('Imported roster, weapons, and equipped gear.')
+            st.rerun()
 
     with st.expander('Import separately'):
         roster_col, gear_col = st.columns(2)
         if roster_col.button('Roster & weapons only', help='Updates the account used for planning pulls and searching builds.'):
-            E.save_account({**account, **found})
-            OW.WEAPONS.write_text(json.dumps(OW.weapon_file(snapshot), indent=1), encoding='utf-8')
+            E.save_account(_merged_roster(account, found, replace_existing))
+            E.write_json_atomic(OW.WEAPONS, OW.weapon_file(snapshot), indent=1)
             OW.invalidate()
-            st.cache_data.clear()
-            roster_col.success('Roster and weapons imported.')
+            C.clear_account_state()
+            st.toast('Roster and weapons imported.')
+            st.rerun()
         if gear_col.button('Equipped gear only', help='Updates the equipped gear snapshot used by Team Calculator.'):
             try:
                 EQ.save_export(snapshot)
             except OSError as error:
                 gear_col.error(f'Could not save the gear export. {error}')
             else:
-                st.cache_data.clear()
-                gear_col.success('Equipped gear saved.')
+                C.clear_account_state()
+                st.toast('Equipped gear saved.')
+                st.rerun()
 
     with st.expander('Preview import'):
         if found:
@@ -139,7 +156,12 @@ def import_view(account):
                 for name, row in found.items()
             ]), hide_index=True, width='stretch', height='content')
         if missing:
-            st.caption('Roster entries kept as entered: ' + ', '.join(E.display(name) for name in missing) + '.')
+            kept = [name for name in missing if not replace_existing and E.ACCOUNT.exists() and name in account]
+            absent = [name for name in missing if name not in kept]
+            if kept:
+                st.caption('Existing roster entries kept: ' + ', '.join(E.display(name) for name in kept) + '.')
+            if absent:
+                st.caption('Not in this export: ' + ', '.join(E.display(name) for name in absent) + '.')
         if weapons:
             st.dataframe(pd.DataFrame([
                 {'Weapon': name, 'Refinement': f'R{rank}'} for name, rank in sorted(weapons.items())

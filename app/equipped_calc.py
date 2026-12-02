@@ -1,10 +1,12 @@
 """Team Calculator scoring for the loadouts in one GOOD snapshot, and the "Artifacts vs optimal" table rows."""
+from collections import Counter
 from dataclasses import asdict
 
 import engine as E
-from gdu import calibration, equipped, hydro, lunar
+from gdu import calibration, equipped, hydro, lunar, owned
 from gdu.data import weapons
 from gdu.rotation import Member, Plan, default_plan
+from gdu.weapons import refinement, weapon_data
 
 
 FLINS = ('Flins', 'Ineffa', 'Columbina', 'Sucrose')
@@ -140,6 +142,46 @@ def score(export, lineup):
     out = dict(dps=sum(r['dps'] for r in builds), builds=builds, bosses=bosses, plan=plan)
     if loadouts.keys() not in (set(FLINS), set(NEUVILLETTE)):
         out['build'] = stellar_build   # the engine build (exact equipped stats) for Tune rotation
+    return out
+
+
+def score_engine_build(build, base_result=None):
+    """Turn a tuned-rotation or @inventory engine build into the same display dict score() returns."""
+    by_owner = {r['character']: r['dps'] for r in E.breakdown(build)}
+    bosses = E.boss_times(build)
+    if base_result is not None:
+        key_by_disp = {E.display(m[0]): m[0] for m in build['members']}
+        builds = [dict(row, dps=float(by_owner.get(key_by_disp.get(row['character'], row['character']), row['dps'])))
+                  for row in base_result['builds']]
+    else:
+        own = owned.weapons()
+        pieces_by_char = {}
+        for p in build.get('pieces', []):
+            pieces_by_char.setdefault(p['character'], []).append(p)
+        builds = []
+        for m, g in zip(build['members'], build['gear']):
+            name, cons = m[0], int(m[1])
+            wname = g['weapon']
+            try:
+                rank = own.get(wname, refinement(weapon_data(wname))) if own else refinement(weapon_data(wname))
+            except KeyError:
+                rank = 1
+            char_pieces = pieces_by_char.get(name, [])
+            sets_text = (format_sets(Counter(p['set'] for p in char_pieces))
+                         if char_pieces else E.SET_NAMES.get(g.get('artifact_set', ''), g.get('artifact_set') or 'Mixed'))
+            builds.append(dict(
+                character=E.display(name), constellation=cons, weapon=wname, refinement=rank,
+                pieces=len(char_pieces) if char_pieces else 5, sets=sets_text,
+                sands=E.STAT_SHORT.get(g.get('sands', '—'), g.get('sands', '—')),
+                goblet=E.STAT_SHORT.get(g.get('goblet', '—'), g.get('goblet', '—')),
+                circlet=E.STAT_SHORT.get(g.get('circlet', '—'), g.get('circlet', '—')),
+                dps=float(by_owner.get(name, 0.)),
+            ))
+    out = dict(dps=sum(r['dps'] for r in builds), builds=builds, bosses=bosses, plan=build['plan'], build=build)
+    if 'pieces' in build:
+        out['pieces'] = build['pieces']
+    if 'start_dps' in build:
+        out['start_dps'] = build['start_dps']
     return out
 
 

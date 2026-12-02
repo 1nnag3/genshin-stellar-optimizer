@@ -39,6 +39,31 @@ def test_readable_names_and_short_label():
     assert E.short_label(SANDRONE) == 'Odette C2 / Sandrone C2R1 / Vody C2R1 / Yae C1'
 
 
+def test_library_lookup_and_bosses_synthetic(monkeypatch):
+    from gdu.optimizer import FightContext, initial_gear
+    from gdu.rotation import Member, default_plan
+
+    members = sorted([Member(n, c, s) for n, c, s in SANDRONE], key=lambda m: m.name)
+    plan = default_plan(members)
+    ctx = FightContext(members, plan, E.SCENARIO)
+    gear = initial_gear(ctx)
+    entry = dict(
+        members=SANDRONE,
+        dps=ctx.dps(gear),
+        gear=[dict(g.__dict__) for g in gear],
+        plan=dict(plan.__dict__),
+    )
+    monkeypatch.setattr(E, 'my_builds', lambda: {})
+    monkeypatch.setattr(E, 'library', lambda: {'built': '2026-12-02', 'teams': {E.key(SANDRONE): entry}})
+
+    b, src = E.find_build(SANDRONE)
+    assert src == 'saved'
+    assert b['dps'] > 0
+    rows = E.boss_times(b)
+    assert {r['boss'] for r in rows} >= {'Chimeric Shellspinner', 'Guardian Blade', 'Wavebinder: Stormfang', 'Radiant Moongecko'}
+    assert all(r['verdict'] in ('Clears', 'Tight', 'Fails') for r in rows)
+
+
 @pytest.mark.skipif(not E.LIBRARY.exists(), reason='library not built')
 def test_library_lookup_and_bosses():
     b, src = E.find_build(SANDRONE)

@@ -59,6 +59,7 @@ if not INDEX.is_file():
 
 reports = {}
 topic = ''
+index_root = INDEX.parent.resolve()
 for line in INDEX.read_text(encoding='utf-8').splitlines():
     if line.startswith('## '):
         topic = re.sub(r'^\d+\.\s*', '', line[3:].strip())
@@ -66,6 +67,9 @@ for line in INDEX.read_text(encoding='utf-8').splitlines():
     if match and topic:
         name, path, question, status = match.groups()
         key = Path(path).as_posix()
+        resolved = (INDEX.parent / key).resolve()
+        if not (resolved.is_relative_to(index_root) and resolved.is_file()):
+            continue
         reports[key] = dict(name=name, topic=topic, question=question, status=status.replace('**', ''))
 
 requested = st.query_params.get('report')

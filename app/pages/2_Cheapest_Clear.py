@@ -41,7 +41,8 @@ if search is None:
     st.stop()
 
 carry, boss, budget, search_cons, search_prot, rows = search
-st.caption(f'{E.display(carry)} / {bosses[boss]} / Up to {budget} gold · Max C{search_cons}')
+prot_tag = 'Healer/shielder required' if search_prot else 'No sustain rule'
+st.caption(f'{E.display(carry)} / {bosses[boss]} / Up to {budget} gold · Max C{search_cons} · {prot_tag}')
 if not rows:
     st.info('No saved teams fit this carry and budget. Try a higher gold budget or a different carry.')
     st.stop()
@@ -58,7 +59,7 @@ if clears:
     best_time = best['real'] if calibrated else best['model']
     st.success(f"Cheapest clear: {best['gold']} gold · {C.fmt_s(best_time)} — {best.get('short_team', best['team'])}")
 else:
-    best = ordered[0]
+    best = max(ordered, key=lambda row: (row['share'], -row['gold']))
     st.info(f'No clear found within {budget} gold. The closest saved builds are below.')
 
 table_rows = [

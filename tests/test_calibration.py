@@ -36,6 +36,16 @@ def test_flins_boss1_has_three_valiant_phases_before_the_kill():
     assert len([w for w in o['windows'] if w[0]<o['kill']])==3
 
 
+def test_wavebinder_lunar_synthetic():
+    from gdu.lunar import default_builds
+
+    fight = Fight()
+    out = K.wavebinder_lunar(fight, default_builds(), damage_scale=1.0)
+    assert out['damage'] > 0
+    assert out['windows']
+    assert out['kill'] is None or 0 < out['kill'] <= fight.plan.fight_s
+
+
 def test_overhead_is_per_team_type_with_a_neutral_default(monkeypatch):
     monkeypatch.setattr(K, 'personal', lambda: {'execution_overhead': {'stellar': 1.1}})
     assert K.overhead('stellar') == 1.1 and K.overhead('hydro') == 1.0

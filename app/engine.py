@@ -17,7 +17,7 @@ from gdu.account import FREE_FIXED, PROTECTORS, STANDARD_GENERIC_CONS, STANDARD_
 from gdu.calibration import overhead as _overhead
 from gdu.characters import Allocation
 from gdu.constants import CRYO, ELECTRO, ELEMENT, ELEMENT_NAMES
-from gdu.data import artifacts, character, weapons
+from gdu.data import artifacts, character, weapons, write_json_atomic
 from gdu.evaluate import Gear
 from gdu.optimizer import FightContext, _result, normalize_gear, refine, screen
 from gdu.owned import invalidate as _invalidate_owned, norm as _norm, watch as _watch_owned
@@ -42,14 +42,22 @@ FIGHTS = {'stygian': ('Stygian: 120 s from 0 Energy', 120., False),
 GENERIC = replace(BASELINE, free_beams=True, name='generic')
 # Free characters' fixed constellations in Generic mode (gdu.characters.char_gold).
 # Alyosha and Valeriy are C6 beside Odette C2+ / Mitya C2+, otherwise C2 (gdu.account.partner_cons; shown here at C6).
-GENERIC_FIXED = {'CMC': 6, 'Alyosha': 6, 'Valeriy': 6, 'Faruzan': 6, 'Diona': 6, 'Beidou': 6, 'Sucrose': 6}
+GENERIC_FIXED = {'CMC': 6, 'Alyosha': 6, 'Valeriy': 6, 'Faruzan': 6, 'Diona': 6, 'Beidou': 6, 'Sucrose': 6, 'Qiqi': 2}
 # Standard five-stars with a limited signature (Mizuki): constellation fixed (owned, or Generic C0), signature buyable for 1 gold.
 STANDARD_SIG = set(STANDARD_WITH_SIGNATURE)
 GENERIC_STANDARD = dict(STANDARD_GENERIC_CONS)
 
 
 def scenario_of(build):
-    """The scenario a saved build belongs to: Generic builds carry mode='generic'."""
+    """The scenario a saved build belongs to: Generic builds carry mode='generic'; non-Stygian builds carry fight."""
+    if build.get('mode') == 'generic':
+        return GENERIC
+    fight = build.get('fight', 'stygian')
+    return fight_scenario(fight) if fight in FIGHTS else SCENARIO
+
+
+def boss_scenario_of(build):
+    """Boss clear times always use Stygian Onslaught (120 s from 0 Energy) in the build's account/generic mode."""
     return GENERIC if build.get('mode') == 'generic' else SCENARIO
 
 
@@ -64,9 +72,9 @@ LIMITED_CAP = 2
 LIMIT_S = 120.
 
 
-def real_play_overhead():
+def real_play_overhead(team_type='stellar'):
     """Configured execution overhead multiplier (1.0 when no personal calibration file exists)."""
-    return _overhead('stellar')
+    return _overhead(team_type)
 
 
 REAL_PLAY = real_play_overhead()
@@ -161,7 +169,7 @@ def load_account():
 
 
 def save_account(acc):
-    ACCOUNT.write_text(json.dumps(acc, indent=1), encoding='utf-8')
+    write_json_atomic(ACCOUNT, acc, indent=1)
     _invalidate_owned()
 
 
@@ -272,8 +280,25 @@ def my_builds():
         return {}
 
 
+def _ladder_builds():
+    """Saved teams from shipped generic_ladder.json (used as a fresh-checkout fallback when library.json is absent)."""
+    out = {}
+    ladder = generic_ladder() or {}
+    for entries in ladder.get('carries', {}).values():
+        for rec in entries.values():
+            if isinstance(rec, dict) and 'members' in rec and 'gear' in rec and 'plan' in rec:
+                out.setdefault(key(rec['members']), rec)
+            for alt in (rec.get('runners_up') or []) if isinstance(rec, dict) else ():
+                if isinstance(alt, dict) and 'members' in alt and 'gear' in alt and 'plan' in alt:
+                    out.setdefault(key(alt['members']), alt)
+    return out
+
+
 def saved_build_count():
-    return len(library().get('teams', {})) + sum(1 for k in my_builds() if '@' not in k)
+    keys = set(library().get('teams', {})) | {k for k in my_builds() if '@' not in k}
+    if not keys:
+        keys = set(_ladder_builds())
+    return len(keys)
 
 
 def _ctx_gear(b):
@@ -290,30 +315,47 @@ def _legal(mem, gear):
     return enough and all(g.weapon in account_weapons(m.name, m.signature, SCENARIO) for m, g in zip(mem, gear))
 
 
-def _adapt(members, src):
+def _clamp_plan_beams(mem, plan):
+    """Clamp Sandrone's Charged Attack beams to the maximum her constellation allows (3 at C0, 6 at C1+)."""
+    san = next((m for m in mem if m.name == 'Sandrone'), None)
+    if san is None or not plan.ca_beams:
+        return plan
+    from gdu.data import frame
+    cap = float(frame('sandrone', 'ca_beams_c1') if san.cons >= 1 else frame('sandrone', 'ca_beams_c0'))
+    clamped = [min(float(b), cap) for b in plan.ca_beams]
+    if clamped == list(plan.ca_beams):
+        return plan
+    return replace(plan, ca_beams=clamped)
+
+
+def _adapt(members, src, sc=SCENARIO):
     """A saved build of the same four characters moved to these constellations, with illegal weapons replaced."""
+    from gdu.optimizer import weapon_room
     mem = [Member(*m) for m in sorted(members)]
     _, plan, gear = _ctx_gear(src)
-    used = {g.weapon for g in gear}
+    plan = _clamp_plan_beams(mem, plan)
     for i, (m, g) in enumerate(zip(mem, gear)):
         ok = account_weapons(m.name, m.signature, SCENARIO)
-        if signature(m.name) in ok and m.signature and g.weapon != signature(m.name) and signature(m.name) not in used:
-            used.discard(g.weapon)
-            gear[i] = replace(g, weapon=signature(m.name))
-            used.add(gear[i].weapon)
+        sig = signature(m.name)
+        if sig in ok and m.signature and g.weapon != sig and weapon_room(sig, gear, i, SCENARIO):
+            gear[i] = replace(g, weapon=sig)
             continue
-        if g.weapon not in ok:
-            alt = [w for w in ok if w not in used]
+        if g.weapon not in ok or not weapon_room(g.weapon, gear, i, SCENARIO):
+            alt = [w for w in ok if weapon_room(w, gear, i, SCENARIO)]
             if not alt:
                 return None
-            used.discard(g.weapon)
             gear[i] = replace(g, weapon=alt[0])
-            used.add(alt[0])
     try:
-        v = FightContext(mem, plan, SCENARIO).dps(gear)
+        v = FightContext(mem, plan, sc).dps(gear)
     except Exception:
         return None
-    return dict(dps=v, members=[[m.name, m.cons, m.signature] for m in mem], gear=[g.__dict__ for g in gear], plan=src['plan'])
+    plan_out = dict(src['plan'])
+    if plan.ca_beams != src['plan'].get('ca_beams'):
+        plan_out['ca_beams'] = list(plan.ca_beams)
+    out = dict(dps=v, members=[[m.name, m.cons, m.signature] for m in mem], gear=[g.__dict__ for g in gear], plan=plan_out)
+    if src.get('fight'):
+        out['fight'] = src['fight']
+    return out
 
 
 def find_build(members, fight='stygian'):
@@ -322,12 +364,16 @@ def find_build(members, fight='stygian'):
     For a fight other than Stygian: a build optimised for that fight if you have one, else the Stygian build re-scored
     under it (same gear and rotation, so usually a little low until you optimise for that fight)."""
     if fight != 'stygian':
+        sc = fight_scenario(fight)
         mine = my_builds().get(key(members) + '@' + fight)
         if mine:
-            return mine, 'optimised'
+            scored = _adapt(members, mine, sc=sc)
+            if scored is not None:
+                scored['fight'] = fight
+                return scored, 'optimised'
         b, src = find_build(members)
         mem, plan, gear = _ctx_gear(b)
-        return dict(b, dps=FightContext(mem, plan, fight_scenario(fight)).dps(gear)), 're-scored'
+        return dict(b, dps=FightContext(mem, plan, sc).dps(gear), fight=fight), 're-scored'
     k = key(members)
     # Saved builds are re-scored under today's rules (your talents, weapons you own); an unowned weapon is swapped out.
     mine = my_builds().get(k)
@@ -388,12 +434,13 @@ def optimise(members, deep=True, fight='stygian'):
     alloc = Allocation(tuple(sorted((n, c, s) for n, c, s in members)))
     seed = _result(alloc, FightContext(mem, plan, sc), gear, 'seed')
     r = refine(alloc, seed, sc, deep=deep)
-    if r.dps < seed.dps or not _legal(mem, r.gear):
+    if _legal(mem, seed.gear) and (r.dps < seed.dps or not _legal(mem, r.gear)):
         r = seed
-    out = dict(dps=r.dps, members=[list(m) for m in alloc.members], gear=[copy.deepcopy(g.__dict__) for g in r.gear], plan=copy.deepcopy(r.plan.__dict__), when=time.strftime('%Y-%m-%d %H:%M'))
+    out = dict(dps=r.dps, members=[list(m) for m in alloc.members], gear=[copy.deepcopy(g.__dict__) for g in r.gear],
+               plan=copy.deepcopy(r.plan.__dict__), fight=fight, when=time.strftime('%Y-%m-%d %H:%M'))
     d = my_builds()
     d[key(members) + ('' if fight == 'stygian' else '@' + fight)] = out
-    MY_BUILDS.write_text(json.dumps(d), encoding='utf-8')
+    write_json_atomic(MY_BUILDS, d)
     return out
 
 
@@ -420,7 +467,7 @@ def breakdown(b):
     """DPS per character and the gear, for display."""
     mem, plan, gear = _ctx_gear(b)
     ev = FightContext(mem, plan, scenario_of(b)).ev(gear)
-    per = dict(zip(ev.tl.names, ev.character_damage(gear).sum(axis=1) / LIMIT_S))
+    per = dict(zip(ev.tl.names, ev.character_damage(gear).sum(axis=1) / ev.tl.fight))
     generic = b.get('mode') == 'generic'
     return [dict(character=m.name, constellation=f'C{m.cons}', weapon=weapon_label(g.weapon, generic), artifacts=SET_NAMES.get(g.artifact_set, g.artifact_set),
                  sands=STAT_SHORT.get(g.sands, g.sands), goblet=STAT_SHORT.get(g.goblet, g.goblet),
@@ -449,12 +496,12 @@ def boss_times(b):
     from gdu import stygian as S, moongecko as M
     from gdu.calibration import MOONGECKO_WARD_S
     mem, plan, gear = _ctx_gear(b)
-    ev = FightContext(mem, plan, scenario_of(b)).ev(gear)
+    ev = FightContext(mem, plan, boss_scenario_of(b)).ev(gear)
     rows = []
     for ver, name, k in BOSS_LIST:
         try:
             if k == 'Moongecko':
-                r = M.evaluate(ev, gear, M.Case(ward_s=MOONGECKO_WARD_S))
+                r = M.evaluate(ev, gear, M.default_case(ev, ward_s=MOONGECKO_WARD_S))
                 kill, share = r['kill'], min(1., r['share'])
             else:
                 r = S.BOSSES[k](ev, gear)
@@ -462,7 +509,7 @@ def boss_times(b):
         except Exception as e:
             rows.append(dict(version=ver, boss=name, verdict='not available', model=None, real=None, share=None, note=str(e)[:80]))
             continue
-        real = kill * REAL_PLAY if kill else None
+        real = kill * real_play_overhead() if kill else None
         verdict = 'Clears' if real and real <= LIMIT_S else 'Tight' if kill else 'Fails'
         rows.append(dict(version=ver, boss=name, verdict=verdict, model=kill, real=real, share=share, note=''))
     return rows
@@ -476,12 +523,28 @@ def boss_time(b, boss_key):
     from gdu import stygian as S, moongecko as M
     from gdu.calibration import MOONGECKO_WARD_S
     mem, plan, gear = _ctx_gear(b)
-    ev = FightContext(mem, plan, scenario_of(b)).ev(gear)
+    ev = FightContext(mem, plan, boss_scenario_of(b)).ev(gear)
     if boss_key == 'Moongecko':
-        r = M.evaluate(ev, gear, M.Case(ward_s=MOONGECKO_WARD_S))
+        r = M.evaluate(ev, gear, M.default_case(ev, ward_s=MOONGECKO_WARD_S))
         return r['kill'], min(1., r['share'])
     r = S.BOSSES[boss_key](ev, gear)
     return r['kill'], min(1., r['damage'] / S.HP[boss_key])
+
+
+def _matches_carry(members, plan, carry):
+    names = {m[0] for m in members}
+    if carry not in names:
+        return False
+    if carry_of(members) == carry:
+        return True
+    p = plan or {}
+    if carry == 'Tsaritsa' and p.get('tsaritsa_mode') == 'honor':
+        return True
+    if carry == 'Mitya' and p.get('mitya_mode') == 'overload':
+        return True
+    if carry == 'CMC' and p.get('carry_mode') == 'CMC':
+        return True
+    return False
 
 
 def cheapest_clear(carry, boss_key, acc, max_gold=8, per_gold=8, progress=None,
@@ -489,28 +552,46 @@ def cheapest_clear(carry, boss_key, acc, max_gold=8, per_gold=8, progress=None,
     """Per gold level, the fastest of the strongest library teams with this carry that obey the rules.
     Search-limited: only saved teams are tried."""
     cands = {}
-    seen = {}
-    for b in library()['teams'].values():
-        seen[key(b['members'])] = b
-    for k, b in my_builds().items():
-        if '@' not in k:
-            seen[k] = b
-    for b in seen.values():
+    pool = {}
+    lib_teams = library().get('teams', {})
+    mine = {k: b for k, b in my_builds().items() if '@' not in k}
+    if not lib_teams and not mine:
+        lib_teams = _ladder_builds()
+    for b in lib_teams.values():
+        pool.setdefault(key(b['members']), []).append(b)
+    for k, b in mine.items():
+        pool.setdefault(k, []).append(b)
+    for builds in pool.values():
+        b = max(builds, key=lambda x: x.get('dps', 0.))
         ms = b['members']
-        if carry not in [m[0] for m in ms] or rule_problems(ms, require_protector=require_protector):
+        if not _matches_carry(ms, b.get('plan'), carry) or rule_problems(ms, require_protector=require_protector):
             continue
         g, _ = gold_cost(ms, acc, max_cons=max_cons)
         if g is None or g > max_gold:
             continue
-        cands.setdefault(g, []).append(b)
-    jobs = [(g, b) for g in sorted(cands) for b in sorted(cands[g], key=lambda b: -b['dps'])[:per_gold]]
+        cands.setdefault(g, []).append(builds)
+    jobs = []
+    for g in sorted(cands):
+        ranked = sorted(cands[g], key=lambda bs: -max(x.get('dps', 0.) for x in bs))[:per_gold]
+        jobs.extend((g, bs) for bs in ranked)
     rows = []
-    for i, (g, b) in enumerate(jobs):
-        kill, share = boss_time(b, boss_key)
-        real = kill * REAL_PLAY if kill else None
-        rows.append(dict(gold=g, team=label(b['members']), short_team=short_label(b['members']),
-                         members=b['members'], dps=b['dps'], model=kill, real=real, share=share,
-                         verdict='Clears' if real and real <= LIMIT_S else 'Tight' if kill else 'Fails'))
+    overhead = real_play_overhead()
+    for i, (g, bs) in enumerate(jobs):
+        best_b = None
+        for raw in bs:
+            scored = _adapt(raw['members'], raw)
+            if scored is not None and (best_b is None or scored['dps'] > best_b['dps']):
+                best_b = scored
+        if best_b is not None:
+            try:
+                kill, share = boss_time(best_b, boss_key)
+            except Exception:
+                kill, share = None, 0.
+            else:
+                real = kill * overhead if kill else None
+                rows.append(dict(gold=g, team=label(best_b['members']), short_team=short_label(best_b['members']),
+                                 members=best_b['members'], dps=best_b['dps'], model=kill, real=real, share=share,
+                                 verdict='Clears' if real and real <= LIMIT_S else 'Tight' if kill else 'Fails'))
         if progress:
             progress((i + 1) / len(jobs))
     return rows
@@ -576,7 +657,31 @@ def _members_and_start(members):
     return mem, plan, [g.weapon for g in gear]
 
 
-def optimise_from_inventory(members, allow_others=True, progress=None):
+def saved_inventory_build(members):
+    """Saved real-artifact optimization (@inventory) for these members, or None."""
+    return my_builds().get(key(members) + '@inventory')
+
+
+def _equipped_weapons_from_export(mem, export, fallback):
+    """Each member's equipped weapon in export when valid and supported, else the fallback weapon."""
+    from gdu import equipped
+    from gdu.data import weapons as weapon_table
+    table = weapon_table()
+    names = {equipped.norm(w['name']): w['name'] for w in table['alternatives']}
+    names.update({equipped.norm(w): w for w in table['signature_weapons']})
+    out = list(fallback)
+    for i, m in enumerate(mem):
+        try:
+            row = equipped.loadout(export, m.name)
+            wname = names.get(equipped.norm(row.weapon['key']))
+            if wname and wname in account_weapons(m.name, m.signature, SCENARIO):
+                out[i] = wname
+        except ValueError:
+            continue
+    return out
+
+
+def optimise_from_inventory(members, allow_others=True, progress=None, build=None):
     """Best real artifacts, weapons and rotation for a team from your GOOD export (Account mode)."""
     from gdu import inventory as INV
     from gdu.equipped import available_export
@@ -584,14 +689,20 @@ def optimise_from_inventory(members, allow_others=True, progress=None):
     if snapshot is None:
         raise ValueError('Import a Genshin Optimizer export on My Account first.')
     export = json.loads(Path(snapshot).read_text(encoding='utf-8-sig'))
-    mem, plan, weapons = _members_and_start(members)
+    if build is not None:
+        mem, plan, start_gear = _ctx_gear(build)
+        weapons = [g.weapon for g in start_gear]
+    else:
+        mem, plan, fallback = _members_and_start(members)
+        weapons = _equipped_weapons_from_export(mem, export, fallback)
     r = INV.optimise(mem, plan, SCENARIO, export, weapons=weapons, allow_others=allow_others, progress=progress)
-    out = dict(dps=r['dps'], start_dps=r['start_dps'], members=[[m.name, m.cons, m.signature] for m in mem],
+    members_out = [[m.name, m.cons, m.signature] for m in mem]
+    out = dict(dps=r['dps'], start_dps=r['start_dps'], members=members_out,
                gear=[copy.deepcopy(g.__dict__) for g in r['gear']], plan=copy.deepcopy(r['plan'].__dict__),
                pieces=r['pieces'], when=time.strftime('%Y-%m-%d %H:%M'), source='inventory')
     d = my_builds()
-    d[key(members) + '@inventory'] = out
-    MY_BUILDS.write_text(json.dumps(d), encoding='utf-8')
+    d[key(members_out) + '@inventory'] = out
+    write_json_atomic(MY_BUILDS, d)
     return out
 
 
@@ -739,5 +850,5 @@ def optimise_generic(members, deep=True):
                plan=copy.deepcopy(r.plan.__dict__), when=time.strftime('%Y-%m-%d %H:%M'), mode='generic')
     d = my_builds()
     d[key(members) + '@generic'] = out
-    MY_BUILDS.write_text(json.dumps(d), encoding='utf-8')
+    write_json_atomic(MY_BUILDS, d)
     return out

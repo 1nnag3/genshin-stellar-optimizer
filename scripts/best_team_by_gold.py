@@ -18,9 +18,9 @@ C2+, otherwise C2; gdu.account.partner_rule_ok). Account mode uses the constella
 rule that Valeriy only joins on-field Mitya at exactly C2 (gdu.account.valeriy_allowed). --tsaritsa-c6 lets on-field Tsaritsa
 (Blessing of Honor) reach C6, also past the account C2 cap.
 
-Gold levels: --gold N searches teams costing exactly N. --gold max starts at the most a team can cost for that carry and goes
-down one gold at a time to --min-gold (default 0 in Account mode, 1 in Generic). --gold N --min-gold M does N down to M.
---minutes is per carry and level. A summary of every level is printed at the end.
+Gold levels: --gold N searches teams costing exactly N. --gold max searches from --min-gold (default 0 in Account mode,
+1 in Generic) up to the most a team can cost for that carry, one gold at a time, so each level seeds from gold - 1.
+--gold N --min-gold M does M up to N. --minutes is per carry and level. A summary of every level is printed at the end.
 
 Per carry and level: screen every legal team (large levels first on a 60 s pre-screen), grade the leaders on a plan grid,
 refine the best, also refine earlier best builds as seeds, then random restarts until --minutes or until --patience restarts
@@ -52,6 +52,7 @@ import gdu.account as A
 import gdu.characters
 import gdu.owned
 from gdu.account import compositions,has_protection,with_partner_cons
+from gdu.data import write_json_atomic
 from gdu.rotation import BASELINE
 from gdu.unified_pipeline import lower_priority
 from gdu.weapons import account_weapons,signature_of
@@ -95,15 +96,16 @@ def account_options(carry,name):
     if roster is None:
         roster = gdu.owned.characters()
     out = [(n,c,s) for n,c,s,_ in A.member_options(name,99,roster=roster)]
+    if carry=='Tsaritsa' and name=='Tsaritsa' and MODE['tsaritsa_c6']:
+        have_c,have_s = roster.get(name,(0,False))
+        sigs = (True,) if have_s else (False,True)
+        out += [(name,c,s) for c in range(max(A.LIMITED_CAP+1,have_c),7) for s in sigs]
     buy = os.environ.get('BTBG_BUY')
     if buy:
         # --buy: gold may only go on these characters; everyone else stays as owned (or free), and unowned limited
         # characters outside the list are left out.
         allowed = set(buy.split(','))
         out = [(n,c,s) for n,c,s in out if n in allowed or account_cost(n,c,s)==0]
-    if carry=='Tsaritsa' and name=='Tsaritsa' and MODE['tsaritsa_c6']:
-        have = roster.get(name,(0,False))[0]
-        out += [(name,c,s) for c in range(max(A.LIMITED_CAP+1,have),7) for s in (False,True)]
     return out
 
 
@@ -286,7 +288,7 @@ def search_level(pool,a,rng,carry,gold,allocs,file):
             rec['mode'] = 'account' if a.account else 'generic'
             rec['gold_level'] = gold
             state[k] = rec
-            file.write_text(json.dumps(state),encoding='utf-8')
+            write_json_atomic(file, state)
             print(f"  {label} {L.Allocation(tuple(m)).label()}: {rec['dps']:,.0f}",flush=True)
     if a.update:
         # Update mode: no screen. The earlier best builds at this budget and the one-gold upgrades of the cheaper
@@ -296,7 +298,7 @@ def search_level(pool,a,rng,carry,gold,allocs,file):
     else:
         print(f'{carry} {gold}g: {len(allocs)} legal protected teams',flush=True)
         scored = sorted(pool.map(L.quick,[(carry,m) for m in shortlist(carry,allocs,pool)],chunksize=25),key=lambda x:-x[0])
-        lead = within(scored,groups=lambda m:tuple(n for n,_,_ in m))[:a.grid]
+        lead = within(scored,groups=lambda m:tuple(n for n,_,_ in m),limit=a.grid)
         graded = sorted(pool.map(L.grid,[(carry,m) for _,m in lead],chunksize=2),key=lambda x:-x[0])
     jobs = {str(m):(carry,m,plan,None) for _,m,plan in graded[:a.refine]}
     for m,plan,gear in seeds(carry,gold,pool):
@@ -395,12 +397,12 @@ if __name__=='__main__':
             else:
                 top_gold = bottom = int(a.gold)
                 teams = all_teams(carry,{top_gold})
-            levels = [g for g in range(top_gold,bottom-1,-1) if teams.get(g)]
+            levels = [g for g in range(bottom,top_gold+1) if teams.get(g)]
             if not levels:
                 print(f'{carry}: no legal protected team between {bottom} and {top_gold} gold',flush=True)
                 continue
             if many:
-                print(f'{carry}: searching {levels[0]} down to {levels[-1]} gold, up to {a.minutes:g} min each',flush=True)
+                print(f'{carry}: searching {levels[0]} up to {levels[-1]} gold, up to {a.minutes:g} min each',flush=True)
             for gold in levels:
                 tag = ('_account' if a.account else '')+(f'_{gold}g' if (many or a.account) else '')
                 state = search_level(pool,a,rng,carry,gold,teams[gold],OUT/f'targets_{carry}{tag}{a.suffix}.json')

@@ -1,9 +1,10 @@
 import numpy as np
+import pytest
 from gdu.mavuika import Fight,Plan,M
 
 
 def test_burst_every_18s_and_crucible_bonus_only_inside():
-    f = Fight()
+    f = Fight(Plan(combo='na'))
     q = f.win['mav_q']
     gaps = [b-a for a,b in zip(q,q[1:])]
     assert all(g>=M['q_cd']-1e-6 for g in gaps) and all(abs(g-M['q_cd'])<1e-6 for g in gaps[1:])
@@ -30,3 +31,22 @@ def test_melt_share_scales_mavuika_only():
     lo = Fight(Plan(melt_share=0.)).damage()
     hi = Fight(Plan(melt_share=.3)).damage()
     assert hi[0].sum()>lo[0].sum() and np.allclose(hi[1:],lo[1:])
+
+
+def test_default_charged_combo_and_moongecko_geo_resistance():
+    fight = Fight()
+    first, second = fight.win['mav_q'][:2]
+    charged = [h for h in fight.hits if first < h.t < second and h.mav_group == 'ca']
+    assert [h.tag for h in charged] == ['mav_ca'] * 8 + ['mav_ca_final']
+    boost = M['ca_per_fs'] * fight.p.first_fs
+    assert charged[0].mv == pytest.approx(M['bike_ca'] + boost)
+    assert charged[-1].mv == pytest.approx(M['bike_ca_final'] + boost)
+
+    # Even a Geo attacker outside the cocoon faces the boss's raised Geo RES while an ally is cocooned.
+    geo = fight.geo_mask()
+    xilonen = fight.names.index('Xilonen')
+    baseline = fight.damage()[xilonen]
+    cocoon = fight.damage({'Bennett': (0., 120., None, None)})[xilonen]
+    explicit = fight.damage(base_res={'geo': .70})[xilonen]
+    assert np.all(cocoon[geo] < baseline[geo])
+    assert cocoon[geo] == pytest.approx(explicit[geo])

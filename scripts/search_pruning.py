@@ -12,21 +12,34 @@ from typing import Callable, Dict, Hashable, Iterable, List, Sequence, Tuple
 KEEP_FRACTION = 0.70
 
 
-def within(rows: Sequence[Tuple[float, object]], fraction: float = KEEP_FRACTION, groups: Callable[[object], Hashable] = None, per_group: int = 1) -> List[Tuple[float, object]]:
-    """Rows within fraction of the best, plus the best per_group rows of every group, so a whole team or constellation isn't dropped."""
+def within(rows: Sequence[Tuple[float, object]], fraction: float = KEEP_FRACTION, groups: Callable[[object], Hashable] = None, per_group: int = 1, limit: int | None = None) -> List[Tuple[float, object]]:
+    """Rows within fraction of the best, plus the best per_group rows of every group, so a whole team or constellation isn't dropped.
+
+    When limit is set, group representatives are reserved first (up to limit), then remaining slots fill with the highest-scoring rows.
+    """
     if not rows:
         return []
     rows = sorted(rows, key=lambda r: -r[0])
     floor = rows[0][0] * fraction
-    keep = {id(r): r for r in rows if r[0] >= floor}
+    group_keep: Dict[int, Tuple[float, object]] = {}
     if groups is not None:
         seen: Dict[Hashable, int] = {}
         for r in rows:
             g = groups(r[1])
             if seen.get(g, 0) < per_group:
                 seen[g] = seen.get(g, 0) + 1
-                keep[id(r)] = r
-    return sorted(keep.values(), key=lambda r: -r[0])
+                group_keep[id(r)] = r
+    above = [r for r in rows if r[0] >= floor]
+    if limit is None:
+        keep = {id(r): r for r in above}
+        keep.update(group_keep)
+        return sorted(keep.values(), key=lambda r: -r[0])
+    chosen = dict(sorted(group_keep.items(), key=lambda kv: -kv[1][0])[:limit])
+    for r in above:
+        if len(chosen) >= limit:
+            break
+        chosen.setdefault(id(r), r)
+    return sorted(chosen.values(), key=lambda r: -r[0])
 
 
 def upgrades(members: Sequence[Tuple[str, int, bool]], options: Callable[[str], Iterable[Tuple[str, int, bool]]], cost: Callable[[Tuple[str, int, bool]], int]) -> List[Tuple[Tuple[str, int, bool], ...]]:

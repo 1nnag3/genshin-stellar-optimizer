@@ -95,20 +95,24 @@ class SucroseActions:
     def suc_burst(self, t):
         cfg = self.cfg['Sucrose']
         dur = 6. + (cfg['constellations']['c2_burst_extra_s'] if self.members['Sucrose'].cons >= 2 else 0.)
+        tick_s = cfg['timings_assumed']['burst_tick_s']
         self.suc_absorbed = None
-        self.suc_burst_end = t + dur
+        last_tick = t + .2
         k = 1
-        while k * cfg['timings_assumed']['burst_tick_s'] <= dur + 1e-9:
-            self.push(t + .2 + k * cfg['timings_assumed']['burst_tick_s'], self.suc_burst_tick)  # meropide.cn: first hit ~2.2 s
+        while k * tick_s <= dur + 1e-9:
+            last_tick = t + .2 + k * tick_s
+            self.push(last_tick, self.suc_burst_tick)  # meropide.cn: first hit ~2.2 s
             k += 1
+        self.suc_burst_end = max(t + dur, last_tick + .02)
 
     def suc_burst_tick(self):
         t = self.now
         n = 'Sucrose'
-        self.add_hit(t, n, 'Burst', TALENT, ANEMO, 'burst', mv_atk=self.mv(n, 'burst_dot'), apply_tag='suc_q')
+        # KQM TCL: Sucrose's Burst Anemo hits and absorbed hits have no ICD (every 2.0 s tick applies).
+        self.add_hit(t, n, 'Burst', TALENT, ANEMO, 'burst', mv_atk=self.mv(n, 'burst_dot'), apply_tag='free')
         self.suc_share_until = t + self.cfg[n]['passives']['a4_s']
         if self.suc_absorbed is not None:
-            self.add_hit(t + .01, n, 'Burst absorbed', TALENT, self.suc_absorbed, 'burst', mv_atk=self.mv(n, 'burst_absorb'), apply_tag='suc_absorb')
+            self.add_hit(t + .01, n, 'Burst absorbed', TALENT, self.suc_absorbed, 'burst', mv_atk=self.mv(n, 'burst_absorb'), apply_tag='free')
         else:
             # meropide.cn: the Eye can take an element only after its first attack (Anemo first, then the absorbed hit).
             self.aura._decay(t)

@@ -19,8 +19,9 @@ class DionaActions:
         return t
 
     def diona_paws(self, count, t, label):
+        mult = self.cfg['Diona']['constellations']['c2_paw_mult'] if self.members['Diona'].cons >= 2 else 1.
         for k in range(count):
-            self.add_hit(t + .08 * k, 'Diona', label, TALENT, CRYO, 'skill', mv_atk=self.mv('Diona', 'paw') * self.cfg['Diona']['constellations']['c2_paw_mult'], apply_tag='diona_paw')
+            self.add_hit(t + .08 * k, 'Diona', label, TALENT, CRYO, 'skill', mv_atk=self.mv('Diona', 'paw') * mult, apply_tag='diona_paw')
 
     def diona_skill(self):
         t = self.now
@@ -41,11 +42,12 @@ class DionaActions:
         self.diona_field_until = t + self.cfg['Diona']['field_s']
         self.add_hit(t + .3, 'Diona', 'Burst', TALENT, CRYO, 'burst', mv_atk=self.mv('Diona', 'burst'), apply_tag='diona_q')
         self.push(t + 2., self.diona_tick, self.diona_field_until)
-        self.push(self.diona_field_until, self.add_flat, self.diona_field_until, 'Diona', 15., 'Diona C1')
+        if self.members['Diona'].cons >= 1:
+            self.push(self.diona_field_until, self.add_flat, self.diona_field_until, 'Diona', 15., 'Diona C1')
 
     def diona_tick(self, until):
         t = self.now
-        if t >= until:
+        if t > until + 1e-9:
             return
         self.add_hit(t, 'Diona', 'Drunken Mist', TALENT, CRYO, 'burst', mv_atk=self.mv('Diona', 'field'), apply_tag='diona_q')
         self.push(t + 2., self.diona_tick, until)

@@ -147,6 +147,8 @@ class TsaritsaActions:
     def ts_triumph(self, t):
         cfg = self.cfg["Tsaritsa"]
         mv = self.mv("Tsaritsa", "triumph_sc")
+        if self.members["Tsaritsa"].cons >= 6:
+            mv *= cfg["constellations"]["c6_love_triumph_mult"]
         self.add_hit(t, "Tsaritsa", "Palestar Edict: Triumph", STELLAR, CRYO, "burst", mv_atk=mv)
 
     def ts_skill(self, t):

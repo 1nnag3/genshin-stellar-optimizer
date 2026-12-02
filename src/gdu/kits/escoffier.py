@@ -37,11 +37,18 @@ class EscoffierActions:
         self.add_hit(hit, 'Escoffier', 'Skill', TALENT, CRYO, 'skill', mv_atk=self.mv('Escoffier', 'skill'), apply_tag='esc_e')
         self.push(hit, self.esc_shred, hit)
         self.emit_particle(hit, 'Escoffier', CRYO, cfg['skill_particles'])
-        x = hit + cfg['parfait_interval_s']
-        while x < hit + cfg['cold_storage_s']:
-            self.add_hit(x, 'Escoffier', 'Frosty Parfait', TALENT, CRYO, 'skill', mv_atk=self.mv('Escoffier', 'parfait'), apply_tag='esc_parfait')
-            self.push(x, self.esc_shred, x)
-            x += cfg['parfait_interval_s']
+        self.esc_parfait_token += 1
+        self.esc_parfait_end = hit + cfg['cold_storage_s']
+        self.push(hit + cfg['parfait_interval_s'], self.esc_parfait, self.esc_parfait_token)
+
+    def esc_parfait(self, token):
+        t = self.now
+        if token != self.esc_parfait_token or t >= self.esc_parfait_end - 1e-9:
+            return
+        cfg = self.cfg['Escoffier']
+        self.add_hit(t, 'Escoffier', 'Frosty Parfait', TALENT, CRYO, 'skill', mv_atk=self.mv('Escoffier', 'parfait'), apply_tag='esc_parfait')
+        self.esc_shred(t)
+        self.push(t + cfg['parfait_interval_s'], self.esc_parfait, token)
 
     def esc_burst(self):
         t = self.now

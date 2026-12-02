@@ -23,13 +23,16 @@ python -m streamlit run app/Home.py
 - **The tests** should all pass. A few are skipped because they need locally generated `results/`.
 - **The app** opens on localhost.
 
-**The user's account.** Ask the user for their Genshin Optimizer export (GOOD format, `.json`). Import it in the app (**My Account → Load from Genshin Optimizer**), or in code:
+**The user's account.** Ask the user for their Genshin Optimizer export (GOOD format, `.json`). Import it in the app (**My Account → Import from Genshin Optimizer**), or in code:
 
 ```python
 import json, sys; sys.path[:0] = ['src']
-from gdu.owned import from_good, ACCOUNT, WEAPONS
-chars, weapons, missing = from_good(json.load(open('export.json', encoding='utf-8')))
-ACCOUNT.write_text(json.dumps(chars, indent=1)); WEAPONS.write_text(json.dumps(weapons, indent=1))
+from gdu.data import write_json_atomic
+from gdu.owned import ACCOUNT, WEAPONS, from_good, weapon_file
+snapshot = json.load(open('export.json', encoding='utf-8-sig'))
+chars, _, missing = from_good(snapshot)
+write_json_atomic(ACCOUNT, chars, indent=1)
+write_json_atomic(WEAPONS, weapon_file(snapshot), indent=1)
 ```
 
 - **Where it's stored:** `app/data/account.json` and `app/data/owned_weapons.json`.

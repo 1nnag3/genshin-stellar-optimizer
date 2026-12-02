@@ -89,7 +89,7 @@ with st.expander('Edit schedule', expanded=not rows):
             st.error('Give each banner a name before saving.')
         else:
             try:
-                PLAN.write_text(json.dumps({'rows': updated}, indent=2), encoding='utf-8')
+                E.write_json_atomic(PLAN, {'rows': updated}, indent=2)
             except OSError as error:
                 st.error(f'Could not save the schedule. {error}')
             else:
