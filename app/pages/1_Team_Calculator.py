@@ -6,6 +6,7 @@ import streamlit as st
 
 import common as C
 import engine as E
+import specialized_teams
 from equipped_calc import (
     FLINS,
     NEUVILLETTE,
@@ -20,6 +21,7 @@ from equipped_calc import (
     score_engine_build,
 )
 from gdu.equipped import available_export
+from gdu.teams import TEAMS
 
 
 _Q_FREQ = {1: 'Every rotation', 2: 'Every 2nd rotation', 3: 'Every 3rd rotation', -1: 'When energy is ready', 0: 'Skipped'}
@@ -382,9 +384,16 @@ if incoming:
     state['calc_last_mode'] = incoming_mode
     state.pop(f'_{prefix}_names', None)
     state.pop('_calc_mode', None)
+    state['_calculator_archetype'] = 'stellar'
     for name, _, _ in incoming:
         state.pop(f'_{prefix}_cons_{name}', None)
         state.pop(f'_{prefix}_sig_{name}', None)
+
+archetype = st.selectbox('Archetype', ('stellar', *TEAMS), key='_calculator_archetype',
+                         format_func=lambda key: 'Stellar' if key == 'stellar' else TEAMS[key].title)
+if archetype != 'stellar':
+    specialized_teams.show(archetype)
+    st.stop()
 
 mode_col, fight_col = st.columns([2, 3], vertical_alignment='bottom')
 with mode_col:
