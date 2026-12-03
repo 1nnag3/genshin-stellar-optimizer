@@ -35,6 +35,11 @@ class StandardCombat(Supports):
         s = super().stats(name)
         if name == 'Mavuika' and self.cons(name) >= 2 and self.live('Nightsoul', name):
             s['atk'] += M['c2_base_atk'] * (1 + s['atk_pct'])
+        if name == 'Skirk' and self.cons(name) >= 4:
+            stacks = sum(end > self.t for end in self.state.get('deaths crossing', {}).values())
+            bonus = (0., .10, .20, .40)[stacks]
+            s['atk_pct'] += bonus
+            s['atk'] += s['base_atk'] * bonus
         if name == self.active and self.live('Kazuha: Autumn Whirlwind field') and name != 'Kazuha':
             s['em'] += 200.
         if name == 'Neuvillette':
@@ -80,8 +85,11 @@ class StandardCombat(Supports):
     def talent_effects(self, name, group, element, s):
         cr, cd, bonus, extra, mult = super().talent_effects(name, group, element, s)
         if name == self.active and self.live('Mavuika: Kiongozi'):
-            age = self.t - self.state['kiongozi start']
-            bonus += self.state['spirit spent'] * .002 * max(0., 1. - age / 20.)
+            if self.cons('Mavuika') >= 4:
+                bonus += self.state['spirit spent'] * .002 + .10
+            else:
+                age = self.t - self.state['kiongozi start']
+                bonus += self.state['spirit spent'] * .002 * max(0., 1. - age / 20.)
         if self.live('Starcaller’s Watch') and name == self.active:
             bonus += .28 * self.refinement('Citlali')
         if name == 'Skirk':
@@ -346,9 +354,11 @@ class StandardCombat(Supports):
             if self.ready(n, 'skill'):
                 self.neuv_skill()
         self.beam()
-        if combo == 'Four beams' and (q_cast or len(self.droplets()) >= 3):
-            self.neuv_skill()
-            self.beam()
+        if combo == 'Four beams':
+            if self.ready(n, 'skill'):
+                self.neuv_skill()
+            if len(self.droplets()) >= 3 or (self.cons(n) < 6 and q_cast):
+                self.beam()
         return 24. if combo == 'Four beams' else 21.
 
     def droplets(self):
@@ -404,7 +414,7 @@ class StandardCombat(Supports):
             length += self.absorb_droplets(3)
         for i in range(8 + round((length - 3.) / .40)):
             self.hit(n, 'Equitable Judgment', .12 + .40 * i, {'hp': .1447}, 'charged', units=1., icd='judgment')
-            if self.cons(n) >= 6 and i % 5 == 4:
+            if self.cons(n) >= 6 and i % 5 == 0:
                 for extra in range(2):
                     self.hit(n, 'Equitable Judgment · C6 current', .12 + .40 * i + .04 * extra,
                              {'hp': .10}, 'charged', talent='passive')

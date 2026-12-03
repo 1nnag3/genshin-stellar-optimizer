@@ -362,6 +362,8 @@ class LunarCombat(Supports):
         if self.lunar_kind == 'crystallize' and (self.live('Crystallize shield') or self.live('Columbina: C1 shield')):
             if self.active == name:
                 self.buff('Geo Resonance', {'geo_shred': .20}, 15.)
+        if element == 'hydro' and 'Nilou' in self.builds and self.cons('Nilou') >= 2 and self.live('Nilou: Golden Chalice'):
+            self.buff('Nilou: Starry Skies Hydro', {'hydro_shred': .35}, 10.)
 
     def reaction(self, label, owner, element):
         super().reaction(label, owner, element)
@@ -369,6 +371,9 @@ class LunarCombat(Supports):
             for target in self.builds:
                 if self.element(target) == element:
                     self.buff('Sucrose: Catalyst Conversion', {'em': 50.}, 8., target)
+        if owner == 'Illuga' and self.active == 'Illuga' and label in ('Crystallize', 'Lunar-Crystallize'):
+            if self.cons('Illuga') >= 1 and self.proc('Illuga', 'Illuga C1', 15.):
+                self.refund('Illuga', 12., 'Illuga C1')
         if self.lunar_kind == 'bloom' and label == 'Lunar-Bloom':
             self.buff('Dendro Resonance: Bloom', {'em': 30.}, 6.)
             if self.cons('Nilou') >= 2 and self.live('Nilou: Golden Chalice'):
@@ -393,6 +398,8 @@ class LunarCombat(Supports):
             self.step(.55)
         if self.cast(n, 'burst', k['burst_cd'], 'Q · Supreme Instruction: Cyclonic Exterminator'):
             self.hit(n, 'Cyclonic Exterminator', .45, k['burst'], 'burst', units=1.)
+            if self.cons(n) >= 2:
+                self.hit(n, 'Punishment Edict', 1.45, 3., 'burst', element='electro', lunar=True, talent='passive')
             self.birgitta()
             self.step(1.03)
 
@@ -420,6 +427,8 @@ class LunarCombat(Supports):
         if burst and self.cast(n, 'burst', 20., 'Q · Forbidden Creation'):
             duration = 8. if self.cons(n) >= 2 else 6.
             absorb = next((e for e in ('hydro', 'electro') if self.gauge(e)), None)
+            if absorb and self.cons(n) >= 6:
+                self.buff('Sucrose: C6', {absorb: .20}, duration)
             self.summon('Sucrose: Butterfly', duration, 2., self.sucrose_butterfly, absorb, initial=1.05)
             self.step(.68)
         if self.cast(n, 'skill', 15., 'E · Astable Anemohypostasis'):

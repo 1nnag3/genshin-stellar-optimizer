@@ -17,6 +17,10 @@ class Supports(Combat):
                 self.buff('Resonance:' + element, {stat: value}, self.seconds)
         if elements.count('dendro') >= 2:
             self.buff('Dendro Resonance', {'em': 50.}, self.seconds)
+        if 'Xilonen' in self.builds and self.cons('Xilonen') >= 2:
+            for name in self.builds:
+                if self.element(name) == 'geo':
+                    self.buff('Xilonen: C2 Geo', {'common': .50}, self.seconds, name)
 
     def stats(self, name):
         s = super().stats(name)
@@ -267,13 +271,17 @@ class Supports(Combat):
     def shenhe(self):
         n = 'Shenhe'
         self.swap(n)
-        if self.cast(n, 'skill', 15., 'hE · Spring Spirit Summoning'):
-            self.hit(n, 'Spring Spirit Summoning', .24, 3.456, 'skill', units=2.)
-            self.state['quills'] = dict.fromkeys(self.builds, 7)
-            self.buff('Shenhe: Icy Quills', {}, 15.)
-            self.buff('Shenhe: Spirit Communion', {'na_dmg': .15, 'ca_dmg': .15, 'plunge_dmg': .15}, 15.)
-            self.particles(n, 4.)
-            self.step(.65)
+        c1_tap = (self.cons(n) >= 1 and self.proc(n, 'Shenhe C1 charge', 25.)
+                  and self.cast(n, 'skill', 0., 'tE · Spring Spirit Summoning'))
+        if c1_tap:
+            self.hit(n, 'Spring Spirit Summoning · tap', .20, 2.506, 'skill', units=1.)
+            self.state['quills'] = dict.fromkeys(self.builds, 5)
+            self.buff('Shenhe: Icy Quills', {}, 10.)
+            self.buff('Shenhe: Spirit Communion · tap', {'skill_dmg': .15, 'burst_dmg': .15}, 10.)
+            self.particles(n, 3.)
+            self.step(.45)
+        elif self.cast(n, 'skill', 15., 'hE · Spring Spirit Summoning'):
+            self.shenhe_hold()
         if self.cast(n, 'burst', 20., 'Q · Divine Maiden’s Deliverance'):
             duration = 12. + 6. * (self.cons(n) >= 2)
             self.hit(n, 'Divine Maiden’s Deliverance', .42, 1.814, 'burst', units=1.)
@@ -282,6 +290,17 @@ class Supports(Combat):
             self.summon('Shenhe: Field', duration, 2., self.hit, n, 'Talisman Spirit', 0., .596, 'burst')
             self.schedule_field_application(duration)
             self.step(.93)
+        if c1_tap and self.cast(n, 'skill', 15., 'hE · Spring Spirit Summoning'):
+            self.shenhe_hold()
+
+    def shenhe_hold(self):
+        n = 'Shenhe'
+        self.hit(n, 'Spring Spirit Summoning', .24, 3.456, 'skill', units=2.)
+        self.state['quills'] = dict.fromkeys(self.builds, 7)
+        self.buff('Shenhe: Icy Quills', {}, 15.)
+        self.buff('Shenhe: Spirit Communion', {'na_dmg': .15, 'ca_dmg': .15, 'plunge_dmg': .15}, 15.)
+        self.particles(n, 4.)
+        self.step(.65)
 
     def schedule_field_application(self, duration):
         for second in range(2, int(duration), 4):
@@ -337,6 +356,15 @@ class Supports(Combat):
         shred = .09 + .03 * (level - 1)
         elements = {self.element(name) for name in self.builds} & {'hydro', 'pyro', 'cryo', 'electro'}
         self.buff('Xilonen: Samples', {e + '_shred': shred for e in elements}, 15.)
+        if self.cons(n) >= 2:
+            c2 = {'pyro': {'atk_pct': .45}, 'hydro': {'hp_pct': .45}, 'cryo': {'cd': .60}}
+            for member in self.builds:
+                elm = self.element(member)
+                if elm in c2:
+                    self.buff('Xilonen: C2', c2[elm], 15., member)
+                elif elm == 'electro':
+                    self.refund(member, 25., 'Xilonen C2')
+                    self.cooldown[member, 'burst'] = max(self.t, self.cooldown.get((member, 'burst'), 0.) - 6.)
         if self.weapon(n, 'Peak Patrol Song'):
             r = self.refinement(n)
             self.buff('Peak Patrol Song: Self', {'def_pct': .16 * r, 'common': .20 * r}, 6., n)
@@ -427,13 +455,7 @@ class Supports(Combat):
         n, k = 'Kazuha', HYDRO['Kazuha']
         self.swap(n)
         absorb = next((e for e in ('pyro', 'hydro', 'electro', 'cryo') if self.gauge(e)), None)
-        if self.cast(n, 'skill', 6., 'tE P · Chihayaburu into Midare Ranzan'):
-            self.hit(n, 'Chihayaburu', .17, k['press_skill'], 'skill', units=1.)
-            if absorb:
-                self.hit(n, 'Absorbed plunge', .47, k['plunge_absorb_atk'], 'plunge', element=absorb, units=1., talent='passive')
-            self.hit(n, 'Midare Ranzan', .50, 4.04, 'plunge', units=1.)
-            self.particles(n, 3.)
-            self.step(.75)
+        self.kazuha_skill(absorb)
         if burst and self.cast(n, 'burst', k['burst_cd'], 'Q · Kazuha Slash'):
             self.hit(n, 'Kazuha Slash', .47, k['burst_slash'], 'burst', units=2.)
             self.summon('Autumn Whirlwind', 9., 1.6, self.kazuha_tick, absorb, initial=1.15)
@@ -441,6 +463,20 @@ class Supports(Combat):
                 self.buff('Kazuha: Autumn Whirlwind', {'em': 200.}, 8., n)
                 self.buff('Kazuha: Autumn Whirlwind field', {}, 8.)
             self.step(.98)
+            if self.cons(n) >= 1:
+                self.cooldown[n, 'skill'] = self.t
+                self.kazuha_skill(next((e for e in ('pyro', 'hydro', 'electro', 'cryo') if self.gauge(e)), absorb))
+
+    def kazuha_skill(self, absorb):
+        n, k = 'Kazuha', HYDRO['Kazuha']
+        cd = 5.4 if self.cons(n) >= 1 else 6.
+        if self.cast(n, 'skill', cd, 'tE P · Chihayaburu into Midare Ranzan'):
+            self.hit(n, 'Chihayaburu', .17, k['press_skill'], 'skill', units=1.)
+            if absorb:
+                self.hit(n, 'Absorbed plunge', .47, k['plunge_absorb_atk'], 'plunge', element=absorb, units=1., talent='passive')
+            self.hit(n, 'Midare Ranzan', .50, 4.04, 'plunge', units=1.)
+            self.particles(n, 3.)
+            self.step(.75)
 
     def kazuha_tick(self, absorb):
         n, k = 'Kazuha', HYDRO['Kazuha']

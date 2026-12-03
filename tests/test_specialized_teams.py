@@ -195,3 +195,57 @@ def test_vody_burst_song_factor_calamity_and_elegy():
     zibai = default_builds('zibai')
     elegy = tuple(replace(b, weapon='Elegy for the End', refinement=1) if b.name == 'Linnea' else b for b in zibai)
     assert simulate('zibai', elegy, seconds=45., full_energy=True).dps > 0.
+
+
+def test_support_and_four_star_constellation_coverage():
+    def with_cons(builds, name, cons):
+        return tuple(replace(b, cons=cons) if b.name == name else b for b in builds)
+
+    # Xilonen C2 buffs Pyro ATK in Mavuika Melt and Hydro HP in Neuvillette.
+    mav = default_builds('mavuika')
+    assert simulate('mavuika', with_cons(mav, 'Xilonen', 2), seconds=45., full_energy=True).dps > (
+        simulate('mavuika', mav, seconds=45., full_energy=True).dps * 1.08)
+    neuv_xil = default_builds('neuvillette', ('Furina', 'Kazuha', 'Xilonen'))
+    assert simulate('neuvillette', with_cons(neuv_xil, 'Xilonen', 2), seconds=45., full_energy=True).dps > (
+        simulate('neuvillette', neuv_xil, seconds=45., full_energy=True).dps * 1.08)
+    # Ineffa C2 triggers Punishment Edict Lunar-Charged hit after Burst.
+    flins = default_builds('flins')
+    ineffa_c1 = simulate('flins', with_cons(flins, 'Ineffa', 1), seconds=45., full_energy=True)
+    ineffa_c2 = simulate('flins', with_cons(flins, 'Ineffa', 2), seconds=45., full_energy=True)
+    assert any(h.label == 'Punishment Edict' and h.reaction == 'Lunar-Charged' for h in ineffa_c2.hits)
+    assert ineffa_c2.dps > ineffa_c1.dps
+    # Nilou C2 shreds Hydro RES for Columbina in addition to Dendro RES.
+    nefer = default_builds('nefer')
+    nilou_c1 = simulate('nefer', with_cons(nefer, 'Nilou', 1), seconds=45., full_energy=True)
+    nilou_c2 = simulate('nefer', with_cons(nefer, 'Nilou', 2), seconds=45., full_energy=True)
+    assert nilou_c2.damage_by_character['Columbina'] > nilou_c1.damage_by_character['Columbina']
+    # Shenhe C1 casts an extra tap Skill; Kazuha C1 resets Skill after Burst.
+    skirk_sh = default_builds('skirk', ('Shenhe',))
+    sh_c1 = simulate('skirk', with_cons(skirk_sh, 'Shenhe', 1), seconds=45., full_energy=True)
+    assert any(h.label == 'Spring Spirit Summoning · tap' for h in sh_c1.hits)
+    assert sh_c1.dps > simulate('skirk', skirk_sh, seconds=45., full_energy=True).dps
+    kaz_c0 = simulate('neuvillette', neuv_xil, seconds=45., full_energy=True)
+    kaz_c1 = simulate('neuvillette', with_cons(neuv_xil, 'Kazuha', 1), seconds=45., full_energy=True)
+    assert sum(h.label == 'Chihayaburu' for h in kaz_c1.hits) > sum(h.label == 'Chihayaburu' for h in kaz_c0.hits)
+    assert kaz_c1.dps > kaz_c0.dps
+    # Illuga C1 refunds 12 Energy on Geo reaction; Sucrose C6 boosts absorbed-element talent hits.
+    zibai = default_builds('zibai')
+    illuga_c1 = simulate('zibai', with_cons(zibai, 'Illuga', 1), seconds=45., full_energy=False)
+    assert any(e['character'] == 'Illuga' and e['source'] == 'Illuga C1' and e['amount'] == 12. for e in illuga_c1.energy)
+    assert simulate('flins', with_cons(flins, 'Sucrose', 6), seconds=45., full_energy=True).dps > (
+        simulate('flins', with_cons(flins, 'Sucrose', 5), seconds=45., full_energy=True).dps)
+
+
+def test_higher_carry_constellations_scale_upward():
+    def with_cons(builds, name, cons):
+        return tuple(replace(b, cons=cons) if b.name == name else b for b in builds)
+
+    mav = default_builds('mavuika')
+    assert simulate('mavuika', with_cons(mav, 'Mavuika', 4), seconds=45., full_energy=True).dps > (
+        simulate('mavuika', with_cons(mav, 'Mavuika', 3), seconds=45., full_energy=True).dps)
+    skirk = default_builds('skirk')
+    assert simulate('skirk', with_cons(skirk, 'Skirk', 4), seconds=45., full_energy=True).dps > (
+        simulate('skirk', with_cons(skirk, 'Skirk', 3), seconds=45., full_energy=True).dps)
+    neuv = default_builds('neuvillette')
+    assert simulate('neuvillette', with_cons(neuv, 'Neuvillette', 6), seconds=120., full_energy=True).dps > (
+        simulate('neuvillette', with_cons(neuv, 'Neuvillette', 5), seconds=120., full_energy=True).dps * 1.10)
