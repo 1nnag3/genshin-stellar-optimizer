@@ -91,3 +91,14 @@ def test_sacrificial_jade_needs_5s_off_field_and_raises_hp():
     ha = amber.stats(b)['Columbina']['hp']
     k = np.argmax(f.t>10)
     assert hj[k]-ha[k]==pytest.approx(D['Columbina']['base']['hp']*(.64-.413))
+
+
+def test_set_overrides_track_the_wearers_and_their_triggers():
+    builds = default_builds()
+    no_intent = Fight(sets={'Flins': 'SMS', 'Ineffa': '', 'Columbina': 'NO'})
+    switched = Fight(sets={'Flins': 'SMS', 'Ineffa': 'NotSU', 'Columbina': 'NO'})
+    assert switched.intent['Ineffa'].any()
+    assert not switched.m['devotion'][switched.t < switched.t[switched.owner == F][0]].any()
+    assert switched.m['noblesse'].any()
+    delta = switched.stats(builds)['Ineffa']['cr'] - no_intent.stats(builds)['Ineffa']['cr']
+    assert delta == pytest.approx(D['artifacts']['NotSU']['cr4_ascendant'] * switched.intent['Ineffa'])

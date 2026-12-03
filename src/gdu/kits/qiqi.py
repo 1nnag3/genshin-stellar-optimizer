@@ -40,12 +40,17 @@ class QiqiActions:
         self.add_hit(t + .3, 'Qiqi', 'Burst', TALENT, CRYO, 'burst', mv_atk=self.mv('Qiqi', 'burst'), apply_tag='free')
         # The Burst hit marks the enemy with a Fortune-Preserving Talisman.
         self.qiqi_talisman_until = t + .3 + self.cfg['Qiqi']['talisman_duration_s']
-        if self.radiance(t + .35):
-            scale = 1. if self.pole.active(t + .35) else self.cfg['Qiqi']['stellar_swirl_ratio_assumed']
-            self.add_hit(t + .35, 'Qiqi', 'Burst Stellar', STELLAR, CRYO, 'burst', mv_atk=self.mv('Qiqi', 'burst_stellar') * scale)
+        # Check Radiance at t + 0.35 so Qiqi's own Burst hit at t + 0.3 has already applied Cryo.
+        self.push(t + .35, self.qiqi_burst_stellar)
         if self.members['Qiqi'].cons >= 6:
             self.qiqi_glimpse = 4
             self.qiqi_glimpse_until = t + 12.
+
+    def qiqi_burst_stellar(self):
+        t = self.now
+        if self.radiance(t):
+            scale = 1. if self.pole.active(t) else self.cfg['Qiqi']['stellar_swirl_ratio_assumed']
+            self.add_hit(t, 'Qiqi', 'Burst Stellar', STELLAR, CRYO, 'burst', mv_atk=self.mv('Qiqi', 'burst_stellar') * scale)
 
     def qiqi_active_hit(self, t, name, kind):
         # meropide.cn: the 2.2 s cooldown is kept separately for each character.

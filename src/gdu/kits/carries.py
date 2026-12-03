@@ -54,7 +54,15 @@ class CarryActions:
     # ---- shared --------------------------------------------------------------------------------------------------------
     def carry_hit(self, t, name, label, kind, element, group, mv_atk=0.0, mv_em=0.0, tag=None, **hx):
         """add_hit with per-hit buffs (stellar, cr, cd, common) that apply only to this hit."""
-        self._hx = hx or None
+        if t >= self.tl.fight:
+            return None
+        if t > self.now + 1e-9:
+            self.push(t, self._carry_hit_now, t, name, label, kind, element, group, mv_atk, mv_em, tag, hx or None)
+            return None
+        return self._carry_hit_now(t, name, label, kind, element, group, mv_atk, mv_em, tag, hx or None)
+
+    def _carry_hit_now(self, t, name, label, kind, element, group, mv_atk, mv_em, tag, hx):
+        self._hx = hx
         try:
             return self.add_hit(t, name, label, kind, element, group, mv_atk=mv_atk, mv_em=mv_em, apply_tag=tag)
         finally:
@@ -324,7 +332,6 @@ class CarryActions:
             when = self.try_burst(n, t)
             if when is not None:
                 t = when
-                self.cast(n, 'burst', t)
                 self.cy_enter(t, 'burst')
                 t += frame('cyno', 'burst_s') * self.ts
         nxt, hits = frame('cyno', 'na_next_s'), frame('cyno', 'na_hit_s')

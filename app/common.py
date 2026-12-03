@@ -152,14 +152,16 @@ def team_picker(prefix, default, names_only=False, options=None, generic=False):
     if names_only:
         return choices
 
-    # Generic mode ignores your account: free characters at their fixed constellations, everyone else from C0.
-    account = ({n: {'cons': c, 'signature': False} for n, c in {**E.GENERIC_FIXED, **E.GENERIC_STANDARD}.items()}
+    # Generic mode ignores your account: free characters at their fixed constellations, Yae from C1, everyone else from C0.
+    account = ({n: {'cons': c, 'signature': False} for n, c in {**E.GENERIC_FIXED, **E.GENERIC_STANDARD, 'Yae': 1}.items()}
                if generic else E.load_account())
     settings = {**state.get(f'{prefix}_settings', {})}
     preview = []
     for name in choices:
         owned = account.get(name, {'cons': 0, 'signature': False})
         base_c, base_s = settings.get(name, (min(owned['cons'], 6), owned['signature']))
+        if generic and name == 'Yae' and base_c not in (1, 2):
+            base_c = 1
         if name in E.STANDARD_SIG:
             # Standard five-star: constellation fixed (yours, or C0 in Generic mode); her signature can be bought.
             c = owned['cons']
@@ -168,6 +170,8 @@ def team_picker(prefix, default, names_only=False, options=None, generic=False):
             c, s = owned['cons'], False
         else:
             c = state.get(f'_{prefix}_cons_{name}', base_c)
+            if generic and name == 'Yae' and c not in (1, 2):
+                c = 1
             weapon = E.signature(name)
             s = bool(state.get(f'_{prefix}_sig_{name}', base_s) and weapon)
         preview.append((name, c, s))
@@ -200,11 +204,15 @@ def team_picker(prefix, default, names_only=False, options=None, generic=False):
                     st.caption(f'C{cons} · fixed in Generic mode{rule}' if generic else f'C{cons} · From your account (edit in My Account)')
                 else:
                     cons_key = f'_{prefix}_cons_{name}'
+                    cons_options = [1, 2] if generic and name == 'Yae' else list(range(7))
+                    if cons_key in state and state[cons_key] not in cons_options:
+                        state[cons_key] = cons_options[0]
                     if cons_key in state:
-                        cons = st.selectbox('Constellation', list(range(7)),
+                        cons = st.selectbox('Constellation', cons_options,
                                             format_func=lambda c: f'C{c}', key=cons_key)
                     else:
-                        cons = st.selectbox('Constellation', list(range(7)), index=cons,
+                        idx = cons_options.index(cons) if cons in cons_options else 0
+                        cons = st.selectbox('Constellation', cons_options, index=idx,
                                             format_func=lambda c: f'C{c}', key=cons_key)
                     weapon = E.signature(name)
                     sig_key = f'_{prefix}_sig_{name}'
@@ -224,8 +232,18 @@ TIME_COLUMN = st.column_config.NumberColumn('Est. clear time', format='%.0f s',
                                             help='Simulated clear time adjusted for calibration.')
 
 
-def clear_time_column():
-    overhead = E.real_play_overhead()
+def clear_account_state():
+    """Drop cached builds and stale account-derived session widgets after a roster/weapon change."""
+    st.cache_data.clear()
+    state = st.session_state
+    for key in ('calc_settings', 'calc_selection', 'clear_results', 'best_result', 'artifact_gap', 'equipped_tuned'):
+        state.pop(key, None)
+    for key in [k for k in state if k.startswith('_calc_') or k.startswith('_eq_view_')]:
+        state.pop(key, None)
+
+
+def clear_time_column(team_type='stellar'):
+    overhead = E.real_play_overhead(team_type)
     if abs(overhead - 1.0) > 1e-6:
         return st.column_config.NumberColumn('Est. clear time', format='%.0f s',
                                             help=f'Simulated time × {overhead:.2f} calibration factor.')
@@ -233,8 +251,8 @@ def clear_time_column():
                                         help='Simulated clear time. Clears at 120 s or less.')
 
 
-def boss_table(rows, show_coverage=True):
-    overhead = E.real_play_overhead()
+def boss_table(rows, show_coverage=True, team_type='stellar'):
+    overhead = E.real_play_overhead(team_type)
     calibrated = abs(overhead - 1.0) > 1e-6
     if calibrated:
         frame = pd.DataFrame([
@@ -243,7 +261,7 @@ def boss_table(rows, show_coverage=True):
             for row in rows
         ])
         config = {
-            'Estimated time': clear_time_column(),
+            'Estimated time': clear_time_column(team_type),
             'Model time': st.column_config.NumberColumn('Simulated time', format='%.0f s'),
             'Damage': st.column_config.ProgressColumn('HP dealt in 120 s', min_value=0, max_value=1, format='percent'),
         }
@@ -254,7 +272,7 @@ def boss_table(rows, show_coverage=True):
             for row in rows
         ])
         config = {
-            'Clear time': clear_time_column(),
+            'Clear time': clear_time_column(team_type),
             'Damage': st.column_config.ProgressColumn('HP dealt in 120 s', min_value=0, max_value=1, format='percent'),
         }
     st.dataframe(frame, hide_index=True, width='stretch', height='content', column_config=config)

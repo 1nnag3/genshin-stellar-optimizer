@@ -52,6 +52,21 @@ Open this folder in Claude Code, Codex or Gemini CLI. `AGENTS.md` explains the l
 
 **Gold** is the planning unit: a new limited five-star costs 1 gold, and each constellation or signature weapon costs 1 more. `C2R1` means constellation 2 with the signature weapon.
 
+### Specialized teams
+
+Open **Team Calculator → Archetype** and choose a team. Each model can score a standard build or level-90 equipped gear from a GOOD export. Standard builds let you change constellations, talent levels, weapons and their refinements, and artifacts. You can also search standard artifacts and the available combos using the selected weapons.
+
+| Archetype | Lineup |
+| --- | --- |
+| Flins Lunar-Charged | Flins, Ineffa, Columbina, Sucrose |
+| Nefer Lunar-Bloom | Nefer, Lauma, Columbina, Nilou |
+| Zibai Lunar-Crystallize | Zibai, Linnea, Columbina, Illuga |
+| Mavuika Melt | Mavuika, Bennett, Xilonen, Citlali |
+| Skirk Freeze | Skirk, Furina, Escoffier, and either Vodyanitsa or Shenhe |
+| Neuvillette | Neuvillette plus any three of Vodyanitsa, Escoffier, Furina, Kazuha, Xilonen, and Citlali |
+
+These teams use a single-target simulator with per-hit reactions, Energy, and a rotation trace. Hit offsets, particle arrival and some periodic attack timings are estimates. The equipped mode uses the supported weapon pool for each character.
+
 ## Two modes: Generic and Account
 
 Every result is in one of two modes. Reports and scripts say which.
@@ -74,7 +89,7 @@ Without an import, Account mode falls back to Generic weapons so a fresh checkou
 - **Your real artifacts.** `inventory.py` picks actual pieces from your GOOD export for a whole team (each stat valued by its effect on team DPS, Energy simulated), plus weapons and rotation.
 - **Talents.** Multipliers are level-10 values scaled by the game's standard talent table; Account mode uses your imported levels (C3/C5 add 3).
 - **Your account.** Account mode uses only the characters and weapons you own (`src/gdu/owned.py`); see the two modes above.
-- **Bosses and other teams.** Boss mechanics sit on top of the hit list (`stygian.py`, `bosses.py`, `moongecko.py`, `wolf.py`). Separate simulators cover Flins (`lunar.py`), Mavuika (`mavuika.py`) and Neuvillette (`hydro.py`).
+- **Bosses and other teams.** Boss mechanics sit on top of the hit list (`stygian.py`, `bosses.py`, `moongecko.py`, `wolf.py`). The Team Calculator's specialized rotations use `src/gdu/teams/`. The Flins, Mavuika, and Neuvillette research scripts use `lunar.py`, `mavuika.py`, and `hydro.py`.
 - **Calibration** against community calcs is in `src/gdu/calibration.py`. Your own real-play factor (real clear time ÷ modelled kill time, per team type) goes in `app/data/calibration.json`; copy `calibration.sample.json` and fill in one measured clear. Without it, estimated times are the modelled times.
 
 **Default rules for account plans** (`src/gdu/account.py`):

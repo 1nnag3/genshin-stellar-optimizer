@@ -58,9 +58,15 @@ with account_col:
         st.page_link('pages/4_My_Account.py', label='Manage account', icon=':material/arrow_forward:')
 
 has_reports = (E.ROOT / 'results/README.md').is_file()
-secondary = st.columns(3 if has_reports else 2, gap='medium')
+secondary = st.columns(4 if has_reports else 3, gap='medium')
 
 with secondary[0]:
+    with st.container(border=True, height='stretch'):
+        st.subheader('Best Teams')
+        st.write('Rank your strongest account teams at any gold budget, or browse the Generic carry ladder.')
+        st.page_link('pages/6_Best_Teams.py', label='Open Best Teams', icon=':material/arrow_forward:')
+
+with secondary[1]:
     with st.container(border=True, height='stretch'):
         st.subheader('Cheapest Clear')
         count = E.saved_build_count()
@@ -68,14 +74,14 @@ with secondary[0]:
         st.write(f'Find the lowest-cost saved team that clears a boss. {scope}')
         st.page_link('pages/2_Cheapest_Clear.py', label='Open Cheapest Clear', icon=':material/arrow_forward:')
 
-with secondary[1]:
+with secondary[2]:
     with st.container(border=True, height='stretch'):
         st.subheader('Pull Plan')
         st.write(_pull_plan_summary())
         st.page_link('pages/3_Pull_Plan.py', label='Open Pull Plan', icon=':material/arrow_forward:')
 
 if has_reports:
-    with secondary[2]:
+    with secondary[3]:
         with st.container(border=True, height='stretch'):
             st.subheader('Reports')
             st.write('Browse study notes and benchmark write-ups.')

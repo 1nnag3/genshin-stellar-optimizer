@@ -18,14 +18,22 @@ STATIC_WEAPON_KEYS = {
 
 
 def test_character_jsons_valid():
+    from gdu.constants import ELEMENT
+    from gdu.data import CHARACTERS
+
     files = sorted((ROOT / 'data/unified/characters').glob('*.json'))
     assert files
+    stems = {path.stem for path in files}
+    assert set(CHARACTERS) == stems
+    assert {name.lower() for name in ELEMENT} == stems
     for path in files:
         data = json.loads(path.read_text(encoding='utf-8'))
         assert data.get('element') in VALID_ELEMENTS, path.name
         assert data.get('weapon_type') in VALID_WEAPONS, path.name
         assert data['base']['atk'] > 0, path.name
         assert data['energy_cost'] > 0, path.name
+        assert data.get('source'), f'{path.name} missing source'
+        assert data.get('confidence'), f'{path.name} missing confidence'
 
 
 def test_weapons_json_valid_and_handled():
@@ -42,9 +50,42 @@ def test_weapons_json_valid_and_handled():
         assert w.get('star') in (3, 4, 5), name
         assert w.get('base', 0) > 0, name
         assert isinstance(w.get('sub'), list) and len(w['sub']) == 2, name
+        assert w.get('source') or w.get('confidence'), f'{name} missing source/confidence provenance'
         effect = w.get('effect', {})
         if effect and not set(effect).issubset(STATIC_WEAPON_KEYS):
             assert name in combined, f'{name} has dynamic effect keys {sorted(effect)} not handled in weapons.py/evaluate.py'
+
+
+def test_lunar_cmc_matches_unified_cmc_data():
+    cmc = json.loads((ROOT / 'data/unified/characters/cmc.json').read_text(encoding='utf-8'))
+    lcm = json.loads((ROOT / 'data/lunar/cmc_in_lunar.json').read_text(encoding='utf-8'))
+    assert lcm['base']['atk'] == cmc['base']['atk']
+    assert lcm['base']['hp'] == cmc['base']['hp']
+    assert lcm['c2_active_em'] == cmc['constellations']['c2_em_initial']
+    assert lcm['c2_active_em_radiance'] == cmc['constellations']['c2_em_after_stellar']
+    assert lcm['polestar_s'] == BASELINE.field_duration
+    assert lcm['polestar_grace_s'] == BASELINE.field_grace
+    assert lcm['a4_em_per_atk'] == cmc['passives']['em_per_atk']
+    assert lcm['a4_em_cap'] == cmc['passives']['em_cap']
+
+
+def test_named_scenarios_are_distinct_from_baseline():
+    from dataclasses import asdict
+    from gdu.scenarios import SCENARIOS
+    from gdu.unified_analysis import SCENARIOS as ANALYSIS_SCENARIOS
+
+    base_dict = {k: v for k, v in asdict(BASELINE).items() if k != 'name'}
+    for key, (sc, budget_name, desc) in SCENARIOS.items():
+        assert desc.strip(), key
+        if key in ('baseline', 'weak_artifacts'):
+            continue
+        sc_dict = {k: v for k, v in asdict(sc).items() if k != 'name'}
+        assert sc_dict != base_dict, f'scenarios.SCENARIOS[{key!r}] is a no-op vs BASELINE'
+    for key, sc in ANALYSIS_SCENARIOS.items():
+        if key in ('baseline', 'weak_artifacts'):
+            continue
+        sc_dict = {k: v for k, v in asdict(sc).items() if k != 'name'}
+        assert sc_dict != base_dict, f'unified_analysis.SCENARIOS[{key!r}] is a no-op vs BASELINE'
 
 
 def test_alt_gear_seeds_produce_legal_gear():

@@ -1,0 +1,183 @@
+{
+  "source": "Level-90 character and weapon data from the KQM Theorycrafting Library, Gachabase and the repository's existing Lunar and Hydro data. Talent multipliers in the rotation modules are level 10 unless indicated.",
+  "confidence": "Kit values are transcribed. Undocumented hit offsets, particle arrival delays, recurring attack timing and single-target aura timing are modeled assumptions.",
+  "characters": {
+    "Flins": {
+      "element": "electro", "weapon_type": "polearm", "energy": 80, "scale": "atk_pct", "c3_target": "burst", "c5_target": "skill",
+      "default_weapon": ["Prospector's Shovel", 5], "default_er_rolls": 6, "weapons": ["Prospector's Shovel", "Bloodsoaked Ruins", "Deathmatch", "Favonius Lance"],
+      "sets": ["NightOfTheSkysUnveiling", "GildedDreams"], "mains": ["atk_pct", "atk_pct", "cd"]
+    },
+    "Ineffa": {
+      "element": "electro", "weapon_type": "polearm", "energy": 60, "scale": "atk_pct", "c3_target": "skill", "c5_target": "burst",
+      "default_weapon": ["Favonius Lance", 5], "weapons": ["Favonius Lance", "Fractured Halo", "Symphonist of Scents", "Deathmatch"],
+      "sets": ["SilkenMoonsSerenade", "AubadeOfMorningstarAndMoon", "TenacityOfTheMillelith"], "mains": ["atk_pct", "atk_pct", "cr"]
+    },
+    "Columbina": {
+      "element": "hydro", "weapon_type": "catalyst", "energy": 60, "scale": "hp_pct", "c3_target": "skill", "c5_target": "burst",
+      "default_weapon": ["Prototype Amber", 5], "default_er_rolls": 4, "weapons": ["Prototype Amber", "Nocturne's Curtain Call", "Sacrificial Jade", "Favonius Codex"],
+      "sets": ["AubadeOfMorningstarAndMoon", "SilkenMoonsSerenade", "DeepwoodMemories"], "mains": ["hp_pct", "hp_pct", "cr"]
+    },
+    "Sucrose": {
+      "element": "anemo", "weapon_type": "catalyst", "energy": 80, "scale": "em", "c3_target": "skill", "c5_target": "burst",
+      "default_weapon": ["Sacrificial Fragments", 5], "weapons": ["Sacrificial Fragments", "A Thousand Floating Dreams", "Thrilling Tales of Dragon Slayers", "Favonius Codex"],
+      "sets": ["ViridescentVenerer", "SilkenMoonsSerenade"], "mains": ["em", "em", "em"]
+    },
+    "Nefer": {
+      "element": "dendro", "weapon_type": "catalyst", "energy": 60, "scale": "em", "c3_target": "skill", "c5_target": "burst",
+      "base": {"hp": 12704, "atk": 344, "def": 799, "cd": 0.384, "em": 100},
+      "default_weapon": ["Sacrificial Fragments", 5], "weapons": ["Sacrificial Fragments", "Reliquary of Truth", "A Thousand Floating Dreams", "Wandering Evenstar"],
+      "sets": ["NightOfTheSkysUnveiling", "GildedDreams"], "mains": ["em", "em", "cr"],
+      "source": "https://library.keqingmains.com/characters/dendro/nefer"
+    },
+    "Lauma": {
+      "element": "dendro", "weapon_type": "catalyst", "energy": 60, "scale": "em", "c3_target": "burst", "c5_target": "skill",
+      "base": {"hp": 10654, "atk": 255, "def": 669, "em": 115},
+      "default_weapon": ["Favonius Codex", 5], "weapons": ["Favonius Codex", "Nightweaver's Looking Glass", "Sacrificial Fragments", "A Thousand Floating Dreams", "Blackmarrow Lantern"],
+      "sets": ["DeepwoodMemories", "SilkenMoonsSerenade", "AubadeOfMorningstarAndMoon"], "mains": ["er", "em", "em"],
+      "source": "https://library.keqingmains.com/characters/dendro/lauma"
+    },
+    "Nilou": {
+      "element": "hydro", "weapon_type": "sword", "energy": 70, "scale": "hp_pct", "c3_target": "burst", "c5_target": "skill",
+      "base": {"hp": 15185, "atk": 230, "def": 729, "hp_pct_asc": 0.288},
+      "default_weapon": ["The Dockhand's Assistant", 1], "weapons": ["The Dockhand's Assistant", "Key of Khaj-Nisut", "Favonius Sword", "Iron Sting"],
+      "sets": ["SilkenMoonsSerenade", "DeepwoodMemories", "TenacityOfTheMillelith"], "mains": ["hp_pct", "hp_pct", "hp_pct"],
+      "source": "https://library.keqingmains.com/characters/hydro/nilou"
+    },
+    "Zibai": {
+      "element": "geo", "weapon_type": "sword", "energy": 60, "scale": "def_pct", "c3_target": "skill", "c5_target": "burst",
+      "base": {"hp": 12919, "atk": 225, "def": 957, "cd": 0.384},
+      "default_weapon": ["Flute of Ezpitzal", 5], "weapons": ["Flute of Ezpitzal", "Lightbearing Moonshard", "Harbinger of Dawn", "Favonius Sword"],
+      "sets": ["NightOfTheSkysUnveiling", "HuskOfOpulentDreams"], "mains": ["def_pct", "def_pct", "cr"],
+      "source": "https://library.keqingmains.com/characters/geo/zibai"
+    },
+    "Linnea": {
+      "element": "geo", "weapon_type": "bow", "energy": 60, "scale": "def_pct", "c3_target": "skill", "c5_target": "burst",
+      "base": {"hp": 9895, "atk": 144, "def": 907, "cr": 0.192},
+      "default_weapon": ["Favonius Warbow", 5], "weapons": ["Favonius Warbow", "Golden Frostbound Oath", "Elegy for the End", "The Stringless"],
+      "sets": ["HuskOfOpulentDreams", "SilkenMoonsSerenade", "AubadeOfMorningstarAndMoon"], "mains": ["er", "def_pct", "cd"],
+      "source": "https://library.keqingmains.com/characters/geo/linnea"
+    },
+    "Illuga": {
+      "element": "geo", "weapon_type": "polearm", "energy": 60, "scale": "em", "c3_target": "burst", "c5_target": "skill",
+      "base": {"hp": 11962, "atk": 191, "def": 814, "em": 96},
+      "default_weapon": ["Favonius Lance", 5], "weapons": ["Favonius Lance", "Moonpiercer", "Dragon's Bane", "Staff of the Scarlet Sands"],
+      "sets": ["SilkenMoonsSerenade", "AubadeOfMorningstarAndMoon"], "mains": ["er", "em", "cr"],
+      "source": "https://gi.gachabase.net/characters/10000127/illuga/release"
+    },
+    "Mavuika": {
+      "element": "pyro", "weapon_type": "claymore", "energy": 0, "scale": "atk_pct", "c3_target": "burst", "c5_target": "skill",
+      "base": {"hp": 12552, "atk": 359, "def": 792, "cd": 0.384},
+      "default_weapon": ["Earth Shaker", 5], "weapons": ["Tidal Shadow", "A Thousand Blazing Suns", "Serpent Spine", "Mailed Flower", "Earth Shaker", "Wolf's Gravestone"],
+      "sets": ["ObsidianCodex", "CrimsonWitchOfFlames"], "mains": ["em", "pyro", "cr"],
+      "source": "https://library.keqingmains.com/characters/pyro/mavuika"
+    },
+    "Bennett": {
+      "element": "pyro", "weapon_type": "sword", "energy": 60, "scale": "hp_pct", "c3_target": "skill", "c5_target": "burst",
+      "base": {"hp": 12397, "atk": 191, "def": 771}, "ascension": {"er": 0.267},
+      "default_weapon": ["Sapwood Blade", 1], "default_er_rolls": 6, "weapons": ["Sapwood Blade", "Aquila Favonia", "Skyward Blade", "Favonius Sword"],
+      "sets": ["NoblesseOblige", "Instructor"], "mains": ["er", "hp_pct", "healing"],
+      "source": "https://library.keqingmains.com/characters/pyro/bennett"
+    },
+    "Xilonen": {
+      "element": "geo", "weapon_type": "sword", "energy": 60, "scale": "def_pct", "base_table": "hydro", "c3_target": "skill", "c5_target": "burst",
+      "default_weapon": ["Favonius Sword", 5], "weapons": ["Favonius Sword", "Peak Patrol Song", "Flute of Ezpitzal"],
+      "sets": ["ScrollOfTheHeroOfCinderCity", "HuskOfOpulentDreams", "ArchaicPetra"], "mains": ["def_pct", "def_pct", "cr"]
+    },
+    "Citlali": {
+      "element": "cryo", "weapon_type": "catalyst", "energy": 60, "scale": "em", "base_table": "hydro", "c3_target": "skill", "c5_target": "burst",
+      "base": {"def": 763},
+      "default_weapon": ["Thrilling Tales of Dragon Slayers", 5], "default_er_rolls": 6, "weapons": ["Thrilling Tales of Dragon Slayers", "Starcaller's Watch", "Sacrificial Fragments", "Favonius Codex"],
+      "sets": ["ScrollOfTheHeroOfCinderCity", "Instructor", "TenacityOfTheMillelith"], "mains": ["er", "em", "em"]
+    },
+    "Skirk": {
+      "element": "cryo", "weapon_type": "sword", "energy": 0, "scale": "atk_pct", "c3_target": "burst", "c5_target": "skill",
+      "base": {"hp": 12417, "atk": 359, "def": 806, "cd": 0.384},
+      "default_weapon": ["Finale of the Deep", 5], "weapons": ["Finale of the Deep", "Azurelight", "Haran Geppaku Futsu", "Mistsplitter Reforged", "Calamity of Eshu"],
+      "sets": ["FinaleOfTheDeepGalleries", "MarechausseeHunter", "BlizzardStrayer"], "mains": ["atk_pct", "cryo", "cr"],
+      "source": "https://library.keqingmains.com/characters/cryo/skirk"
+    },
+    "Furina": {
+      "element": "hydro", "weapon_type": "sword", "energy": 60, "scale": "hp_pct", "base_table": "hydro", "c3_target": "burst", "c5_target": "skill",
+      "base": {"def": 696},
+      "default_weapon": ["Fleuve Cendre Ferryman", 5], "weapons": ["Fleuve Cendre Ferryman", "Splendor of Tranquil Waters", "Favonius Sword", "Key of Khaj-Nisut"],
+      "sets": ["GoldenTroupe", "TenacityOfTheMillelith"], "mains": ["er", "hp_pct", "cd"]
+    },
+    "Escoffier": {
+      "element": "cryo", "weapon_type": "polearm", "energy": 60, "scale": "atk_pct", "base_table": "hydro", "c3_target": "burst", "c5_target": "skill",
+      "base": {"def": 733},
+      "default_weapon": ["Favonius Lance", 5], "weapons": ["Favonius Lance", "Symphonist of Scents", "Calamity Queller", "Deathmatch", "The Catch"],
+      "sets": ["GoldenTroupe", "NoblesseOblige", "TenacityOfTheMillelith"], "mains": ["atk_pct", "cryo", "cd"]
+    },
+    "Vody": {
+      "element": "hydro", "weapon_type": "catalyst", "energy": 60, "scale": "hp_pct", "base_table": "hydro", "c3_target": "skill", "c5_target": "burst",
+      "base": {"def": 484},
+      "default_weapon": ["Prototype Amber", 5], "default_er_rolls": 4, "weapons": ["Prototype Amber", "Hymn of the Maelstrom", "Sacrificial Jade", "Thrilling Tales of Dragon Slayers", "Favonius Codex"],
+      "sets": ["TenacityOfTheMillelith", "SongOfDaysPast", "GoldenTroupe", "NoblesseOblige"], "mains": ["hp_pct", "hp_pct", "hp_pct"]
+    },
+    "Shenhe": {
+      "element": "cryo", "weapon_type": "polearm", "energy": 80, "scale": "atk_pct", "c3_target": "skill", "c5_target": "burst",
+      "base": {"hp": 12993, "atk": 304, "def": 830}, "ascension": {"atk_pct": 0.288},
+      "default_weapon": ["Favonius Lance", 5], "weapons": ["Favonius Lance", "Calamity Queller", "Symphonist of Scents", "Engulfing Lightning"],
+      "sets": ["NoblesseOblige", "BlizzardStrayer"], "mains": ["er", "atk_pct", "atk_pct"],
+      "source": "https://library.keqingmains.com/characters/cryo/shenhe"
+    },
+    "Neuvillette": {
+      "element": "hydro", "weapon_type": "catalyst", "energy": 70, "scale": "hp_pct", "base_table": "hydro", "c3_target": "na", "c5_target": "burst",
+      "base": {"def": 576},
+      "default_weapon": ["Prototype Amber", 5], "default_er_rolls": 4, "weapons": ["Prototype Amber", "Tome of the Eternal Flow", "Sacrificial Jade", "The Widsith"],
+      "sets": ["MarechausseeHunter", "HeartOfDepth"], "mains": ["hp_pct", "hydro", "cd"]
+    },
+    "Kazuha": {
+      "element": "anemo", "weapon_type": "sword", "energy": 60, "scale": "em", "base_table": "hydro", "c3_target": "skill", "c5_target": "burst",
+      "base": {"def": 807},
+      "default_weapon": ["Favonius Sword", 5], "weapons": ["Favonius Sword", "Freedom-Sworn", "Iron Sting", "Xiphos' Moonlight"],
+      "sets": ["ViridescentVenerer"], "mains": ["em", "em", "em"]
+    }
+  },
+  "sets": {
+    "NightOfTheSkysUnveiling": {"em": 80},
+    "SilkenMoonsSerenade": {"er": 0.20},
+    "AubadeOfMorningstarAndMoon": {"em": 80},
+    "GildedDreams": {"em": 80},
+    "DeepwoodMemories": {"dendro": 0.15},
+    "ViridescentVenerer": {"anemo": 0.15},
+    "ScrollOfTheHeroOfCinderCity": {},
+    "ArchaicPetra": {"geo": 0.15},
+    "TenacityOfTheMillelith": {"hp_pct": 0.20},
+    "NoblesseOblige": {"burst_dmg": 0.20},
+    "Instructor": {"em": 80},
+    "HuskOfOpulentDreams": {"def_pct": 0.30},
+    "ObsidianCodex": {},
+    "CrimsonWitchOfFlames": {"pyro": 0.15},
+    "FinaleOfTheDeepGalleries": {"cryo": 0.15},
+    "GoldenTroupe": {"skill_dmg": 0.20},
+    "MarechausseeHunter": {"na_dmg": 0.15, "ca_dmg": 0.15},
+    "BlizzardStrayer": {"cryo": 0.15},
+    "SongOfDaysPast": {"healing": 0.15},
+    "HeartOfDepth": {"hydro": 0.15}
+  },
+  "weapons": {
+    "Prospector's Shovel": ["polearm", 510, "atk_pct", 0.413],
+    "Deathmatch": ["polearm", 454, "cr", 0.368],
+    "Nocturne's Curtain Call": ["catalyst", 542, "cd", 0.882],
+    "Nightweaver's Looking Glass": ["catalyst", 542, "em", 265],
+    "Blackmarrow Lantern": ["catalyst", 454, "em", 221],
+    "The Dockhand's Assistant": ["sword", 510, "hp_pct", 0.413],
+    "Key of Khaj-Nisut": ["sword", 542, "hp_pct", 0.662],
+    "Iron Sting": ["sword", 510, "em", 165],
+    "Flute of Ezpitzal": ["sword", 454, "def_pct", 0.69],
+    "Lightbearing Moonshard": ["sword", 542, "cd", 0.882],
+    "Golden Frostbound Oath": ["bow", 542, "cd", 0.882],
+    "Moonpiercer": ["polearm", 565, "em", 110],
+    "Dragon's Bane": ["polearm", 454, "em", 221],
+    "Serpent Spine": ["claymore", 510, "cr", 0.276],
+    "Mailed Flower": ["claymore", 565, "em", 110],
+    "Earth Shaker": ["claymore", 565, "atk_pct", 0.276],
+    "Sapwood Blade": ["sword", 565, "er", 0.306],
+    "Haran Geppaku Futsu": ["sword", 608, "cr", 0.331],
+    "Calamity of Eshu": ["sword", 565, "atk_pct", 0.276],
+    "Fleuve Cendre Ferryman": ["sword", 510, "er", 0.459],
+    "The Catch": ["polearm", 510, "er", 0.459],
+    "Xiphos' Moonlight": ["sword", 510, "em", 165]
+  }
+}

@@ -10,6 +10,8 @@ on:
       - 'src/**'
       - 'app/**'
       - 'data/**'
+      - 'scripts/**'
+      - 'tools/**'
       - 'tests/**'
       - 'conftest.py'
       - 'pyproject.toml'
@@ -35,4 +37,7 @@ jobs:
           python-version: '3.10'
           cache: pip
       - run: pip install -r requirements.txt
+      - run: pip install -e . --no-deps
+      - run: gdu --help
+      - run: python tools/split_statements.py --check src/gdu app tests
       - run: python -m pytest -n auto -q

@@ -46,6 +46,8 @@ class VesnaActions:
             nonlocal t, essence, q_done
             if not self.q_this_cycle(n, cycle) or q_done:
                 return
+            if t + .9 * self.ts - start > 15. + 1e-8:
+                return
             when = self.try_burst(n, t, max_wait=0.)
             if when is not None:
                 t = when
@@ -61,10 +63,14 @@ class VesnaActions:
         while highest < maximum and t < self.tl.fight:
             if not self.plan.vesna_q_early and highest == maximum - 1:
                 burst()
-            if essence < 1 and not free:
+            need_normals = essence < 1 and not free
+            step_s = (1.9 if need_normals else 0.) * self.ts + .85 * self.ts
+            if t + step_s - start > 15. + 1e-8:
+                break
+            if need_normals:
                 normals()
             sword(3)
-            if c >= 6:
+            if c >= 6 and t + .65 * self.ts - start <= 15. + 1e-8:
                 self.cast(n, 'transpose', t)
                 self.push(t + .1, self.hit_simple, n, 'C6 Transpose', TALENT, ANEMO, 'na', 1.5, 'free')
                 self.push(t + .25, self.vesna_spirit, 2., 'C6 Transpose spirit', 'skill')

@@ -177,10 +177,12 @@ def main(argv=None):
             print(f'REFUSED (structure would change): {f}')
             continue
         changed += 1
-        if not a.check:
+        if a.check:
+            print(f'WOULD CHANGE: {f}')
+        else:
             f.write_bytes((b'\xef\xbb\xbf' if bom else b'') + new.encode('utf-8'))
     print(f'{changed} file(s) {"would change" if a.check else "rewritten"}, {refused} refused, {len(files)} checked')
-    return 1 if refused else 0
+    return 1 if refused or (a.check and changed) else 0
 
 
 if __name__ == '__main__':

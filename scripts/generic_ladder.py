@@ -19,6 +19,9 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / 'src'))
+from gdu.data import write_json_atomic
+
 RESULTS = ROOT / 'results/unified/best_team_by_gold'
 OUT = ROOT / 'app/data/generic_ladder.json'
 CARRIES = ('Sandrone', 'Vesna', 'Tsaritsa', 'Mitya', 'Mizuki')
@@ -59,7 +62,7 @@ def collect(carries=CARRIES, levels=range(1, 13)):
                 rules='Generic mode (scripts/carry_ladder.py, gdu.account): gold from scratch, talents 10, Stygian fight '
                       '(120 s from 0 Energy), every team protected, on-field Tsaritsa up to C6.',
                 carries=rows)
-    OUT.write_text(json.dumps(data), encoding='utf-8')
+    write_json_atomic(OUT, data)
     return data
 
 

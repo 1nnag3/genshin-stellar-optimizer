@@ -35,12 +35,12 @@ class EnergyLedger:
                                 before=before, amount=incoming, after=self.state[name], wasted=before + incoming - self.state[name]))
         return self.state[name] - before
 
-    def spend(self, t, name):
+    def spend(self, t, name, cost=None):
         self._time(t)
         if not 0 <= t < self.horizon:
             return False
         before = self.state[name]
-        cost = self.capacity[name]
+        cost = self.capacity[name] if cost is None else cost
         success = before + 1e-8 >= cost
         if success:
             self.state[name] = max(0., before - cost)

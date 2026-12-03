@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import json
 import re
+import sys
 from pathlib import Path
 from typing import Dict, Tuple
 
@@ -50,8 +51,14 @@ def watch() -> None:
 
 
 def invalidate() -> None:
-    """Forget the cached account files, so the next read sees a file just written (call after writing one)."""
+    """Forget the cached account files and downstream engine caches so the next read sees updated talents/weapons."""
     _cache.clear()
+    opt = sys.modules.get('gdu.optimizer')
+    if opt is not None and hasattr(opt, '_timeline') and hasattr(opt._timeline, 'cache_clear'):
+        opt._timeline.cache_clear()
+    wpn = sys.modules.get('gdu.weapons')
+    if wpn is not None and hasattr(wpn, '_REFINED_CACHE'):
+        wpn._REFINED_CACHE.clear()
 
 
 def _fresh(key: str) -> bool:
@@ -59,13 +66,13 @@ def _fresh(key: str) -> bool:
     return key in _cache and not _watching
 
 
-def _cached(path: Path, build):
+def _cached(path: Path, build, suffix: str = ''):
     """Re-read a file only when it changes (the app can import a new export while running)."""
-    key = str(path)
+    key = str(path) + suffix
     if _fresh(key):
         return _cache[key][1]
     src = path if path.exists() else path.with_name(path.stem + '.sample.json')
-    stamp = src.stat().st_mtime if src.exists() else None
+    stamp = (str(src), src.stat().st_mtime_ns, src.stat().st_size) if src.exists() else None
     hit = _cache.get(key)
     if hit is None or hit[0] != stamp:
         hit = (stamp, build(_read(path)))
@@ -106,7 +113,7 @@ def weapons() -> Dict[str, int]:
 
 def weapon_copies() -> Dict[str, int]:
     """{weapon: copies owned}; 1 when the file doesn't say."""
-    return {str(k): (int(v.get('copies', 1)) if isinstance(v, dict) else 1) for k, v in _read(WEAPONS).items()}
+    return dict(_cached(WEAPONS, lambda d: {str(k): (int(v.get('copies', 1)) if isinstance(v, dict) else 1) for k, v in d.items()}, ':copies'))
 
 
 def copies_from_good(good: dict) -> Dict[str, int]:
@@ -150,6 +157,8 @@ def from_good(good: dict) -> Tuple[Dict[str, dict], Dict[str, int], list]:
     missing = []
     for n in sorted(ELEMENT):
         c = by_key.get(norm(GOOD_KEY.get(n, n)))
+        if c is None and n == 'CMC':
+            c = by_key.get('traveler')
         if c is None:
             missing.append(n)
             continue

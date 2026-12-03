@@ -26,8 +26,9 @@ from dataclasses import replace
 
 from .artifacts import budget
 from .constants import ELEMENT, ELEMENT_NAMES
+from .data import artifacts
 from .evaluate import Gear, base_stats
-from .optimizer import SETS_BY_ELEMENT, FightContext, initial_gear, normalize_gear, quick_rolls
+from .optimizer import SETS_BY_ELEMENT, FightContext, initial_gear, normalize_gear
 from .unified_pipeline import lower_priority
 
 SANDS = ('atk_pct', 'em', 'er')
@@ -49,7 +50,11 @@ def as_stats(name, gear, holder, roll_budget='high'):
     if gear.artifact_stats is not None:
         return copy.deepcopy(gear)
     full = base_stats(name, gear, holder, roll_budget)
-    bare = base_stats(name, replace(gear, artifact_stats={}), holder, roll_budget)
+    # Use artifact_set='' on bare and strip EoSF's 4pc Burst DMG from full so base_stats doesn't apply emblem_bonus twice.
+    bare = base_stats(name, replace(gear, artifact_set='', artifact_stats={}), holder, roll_budget)
+    if gear.artifact_set == 'EoSF':
+        p4 = artifacts()['sets']['EoSF']['piece4']
+        full['burst_dmg'] -= min(p4['burst_dmg_cap'], p4['burst_dmg_per_er'] * full['er'])
     stats = {}
     for key, value in full.items():
         delta = value - bare.get(key, 0.)
@@ -72,14 +77,17 @@ def _score(ctx, gear, i, candidate):
     return ctx.dps(_with(ctx, gear, i, candidate))
 
 
-def _allocate_rolls(ctx, gear, i, candidate):
+def _allocate_rolls(ctx, gear, i, candidate, memo):
     """Greedy: hand out the liquid rolls one at a time to the stat that adds the most team DPS.
 
     Energy Recharge rolls stay as they are (they change the simulated Energy, so they are searched separately); the
     timeline is held for the other stats and the result is re-scored on its own simulation afterwards."""
     b = budget(ctx.roll_budget)
-    g = copy.deepcopy(candidate)
-    er = g.rolls.get('er', 0)
+    er = candidate.rolls.get('er', 0)
+    key = (candidate.artifact_set, candidate.sands, candidate.goblet, candidate.circlet, er)
+    if key in memo:
+        return replace(candidate, rolls=memo[key].copy())
+    g = replace(candidate)
     g.rolls = {'er': er} if er else {}
     ev = ctx.ev(_with(ctx, gear, i, g))
     choices = VODY_ROLL_CHOICES if ctx.names[i] == 'Vody' else ROLL_CHOICES
@@ -99,6 +107,7 @@ def _allocate_rolls(ctx, gear, i, candidate):
             break
         g.rolls[best] = g.rolls.get(best, 0) + 1
     g.rolls = {k: v for k, v in g.rolls.items() if v}
+    memo[key] = g.rolls.copy()
     return g
 
 
@@ -114,14 +123,13 @@ def _fields(ctx, i):
             ('er_rolls', er_rolls)]
 
 
-def _try(ctx, gear, i, original, field, option):
+def _try(ctx, gear, i, original, field, option, memo):
     trial = copy.deepcopy(original)
     if field == 'er_rolls':
         trial.rolls['er'] = option
-        quick_rolls(trial, ctx.roll_budget)
     else:
         setattr(trial, field, option)
-    trial = _allocate_rolls(ctx, gear, i, trial)
+    trial = _allocate_rolls(ctx, gear, i, trial, memo)
     return trial, _score(ctx, gear, i, trial)
 
 
@@ -138,9 +146,10 @@ def optimal_artifacts(ctx, gear, i, starts=(), sweeps=3):
         seeds.append(replace(seeds[0], artifact_set=real_set))
     best = None
     best_score = None
+    memo = {}
     # Each seed is scored as given and with its free rolls re-allocated, so the result never loses to a seed.
     for seed in seeds:
-        for g in (seed, _allocate_rolls(ctx, gear, i, seed)):
+        for g in (seed, _allocate_rolls(ctx, gear, i, seed, memo)):
             value = _score(ctx, gear, i, g)
             if best_score is None or value > best_score + EPSILON:
                 best = g
@@ -154,7 +163,7 @@ def optimal_artifacts(ctx, gear, i, starts=(), sweeps=3):
                     continue
                 if field == 'er_rolls' and original.rolls.get('er', 0) == option:
                     continue
-                trial, value = _try(ctx, gear, i, original, field, option)
+                trial, value = _try(ctx, gear, i, original, field, option, memo)
                 if value > best_score + EPSILON:
                     best = trial
                     best_score = value

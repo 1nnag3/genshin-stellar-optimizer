@@ -85,7 +85,7 @@ def plan_from_key(key):
 # A search revisits the same fights many times: a profiled refine ran 213 simulations of only 65 distinct fights, and a
 # 10- or 48-entry LRU kept evicting them. Fights are cached per team instead, for the two most recent teams (a paired
 # move alternates between two), up to TEAM_CACHE fights each. Results are identical; only repeated simulations are skipped.
-TEAM_CACHE = 128
+TEAM_CACHE = 256
 _TEAMS = OrderedDict()
 
 
@@ -125,10 +125,11 @@ class FightContext:
         self.plan = plan
         self.scenario = scenario
         self.roll_budget = roll_budget
-        self.holder = SimpleNamespace(names=self.names)
+        self.holder = SimpleNamespace(names=self.names, scenario=self.scenario)
         self.cons_key = tuple((m.name, m.cons, m.signature) for m in self.members)
         self.plan_key = plan_key(plan)
         self._ev_cache = {}
+        self._er_cap_cache = {}
 
     def uses_burst(self, name):
         return bool(self.plan.q_every.get(name, 0))
@@ -148,10 +149,14 @@ class FightContext:
         out = {}
         b = budget(self.roll_budget)
         for name, g in zip(self.names, gear):
-            top = copy.deepcopy(g)
-            top.sands = 'er'
-            top.rolls = {'er': b['max_per_type']}
-            out[name] = base_stats(name, top, self.holder, self.roll_budget)['er']
+            if g.artifact_stats is not None:
+                out[name] = base_stats(name, g, self.holder, self.roll_budget)['er']
+                continue
+            key = (name, g.weapon, g.artifact_set)
+            if key not in self._er_cap_cache:
+                top = replace(g, sands='er', rolls={'er': b['max_per_type']})
+                self._er_cap_cache[key] = base_stats(name, top, self.holder, self.roll_budget)['er']
+            out[name] = self._er_cap_cache[key]
         return out
 
     def ev(self, gear):
@@ -166,11 +171,16 @@ class FightContext:
             self._ev_cache[profile].er_cap = self.er_cap(gear)
         return self._ev_cache[profile]
 
-    def dps(self, gear):
+    def fitted_eval(self, gear):
+        """Return the scored gear and its evaluator, fitting ER without changing the caller's gear."""
         if self.scenario.require_bursts:
-            # The rotation sets the ER floor: score the build raised to it (on a copy; the caller's gear is unchanged).
-            gear = fit_er(self, copy.deepcopy(gear), self.roll_budget)
-        return self.ev(gear).dps(gear)
+            gear = [replace(g, rolls=g.rolls.copy()) if g.artifact_stats is None else g for g in gear]
+            return gear, _fit_er(self, gear, self.roll_budget)
+        return gear, self.ev(gear)
+
+    def dps(self, gear):
+        gear, ev = self.fitted_eval(gear)
+        return ev.dps(gear)
 
 
 # === Initial Gear & Roll Helpers ==============================================
@@ -257,14 +267,19 @@ def normalize_gear(g, quality='high'):
     return g
 
 
-def quick_rolls(g, quality='high'):
+def quick_rolls(g, quality='high', name=None):
     b = budget(quality)
     er = min(g.rolls.get('er', 0), b['max_per_type'])
     left = b['liquid'] - er
     g.rolls = {'er': er}
-    order = ('em', 'cd', 'cr', 'atk_pct') if g.circlet == 'em' else ('cd', 'cr', 'atk_pct', 'em')
+    is_vody = name == 'Vody' or 'hp_pct' in (g.sands, g.goblet, g.circlet)
+    order = (
+        ('hp_pct', 'cd', 'cr', 'em') if is_vody
+        else ('em', 'cd', 'cr', 'atk_pct') if g.circlet == 'em'
+        else ('cd', 'cr', 'atk_pct', 'em')
+    )
     for k in order:
-        value = min(b['max_per_type'], (left + 1) // 2 if k == 'cd' and g.circlet != 'em' else left)
+        value = min(b['max_per_type'], (left + 1) // 2 if k == 'cd' and g.circlet != 'em' and not is_vody else left)
         g.rolls[k] = value
         left -= value
         if left <= 0:
@@ -276,8 +291,20 @@ def initial_gear(ctx):
     furnace = next((n for n in ('CMC', 'Danica', 'Alyosha', 'Odette', 'Tsaritsa', 'Diona', 'Valeriy', 'Mitya') if n in ctx.names), None)
     ans = []
     for m in ctx.members:
-        options = weapons_for(m.name, m.signature, ctx.scenario.allow_battle_pass)
-        name = DEFAULT_WEAPONS[m.name] if DEFAULT_WEAPONS[m.name] in options else options[0]
+        options = (
+            account_weapons(m.name, m.signature, ctx.scenario)
+            if ctx.scenario.account
+            else weapons_for(m.name, m.signature, ctx.scenario.allow_battle_pass)
+        )
+        if not options:
+            options = weapons_for(m.name, m.signature, ctx.scenario.allow_battle_pass)
+        preferred = DEFAULT_WEAPONS[m.name]
+        # Respect copy counts across already-picked teammates; fall back to the first option only if none has room.
+        name = next(
+            (w for w in ([preferred] + [x for x in options if x != preferred])
+             if w in options and weapon_room(w, ans, len(ans), ctx.scenario)),
+            options[0],
+        )
         aset = (
             'VV' if m.name == 'Sucrose' else
             'SP' if m.name in ('Vesna', 'Mizuki') else
@@ -324,9 +351,7 @@ def alt_gear_seeds(ctx):
 
 
 def _result(alloc, ctx, gear, stage):
-    if ctx.scenario.require_bursts:
-        gear = fit_er(ctx, copy.deepcopy(gear), ctx.roll_budget)   # the result keeps the build raised to the ER floor
-    ev = ctx.ev(gear)
+    gear, ev = ctx.fitted_eval(gear)
     er = {n: base_stats(n, g, ctx.holder, ctx.roll_budget)['er'] for n, g in zip(ctx.names, gear)}
     return Result(alloc, ev.dps(gear), copy.deepcopy(gear), copy.deepcopy(ctx.plan), ev.tl, burst_summary(ev.tl), er, stage)
 
@@ -384,6 +409,16 @@ CARRY_FIELD_S = (6., 8., 10., 12., 14., 16., 18.)
 
 
 def rotation_trials(members, plan, openings=True, free_beams=False):
+    """Try each distinct rotation once, in search order."""
+    seen = set()
+    for trial in _rotation_trials(members, plan, openings, free_beams):
+        key = plan_key(trial)
+        if key not in seen:
+            seen.add(key)
+            yield trial
+
+
+def _rotation_trials(members, plan, openings, free_beams):
     if plan.carry_mode:
         support = [n for n in plan.order if n != plan.carry_mode]
         for order in permutations(support):
@@ -489,6 +524,10 @@ def search_gear(ctx, gear, sweeps=1, rolled=False):
             for field, options in fields:
                 original = copy.deepcopy(gear[i])
                 best = copy.deepcopy(original)
+                field_best = best_score
+                if field == 'weapon' and (original.weapon not in weapon_pool or not weapon_room(original.weapon, gear, i, ctx.scenario)):
+                    # Evict an illegal starting weapon (unowned or over copy limit) in favour of the best legal option.
+                    field_best = -1.
                 for option in options:
                     if field != 'er_rolls' and getattr(original, field) == option:
                         continue
@@ -497,12 +536,13 @@ def search_gear(ctx, gear, sweeps=1, rolled=False):
                     trial = copy.deepcopy(original)
                     if field == 'er_rolls':
                         trial.rolls['er'] = option
-                        quick_rolls(trial, ctx.roll_budget)
+                        quick_rolls(trial, ctx.roll_budget, name=n)
                     else:
                         setattr(trial, field, option)
                     gear[i] = trial
                     value = ctx.dps(gear)
-                    if value > best_score + 1e-5:
+                    if value > field_best + 1e-5:
+                        field_best = value
                         best_score = value
                         best = copy.deepcopy(trial)
                         changed = True
@@ -565,7 +605,7 @@ def rotation_er(tl, name, er_now, counted=None):
             from .data import character
             c = cost or character(name)['energy_cost']
             if raw <= 0:
-                return None
+                continue
             need = max(need or 0., (c - flat) / raw)
     return need
 
@@ -588,6 +628,11 @@ def fit_er(ctx, gear, quality='high'):
     search can still add ER where it pays. Changes gear in place and returns it."""
     if not ctx.scenario.require_bursts:
         return gear
+    _fit_er(ctx, gear, quality)
+    return gear
+
+
+def _fit_er(ctx, gear, quality):
     b = budget(quality)
     for _ in range(5):
         ev = ctx.ev(gear)
@@ -598,6 +643,8 @@ def fit_er(ctx, gear, quality='high'):
         for n in short:
             i = ctx.names.index(n)
             g = gear[i]
+            if g.artifact_stats is not None:
+                continue
             er_now = base_stats(n, g, ctx.holder, quality)['er']
             need = rotation_er(tl, n, er_now, counted)
             if need is None:
@@ -609,13 +656,13 @@ def fit_er(ctx, gear, quality='high'):
                 elif g.sands != 'er':
                     g.sands = 'er'
                     g.rolls['er'] = 0
-                    quick_rolls(g, quality)
+                    quick_rolls(g, quality, name=n)
                 else:
                     break
                 changed = True
         if not changed:
-            break
-    return gear
+            return ev
+    return ctx.ev(gear)
 
 
 def refine(alloc, seed, scenario=BASELINE, quality='high', deep=False):
@@ -632,6 +679,8 @@ def refine(alloc, seed, scenario=BASELINE, quality='high', deep=False):
     ctx = FightContext(members, best.plan, scenario, quality)
     gear = copy.deepcopy(best.gear)
     search_gear(ctx, gear, sweeps=2 if deep else 1)
+    # Fit ER before optimizing remaining substats so require_bursts doesn't zero out every roll choice.
+    fit_er(ctx, gear, quality)
     # Marginal stat rolls use one timeline; then the real CR/ER profile is replayed.
     previous = copy.deepcopy(gear)
     before = ctx.dps(gear)
@@ -644,6 +693,7 @@ def refine(alloc, seed, scenario=BASELINE, quality='high', deep=False):
     if deep:
         for alt in alt_gear_seeds(ctx):
             search_gear(ctx, alt, sweeps=1)
+            fit_er(ctx, alt, quality)
             prev_alt = copy.deepcopy(alt)
             before_alt = ctx.dps(alt)
             optimize_rolls(ctx.ev(alt), alt, passes=1)
@@ -662,13 +712,18 @@ def refine(alloc, seed, scenario=BASELINE, quality='high', deep=False):
     return best
 
 
-def strip_er(g, quality='high'):
+def strip_er(g, quality='high', name=None):
     """The same build with no ER substat rolls and no ER sands (the freed rolls redistributed by quick_rolls)."""
     g = copy.deepcopy(g)
     g.rolls.pop('er', None)
     if g.sands == 'er':
-        g.sands = 'atk_pct'
-    quick_rolls(g, quality)
+        if name == 'Vody' or 'hp_pct' in (g.goblet, g.circlet):
+            g.sands = 'hp_pct'
+        elif name in ('Mitya', 'Sucrose', 'Mizuki') or g.circlet == 'em':
+            g.sands = 'em'
+        else:
+            g.sands = 'atk_pct'
+    quick_rolls(g, quality, name=name)
     return g
 
 
@@ -723,7 +778,7 @@ def cadence_fit(alloc, best, scenario=BASELINE, quality='high'):
             plan = replace(best.plan, q_every={**best.plan.q_every, n: cadence})
             ctx = FightContext(members, plan, scenario, quality)
             base = copy.deepcopy(best.gear)
-            base[i] = strip_er(base[i], quality)
+            base[i] = strip_er(base[i], quality, name=n)
             if cadence != WHEN_AVAILABLE:
                 trials = [fit_er(ctx, copy.deepcopy(base), quality)]
             else:

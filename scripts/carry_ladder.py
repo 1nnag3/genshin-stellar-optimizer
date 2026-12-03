@@ -23,11 +23,12 @@ sys.path.insert(0,str(ROOT/'src'))
 from gdu.account import PARTNER_C6,compositions,partner_rule_ok
 from gdu.characters import Allocation,char_gold
 from gdu.constants import ELEMENT
+from gdu.data import write_json_atomic
 from gdu.evaluate import Gear
-from gdu.optimizer import FightContext,SETS_BY_ELEMENT,_result,initial_gear,normalize_gear,quick_rolls,refine,rotation_trials
+from gdu.optimizer import FightContext,SETS_BY_ELEMENT,_result,initial_gear,normalize_gear,quick_rolls,refine,rotation_trials,weapon_room
 from gdu.rotation import BASELINE,Plan,carry_plan,default_plan,honor_plan,mitya_plan,mizuki_plan
 from gdu.unified_pipeline import lower_priority,record
-from gdu.weapons import signature_of,weapons_for
+from gdu.weapons import account_weapons,signature_of,weapons_for
 from search_pruning import Plateau,within
 SC = replace(BASELINE,free_beams=True,name='carry_ladder')
 OUT = ROOT/'results/unified/carry_ladder'
@@ -103,18 +104,16 @@ def builds():
 
 def start_gear(carry,members):
     gear = initial_gear(FightContext(members,PLANS[carry](members),SC))
-    used = set()
     out = []
     B = builds()
     for m,g in zip(members,gear):
-        pool = weapons_for(m.name,m.signature,SC.allow_battle_pass)
+        pool = account_weapons(m.name,m.signature,SC) if SC.account else weapons_for(m.name,m.signature,SC.allow_battle_pass)
         if m.name in B and B[m.name]['artifact_set'] in SETS_BY_ELEMENT[ELEMENT[m.name]]:
             b = copy.deepcopy(B[m.name])
             b['weapon'] = signature_of(m.name) if m.signature else b['weapon'] if b['weapon'] in pool else g.weapon
             g = Gear(**b)
-        if g.weapon in used or g.weapon not in pool:
-            g.weapon = next(w for w in pool if w not in used)
-        used.add(g.weapon)
+        if g.weapon not in pool or not weapon_room(g.weapon,out,len(out),SC):
+            g.weapon = next((w for w in pool if weapon_room(w,out,len(out),SC)),pool[0])
         out.append(normalize_gear(g))
     return out
 
@@ -150,10 +149,10 @@ def grid(job):
     return best[0],m,asdict(best[1])
 
 
-def finish(res,m):
+def finish(res,m,carry=None):
     rec = record(res,SC)
     rec['gold_from_scratch'] = gold_of(m)
-    rec['target'] = carry_of(m)
+    rec['target'] = carry or carry_of(m)
     return rec
 
 
@@ -163,12 +162,12 @@ def refine_job(job):
     alloc = Allocation(tuple(m))
     ms = team_of(m)
     gear = [normalize_gear(Gear(**g)) for g in gear_] if gear_ else start_gear(carry,ms)
-    return m,finish(refine(alloc,_result(alloc,FightContext(ms,Plan(**plan),SC),gear,'screen'),SC,deep=False),m)
+    return m,finish(refine(alloc,_result(alloc,FightContext(ms,Plan(**plan),SC),gear,'screen'),SC,deep=False),m,carry=carry)
 
 
 def stat_options(n,field):
     vody = n=='Vody'
-    return dict(sands=['hp_pct','er','em'] if vody else ['atk_pct','em','er'],goblet=['hp_pct','em','elemental'] if vody else ['atk_pct','em','elemental'],circlet=['hp_pct','cr','cd'] if vody else ['atk_pct','cr','cd'])[field]
+    return dict(sands=['hp_pct','er','em'] if vody else ['atk_pct','em','er'],goblet=['hp_pct','em','elemental'] if vody else ['atk_pct','em','elemental'],circlet=['hp_pct','cr','cd'] if vody else ['atk_pct','cr','cd','em'])[field]
 
 
 def ils(job):
@@ -184,24 +183,24 @@ def ils(job):
         n = ms[i].name
         move = rng.choice(('weapon','weapon','set','set','stat','er','plan','plan'))
         if move=='weapon':
-            taken = {g.weapon for j,g in enumerate(gear) if j!=i}
-            pool = [w for w in weapons_for(n,ms[i].signature,SC.allow_battle_pass) if w not in taken]
+            wpool = account_weapons(n,ms[i].signature,SC) if SC.account else weapons_for(n,ms[i].signature,SC.allow_battle_pass)
+            pool = [w for w in wpool if weapon_room(w,gear,i,SC)]
             if pool:
                 gear[i].weapon = rng.choice(pool)
         elif move=='set':
-            gear[i].artifact_set = rng.choice(SETS_BY_ELEMENT[ELEMENT[n]])
+            gear[i].artifact_set = rng.choice(SETS_BY_ELEMENT[ELEMENT[n]] + (['RW'] if SC.account else []))
         elif move=='stat':
             f = rng.choice(('sands','goblet','circlet'))
             setattr(gear[i],f,rng.choice(stat_options(n,f)))
         elif move=='er':
             gear[i].rolls['er'] = rng.choice((0,2,4,6,8,10))
-            quick_rolls(gear[i])
+            quick_rolls(gear[i],name=n)
         else:
             trials = list(rotation_trials(ms,plan,openings=False,free_beams=True))
             if trials:
                 plan = rng.choice(trials)
     gear = [normalize_gear(g) for g in gear]
-    return m,finish(refine(alloc,_result(alloc,FightContext(ms,plan,SC),gear,'ils'),SC,deep=False),m)
+    return m,finish(refine(alloc,_result(alloc,FightContext(ms,plan,SC),gear,'ils'),SC,deep=False),m,carry=carry)
 
 
 def seed_rows(carry):
@@ -238,7 +237,7 @@ if __name__=='__main__':
     file = out/'state.json'
     state = json.loads(file.read_text()) if file.exists() else {}
     def save():
-        file.write_text(json.dumps(state),encoding='utf-8')
+        write_json_atomic(file, state)
     def keep(m,rec,label):
         k = str(m)
         if k not in state or rec['dps']>state[k]['dps']+.5:
@@ -260,8 +259,8 @@ if __name__=='__main__':
             keepers = {}
             for g in range(1,9):
                 # Only teams within 70% of the level's leader go on, plus each team's best, capped at --grid.
-                level = within([x for x in scored if gold_of(x[1])==g],groups=lambda m:tuple(n for n,_,_ in m))
-                for _,m in level[:a.grid]:
+                level = within([x for x in scored if gold_of(x[1])==g],groups=lambda m:tuple(n for n,_,_ in m),limit=a.grid)
+                for _,m in level:
                     keepers[str(m)] = m
             graded = sorted(pool.map(grid,[(carry,m) for m in keepers.values()],chunksize=2),key=lambda x:-x[0])
             print(f'{carry}: screened and graded {len(graded)} in {time.time()-t0:.0f}s',flush=True)

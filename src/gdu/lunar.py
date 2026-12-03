@@ -15,7 +15,7 @@ import json
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 import numpy as np
-from .constants import ELECTRO, HYDRO, ANEMO, CRYO
+from .constants import ELECTRO, HYDRO, ANEMO, CRYO, NEUTRAL
 from .reactions import reaction_multiplier, polestar_bonus
 from .damage import res_multiplier, def_multiplier
 
@@ -78,7 +78,7 @@ class Fight:
         base_sets[fourth] = 'VV' if fourth == 'Sucrose' else 'NO'
         self.sets = dict(base_sets, **(sets or {}))
         self.hits = []
-        self.w = {k: [] for k in ('flins_field', 'sucrose_swirl', 'sucrose_es', 'sucrose_cast', 'ineffa_e', 'ineffa_q', 'col_q', 'gi', 'flins_q', 'flins_electro', 'active',
+        self.w = {k: [] for k in ('flins_field', 'sucrose_swirl', 'sucrose_es', 'sucrose_cast', 'sucrose_q', 'ineffa_e', 'ineffa_q', 'col_q', 'gi', 'flins_q', 'flins_electro', 'active',
                                            'cmc_skill', 'cmc_q', 'cmc_cast', 'cmc_crystal', 'cmc_hit', 'field')}
         self._build()
 
@@ -149,6 +149,7 @@ class Fight:
                     self.w['sucrose_swirl'].append(t + 1 + 2 * k)
                 self.w['sucrose_es'].append(t + 1)
                 self.w['sucrose_cast'].append(t)
+                self.w['sucrose_q'].append(t)
                 su_q_ready = t + 20.
                 t += p.sucrose_burst_s
             else:
@@ -224,11 +225,12 @@ class Fight:
 
     def _cmc_events(self):
         """Her hits in time order. Each Cryo application onto Electro triggers Stellar-Conduct and opens or refreshes a
-        6 s Polestar Field. In a field her crystals stop (she's off field) and her javelins become Stellar-Conduct DMG."""
+        Polestar Field (7 s + 1 s Radiance grace, matching BASELINE). In a field her crystals stop and javelins deal Stellar DMG."""
         import heapq
         c = DC
         f = c['level13_factor']
-        dur = 6.
+        dur = c.get('polestar_s', 7.0)
+        grace = c.get('polestar_grace_s', 1.0)
         first_e = min(h[0] for h in self.hits if h[3] == ELECTRO) if self.cmc_conduct else 1e9
         skills = sorted(self.w['cmc_skill'])
         ev = []
@@ -254,7 +256,7 @@ class Fight:
         def trigger(x):
             if x < first_e:
                 return
-            if x <= state['field_until']:
+            if x <= state['field_until'] + grace:
                 fields[-1][1] = x + dur
             else:
                 fields.append([x, x + dur])
@@ -268,7 +270,7 @@ class Fight:
                 self.w['cmc_hit'].append(x)
                 trigger(x)
             elif kind == 'crystal':
-                if x <= state['field_until']:
+                if x <= state['field_until'] + grace:
                     continue
                 self.hit(x, S, TALENT, CRYO, c['crystal'] * f, tag='cmc_crystal')
                 self.w['cmc_hit'].append(x)
@@ -282,7 +284,7 @@ class Fight:
                     heapq.heappush(ev, (x + .25 + .14 * k, 3, 'javelin', state['frost']))
                 state['frost'] = 0
             else:
-                if x <= state['field_until']:
+                if x <= state['field_until'] + grace:
                     self.hit(x, S, STELLAR, CRYO, (c['javelin_conduct'] + c['javelin_conduct_per_frostglow'] * arg) * f, tag='cmc_jav_sc')
                 else:
                     self.hit(x, S, TALENT, CRYO, (c['javelin'] + c['javelin_per_frostglow'] * arg) * f, tag='cmc_jav')
@@ -332,12 +334,13 @@ class Fight:
             if st[1] % 3 == 1:
                 apps.append(x)
         apps = np.array(apps)
+        grace = DC.get('polestar_grace_s', 1.0)
         for a, b in self.w['field']:
-            field |= (self.t >= a) & (self.t <= b)
+            field |= (self.t >= a) & (self.t <= b + grace)
             w0 = a
             prev = None
-            while w0 < b:
-                inw = (self.t >= w0) & (self.t < min(w0 + 4., b + 1e-9))
+            while w0 < b + grace:
+                inw = (self.t >= w0) & (self.t < min(w0 + 4., b + grace + 1e-9))
                 if prev is not None:
                     mult[inw] = reaction_multiplier(prev)
                     bonus[inw] = polestar_bonus(prev)
@@ -423,7 +426,6 @@ class Fight:
         t = self.t
         self.m = {
             'flins_on': self.active == F,
-            'intent': self._within(W['flins_field'], 4., t, segments=True) & self.lc_live,
             'vv': self._after(W['sucrose_swirl'], D['artifacts']['VV']['s']),
             'suc_a1': self._after(W['sucrose_swirl'], D['Sucrose']['a1_s']),
             'suc_a4': self._after(W['sucrose_es'], D['Sucrose']['a4_s']),
@@ -435,14 +437,13 @@ class Fight:
             'br_lc': self._after(W['flins_q'], 3.5),
             'br_cd': self._within(W['flins_field'], 6., t, segments=True) & self.lc_live,
             'flins_shred': self._after(W['flins_electro'], D['Flins']['c2_shred_s']),
-            'devotion': t >= min(x for x, o in zip(self.t, self.owner) if o == C),
             'jade': self._offfield_buff(C, 5., 10.),
             'suc_c6': self._after([x for x, tg in zip(self.t, self.tag) if tg == 'suc_q'], D['Sucrose']['burst_s'] + 2.),
-            'noblesse': self._after(self.w['cmc_q'], DC['noblesse']['s']),
             'cmc_c2': self._after(self.w['cmc_crystal'], DC['c2_s']),
             'exa': self._after(self.w['cmc_hit'], DC['weapon']['on_hit_s']),
             'cmc_team': self._after(self.w['cmc_cast'], D['moonsign_team_bonus']['assumed_duration_s']),
         }
+        self._artifact_windows()
         self.m['field'], self.m['pole_mult'], self.m['pole_bonus'] = self._polestar()
         stacks = np.zeros(len(t))
         for x in W['gi']:
@@ -457,6 +458,28 @@ class Fight:
                 idx = np.searchsorted(ts, t, side='right') - 1
                 self.contrib[o] = (idx >= 0) & (t - ts[np.maximum(idx, 0)] <= win)
         self.extra = np.where(self.m['domain'], 1 + D['Columbina']['domain_extra_strike_chance'], 1.)
+
+    def _artifact_windows(self):
+        """Apply the modeled sets to the characters who are actually wearing them."""
+        sets = D['artifacts']
+        self.intent = {}
+        for key in ('intent', 'devotion', 'noblesse'):
+            self.m[key] = np.zeros(len(self.t), dtype=bool)
+        # The model uses the thundercloud strikes as the cadence of ongoing Lunar-Charged.
+        lc = self.kind == REACTION
+        burst_starts = {'Flins': self.w['flins_q'], 'Ineffa': self.w['ineffa_q'],
+                        'Columbina': self.w['col_q'], 'CMC': self.w['cmc_q'],
+                        'Sucrose': self.w['sucrose_q']}
+        for i, name in enumerate(self.names):
+            chosen = self.sets[name]
+            if chosen == 'NotSU':
+                self.intent[name] = self._after(self.t[lc & (self.active == i)], sets[chosen]['intent_s'])
+                self.m['intent'] |= self.intent[name]
+            elif chosen == 'SMS':
+                hit = (self.owner == i) & (self.element != NEUTRAL)
+                self.m['devotion'] |= self._after(self.t[hit], sets[chosen]['devotion_s'])
+            elif chosen == 'NO':
+                self.m['noblesse'] |= self._after(burst_starts[name], DC['noblesse']['s'])
 
     def _offfield_buff(self, who, after, lost):
         """Sacrificial Jade: on after more than `after` seconds off-field, lost after `lost` seconds on-field."""
@@ -531,12 +554,12 @@ class Fight:
             em = weap[name].get('em', 0.) + a.get('em', 0.)
             cr = .05 + base.get('cr', 0.) + a.get('cr', 0.) + weap[name].get('cr', 0.)
             cd = .50 + base.get('cd', 0.) + a.get('cd', 0.) + weap[name].get('cd', 0.)
-            er = 1 + a.get('er', 0.) + (.20 if self.sets[name] == 'SMS' else 0.)
+            aset = D['artifacts'].get(self.sets[name], {}) if b.artifact_stats is None else {}
+            er = 1 + a.get('er', 0.) + aset.get('er2', 0.)
             if name == 'Columbina' and 'offfield_hp_pct' in wc:
                 hp_pct = hp_pct + wc['offfield_hp_pct'] * m['jade']
                 em = em + wc['offfield_em'] * m['jade']
-            if self.sets[name] in ('NotSU', 'Aubade'):
-                em += 80
+            em += aset.get('em2', 0.)
             st[name] = dict(base_atk=base['atk'] + weap[name]['atk'], atk_pct=np.full(n, atk_pct), flat_atk=a.get('flat', 0.),
                           base_hp=base['hp'], hp_pct=np.full(n, hp_pct), flat_hp=a.get('hp_flat', 0.),
                           em=np.full(n, em), cr=np.full(n, cr), cd=np.full(n, cd), er=er)
@@ -544,10 +567,9 @@ class Fight:
         st['Columbina']['hp_pct'] = st['Columbina']['hp_pct'] + D['Columbina']['c2_hp_pct'] * m['brilliance']
         if self.fourth == 'CMC':
             st['CMC']['atk_pct'] = st['CMC']['atk_pct'] + DC['weapon']['atk_pct_on_hit'] * m['exa']
-            for name in self.names:
-                st[name]['atk_pct'] = st[name]['atk_pct'] + DC['noblesse']['team_atk_pct'] * m['noblesse']
         for name in self.names:
             x = st[name]
+            x['atk_pct'] += DC['noblesse']['team_atk_pct'] * m['noblesse']
             x['hp'] = x['base_hp'] * (1 + x['hp_pct']) + x['flat_hp']
             x['atk'] = x['base_atk'] * (1 + x['atk_pct']) + x['flat_atk']
         # Columbina C2: the active character gets ATK equal to 1% of her Max HP while Lunar Brilliance lasts.
@@ -558,10 +580,10 @@ class Fight:
         suc_em = st['Sucrose']['em'].copy() if self.fourth == 'Sucrose' else None
         for k, name in enumerate(self.names):
             x = st[name]
-            if self.sets['Columbina'] == 'SMS' or self.sets['Ineffa'] == 'SMS':
-                x['em'] = x['em'] + D['artifacts']['SMS']['party_em_ascendant'] * m['devotion']
+            x['em'] = x['em'] + D['artifacts']['SMS']['party_em_ascendant'] * m['devotion']
             if self.fourth == 'CMC':
-                x['em'] = x['em'] + DC['c2_active_em'] * m['cmc_c2'] * (self.active == k)
+                cmc_c2 = np.where(m['field'], DC.get('c2_active_em_radiance', 120), DC['c2_active_em'])
+                x['em'] = x['em'] + cmc_c2 * m['cmc_c2'] * (self.active == k)
             elif name != 'Sucrose':
                 x['em'] = x['em'] + ws['party_em'] + D['Sucrose']['a4_em_share'] * suc_em * m['suc_a4']
                 x['em'] = x['em'] + D['Sucrose']['a1_em'] * m['suc_a1']
@@ -571,7 +593,8 @@ class Fight:
         if self.fourth == 'CMC':
             st['CMC']['em'] = st['CMC']['em'] + np.minimum(DC['a4_em_cap'], DC['a4_em_per_atk'] * st['CMC']['atk'])
         st['Flins']['em'] = st['Flins']['em'] + np.minimum(D['Flins']['a4_em_cap'], D['Flins']['a4_em_per_atk'] * st['Flins']['atk'])
-        st['Flins']['cr'] = st['Flins']['cr'] + D['artifacts']['NotSU']['cr4_ascendant'] * m['intent']
+        for name, mask in self.intent.items():
+            st[name]['cr'] += D['artifacts']['NotSU']['cr4_ascendant'] * mask
         st['Flins']['cd'] = st['Flins']['cd'] + wf['cd_after_lc'] * m['br_cd']
         st['Columbina']['cr'] = st['Columbina']['cr'] + D['Columbina']['a1_cr_per_stack'] * m['lunacy']
         return st
@@ -580,7 +603,8 @@ class Fight:
         """Base bonus, party Lunar reaction bonus and elevation per hit."""
         m = self.m
         base = np.minimum(.14, .007 * st['Flins']['atk'] / 100) + np.minimum(.14, .007 * st['Ineffa']['atk'] / 100) + np.minimum(.07, .002 * st['Columbina']['hp'] / 1000)
-        party = D['artifacts']['SMS']['party_lunar'] * m['devotion'] + D['artifacts']['NotSU']['party_lunar'] * m['intent']
+        party = D['artifacts']['SMS']['party_lunar'] * m['devotion']
+        party = party + D['artifacts']['NotSU']['party_lunar'] * m['intent']
         party = party + D['Columbina']['domain_lunar_bonus'] * m['domain']
         party = party + D['weapons']['Fractured Halo R1']['party_lc_bonus_with_shield'] * m['ine_e']
         party = party + np.minimum(D['Ineffa']['c1_cap'], D['Ineffa']['c1_lc_bonus_per_100_atk'] * st['Ineffa']['atk'] / 100) * m['ine_e']
@@ -600,7 +624,8 @@ class Fight:
         e, h, o = base_res
         el = self.element
         r = np.where(el == ELECTRO, e, np.where(el == HYDRO, h, o)).astype(float)
-        r -= np.where(np.isin(el, [ELECTRO, HYDRO]), D['artifacts']['VV']['shred'] * self.m['vv'], 0.)
+        if self.sets.get('Sucrose') == 'VV':
+            r -= np.where(np.isin(el, [ELECTRO, HYDRO]), D['artifacts']['VV']['shred'] * self.m['vv'], 0.)
         r -= np.where(el == ELECTRO, D['Flins']['c2_electro_res_shred'] * self.m['flins_shred'], 0.)
         return r
 
@@ -611,6 +636,7 @@ class Fight:
         n = len(self.t)
         out = np.zeros((5, n))
         emb = lambda em: 6 * em / (em + 2000)
+        talent_burst = np.isin(self.tag, ['ineffa_q', 'col_q', 'suc_q', 'cmc_jav'])
         for k, name in enumerate(self.names):
             x = st[name]
             mask = self.owner == k
@@ -618,16 +644,21 @@ class Fight:
             crit = 1 + np.clip(x['cr'], 0, 1) * x['cd']
             tal = mask & (self.kind == TALENT)
             dmg_bonus = 0.
+            has_real = builds[name].artifact_stats is not None
             if name == 'Sucrose':
-                dmg_bonus = D['Sucrose']['base']['anemo'] + D['artifacts']['VV']['anemo2']
+                dmg_bonus = D['Sucrose']['base']['anemo'] + (D['artifacts']['VV']['anemo2'] if not has_real and self.sets.get('Sucrose') == 'VV' else 0.)
             if name == 'CMC':
-                dmg_bonus = (.466 if builds[name].goblet == 'cryo' else 0.) + DC['noblesse']['burst_dmg2'] * (self.tag == 'cmc_jav')
+                cryo_gob = .466 if not has_real and builds[name].goblet == 'cryo' else 0.
+                dmg_bonus = cryo_gob
                 sc = mask & (self.kind == STELLAR)
                 jub = np.minimum(DC['jubilee_cap'], DC['jubilee_base_per_100_atk'] * x['atk'] / 100)
                 out[k, sc] = (self.m['pole_mult'] * x['atk'] * self.mv * (1 + jub) * (1 + emb(x['em'])) * crit * resm)[sc]
-            if builds[name].artifact_stats is not None:
+            if has_real:
                 for element, key in ((ANEMO, 'anemo'), (CRYO, 'cryo'), (ELECTRO, 'electro'), (HYDRO, 'hydro')):
                     dmg_bonus = dmg_bonus + builds[name].artifact_stats.get(key, 0.) * (self.element == element)
+                dmg_bonus = dmg_bonus + builds[name].artifact_stats.get('burst_dmg', 0.) * talent_burst
+            elif self.sets[name] == 'NO':
+                dmg_bonus = dmg_bonus + DC['noblesse']['burst_dmg2'] * talent_burst
             dmg_bonus = dmg_bonus + .20 * self.m['suc_c6'] * np.isin(self.element, [ELECTRO, HYDRO])
             dmg_bonus = dmg_bonus + self.m['pole_bonus'] * np.isin(self.element, [ELECTRO, CRYO])
             out[k, tal] = (stat * self.mv * (1 + dmg_bonus) * crit * resm * DEF_MULT)[tal]

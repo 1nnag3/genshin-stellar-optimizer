@@ -5,6 +5,7 @@ import numpy as np
 
 import engine as E
 from gdu.artifacts import team_set_effects
+from gdu.constants import CRYO, ELECTRO, HYDRO, ORDINARY_SWIRL, SWIRL_REACTION
 from gdu.energy import burst_summary
 from gdu.evaluate import Gear, base_stats
 from gdu.optimizer import FightContext
@@ -28,6 +29,9 @@ def rotation_diagnostics(build: dict) -> dict:
     t = a['t']
     fight = float(tl.fight)
     summary = burst_summary(tl)
+    counted_by_char = {}
+    for _, who in ev.counted_misses():
+        counted_by_char[who] = counted_by_char.get(who, 0) + 1
 
     field_s = {n: 0.0 for n in tl.names}
     for start, end, who in tl.on_field:
@@ -43,7 +47,7 @@ def rotation_diagnostics(build: dict) -> dict:
             'character': n,
             'field_pct': round(100.0 * field_s[n] / fight, 1) if fight > 0 else 0.0,
             'casts': s['cast'],
-            'missed': s['missed'],
+            'missed': counted_by_char.get(n, 0),
             'first_cast': s['first_cast'],
             'avg_gap': s['average_gap'],
             'wasted_energy': s['wasted_energy'],
@@ -66,19 +70,40 @@ def rotation_diagnostics(build: dict) -> dict:
                 active |= np.abs(arr) > 1e-9
             buffs.append({'buff': label, 'uptime_pct': round(float(np.mean(active[m]) * 100.0), 1)})
 
-        if 'VV' in equipped_sets and 'p_res' in a:
-            vv_active = np.any(a['p_res'][:, m] < -1e-9, axis=0)
-            buffs.append({'buff': '4pc Viridescent / RES Shred', 'uptime_pct': round(float(np.mean(vv_active) * 100.0), 1)})
+        if 'VV' in equipped_sets:
+            vv_any = np.zeros(len(t), dtype=bool)
+            for i, g in enumerate(gear):
+                if g.artifact_set != 'VV':
+                    continue
+                for elem in (CRYO, HYDRO, ELECTRO):
+                    hitmask = ((a['kind'] == SWIRL_REACTION) & (elem == CRYO)) | ((a['kind'] == ORDINARY_SWIRL) & (a['element'] == elem))
+                    starts = t[hitmask & (a['owner'] == i) & (a['active_owner'] == i)].tolist()
+                    vv_any |= window_mask(t, starts, 10.0) & (a['element'] == elem)
+            buffs.append({'buff': '4pc Viridescent Venerer', 'uptime_pct': round(float(np.mean(vv_any[m]) * 100.0), 1)})
 
+        if 'p_res' in a:
+            kit_shred = np.any(a['p_res'][:, m] > 1e-9, axis=0)
+            if np.any(kit_shred):
+                buffs.append({'buff': 'Kit RES Shred', 'uptime_pct': round(float(np.mean(kit_shred) * 100.0), 1)})
+
+        owner_id = {name: idx for idx, name in enumerate(tl.names)}
         for i, (n, g) in enumerate(zip(tl.names, gear)):
             w = g.weapon
+            label = f'{w} ({E.short_display(n)})'
             if w == 'Thrilling Tales of Dragon Slayers':
-                starts, last = [], -1e9
-                for start, end, who in tl.on_field[:-1]:
-                    if who == n and end - last >= 21.0:
-                        starts.append(end)
+                by_recipient = {}
+                last = -1e9
+                for (_, end, who), (_, _, nxt) in zip(tl.on_field, tl.on_field[1:]):
+                    if who == n and nxt != n and end - last >= 20.0 - 1e-9:
+                        by_recipient.setdefault(nxt, []).append(end)
                         last = end
-                mask = window_mask(t, starts, 10.0)
+                mask = np.zeros(len(t), dtype=bool)
+                for recip, starts in by_recipient.items():
+                    if recip in owner_id:
+                        mask |= window_mask(t, starts, 10.0) & (a['owner'] == owner_id[recip])
+                if by_recipient:
+                    recips = ', '.join(E.short_display(r) for r in sorted(by_recipient))
+                    label = f'{w} ({E.short_display(n)} → {recips})'
             elif w == 'Elegy for the End':
                 fx = account_effect(w, weapon_data(w)['effect'], sc)
                 mask = elegy_mask(tl, i, fx)
@@ -89,7 +114,7 @@ def rotation_diagnostics(build: dict) -> dict:
                 mask = freedom_sworn_mask(tl, n, t)
             else:
                 continue
-            buffs.append({'buff': f'{w} ({E.short_display(n)})', 'uptime_pct': round(float(np.mean(mask[m]) * 100.0), 1)})
+            buffs.append({'buff': label, 'uptime_pct': round(float(np.mean(mask[m]) * 100.0), 1)})
 
     return {
         'characters': characters,

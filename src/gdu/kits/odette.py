@@ -51,7 +51,7 @@ class OdetteActions:
 
     def odette_skill(self, t):
         self.odette_summon_double(t)
-        self.add_hit(t, "Odette", "Skill", TALENT, CRYO, "skill", mv_atk=self.mv("Odette", "skill"), apply_tag="odette_coda")
+        self.add_hit(t, "Odette", "Skill", TALENT, CRYO, "skill", mv_atk=self.mv("Odette", "skill"), apply_tag="odette_skill")
         self.odette_particles()
 
     def odette_burst(self, t):

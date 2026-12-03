@@ -75,6 +75,9 @@ class CmcActions:
     def cmc_javelin(self, stacks):
         conduct = self.pole.active(self.now)
         direct = conduct or self.now < self.swirl_until
-        # Stellar-Conduct javelins are weaker: 66.2% plus 3.3% per Frostglow, against 99.2% plus 5.0% otherwise. C3 raises both.
-        mv = (.662 + .033 * stacks if conduct else .992 + .05 * stacks) * (85 / 72)
+        # Stellar-Conduct javelins are weaker than Swirl/talent javelins; self.mv applies C3 and owned talent levels.
+        if conduct:
+            mv = self.mv('CMC', 'javelin_sc') + self.mv('CMC', 'javelin_bonus_per_frostglow_sc') * stacks
+        else:
+            mv = self.mv('CMC', 'javelin_swirl') + self.mv('CMC', 'javelin_bonus_per_frostglow') * stacks
         self.add_hit(self.now, 'CMC', 'Javelin', STELLAR if direct else TALENT, CRYO, 'burst', mv_atk=mv, apply_tag=None if direct else 'cmc_q')

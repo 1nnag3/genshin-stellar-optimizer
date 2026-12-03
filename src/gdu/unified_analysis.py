@@ -29,7 +29,7 @@ SCENARIOS = {
  'tsaritsa_a4_all_ssw': replace(BASELINE, name='tsaritsa_a4_all_ssw', tsaritsa_swirl_a4='all_stellar'),
  'lament_off': replace(BASELINE, name='lament_off', lament='off'),
  'lament_cumulative': replace(BASELINE, name='lament_cumulative', lament='cumulative'),
- 'polestar_7s': replace(BASELINE, name='polestar_7s', field_duration=7.),
+ 'polestar_6s': replace(BASELINE, name='polestar_6s', field_duration=6.),
  'elevation_product': replace(BASELINE, name='elevation_product', elevation='multiplicative'),
  'quills_no_triggered_ssw': replace(BASELINE, name='quills_no_triggered_ssw', quill_reactions=False),
  'quills_special_scaling': replace(BASELINE, name='quills_special_scaling', quill_special=True),

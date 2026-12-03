@@ -316,6 +316,7 @@ def test_search_never_lowers_dps():
     assert ctx.dps(gear) >= before - 1e-6
 
 
+@pytest.mark.slow
 def test_stage_b_is_at_least_as_good_as_stage_a():
     alloc = Allocation((("Sandrone", 0, True), ("Tsaritsa", 2, False), ("Odette", 2, False), ("Alyosha", 6, False)))
     assert stage_b(alloc).dps >= stage_a(alloc).dps - 1e-6

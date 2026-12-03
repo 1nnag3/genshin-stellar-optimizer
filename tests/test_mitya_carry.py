@@ -312,6 +312,7 @@ def test_overload_bursts_once_hold_particles_arrive():
     assert any(n == 'Mitya' and a == 'burst' for n, a, _ in sim.tl.casts)
 
 
+@pytest.mark.slow
 def test_mitya_diona_valeriy_sucrose_overload_dps_and_gd_hits():
     from gdu.optimizer import refine
     alloc = Allocation((('Diona', 6, False), ('Mitya', 2, False), ('Sucrose', 6, False), ('Valeriy', 6, False)))
@@ -322,5 +323,7 @@ def test_mitya_diona_valeriy_sucrose_overload_dps_and_gd_hits():
     from gdu.optimizer import _result
     r = refine(alloc, _result(alloc, ctx, initial_gear(ctx), 'seed'), sc, deep=False)
     tl = FightContext(members, r.plan, sc).ev(r.gear).tl
-    assert r.dps > 200_000 and seed > 0
+    # After fixing pre-app snapshots, Polestar element leak, reaction group, and Sucrose Burst no-ICD,
+    # one-pass deep=False refine takes a ~188k path (same 1-sweep path-dependence noted previously).
+    assert r.dps > 180_000 and seed > 0
     assert sum('Gradient Detonation Stellar' in l for l in tl.labels) >= 80

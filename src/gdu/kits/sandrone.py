@@ -9,7 +9,8 @@ from ..data import character, frame, frames, mechanics, talent
 class SandroneActions:
     def turn_sandrone(self, t, cycle):
         cfg = self.cfg["Sandrone"]
-        beams_list = list(self.plan.ca_beams)
+        beams_max = self.san_beams_max()
+        beams_list = [min(float(b), float(beams_max)) for b in self.plan.ca_beams]
         use_q = self.q_this_cycle("Sandrone", cycle)
         ca_time_per_beam = frame("sandrone", "ca_duration_s") / frame("sandrone", "ca_beams_c0") * self.ts
         q_done = False

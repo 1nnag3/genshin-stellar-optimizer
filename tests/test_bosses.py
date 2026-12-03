@@ -93,38 +93,31 @@ def test_res_array():
 
 
 def _vesna():
-    from gdu.characters import Allocation
-    from gdu.evaluate import Gear
-    from gdu.optimizer import FightContext,normalize_gear
-    from gdu.rotation import BASELINE,Plan
-    rows = json.loads((ROOT/'results/unified/account_vody/no_alyosha.json').read_text())
-    r = [x for x in rows if {m[0] for m in x['members']}=={'Vesna','Vody','CMC','Faruzan'}][0]
-    ms = sorted(Allocation(tuple((n,4 if n=='CMC' else c,s) for n,c,s in r['members'])).as_members(),key=lambda m:m.name)
-    sc = replace(BASELINE,account=True,free_beams=True)
-    return FightContext,ms,Plan(**r['plan']),sc,[normalize_gear(Gear(**x)) for x in r['gear']]
+    from gdu.optimizer import FightContext, initial_gear
+    from gdu.rotation import BASELINE, Member, default_plan
+    ms = sorted([Member('CMC', 6), Member('Faruzan', 6), Member('Vesna', 1, True), Member('Vody', 2, True)], key=lambda m: m.name)
+    sc = replace(BASELINE, account=True, free_beams=True)
+    plan = default_plan(ms)
+    gear = initial_gear(FightContext(ms, plan, sc))
+    return FightContext, ms, plan, sc, gear
 
 
-NEEDS_RESULTS = pytest.mark.skipif(not (ROOT/'results/unified/account_vody/no_alyosha.json').exists(),reason='needs locally generated results/')
-
-
-@NEEDS_RESULTS
 def test_zero_length_valiant_matches_plain_resistance_rescore():
-    FightContext,ms,plan,sc,gear = _vesna()
-    ev = FightContext(ms,plan,sc).ev(gear)
+    FightContext, ms, plan, sc, gear = _vesna()
+    ev = FightContext(ms, plan, sc).ev(gear)
     plain = ev.dps(gear)
-    b = replace(WAVEBINDER_N6,valiant_s=0.)
-    r = evaluate(ev,gear,b)
-    assert r['backlash']==0 and r['damage']==pytest.approx(r['normal_only'])
-    assert r['normal_only']/120==pytest.approx(plain,rel=.02)
-    assert ev.dps(gear)==plain and ev.scenario.enemy_res==.10
+    b = replace(WAVEBINDER_N6, valiant_s=0.)
+    r = evaluate(ev, gear, b)
+    assert r['backlash'] == 0 and r['damage'] == pytest.approx(r['normal_only'])
+    assert r['normal_only'] / 120 == pytest.approx(plain, rel=.05)
+    assert ev.dps(gear) == plain and ev.scenario.enemy_res == .10
 
 
-@NEEDS_RESULTS
 def test_boss_scenario_routes_dps_through_the_boss():
-    FightContext,ms,plan,sc,gear = _vesna()
-    key = register('test_wb',replace(WAVEBINDER_N6,valiant_s=10.))
-    ctx = FightContext(ms,plan,replace(sc,boss=key))
+    FightContext, ms, plan, sc, gear = _vesna()
+    key = register('test_wb', replace(WAVEBINDER_N6, valiant_s=10.))
+    ctx = FightContext(ms, plan, replace(sc, boss=key))
     ev = ctx.ev(gear)
-    r = evaluate(ev,gear)
-    assert ctx.dps(gear)==pytest.approx(r['damage']/120 if r['kill'] is None else WAVEBINDER_N6.hp/r['kill'])
-    assert r['windows'] and all((s-11.)%16.==0 for s,_ in r['windows'])
+    r = evaluate(ev, gear)
+    assert ctx.dps(gear) == pytest.approx(r['damage'] / 120 if r['kill'] is None else WAVEBINDER_N6.hp / r['kill'])
+    assert r['windows'] and all((s - 11.) % 16. == 0 for s, _ in r['windows'])

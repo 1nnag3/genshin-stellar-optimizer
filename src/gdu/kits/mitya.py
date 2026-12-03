@@ -160,7 +160,9 @@ class MityaActions:
         for _ in range(count):
             self.beacon_last = t
             self.mitya_cr_times.append(t)
-            self.pole.expiry = max(self.pole.expiry, t + self.sc.field_duration) if self.pole.window_start is not None else self.pole.expiry
+            self.pole._roll(t)
+            if self.pole.active(t) and self.pole.window_start is not None:
+                self.pole.expiry = max(self.pole.expiry, t + self.sc.field_duration)
             if self.beacons < self.mitya_cap():
                 self.beacons += 1
             else:
@@ -191,7 +193,7 @@ class MityaActions:
         else:
             core_mult = 1.0
         self.core_mult = core_mult
-        if t <= self.mitya_core_until and self.beacons > 0:
+        if t <= self.mitya_core_until and self.live_beacons(t) > 0:
             n = self.beacons
             self.add_hit(t, "Mitya", "Core detonation", STELLAR, ELECTRO, "skill", mv_em=self.mv("Mitya", "detonate_em") * n * core_mult)
             self.mitya_consume(t, n)

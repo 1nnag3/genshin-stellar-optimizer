@@ -170,6 +170,7 @@ def test_seed_cannot_hand_over_an_unowned_signature():
 
 
 @pytest.mark.skipif(not (Path(__file__).resolve().parents[1]/'results/unified/sandrone/ranked.json').exists(),reason='studies/account_search.py needs locally generated results/')
+@pytest.mark.slow
 def test_search_never_returns_an_unowned_weapon():
     sys.path[:0] = [str(Path(__file__).resolve().parents[1]/'studies'), str(Path(__file__).resolve().parents[1]/'scripts')]
     import account_search as A
@@ -180,6 +181,7 @@ def test_search_never_returns_an_unowned_weapon():
 
 
 @pytest.mark.skipif(not (Path(__file__).resolve().parents[1]/'results/unified/sandrone/ranked.json').exists(),reason='studies/account_search.py needs locally generated results/')
+@pytest.mark.slow
 def test_account_search_can_leave_six_six_and_main_rankings_cannot():
     from gdu.optimizer import C1_FREE_BEAM_PLANS,lock_beams,rotation_trials
     sys.path[:0] = [str(Path(__file__).resolve().parents[1]/'studies'), str(Path(__file__).resolve().parents[1]/'scripts')]

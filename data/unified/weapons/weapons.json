@@ -22,7 +22,9 @@
     "ca_stellar_bonus_stack": 0.16,
     "ca_stack_max": 3,
     "ca_stack_duration_s": 5.0
-   }
+   },
+   "source": "gachabase_beta weapon pages, retrieved 2026-11-05",
+   "confidence": "beta_datamine"
   },
   "Silverdawn": {
    "id": 15517,
@@ -85,7 +87,9 @@
     "stellar_cd_at_max": 0.5,
     "energy": 4,
     "energy_icd": 3.5
-   }
+   },
+   "source": "gachabase_beta weapon pages, retrieved 2026-11-05",
+   "confidence": "beta_datamine"
   },
   "Kagura's Verity": {
    "id": 14509,
@@ -104,7 +108,9 @@
     "stack_max": 3,
     "stack_duration_s": 24.0,
     "electro_at_max": 0.12
-   }
+   },
+   "source": "gachabase_beta weapon pages, retrieved 2026-11-05",
+   "confidence": "verified_live"
   },
   "Starsealed Edict": {
    "id": 14525,
@@ -124,7 +130,9 @@
     "stack_em": 24,
     "stack_max": 3,
     "stack_sc_cd": 0.12
-   }
+   },
+   "source": "gachabase_beta weapon pages, retrieved 2026-11-05",
+   "confidence": "beta_datamine"
   },
   "Beyond the Chrysalis": {
    "name": "Beyond the Chrysalis",
@@ -275,7 +283,9 @@
     "self_reaction_em": 128,
     "self_stellar_atk_pct": 0.32,
     "duration_s": 12.0
-   }
+   },
+   "source": "gachabase_beta weapon pages, retrieved 2026-11-05",
+   "confidence": "r5_inferred"
   },
   {
    "name": "Forged by the Golden Melody",
@@ -295,7 +305,9 @@
     "cycle_period_s": 10.0,
     "contrapuntal_duration_s": 12.0,
     "contrapuntal_icd_s": 12.0
-   }
+   },
+   "source": "gachabase_beta weapon pages, retrieved 2026-11-05",
+   "confidence": "r5_inferred"
   },
   {
    "name": "Tidal Shadow",
@@ -310,7 +322,9 @@
    "effect": {
     "healed_atk_pct": 0.48,
     "duration_s": 8.0
-   }
+   },
+   "source": "gachabase_beta weapon pages, retrieved 2026-11-05",
+   "confidence": "verified_live"
   },
   {
    "name": "Prototype Archaic",
@@ -322,7 +336,9 @@
     0.276
    ],
    "class": "craftable",
-   "effect": {}
+   "effect": {},
+   "source": "gachabase_beta weapon pages, retrieved 2026-11-05",
+   "confidence": "verified_live"
   },
   {
    "name": "Blackcliff Slasher",
@@ -334,7 +350,9 @@
     0.551
    ],
    "class": "starglitter_shop",
-   "effect": {}
+   "effect": {},
+   "source": "gachabase_beta weapon pages, retrieved 2026-11-05",
+   "confidence": "verified_live"
   },
   {
    "name": "Wolf's Gravestone",
@@ -348,7 +366,9 @@
    "class": "standard",
    "effect": {
     "atk_pct": 0.2
-   }
+   },
+   "source": "gachabase_beta weapon pages, retrieved 2026-11-05",
+   "confidence": "verified_live"
   },
   {
    "name": "Skyward Pride",
@@ -362,7 +382,9 @@
    "class": "standard",
    "effect": {
     "common_dmg": 0.08
-   }
+   },
+   "source": "gachabase_beta weapon pages, retrieved 2026-11-05",
+   "confidence": "verified_live"
   },
   {
    "name": "Favonius Greatsword",
@@ -376,7 +398,9 @@
    "class": "standard",
    "effect": {
     "favonius": true
-   }
+   },
+   "source": "gachabase_beta weapon pages, retrieved 2026-11-05",
+   "confidence": "verified_live"
   },
   {
    "name": "Sacrificial Greatsword",
@@ -388,7 +412,9 @@
     0.306
    ],
    "class": "standard",
-   "effect": {}
+   "effect": {},
+   "source": "gachabase_beta weapon pages, retrieved 2026-11-05",
+   "confidence": "verified_live"
   },
   {
    "name": "Emberwell",
@@ -405,7 +431,9 @@
     "self_reaction_atk_pct": 0.32,
     "self_stellar_bonus": 0.32,
     "duration_s": 12.0
-   }
+   },
+   "source": "gachabase_beta weapon pages, retrieved 2026-11-05",
+   "confidence": "r5_inferred"
   },
   {
    "name": "Finale of the Deep",
@@ -421,7 +449,9 @@
    "effect": {
     "skill_atk_pct": 0.24,
     "duration_s": 15.0
-   }
+   },
+   "source": "gachabase_beta weapon pages, retrieved 2026-11-05",
+   "confidence": "r5_inferred"
   },
   {
    "name": "Amenoma Kageuchi",
@@ -433,7 +463,9 @@
     0.551
    ],
    "class": "craftable",
-   "effect": {}
+   "effect": {},
+   "source": "gachabase_beta weapon pages, retrieved 2026-11-05",
+   "confidence": "verified_live"
   },
   {
    "name": "The Flute",
@@ -445,7 +477,9 @@
     0.413
    ],
    "class": "standard",
-   "effect": {}
+   "effect": {},
+   "source": "gachabase_beta weapon pages, retrieved 2026-11-05",
+   "confidence": "verified_live"
   },
   {
    "name": "Lion's Roar",
@@ -459,7 +493,9 @@
    "class": "standard",
    "effect": {
     "talent_dmg_vs_electro": 0.4
-   }
+   },
+   "source": "gachabase_beta weapon pages, retrieved 2026-11-05",
+   "confidence": "verified_live"
   },
   {
    "name": "Heretic's Molten Blade",
@@ -474,7 +510,9 @@
    "r5_inferred": true,
    "effect": {
     "onfield_atk_pct": 0.36
-   }
+   },
+   "source": "gachabase_beta weapon pages, retrieved 2026-11-05",
+   "confidence": "r5_inferred"
   },
   {
    "name": "Blackcliff Longsword",
@@ -486,7 +524,9 @@
     0.368
    ],
    "class": "starglitter_shop",
-   "effect": {}
+   "effect": {},
+   "source": "gachabase_beta weapon pages, retrieved 2026-11-05",
+   "confidence": "verified_live"
   },
   {
    "name": "Favonius Sword",
@@ -500,7 +540,9 @@
    "class": "standard",
    "effect": {
     "favonius": true
-   }
+   },
+   "source": "gachabase_beta weapon pages, retrieved 2026-11-05",
+   "confidence": "verified_live"
   },
   {
    "name": "Sacrificial Sword",
@@ -512,7 +554,9 @@
     0.613
    ],
    "class": "standard",
-   "effect": {}
+   "effect": {},
+   "source": "gachabase_beta weapon pages, retrieved 2026-11-05",
+   "confidence": "verified_live"
   },
   {
    "name": "Aquila Favonia",
@@ -526,7 +570,9 @@
    "class": "standard",
    "effect": {
     "atk_pct": 0.2
-   }
+   },
+   "source": "gachabase_beta weapon pages, retrieved 2026-11-05",
+   "confidence": "verified_live"
   },
   {
    "name": "Skyward Blade",
@@ -540,7 +586,9 @@
    "class": "standard",
    "effect": {
     "cr": 0.04
-   }
+   },
+   "source": "gachabase_beta weapon pages, retrieved 2026-11-05",
+   "confidence": "verified_live"
   },
   {
    "name": "Exaiphanes Blade",
@@ -562,7 +610,9 @@
     "icd_s": 5.0,
     "cd_per_element": 0.06,
     "elements_resonated": 7
-   }
+   },
+   "source": "Fandom refinement table (2026-11-09)",
+   "confidence": "verified_live"
   },
   {
    "name": "Echoes of the Heart",
@@ -579,7 +629,9 @@
     "self_reaction_em": 120,
     "self_stellar_bonus": 0.32,
     "duration_s": 12.0
-   }
+   },
+   "source": "gachabase_beta weapon pages, retrieved 2026-11-05",
+   "confidence": "r5_inferred"
   },
   {
    "name": "The Widsith",
@@ -598,7 +650,9 @@
     "elemental": 0.96,
     "duration_s": 10.0,
     "cd_s": 30.0
-   }
+   },
+   "source": "gachabase_beta weapon pages, retrieved 2026-11-05",
+   "confidence": "verified_live"
   },
   {
    "name": "Clash of Kings",
@@ -616,7 +670,9 @@
     "skill_em": 200,
     "duration_s": 6.0,
     "icd_s": 12.0
-   }
+   },
+   "source": "gachabase_beta weapon pages, retrieved 2026-11-05",
+   "confidence": "r5_inferred"
   },
   {
    "name": "Blackcliff Agate",
@@ -628,7 +684,9 @@
     0.551
    ],
    "class": "starglitter_shop",
-   "effect": {}
+   "effect": {},
+   "source": "gachabase_beta weapon pages, retrieved 2026-11-05",
+   "confidence": "verified_live"
   },
   {
    "name": "Sacrificial Fragments",
@@ -640,7 +698,9 @@
     221
    ],
    "class": "standard",
-   "effect": {}
+   "effect": {},
+   "source": "gachabase_beta weapon pages, retrieved 2026-11-05",
+   "confidence": "verified_live"
   },
   {
    "name": "Favonius Codex",
@@ -654,7 +714,9 @@
    "class": "standard",
    "effect": {
     "favonius": true
-   }
+   },
+   "source": "gachabase_beta weapon pages, retrieved 2026-11-05",
+   "confidence": "verified_live"
   },
   {
    "name": "Eye of Perception",
@@ -666,7 +728,9 @@
     0.551
    ],
    "class": "standard",
-   "effect": {}
+   "effect": {},
+   "source": "gachabase_beta weapon pages, retrieved 2026-11-05",
+   "confidence": "verified_live"
   },
   {
    "name": "Skyward Atlas",
@@ -680,7 +744,9 @@
    "class": "standard",
    "effect": {
     "elemental": 0.12
-   }
+   },
+   "source": "gachabase_beta weapon pages, retrieved 2026-11-05",
+   "confidence": "verified_live"
   },
   {
    "name": "Lost Prayer to the Sacred Winds",
@@ -694,7 +760,9 @@
    "class": "standard",
    "effect": {
     "elemental": 0.16
-   }
+   },
+   "source": "gachabase_beta weapon pages, retrieved 2026-11-05",
+   "confidence": "verified_live"
   },
   {
    "name": "Covenant of Frost and Snow",
@@ -710,7 +778,9 @@
    "effect": {
     "skill_em": 240,
     "duration_s": 12.0
-   }
+   },
+   "source": "gachabase_beta weapon pages, retrieved 2026-11-05",
+   "confidence": "r5_inferred"
   },
   {
    "name": "Jade Vista",
@@ -727,7 +797,9 @@
     "jade_vista": true,
     "same_em": 128,
     "other_atk_pct": 0.24
-   }
+   },
+   "source": "gachabase_beta weapon pages, retrieved 2026-11-05",
+   "confidence": "r5_inferred"
   },
   {
    "name": "Favonius Warbow",
@@ -741,7 +813,9 @@
    "class": "standard",
    "effect": {
     "favonius": true
-   }
+   },
+   "source": "gachabase_beta weapon pages, retrieved 2026-11-05",
+   "confidence": "verified_live"
   },
   {
    "name": "Sacrificial Bow",
@@ -753,7 +827,9 @@
     0.306
    ],
    "class": "standard",
-   "effect": {}
+   "effect": {},
+   "source": "gachabase_beta weapon pages, retrieved 2026-11-05",
+   "confidence": "verified_live"
   },
   {
    "name": "Blackcliff Warbow",
@@ -765,7 +841,9 @@
     0.368
    ],
    "class": "starglitter_shop",
-   "effect": {}
+   "effect": {},
+   "source": "gachabase_beta weapon pages, retrieved 2026-11-05",
+   "confidence": "verified_live"
   },
   {
    "name": "The Stringless",
@@ -779,7 +857,9 @@
    "class": "standard",
    "effect": {
     "skill_burst_dmg": 0.48
-   }
+   },
+   "source": "gachabase_beta weapon pages, retrieved 2026-11-05",
+   "confidence": "verified_live"
   },
   {
    "name": "Hamayumi",
@@ -791,7 +871,9 @@
     0.551
    ],
    "class": "craftable",
-   "effect": {}
+   "effect": {},
+   "source": "gachabase_beta weapon pages, retrieved 2026-11-05",
+   "confidence": "verified_live"
   },
   {
    "name": "Skyward Harp",
@@ -805,7 +887,9 @@
    "class": "standard",
    "effect": {
     "cd": 0.2
-   }
+   },
+   "source": "gachabase_beta weapon pages, retrieved 2026-11-05",
+   "confidence": "verified_live"
   },
   {
    "name": "Amos' Bow",
@@ -817,7 +901,9 @@
     0.496
    ],
    "class": "standard",
-   "effect": {}
+   "effect": {},
+   "source": "gachabase_beta weapon pages, retrieved 2026-11-05",
+   "confidence": "verified_live"
   },
   {
    "name": "Favonius Lance",
@@ -831,7 +917,9 @@
    "class": "standard",
    "effect": {
     "favonius": true
-   }
+   },
+   "source": "gachabase_beta weapon pages, retrieved 2026-11-05",
+   "confidence": "verified_live"
   },
   {
    "name": "Song of the Vigil",
@@ -849,7 +937,9 @@
     "duration_s": 12.0,
     "self_reaction_energy": 8,
     "energy_icd": 9.0
-   }
+   },
+   "source": "gachabase_beta weapon pages, retrieved 2026-11-05",
+   "confidence": "r5_inferred"
   },
   {
    "name": "Frostbreath",
@@ -867,7 +957,9 @@
     "duration_s": 15.0,
     "others_energy": 12,
     "energy_icd": 16.0
-   }
+   },
+   "source": "gachabase_beta weapon pages, retrieved 2026-11-05",
+   "confidence": "r5_inferred"
   },
   {
    "name": "Prototype Starglitter",
@@ -879,7 +971,9 @@
     0.459
    ],
    "class": "craftable",
-   "effect": {}
+   "effect": {},
+   "source": "gachabase_beta weapon pages, retrieved 2026-11-05",
+   "confidence": "verified_live"
   },
   {
    "name": "\"The Catch\"",
@@ -894,7 +988,9 @@
    "effect": {
     "burst_dmg": 0.32,
     "burst_cr": 0.12
-   }
+   },
+   "source": "gachabase_beta weapon pages, retrieved 2026-11-05",
+   "confidence": "verified_live"
   },
   {
    "name": "Skyward Spine",
@@ -908,7 +1004,9 @@
    "class": "standard",
    "effect": {
     "cr": 0.08
-   }
+   },
+   "source": "gachabase_beta weapon pages, retrieved 2026-11-05",
+   "confidence": "verified_live"
   },
   {
    "name": "Primordial Jade Winged-Spear",
@@ -922,7 +1020,9 @@
    "class": "standard",
    "effect": {
     "atk_pct": 0.224
-   }
+   },
+   "source": "gachabase_beta weapon pages, retrieved 2026-11-05",
+   "confidence": "verified_live"
   },
   {
    "name": "Prospector's Drill",
@@ -935,7 +1035,9 @@
    ],
    "class": "weapon_banner_4star",
    "effect": {},
-   "note": "Corrected inherited craftable misclassification. Event Wish Exclusive 4-Star under HoYoWiki acquisition categories."
+   "note": "Corrected inherited craftable misclassification. Event Wish Exclusive 4-Star under HoYoWiki acquisition categories.",
+   "source": "gachabase_beta weapon pages, retrieved 2026-11-05",
+   "confidence": "verified_live"
   },
   {
    "name": "Harbinger of Dawn",

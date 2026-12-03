@@ -33,7 +33,8 @@ class ICD:
             return True
         self.count += 1
         if self.count > self.hits:
-            self.count, self.last = 1, t
+            # Standard Genshin ICD: the hit counter and time timer are independent (hit procs don't reset self.last).
+            self.count = 1
             return True
         return False
 
@@ -187,14 +188,16 @@ class ReactionEvents:
     def add_reaction_hit(self, t, owner, kind, element, mult, contributors):
         if t >= self.tl.fight:
             return
-        participants = [self.snapshot(n, t, element) for n in self.names]
+        state = self._snapshot_state(t, element)
+        participants = [self.snapshot(n, t, element, state, record_sources=n == owner) for n in self.names]
         for i, n in enumerate(self.names):
             participants[i]['quill'] = self.consume_quill(n, t, kind, element) if n in contributors else 0.
-        snap = self.snapshot(owner, t, element)
-        row = dict(t=t, owner=self.owner_id[owner], kind=kind, element=element, group=1,
+        owner_idx = self.owner_id[owner]
+        snap = participants[owner_idx]
+        row = dict(t=t, owner=owner_idx, kind=kind, element=element, group=GROUP['none'],
                  label='Stellar Swirl trigger' if kind == SWIRL_REACTION else 'Stellar Vortex' if kind == VORTEX else 'Ordinary Swirl',
                  mv_atk=0., mv_em=0., mult=mult, toast=0., reaction=1., states=participants, contributors=tuple(contributors),
-                 active_owner=self.owner_id.get(self.active_char(t), -1), **snap)
+                 active_owner=self.owner_id.get(state[0], -1), **snap)
         self.tl.rows.append(row)
         if kind in (SWIRL_REACTION, VORTEX) and 'CMC' in self.members:
             self.cmc_blade_gain(t)

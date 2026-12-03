@@ -140,8 +140,10 @@ def team_set_effects(tl: Timeline, gear) -> Dict[str, np.ndarray]:
         elif key == "NO":
             noblesse |= window_mask(t, casts(tl, name, "burst"), sets["NO"]["piece4"]["duration_s"])
         elif key == "INS":
-            # After the holder triggers a reaction (same events as Heart of the Furnace), the whole party gets EM for 8 s.
-            starts = stellar_times(tl, i) + tl.triggers.get(name, [])
+            # 4pc Instructor only triggers when the holder triggers an elemental reaction while on field (not direct Stellar hits).
+            on_segs = [(a0, b0) for a0, b0, who in tl.on_field if who == name]
+            reactions = tl.triggers.get(name, []) + getattr(tl, "other_triggers", {}).get(name, [])
+            starts = [x for x in reactions if any(a0 <= x < b0 for a0, b0 in on_segs)]
             instructor |= window_mask(t, starts, sets["INS"]["piece4"]["duration_s"])
     out["stellar"][furnace] += sets["HotF"]["piece4"]["team_stellar_bonus"]
     out["atk"][millelith] += sets["ToM"]["piece4"]["team_atk_pct"]

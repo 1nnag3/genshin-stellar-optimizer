@@ -38,10 +38,15 @@ def res_tables(b=Wolf()):
 
 
 def break_time(swirls, b=Wolf()):
-    """swirls: list of (time, 'pyro' | 'electro'). Returns when the shield breaks, or None."""
+    """swirls: list of (time, 'pyro' | 'electro'). Only Pyro and Electro Swirls damage the shield."""
     left = b.shield_u
     for x, el in sorted(swirls):
-        left -= b.swirl_u * (b.pyro_mult if el == 'pyro' else b.electro_mult)
+        if el == 'pyro':
+            left -= b.swirl_u * b.pyro_mult
+        elif el == 'electro':
+            left -= b.swirl_u * b.electro_mult
+        else:
+            continue
         if left <= 1e-9:
             return x
     return None

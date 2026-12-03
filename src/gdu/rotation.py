@@ -18,7 +18,7 @@ from typing import Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
 
-from .data import character, frame, frames, mechanics, talent, weapons as _weapons, HOLDERS, talent_ratio
+from .data import character, frame, frames, mechanics, talent, HOLDERS, talent_ratio
 from .reactions import Aura, ICD, Polestar, StellarVortex, ReactionEvents
 from .energy import EnergyLedger
 from .constants import *
@@ -224,6 +224,7 @@ class Timeline:
         self.plan: Optional[Plan] = None
         self.polestar_samples: List[Tuple[float, float, bool]] = []
         self.arrays: Dict[str, np.ndarray] = {}
+        self.boss_windows = {}
         self.window: Tuple[float, float] = (0.0, 0.0)
         self.labels: Optional[np.ndarray] = None
         self.notes: List[str] = []
@@ -232,6 +233,8 @@ class Timeline:
         self.resource_events = []
         self.swirl_events = []
         self.actions = []
+        self.freeze_times: List[float] = []
+        self.other_triggers: Dict[str, List[float]] = {}
 
     def finalize(self):
         keys = {
@@ -353,11 +356,16 @@ class Simulator(
         self.fav_credit = {n: 0. for n in self.names}
         self.weapon_stacks = {n: [] for n in self.names}
         self.chrysalis_stage = 0
-        self.effects = {w["name"]: w.get("effect", {}) for w in _weapons()["alternatives"]}
-        self.effects.update({k: v.get("effect", {}) for k, v in _weapons()["signature_weapons"].items()})
-        if getattr(scenario, "account", False):
-            from .weapons import account_effect
-            self.effects = {k: account_effect(k, v, scenario) for k, v in self.effects.items()}
+        self.effects = {}
+        self.weapon_refinements = {}
+        energy_weapons = ENERGY_WEAPONS.intersection(self.weapon.values())
+        if energy_weapons:
+            from .weapons import account_refined, owned_weapons, weapon_data
+            refined = {}
+            if scenario.account:
+                self.weapon_refinements = owned_weapons()
+                refined = account_refined(self.weapon_refinements)
+            self.effects = {w: {**weapon_data(w).get('effect', {}), **refined.get(w, {})} for w in energy_weapons}
         self.proc_last: Dict[Tuple[str, str], float] = {}
         self.fav_hits: Dict[str, int] = {n: 0 for n in self.names}
         self.tl.members = self.members
@@ -471,6 +479,8 @@ class Simulator(
         self.esc_shred_until = -1e9
         self.esc_c2_stacks = 0
         self.esc_c2_until = -1e9
+        self.esc_parfait_token = 0
+        self.esc_parfait_end = -1e9
         self.vody_quill_until = -1e9
         self.vody_anemo_until = -1e9
         self.lead = 0
@@ -551,14 +561,18 @@ class Simulator(
         t = self.now
         weapon = self.weapon.get(name)
         if weapon == 'Prototype Amber' and ability == 'burst':
+            ref = self.weapon_refinements.get(weapon, 5)
+            per_tick = 4. + 0.5 * (ref - 1)
             for delay in (2., 4., 6.):
-                self.push(t + delay, self.add_flat, t + delay, name, 6., weapon)
+                self.push(t + delay, self.add_flat, t + delay, name, per_tick, weapon)
         if weapon == 'Amenoma Kageuchi':
             seeds = [x for x in self.weapon_stacks[name] if t - x < 30.]
             if ability in ('skill', 'windborne', 'coda') and self.proc_ready(name, 'seed', 5., t):
                 seeds = (seeds + [t])[-3:]
             if ability == 'burst':
-                self.push(t + 2., self.add_flat, t + 2., name, 12. * len(seeds), weapon)
+                ref = self.weapon_refinements.get(weapon, 5)
+                per_seed = 6. * (1. + 0.25 * (ref - 1))
+                self.push(t + 2., self.add_flat, t + 2., name, per_seed * len(seeds), weapon)
                 seeds = []
             self.weapon_stacks[name] = seeds
 
@@ -599,17 +613,26 @@ class Simulator(
         return total - moved if name == "Odette" else moved
 
     # === Buff Snapshot ========================================================
-    def snapshot(self, name, t, element):
+    def _snapshot_state(self, t, element):
+        """State shared by every character's snapshot of the same hit."""
         ssc = self.pole.active(t)
         ssw = not ssc and t < self.swirl_until
-        in_field = ssc or ssw
         react, pole_bonus, _ = self.pole.state(t)
         if not ssc:
             react = 1.
             pole_bonus = 0.
+        if element not in (CRYO, ELECTRO):
+            pole_bonus = 0.
+        return self.active_char(t), ssc, ssw, react, pole_bonus, self.aura.element == 'cryo'
+
+    def snapshot(self, name, t, element, state=None, record_sources=True):
+        if state is None:
+            state = self._snapshot_state(t, element)
+        active, ssc, ssw, react, pole_bonus, cryo_aura = state
+        in_field = ssc or ssw
         s = dict(react=react, polestar=pole_bonus, in_field=float(in_field))
         stellar, atk, em, cr, cd, sc_cd, elev, res, common = 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0
-        on_field = self.owner_on_field(name, t)
+        on_field = active == name
         dan_ratio, dan_cap = 0.0, 0.0
         cons = self.__dict__.get('_cons_map')
         if cons is None:
@@ -642,7 +665,8 @@ class Simulator(
                 if name == "Odette":
                     elev += cfg["constellations"]["c6_self_elevation"]
 
-        mark("odette", s0, a0)
+        if record_sources:
+            mark("odette", s0, a0)
         s0, a0 = stellar, atk
 
         # Tsaritsa
@@ -659,7 +683,7 @@ class Simulator(
                 factor = 1.0
                 if name == "Tsaritsa":
                     factor = 0.0 if sealed else 1.0
-                elif sealed:
+                elif sharing:
                     mode = self.sc.accolade
                     triple = c >= 1 and mode in ("triple_only", "share_plus_triple")
                     if triple:
@@ -686,7 +710,8 @@ class Simulator(
             if c >= 6 and name == "Tsaritsa" and self.ts_c6h_from <= t <= self.ts_c6h_until:
                 elev += cfg["constellations"]["c6_honor_self_elevation"]
 
-        mark("tsaritsa", s0, a0)
+        if record_sources:
+            mark("tsaritsa", s0, a0)
         s0, a0 = stellar, atk
 
         # Danica
@@ -700,7 +725,10 @@ class Simulator(
             if in_field:
                 res_e += cfg["passives"]["a1_rad_electro_res"]
                 res_c += cfg["passives"]["a1_rad_cryo_res"] * self.sc.danica_cryo_res_scale
-            res += res_e if element == ELECTRO else res_c
+            if element == ELECTRO:
+                res += res_e
+            elif element == CRYO:
+                res += res_c
             if t <= self.danica_buff_until:
                 m = (cfg["constellations"]["c1_defense_mult"] if c >= 1 else 1.0) * self.sc.danica_flat_scale
                 dan_ratio = cfg["burst_atk_ratio"] * m
@@ -714,7 +742,7 @@ class Simulator(
             c = cons["Mitya"]
             overloaded = self.plan.mitya_mode == "overload"
             if not overloaded:
-                em += self.beacons * cfg["passives"]["a1_em_per_beacon"]
+                em += self.live_beacons(t) * cfg["passives"]["a1_em_per_beacon"]
             if c >= 1 and on_field:
                 cd += cfg["constellations"]["c1_active_cd"]
             if c >= 2:
@@ -722,7 +750,7 @@ class Simulator(
                     em += cfg["constellations"]["c2_overload_active_em"] if on_field else 0.0
                 else:
                     em += cfg["constellations"]["c2_team_em"]
-                if in_field:
+                if ssc and element in (CRYO, ELECTRO):
                     res += cfg["constellations"]["c2_res"]
             if name == "Mitya":
                 recent = [x for x in self.mitya_cr_times if t - x <= cfg["passives"]["a4_duration_s"]]
@@ -730,7 +758,8 @@ class Simulator(
         if "Mitya" in self.members and cons["Mitya"] >= 6:
             elev += self.cfg["Mitya"]["constellations"]["c6_elevation"]
 
-        mark("danica", s0, a0)
+        if record_sources:
+            mark("danica", s0, a0)
         s0, a0 = stellar, atk
 
         # Yae
@@ -740,7 +769,8 @@ class Simulator(
             if element == ELECTRO:
                 common += cfg["constellations"]["c1_bonus"]
 
-        mark("yae", s0, a0)
+        if record_sources:
+            mark("yae", s0, a0)
         s0, a0 = stellar, atk
 
         # Alyosha, on-field character only
@@ -753,7 +783,8 @@ class Simulator(
             if stack >= cfg["constellations"]["c6_stacks"]:
                 em += cfg["constellations"]["c6_active_em"]
 
-        mark("alyosha", s0, a0)
+        if record_sources:
+            mark("alyosha", s0, a0)
         s0, a0 = stellar, atk
 
         # Sandrone
@@ -764,11 +795,12 @@ class Simulator(
                 stellar += cfg["constellations"]["c1_stellar_bonus"]
             if c >= 6 and name == "Sandrone":
                 elev += cfg["constellations"]["c6_elevation"]
-        mark("sandrone", s0, a0)
-        sources["dan_flat_ratio"] = dan_ratio
+        if record_sources:
+            mark("sandrone", s0, a0)
+            sources["dan_flat_ratio"] = dan_ratio
 
         # Cryo resonance against a Cryo-affected target
-        if self.has_two_cryo and self.aura.element == "cryo":
+        if self.has_two_cryo and cryo_aura:
             cr += mechanics()["general"]["cryo_resonance_cr"]
 
         if 'Qiqi' in self.members and in_field:
@@ -816,7 +848,7 @@ class Simulator(
         cmc_bonus = 0.
         far_bonus = 0.
         if 'CMC' in self.members:
-            if on_field and t < self.cmc_em_until:
+            if cons['CMC'] >= 2 and on_field and t < self.cmc_em_until:
                 cmc_em = 120. if in_field else 60.
             if t < self.cmc_bonus_until and name != 'CMC':
                 cmc_bonus = self.cmc_bonus
@@ -827,7 +859,8 @@ class Simulator(
                 if t < self.far_shred_until:
                     res += .30
                 if t < self.far_until:
-                    far_bonus = .324 * (85 / 72)
+                    far_cfg = self.cfg['Faruzan']
+                    far_bonus = far_cfg['passives']['anemo_dmg_bonus_level10'] * talent_ratio(far_cfg, 'burst', cons['Faruzan'], self.talent_levels('Faruzan'))
         suc_share = 0.
         suc_c6 = 0.
         if 'Sucrose' in self.members and name != 'Sucrose':
@@ -885,7 +918,7 @@ class Simulator(
             far_bonus=far_bonus, suc_share=suc_share, suc_c6=suc_c6,
             swirl_radiance=float(ssw), vody_active=float(vactive),
             vody_heal=float(t < self.vody_heal_until), vody_horn=float(t < self.vody_horn_until),
-            wandering=float(wandering), cryo_aura=float(self.aura.element == 'cryo'),
+            wandering=float(wandering), cryo_aura=float(cryo_aura),
             **sources,
         )
         if 'Mizuki' in self.members:
@@ -909,31 +942,33 @@ class Simulator(
         assert t >= self.processed_until - 1e-9, f"hit at {t} processed after {self.processed_until}"
         self.processed_until = max(self.processed_until, t)
         self._cur = (name, label, kind)
-        snap = self.snapshot(name, t, element)
+        state = self._snapshot_state(t, element)
+        states = [self.snapshot(n, t, element, state, record_sources=n == name) for n in self.names]
+        self._cur = None
+        owner_idx = self.owner_id[name]
+        snap = states[owner_idx]
         if extra and "common" in extra:
             extra = {**extra, "common": extra["common"] + snap["common"]}
         row = dict(
-            t=t, owner=self.owner_id[name], kind=kind, element=element, group=GROUP[group],
+            t=t, owner=owner_idx, kind=kind, element=element, group=GROUP[group],
             label=f"{name}: {label}", mv_atk=mv_atk, mv_em=mv_em, mult=mult, toast=0.0,
-            reaction=float(not self.pole.active(t) and t < self.swirl_until),
-            active_owner=self.owner_id.get(self.active_char(t), -1),
+            reaction=float(state[2]),
+            active_owner=self.owner_id.get(state[0], -1),
             **snap,
         )
         row['val_ratio'] = self.val_directive(t, name, label, kind, element)
         self.val_momentum_hit(t, name, element)
         if extra:
             row.update(extra)
+            states[owner_idx].update({k: v for k, v in extra.items() if k in states[owner_idx]})
+        row['states'] = states
         triggered = False
         if kind == TALENT and apply_tag is not None:
             triggered = self.apply_element(t, name, element, apply_tag, row)
         if kind == STELLAR:
             self.on_stellar_damage(t, name, row)
-        row['states'] = [self.snapshot(n, t, element) for n in self.names]
-        self._cur = None
-        if extra:
-            row['states'][self.owner_id[name]].update({k: v for k, v in extra.items() if k in row['states'][self.owner_id[name]]})
         row['quill'] = self.consume_quill(name, t, kind, element)
-        row['states'][self.owner_id[name]]['quill'] = row['quill']
+        row['states'][owner_idx]['quill'] = row['quill']
         if 'Escoffier' in self.members:
             row['esc_c2'] = self.esc_c2_ratio(t, name, kind, element, group)
         if kind == TALENT and element == ANEMO and t < self.far_until and self.proc_ready(name, 'Faruzan A4', .8, t):
@@ -983,32 +1018,39 @@ class Simulator(
         if not weapon:
             return
         e = self.effects.get(weapon, {})
-        if e.get("favonius") and self.owner_on_field(name, t) and t - self.proc_last.get((name, 'favonius'), -1e9) >= 6.:
-            cr = float(np.clip(self.cr_profile[name] + self.snapshot(name, t, ELEMENT[name])['cr'], 0, 1))
-            aset = self.artifact_profile[name]
-            if aset == 'Starspark' and ELEMENT[name] == CRYO:
-                cr += .20 + (.20 if kind == STELLAR else 0.)
-            if aset == 'DDS' and self.pole.active(t):
-                cr += .16
-            if aset == 'SP' and any(0 <= t - x <= 10. for x in self.tl.triggers.get(name, [])):
-                cr += .16
-            cr = min(cr, 1.)
-            if self.sc.fav_mode == 'credit':
-                self.fav_credit[name] += cr
-                success = self.fav_credit[name] >= 1. - 1e-9
-            else:
-                success = self.rng[name].random() < cr
-            if success:
-                self.proc_last[(name, 'favonius')] = t
-                self.fav_credit[name] = 0.
-                self.emit_particle(t, f'Favonius ({name})', NEUTRAL, 3.)
+        if e.get("favonius") and self.owner_on_field(name, t):
+            ref = self.weapon_refinements.get(weapon, 5)
+            fav_cd = 12. - 1.5 * (ref - 1)
+            if t - self.proc_last.get((name, 'favonius'), -1e9) >= fav_cd:
+                buff_cr = self.snapshot(name, t, ELEMENT[name], record_sources=False)['cr']
+                cr = float(np.clip(self.cr_profile[name] + buff_cr, 0, 1))
+                aset = self.artifact_profile[name]
+                if aset == 'Starspark' and ELEMENT[name] == CRYO:
+                    cr += .20 + (.20 if kind == STELLAR else 0.)
+                if aset == 'DDS' and self.pole.active(t):
+                    cr += .16
+                if aset == 'SP' and any(0 <= t - x <= 10. for x in self.tl.triggers.get(name, [])):
+                    cr += .16
+                cr = min(cr, 1.)
+                proc_chance = cr * min(1.0, 0.6 + 0.1 * (ref - 1))
+                if self.sc.fav_mode == 'credit':
+                    self.fav_credit[name] += proc_chance
+                    success = self.fav_credit[name] >= 1. - 1e-9
+                else:
+                    success = self.rng[name].random() < proc_chance
+                if success:
+                    self.proc_last[(name, 'favonius')] = t
+                    self.fav_credit[name] = 0.
+                    self.emit_particle(t, f'Favonius ({name})', NEUTRAL, 3.)
         if weapon == 'Whitelake Frostfeather':
             hit = self.tl.rows[-1] if self.tl.rows else None
-            if hit and hit['group'] == 1 and t - self.proc_last.get((name, 'white_stack'), -1e9) >= .1 - 1e-8:
+            stacks = [x for x in self.weapon_stacks[name] if t - x <= e['stack_duration_s']]
+            if hit and hit['group'] == GROUP['skill'] and t - self.proc_last.get((name, 'white_stack'), -1e9) >= .1 - 1e-8:
                 self.proc_last[(name, 'white_stack')] = t
-                self.weapon_stacks[name] = [x for x in self.weapon_stacks[name] if t - x < 8] + [t]
-            if len(self.weapon_stacks[name]) >= 3 and (kind == STELLAR or triggered) and self.proc_ready(name, weapon, 3.5, t):
-                self.add_flat(t, name, 4, weapon)
+                stacks.append(t)
+            self.weapon_stacks[name] = stacks
+            if len(stacks) >= e['stack_max'] and (kind == STELLAR or triggered) and self.proc_ready(name, weapon, e['energy_icd'], t):
+                self.add_flat(t, name, e['energy'], weapon)
         if weapon == "Silverdawn" and (kind == STELLAR or triggered):
             if self.proc_ready(name, weapon, e["energy_icd"], t):
                 self.add_flat(t, name, e["energy"], weapon)
@@ -1018,7 +1060,7 @@ class Simulator(
                 self.add_flat(t, name, 5., weapon)
         if weapon == 'Exaiphanes Blade' and name == 'CMC' and self.proc_ready(name, weapon, 5., t):
             self.add_flat(t, name, 5., weapon)  # R5
-        if name == 'CMC' and kind == STELLAR and self.proc_ready(name, 'CMC C1', .5, t):
+        if name == 'CMC' and self.members['CMC'].cons >= 1 and kind == STELLAR and self.proc_ready(name, 'CMC C1', .5, t):
             self.add_flat(t, name, 5., 'CMC C1')
         if weapon == "Song of the Vigil" and triggered and self.proc_ready(name, weapon, e["energy_icd"], t):
             self.add_flat(t, name, e["self_reaction_energy"], weapon)
@@ -1076,9 +1118,14 @@ class Simulator(
         if name == 'Sucrose' and reaction and (reaction == 'stellar_swirl' or reaction.startswith('swirl_')):
             self.suc_on_swirl(t, reaction)
         if reaction == 'stellar_swirl':
+            triggered = True
             self.on_swirl_trigger(t, name, contributors)
         elif reaction and reaction.startswith('swirl_'):
+            self.tl.other_triggers.setdefault(name, []).append(t)
             self.add_reaction_hit(t, name, ORDINARY_SWIRL, HYDRO if reaction.endswith('hydro') else ELECTRO, .6, (name,))
+        elif reaction == 'freeze':
+            self.tl.freeze_times.append(t)
+            self.tl.other_triggers.setdefault(name, []).append(t)
         if 'Mizuki' in self.members and reaction and (reaction == 'stellar_swirl' or reaction.startswith('swirl_')):
             self.miz_on_swirl(t, name, reaction)
         if self.sc.swirl_reapply and reaction and (reaction == 'stellar_swirl' or reaction.startswith('swirl_')):
@@ -1168,7 +1215,7 @@ class Simulator(
         if 'Mizuki' in self.members:
             self.miz_other_hit(t, name, element)
         self.qiqi_active_hit(t, name, kind)
-        if 'Faruzan' in self.members and t < self.far_until and self.owner_on_field(name, t) and t - self.far_c6_last >= 3. - 1e-8:
+        if 'Faruzan' in self.members and self.members['Faruzan'].cons >= 6 and t < self.far_until and self.owner_on_field(name, t) and t - self.far_c6_last >= 3. - 1e-8:
             self.far_c6_last = t
             self.push(t + .03, self.far_collapse, 'C6 Collapse')
         if "Danica" in self.members and t <= self.danica_anchor_until and self.owner_on_field(name, t) and name != "Danica":
@@ -1258,10 +1305,17 @@ class Simulator(
     # Yae ------------------------------------------------------------------------
 
 
+_BASE_RANK = {
+    "Yae": 0, "Odette": 1, "Alyosha": 2, "Diona": 2, "Escoffier": 2,
+    "Danica": 3, "CMC": 3, "Beidou": 3, "Tsaritsa": 4, "Faruzan": 4,
+    "Mitya": 5, "Valeriy": 5, "Vody": 6, "Sucrose": 6, "Qiqi": 7,
+    "Sandrone": 9, "Vesna": 9, "Wriothesley": 9, "Cyno": 9, "Mizuki": 9,
+}
+
+
 def default_order(names: Sequence[str]) -> List[str]:
     """Rotation order. Odette precedes the flex slots so Splendor drains early. Mitya feeds Sandrone last."""
-    rank = {"Yae": 0, "Odette": 1, "Alyosha": 2, "Danica": 3, "Tsaritsa": 4, "Mitya": 5, "Sandrone": 9, 'CMC': 3, 'Faruzan': 4, 'Vody': 6, 'Vesna': 9, 'Diona': 2, 'Qiqi': 7, 'Valeriy': 5, 'Beidou': 3, 'Wriothesley': 9, 'Cyno': 9, 'Sucrose': 6, 'Mizuki': 9, 'Escoffier': 2}
-    return sorted(names, key=lambda n: rank[n])
+    return sorted(names, key=lambda n: _BASE_RANK.get(n, 5))
 
 
 def default_plan(members: Sequence[Member]) -> Plan:
@@ -1279,17 +1333,17 @@ def default_plan(members: Sequence[Member]) -> Plan:
 def honor_plan(members: Sequence[Member]) -> Plan:
     """Supports set up, then Tsaritsa holds the field in Blessing of Honor. Odette Bursts every second rotation at first."""
     names = [m.name for m in members]
-    rank = {"Yae": 0, "Odette": 1, "Alyosha": 2, "Danica": 3, "CMC": 3, "Faruzan": 4, "Mitya": 5, "Vody": 6, "Qiqi": 7, "Diona": 2, "Tsaritsa": 9, 'Sucrose': 6, 'Beidou': 3, 'Escoffier': 2}
+    rank = {**_BASE_RANK, "Tsaritsa": 9}
     q_every = {n: 0 if n == "Yae" else 2 if n == "Odette" else 1 for n in names}
-    return Plan(order=sorted(names, key=lambda n: rank[n]), ca_beams=[], q_every=q_every, tsaritsa_mode="honor", honor_pre=2, honor_tail=5)
+    return Plan(order=sorted(names, key=lambda n: rank.get(n, 5)), ca_beams=[], q_every=q_every, tsaritsa_mode="honor", honor_pre=2, honor_tail=5)
 
 
 def mitya_plan(members: Sequence[Member]) -> Plan:
     """Supports set up, then Mitya holds the field with an Overloaded core."""
     names = [m.name for m in members]
-    rank = {"Yae": 0, "Odette": 1, "Alyosha": 2, "Danica": 3, "CMC": 3, "Tsaritsa": 4, "Faruzan": 4, "Valeriy": 5, "Vody": 6, "Qiqi": 7, "Diona": 2, "Mitya": 9, 'Sucrose': 6, 'Escoffier': 2}
+    rank = {**_BASE_RANK, "Mitya": 9}
     q_every = {n: 0 if n == "Yae" else 2 if n == "Odette" else 1 for n in names}
-    return Plan(order=sorted(names, key=lambda n: rank[n]), ca_beams=[], q_every=q_every, mitya_mode="overload", mitya_field_s=12., mitya_min_beacons=3)
+    return Plan(order=sorted(names, key=lambda n: rank.get(n, 5)), ca_beams=[], q_every=q_every, mitya_mode="overload", mitya_field_s=12., mitya_min_beacons=3)
 
 
 CARRY_PLAN_NAMES = ('Wriothesley', 'Cyno', 'CMC')
@@ -1298,13 +1352,12 @@ CARRY_PLAN_NAMES = ('Wriothesley', 'Cyno', 'CMC')
 def carry_plan(members: Sequence[Member], carry: str) -> Plan:
     """Supports set up, then Wriothesley, Cyno or the Cryo Traveler holds the field for carry_field_s."""
     names = [m.name for m in members]
-    rank = {"Yae": 0, "Odette": 1, "Alyosha": 2, "Danica": 3, "CMC": 3, "Tsaritsa": 4, "Faruzan": 4, "Mitya": 5, "Valeriy": 5, "Vody": 6, "Qiqi": 7, "Diona": 2, "Beidou": 3, 'Sucrose': 6, 'Escoffier': 2}
     q_every = {n: 0 if n == "Yae" else 2 if n == "Odette" else 1 for n in names}
     if carry == 'Mizuki' and 'Odette' in q_every:
         # Beside Mizuki, Odette starts out Bursting every rotation, as her Burst is the team's main Cryo (assumed starting
         # point; the rotation search also tries 0 and 2).
         q_every['Odette'] = 1
-    order = sorted([n for n in names if n != carry], key=lambda n: rank[n]) + [carry]
+    order = sorted([n for n in names if n != carry], key=lambda n: _BASE_RANK.get(n, 5)) + [carry]
     return Plan(order=order, ca_beams=[], q_every=q_every, carry_mode=carry, carry_field_s=12.)
 
 

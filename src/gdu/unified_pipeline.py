@@ -4,7 +4,7 @@ from pathlib import Path
 import copy, json, time, hashlib
 from dataclasses import asdict, replace
 from concurrent.futures import ProcessPoolExecutor
-from .data import ROOT, RESULTS
+from .data import ROOT, RESULTS, write_json_atomic
 from .characters import Allocation, enumerate_allocations
 from .rotation import Plan, Scenario, BASELINE, HIGHEST_ONLY, default_plan
 from .evaluate import Gear
@@ -15,7 +15,11 @@ def lower_priority():
     try:
         if os.name == 'nt':
             import ctypes
-            ctypes.windll.kernel32.SetPriorityClass(ctypes.windll.kernel32.GetCurrentProcess(), 0x4000)
+            from ctypes import wintypes
+            kernel = ctypes.windll.kernel32
+            kernel.GetCurrentProcess.restype = wintypes.HANDLE
+            kernel.SetPriorityClass.argtypes = (wintypes.HANDLE, wintypes.DWORD)
+            kernel.SetPriorityClass(kernel.GetCurrentProcess(), 0x4000)  # BELOW_NORMAL_PRIORITY_CLASS
         else:
             os.nice(10)
     except (OSError, AttributeError):
@@ -152,7 +156,7 @@ def stage_a(target, workers=8, resume=True):
             alternates[alternate['id']] = alternate
             if i % 25 == 0 or i == len(jobs):
                 payload = dict(fingerprint=sig, complete=len(completed) == len(allocations), results=sorted(completed.values(), key=lambda r: -r['dps']), alternate_results=sorted(alternates.values(), key=lambda r: -r['dps']))
-                file.write_text(json.dumps(payload, indent=2))
+                write_json_atomic(file, payload, indent=2)
                 leader = payload['results'][0]
                 print(f'{target} A {len(completed)}/{len(allocations)}; {leader["dps"]:,.0f} DPS; {time.monotonic()-started:.1f}s', flush=True)
     return sorted(completed.values(), key=lambda r: -r['dps'])
@@ -193,7 +197,7 @@ def stage_b(target, workers=8, resume=True, limit=30):
     with ProcessPoolExecutor(max_workers=min(8, workers), initializer=lower_priority) as pool:
         for i, r in enumerate(pool.map(refinement_job, jobs, chunksize=1), 1):
             completed[(r['id'], r['scenario']['base_bonus'])] = r
-            file.write_text(json.dumps(dict(fingerprint=fingerprint(), results=list(completed.values())), indent=2))
+            write_json_atomic(file, dict(fingerprint=fingerprint(), results=list(completed.values())), indent=2)
             print(f'{target} B {i}/{len(jobs)} {r["scenario"]["base_bonus"]}: {r["dps"]:,.0f}; {time.monotonic()-started:.1f}s', flush=True)
     for mode, group in (('stack', primary), ('highest', alternate)):
         merged = {r['id']: r for r in group}
@@ -201,7 +205,7 @@ def stage_b(target, workers=8, resume=True, limit=30):
             if m == mode and r['dps'] > merged[rid]['dps']:
                 merged[rid] = r
         final = sorted(merged.values(), key=lambda r: -r['dps'])
-        (directory / ('ranked.json' if mode == 'stack' else 'ranked_highest.json')).write_text(json.dumps(final, indent=2))
+        write_json_atomic(directory / ('ranked.json' if mode == 'stack' else 'ranked_highest.json'), final, indent=2)
     return json.loads((directory / 'ranked.json').read_text())
 
 
@@ -215,7 +219,7 @@ def deepen(target, workers=8, count=5):
                 if r['dps'] > merged[r['id']]['dps']:
                     merged[r['id']] = r
                 print(f'{target} deep {r["scenario"]["base_bonus"]}: {r["dps"]:,.0f} {r["configuration"]}', flush=True)
-                (directory / filename).write_text(json.dumps(sorted(merged.values(), key=lambda r: -r['dps']), indent=2))
+                write_json_atomic(directory / filename, sorted(merged.values(), key=lambda r: -r['dps']), indent=2)
 
 
 def share_job(job):
@@ -238,7 +242,7 @@ def share_readings(target, workers=8):
                     rows[r['id']] = r
                     improved += 1
         final = sorted(rows.values(), key=lambda r: -r['dps'])
-        (directory / filename).write_text(json.dumps(final, indent=2))
+        write_json_atomic(directory / filename, final, indent=2)
         print(f'{target} shared into {filename}: {improved} improved; leader {final[0]["dps"]:,.0f} {final[0]["configuration"]}', flush=True)
 
 
@@ -271,10 +275,10 @@ def reconcile_screen_corrections(workers=8):
                 alternate[b['id']] = b
                 if i % 50 == 0:
                     print(f'{target} targeted correction {i}/{len(jobs)}', flush=True)
-        path.write_text(json.dumps(dict(fingerprint=fingerprint(), complete=True, results=sorted(primary.values(), key=lambda r: -r['dps']), alternate_results=sorted(alternate.values(), key=lambda r: -r['dps'])), indent=2))
+        write_json_atomic(path, dict(fingerprint=fingerprint(), complete=True, results=sorted(primary.values(), key=lambda r: -r['dps']), alternate_results=sorted(alternate.values(), key=lambda r: -r['dps'])), indent=2)
         log.append(dict(target=target, replayed=len(jobs), unchanged_by_audited_branch=len(unaffected), unchanged_fights_checked=min(10, len(unaffected)),
                         corrections='Sandrone C2 per-beam CRIT DMG propagated into participant arrays; Vody 30s charges, vortex-only Anemo shred, Skill/Burst talent scaling and Burst-specific bonus.'))
-    (RESULTS / 'targeted_correction_audit.json').write_text(json.dumps(log, indent=2))
+    write_json_atomic(RESULTS / 'targeted_correction_audit.json', log, indent=2)
 
 
 def rescore_job(rec):
@@ -304,14 +308,14 @@ def final_rescore(workers=8):
         a['results'] = sorted(rows[:x], key=lambda r: -r['dps'])
         a['alternate_results'] = sorted(rows[x:x + y], key=lambda r: -r['dps'])
         a['fingerprint'] = fingerprint()
-        (directory / 'screening.json').write_text(json.dumps(a, indent=2))
+        write_json_atomic(directory / 'screening.json', a, indent=2)
         refined = rows[x + y:]
-        (directory / 'refined.json').write_text(json.dumps(dict(fingerprint=fingerprint(), results=refined), indent=2))
+        write_json_atomic(directory / 'refined.json', dict(fingerprint=fingerprint(), results=refined), indent=2)
         for mode, group, file in (('stack', a['results'], 'ranked.json'), ('highest', a['alternate_results'], 'ranked_highest.json')):
             merged = {r['id']: r for r in group}
             for r in refined:
                 if r['scenario']['base_bonus'] == mode and r['dps'] > merged[r['id']]['dps']:
                     merged[r['id']] = r
             final = sorted(merged.values(), key=lambda r: -r['dps'])
-            (directory / file).write_text(json.dumps(final, indent=2))
+            write_json_atomic(directory / file, final, indent=2)
             print(target, mode, 'fully rescored leader', round(final[0]['dps']), flush=True)

@@ -36,10 +36,11 @@ class FaruzanActions:
 
     def far_burst(self):
         t = self.now
-        self.far_until = t + 22.
+        c2 = self.members['Faruzan'].cons >= 2
+        self.far_until = t + (22. if c2 else 16.)
         self.far_shred_until = t + 4.
         self.add_hit(t + .2, 'Faruzan', 'Burst', TALENT, ANEMO, 'burst', mv_atk=self.mv('Faruzan', 'burst'), apply_tag='free')
-        for k in range(1, 7):
+        for k in range(1, 7 if c2 else 5):
             self.push(t + 3 * k, self.far_pulse)
 
     def far_pulse(self):

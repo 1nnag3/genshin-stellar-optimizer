@@ -17,8 +17,10 @@ class VodyActions:
         when = self.try_burst(n, t) if self.q_this_cycle(n, cycle) else None
         if when is not None:
             t = when
-            # meropide.cn: the Song's +86.4% is its own multiplier, not part of the DMG Bonus sum.
-            self.add_hit(t + .35, n, 'Burst', TALENT, HYDRO, 'burst', mult=1.864 if t < self.vody_until else 1., extra={'mv_hp': self.mv(n, 'burst_hp')}, apply_tag='free')
+            # meropide.cn: the Song bonus is a separate, talent-scaled multiplier.
+            song_mult = 1. + self.mv(n, 'burst_bonus_in_song') if t < self.vody_until else 1.
+            self.add_hit(t + .35, n, 'Burst', TALENT, HYDRO, 'burst', mult=song_mult,
+                         extra={'mv_hp': self.mv(n, 'burst_hp')}, apply_tag='free')
             t += 1.2 * self.ts
         return t
 

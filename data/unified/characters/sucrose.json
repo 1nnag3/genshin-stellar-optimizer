@@ -5,6 +5,7 @@
   "rarity": 4,
   "signature": null,
   "source": "Gachabase character 10000043, beta page read 2026-11-13 (Lv90 stats, Lv10 talents, passives, constellations)",
+  "confidence": "beta_datamine_with_assumed_timing",
   "base": {
     "atk": 170,
     "hp": 9244,
