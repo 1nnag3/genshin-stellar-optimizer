@@ -2,7 +2,8 @@
 
 Read from app/data/account.json (characters) and app/data/owned_weapons.json (weapons), which the app writes when a
 Genshin Optimizer export (GOOD format) is imported. When a file is missing, the shipped *.sample.json is used, so a fresh
-checkout runs without anyone's account. Nothing here is specific to one player.
+checkout runs without anyone's account. Nothing here is specific to one player. For a what-if run, the environment
+variables GDU_ACCOUNT_FILE and GDU_WEAPONS_FILE point at other files; worker processes inherit them.
 
     characters() -> {name: (constellation, owns_signature)}
     weapons()    -> {weapon name: highest owned refinement}
@@ -11,6 +12,7 @@ checkout runs without anyone's account. Nothing here is specific to one player.
 from __future__ import annotations
 
 import json
+import os
 import re
 import sys
 from pathlib import Path
@@ -18,8 +20,8 @@ from typing import Dict, Tuple
 
 ROOT = Path(__file__).resolve().parents[2]
 DATA = ROOT / 'app' / 'data'
-ACCOUNT = DATA / 'account.json'
-WEAPONS = DATA / 'owned_weapons.json'
+ACCOUNT = Path(os.environ.get('GDU_ACCOUNT_FILE') or DATA / 'account.json')
+WEAPONS = Path(os.environ.get('GDU_WEAPONS_FILE') or DATA / 'owned_weapons.json')
 
 # GOOD character keys that differ from the model's names. The rest match after removing punctuation and case.
 GOOD_KEY = {'Yae': 'YaeMiko', 'Vody': 'Vodyanitsa', 'CMC': 'TravelerCryo', 'Mizuki': 'YumemizukiMizuki'}
