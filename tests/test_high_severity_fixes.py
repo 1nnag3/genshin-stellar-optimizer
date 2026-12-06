@@ -378,3 +378,23 @@ def test_start_gear_equips_bought_signature_without_saved_build(monkeypatch):
     tsaritsa = [m.name for m in with_sig].index('Tsaritsa')
     assert L.start_gear('Tsaritsa', with_sig)[tsaritsa].weapon == signature_of('Tsaritsa')
     assert L.start_gear('Tsaritsa', without)[tsaritsa].weapon != signature_of('Tsaritsa')
+
+
+def test_start_gear_gives_carry_the_ranked_weapon_and_set(monkeypatch):
+    """Without a bought signature the carry starts on the first weapon of data/unified/mechanics/carry_start_gear.json that
+    it may use, with the listed set and main stats, not a support default (2026-12-05: Tsaritsa C6R0 screened on
+    Favonius Warbow and Starspark, 385k against 654k refined, and was never refined)."""
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'scripts'))
+    import carry_ladder as L
+    from gdu.weapons import account_weapons, signature_of
+    monkeypatch.setattr(L, 'SC', replace(L.SC, account=True))
+    monkeypatch.setattr(L, 'BUILDS', {'Yae': {'weapon': 'The Widsith', 'artifact_set': 'HotF', 'sands': 'atk_pct', 'goblet': 'atk_pct', 'circlet': 'cr', 'rolls': {'cr': 10, 'cd': 10}}})
+    row = L.start_gear_table()['Tsaritsa']
+    team = L.team_of((('Alyosha', 6, False), ('Odette', 2, False), ('Tsaritsa', 6, False), ('Yae', 1, False)))
+    i = [m.name for m in team].index('Tsaritsa')
+    g = L.start_gear('Tsaritsa', team)[i]
+    pool = account_weapons('Tsaritsa', False, L.SC)
+    assert g.weapon == next(w for w in row['weapons'] if w in pool)
+    assert (g.artifact_set, g.sands, g.goblet, g.circlet) == (row['artifact_set'], row['sands'], row['goblet'], row['circlet'])
+    bought = L.team_of((('Alyosha', 6, False), ('Odette', 2, False), ('Tsaritsa', 6, True), ('Yae', 1, False)))
+    assert L.start_gear('Tsaritsa', bought)[i].weapon == signature_of('Tsaritsa')

@@ -119,7 +119,42 @@ def start_gear(carry,members):
         if g.weapon not in pool or not weapon_room(g.weapon,out,len(out),SC):
             g.weapon = next((w for w in pool if weapon_room(w,out,len(out),SC)),pool[0])
         out.append(normalize_gear(g))
+    carry_start(carry,members,out)
     return out
+
+
+START_GEAR_FILE = ROOT/'data/unified/mechanics/carry_start_gear.json'
+START_GEAR = {}
+
+
+def start_gear_table():
+    """data/unified/mechanics/carry_start_gear.json (scripts/rank_carry_weapons.py), read once."""
+    if not START_GEAR and START_GEAR_FILE.exists():
+        START_GEAR.update(json.loads(START_GEAR_FILE.read_text(encoding='utf-8')))
+    return START_GEAR
+
+
+def carry_start(carry,members,gear):
+    """Give the carry the ranked starting gear, in place: the first weapon in carry_start_gear.json's list that is in the
+    carry's pool with a copy free (unless the team buys the signature, which it keeps), and the listed set and main stats.
+
+    Without this the screen started a carry with no saved build on a support default (Tsaritsa: Favonius Warbow, Starspark)
+    unless the team bought the signature, so every R0 team screened far below its refined score: Tsaritsa C6R0 / Odette C2R0 /
+    Alyosha C6R0 / Yae C1R0 screened 385k and refined to 654k, behind R1 teams that already held Silverdawn (2026-12-05).
+    The list is a model ranking over the Generic ladder's builds; refinement searches the carry's gear again anyway."""
+    row = start_gear_table().get(carry)
+    i = next((k for k,m in enumerate(members) if m.name==carry),None)
+    if row is None or i is None:
+        return
+    m = members[i]
+    g = copy.deepcopy(gear[i])
+    if not m.signature:
+        pool = account_weapons(m.name,False,SC) if SC.account else weapons_for(m.name,False,SC.allow_battle_pass)
+        g.weapon = next((w for w in row['weapons'] if w in pool and weapon_room(w,gear,i,SC)),g.weapon)
+    g.artifact_set = row['artifact_set']
+    g.sands,g.goblet,g.circlet = row['sands'],row['goblet'],row['circlet']
+    quick_rolls(g,name=m.name)
+    gear[i] = normalize_gear(g)
 
 
 def quick(job):
