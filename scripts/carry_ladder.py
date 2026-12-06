@@ -112,6 +112,10 @@ def start_gear(carry,members):
             b = copy.deepcopy(B[m.name])
             b['weapon'] = signature_of(m.name) if m.signature else b['weapon'] if b['weapon'] in pool else g.weapon
             g = Gear(**b)
+        # A team that buys the signature starts with it, also for a character with no saved build; otherwise the screen
+        # scores the signature gold as wasted and drops those teams (2026-12-05: Tsaritsa C6R1 screened like C6R0).
+        if m.signature and signature_of(m.name) in pool:
+            g.weapon = signature_of(m.name)
         if g.weapon not in pool or not weapon_room(g.weapon,out,len(out),SC):
             g.weapon = next((w for w in pool if weapon_room(w,out,len(out),SC)),pool[0])
         out.append(normalize_gear(g))

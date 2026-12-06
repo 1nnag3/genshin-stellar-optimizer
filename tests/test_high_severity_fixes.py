@@ -361,3 +361,20 @@ def test_cheapest_clear_dedupes_count_filters_offfield_supports_and_falls_back_t
     monkeypatch.setattr(E, 'library', lambda: {'teams': {}})
     monkeypatch.setattr(E, 'my_builds', lambda: {})
     assert E.saved_build_count() > 0
+
+
+def test_start_gear_equips_bought_signature_without_saved_build(monkeypatch):
+    """A team that buys a signature starts the screen with it, even for a character with no saved build (2026-12-05:
+    Tsaritsa C6R1 was screened with a generic bow, scored like C6R0, and never refined)."""
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'scripts'))
+    import carry_ladder as L
+    from gdu.weapons import signature_of
+    # Account mode (the bug didn't show in Generic), with a saved build for someone else only, so builds() doesn't read
+    # results/ and Tsaritsa has none.
+    monkeypatch.setattr(L, 'SC', replace(L.SC, account=True))
+    monkeypatch.setattr(L, 'BUILDS', {'Yae': {'weapon': 'The Widsith', 'artifact_set': 'HotF', 'sands': 'atk_pct', 'goblet': 'atk_pct', 'circlet': 'cr', 'rolls': {'cr': 10, 'cd': 10}}})
+    with_sig = L.team_of((('Alyosha', 6, False), ('Odette', 2, False), ('Tsaritsa', 6, True), ('Yae', 1, False)))
+    without = L.team_of((('Alyosha', 6, False), ('Odette', 2, False), ('Tsaritsa', 6, False), ('Yae', 1, False)))
+    tsaritsa = [m.name for m in with_sig].index('Tsaritsa')
+    assert L.start_gear('Tsaritsa', with_sig)[tsaritsa].weapon == signature_of('Tsaritsa')
+    assert L.start_gear('Tsaritsa', without)[tsaritsa].weapon != signature_of('Tsaritsa')
