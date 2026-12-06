@@ -8,6 +8,7 @@ import pytest
 
 from gdu.owned import norm
 from gdu.teams import TEAMS, build_from_good, default_builds, optimize, simulate
+from gdu.teams.stygian import dire_estimates
 
 
 @pytest.mark.parametrize('key,reaction', [
@@ -113,10 +114,28 @@ def test_specialized_archetypes_render_and_neuvillette_picks_any_three():
     for key in TEAMS:
         at.selectbox(key='_calculator_archetype').set_value(key).run()
         assert not at.exception and at.metric[0].label == 'Dummy DPS'
+        bosses = next(tab for tab in at.tabs if tab.label == 'Bosses')
+        assert set(bosses.dataframe[0].value['Boss']) == {
+            'Rulers of the Chizhang Mountains', 'Calamity-Spawned Ancient Tree',
+        }
     at.multiselect(key='_neuvillette_supports').set_value(['Vody', 'Kazuha', 'Xilonen']).run()
     assert not at.exception and at.metric[0].label == 'Dummy DPS'
     at.multiselect(key='_neuvillette_supports').set_value(['Kazuha']).run()
     assert not at.exception and any('three supports' in message.value for message in at.info)
+
+
+def test_dire_encounters_use_specialized_shields_and_geo_application():
+    mavuika = dire_estimates(simulate('mavuika'))
+    pyro_counter, cryo_counter = mavuika['Chizhang']['counters']
+    assert pyro_counter == 0 and cryo_counter > 0
+
+    flins = dire_estimates(simulate('flins'))
+    assert flins['Chizhang']['counters'] == (0, 0)
+    assert flins['Ancient Tree']['initial_break'] is None
+
+    tree = dire_estimates(simulate('zibai'))['Ancient Tree']
+    assert 0. < tree['initial_break'] < tree['root_at'] < tree['root_break'] < 120.
+    assert 0. < tree['share'] <= 1.
 
 
 def test_weapon_stats_and_empty_slot_label():

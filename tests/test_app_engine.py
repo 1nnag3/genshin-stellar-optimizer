@@ -62,6 +62,13 @@ def test_library_lookup_and_bosses_synthetic(monkeypatch):
     rows = E.boss_times(b)
     assert {r['boss'] for r in rows} >= {'Chimeric Shellspinner', 'Guardian Blade', 'Wavebinder: Stormfang', 'Radiant Moongecko'}
     assert all(r['verdict'] in ('Clears', 'Tight', 'Fails') for r in rows)
+    leaked_rows = {r['boss']: r for r in rows if r['version'] == '7.4'}
+    assert set(leaked_rows) == {'Rulers of the Chizhang Mountains', 'Calamity-Spawned Ancient Tree'}
+    for name, boss_key in (('Rulers of the Chizhang Mountains', 'Chizhang'),
+                           ('Calamity-Spawned Ancient Tree', 'Ancient Tree')):
+        row = leaked_rows[name]
+        assert 'unconfirmed 7.4 leak' in row['note']
+        assert (row['model'], row['share']) == E.boss_time(b, boss_key)
 
 
 @pytest.mark.skipif(not E.LIBRARY.exists(), reason='library not built')

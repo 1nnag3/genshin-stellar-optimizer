@@ -13,7 +13,8 @@ if E.saved_build_count() == 0:
     st.page_link('pages/1_Team_Calculator.py', label='Open Team Calculator', icon=':material/arrow_forward:')
     st.stop()
 
-bosses = {key: f'{name} · {version}' for version, name, key in E.BOSS_LIST}
+bosses = {key: f'{name} · {version}' + (' leak' if key in E.BOSS_NOTES else '')
+          for version, name, key in E.BOSS_LIST}
 with st.form('clear_filters', border=False):
     carry_col, boss_col, budget_col = st.columns([2, 3, 2])
     carry = carry_col.selectbox('Carry', ['Sandrone', 'Vesna', 'Tsaritsa', 'Mitya', 'Mizuki', 'CMC'], format_func=E.display)
@@ -43,6 +44,8 @@ if search is None:
 carry, boss, budget, search_cons, search_prot, rows = search
 prot_tag = 'Healer/shielder required' if search_prot else 'No sustain rule'
 st.caption(f'{E.display(carry)} / {bosses[boss]} / Up to {budget} gold · Max C{search_cons} · {prot_tag}')
+if boss in E.BOSS_NOTES:
+    st.caption(E.BOSS_NOTES[boss])
 if not rows:
     st.info('No saved teams fit this carry and budget. Try a higher gold budget or a different carry.')
     st.stop()

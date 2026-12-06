@@ -12,7 +12,8 @@ from __future__ import annotations
 from dataclasses import dataclass, replace
 import numpy as np
 from .bosses import WAVEBINDER_N6_72
-from .constants import ANEMO, CRYO, ELECTRO, HYDRO, STELLAR, SWIRL_REACTION, VORTEX
+from .constants import ANEMO, CRYO, ELECTRO, ELEMENT_NAMES, HYDRO, ORDINARY_SWIRL, STELLAR, SWIRL_REACTION, VORTEX
+from .stygian_74 import AncientTree, Chizhang, ancient_tree_outcome, chizhang_outcome
 
 
 def damage_under(ev, gear, res):
@@ -395,8 +396,88 @@ def wavebinder(ev, gear, limit=120.):
     return dict(kill=r['kill'], damage=r['damage'])
 
 
-BOSSES = {'Pioneer': pioneer, 'Lion': lion, 'Domovoy': domovoy, 'Guardian': guardian, 'Wavebinder': wavebinder, 'Shellspinner': shellspinner}
-HP = {'Pioneer': Pioneer.hp, 'Lion': Lion.hp, 'Domovoy': Domovoy.hp, 'Guardian': Guardian.hp, 'Wavebinder': WAVEBINDER_N6_72.hp, 'Shellspinner': Shellspinner.hp}
+# ---- 7.4 leak adapters for Stellar timelines -----------------------------------------------------------------------
+_ELEMENT_KEYS = {name.lower(): code for code, name in ELEMENT_NAMES.items()}
+# Area attacks from the Sandrone and Vesna Gachabase kits and Diona/Wriothesley KQM talent descriptions.
+_CLEAVE_ATTACKS = frozenset({
+    'Diona: Burst', 'Diona: Drunken Mist',
+    'Sandrone: Sweeping fire', 'Sandrone: Condensed beam', 'Sandrone: Condensed beam (no Radiance)',
+    'Sandrone: Bombardment', 'Sandrone: Convective Inhibition Ray', 'Sandrone: Ray (no Radiance)', 'Sandrone: C6 cluster',
+    'Vesna: Charged', 'Vesna: Stance E', 'Vesna: Burst spirit',
+    'Wriothesley: Darkgold Wolfbite',
+})
+_BLUNT_ATTACKS = frozenset({
+    'Beidou: Tidecaller', 'Wriothesley: Luster: Vaulting Fist', 'Wriothesley: Rebuke: Vaulting Fist',
+})
+
+
+def _damage_at_res(ev, gear, resistances):
+    return damage_under(ev, gear, {_ELEMENT_KEYS.get(element, element): value
+                                  for element, value in resistances.items()})
+
+
+def _attacks_in(tl, attack_names):
+    labels = getattr(tl, 'labels', None)
+    if labels is None:
+        return np.zeros(len(tl.arrays['t']), dtype=bool)
+    return np.isin(labels, tuple(attack_names))
+
+
+def _diona_shields(ev):
+    diona = getattr(ev.tl, 'members', {}).get('Diona')
+    if diona is None:
+        return ()
+    skill_level = 10
+    if ev.scenario.account and ev.scenario.owned_talents:
+        from .owned import talents
+
+        skill_level = talents().get('Diona', {}).get('skill', skill_level)
+    if diona.cons >= 5:
+        skill_level += 3
+    # KQM Icy Paws, 1.8–2.4s per paw. Use five hits and the first simulated impact at cast +0.25s.
+    duration = 5 * (1.7 + .1 * min(7, skill_level))
+    return [(t + .25, t + .25 + duration, 'cryo')
+            for name, action, t in ev.tl.casts if (name, action) == ('Diona', 'skill')]
+
+
+def chizhang(ev, gear, b=Chizhang(), limit=120.):
+    """Score the twins from a Stellar timeline, with 50% overlap for identified area attacks."""
+    a = ev.tl.arrays
+    elements = [ELEMENT_NAMES[code].lower() for code in a['element']]
+    cleaves = np.isin(a['kind'], (SWIRL_REACTION, VORTEX, ORDINARY_SWIRL)) | _attacks_in(ev.tl, _CLEAVE_ATTACKS)
+    return chizhang_outcome(a['t'], elements, lambda res: _damage_at_res(ev, gear, res),
+                            cleave=.5 * cleaves, shield_windows=_diona_shields(ev), boss=b, limit=limit)
+
+
+def _tree_ward_units(tl):
+    a = tl.arrays
+    times = a['t']
+    # Proxies: 1U per identified blunt attack, 4x applied gauge in Stellar Radiance.
+    # Count actual Stellar Glimmer triggers as 4U when the same hit has not already earned it.
+    units = _attacks_in(tl, _BLUNT_ATTACKS).astype(float)
+    radiance = a['in_field'] > 0
+    matching = np.isin(a['element'], (CRYO, ELECTRO, ANEMO))
+    units = np.maximum(units, 4. * a.get('applied', 0.) * (radiance & matching))
+    triggers = getattr(tl, 'triggers', {})
+    for t in {time for owner_times in triggers.values() for time in owner_times}:
+        start, end = np.searchsorted(times, t, side='left'), np.searchsorted(times, t, side='right')
+        if start < end:
+            i = start + np.argmax(units[start:end])
+            units[i] = max(4., units[i])
+    return units
+
+
+def ancient_tree(ev, gear, b=AncientTree(), limit=120., *, near=True):
+    """Score the tree using actual elemental applications and Stellar Glimmer triggers."""
+    return ancient_tree_outcome(ev.tl.arrays['t'], lambda res: _damage_at_res(ev, gear, res),
+                               _tree_ward_units(ev.tl), near=near, boss=b, limit=limit)
+
+
+BOSSES = {'Pioneer': pioneer, 'Lion': lion, 'Domovoy': domovoy, 'Guardian': guardian, 'Wavebinder': wavebinder,
+          'Shellspinner': shellspinner, 'Chizhang': chizhang, 'Ancient Tree': ancient_tree}
+HP = {'Pioneer': Pioneer.hp, 'Lion': Lion.hp, 'Domovoy': Domovoy.hp, 'Guardian': Guardian.hp,
+      'Wavebinder': WAVEBINDER_N6_72.hp, 'Shellspinner': Shellspinner.hp, 'Chizhang': Chizhang().hp,
+      'Ancient Tree': AncientTree.hp}
 
 
 def kill_times(ev, gear, limit=120.):

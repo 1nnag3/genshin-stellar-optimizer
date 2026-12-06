@@ -486,9 +486,17 @@ STAT_SHORT = {'atk_pct': 'ATK%', 'hp_pct': 'HP%', 'em': 'EM', 'er': 'ER%',
 # ---------------------------------------------------------------- bosses
 
 BOSS_LIST = [  # (version, name, short key)
+    ('7.4', 'Rulers of the Chizhang Mountains', 'Chizhang'),
+    ('7.4', 'Calamity-Spawned Ancient Tree', 'Ancient Tree'),
     ('7.3', 'Chimeric Shellspinner', 'Shellspinner'), ('7.3', 'Guardian Blade', 'Guardian'),
     ('7.2', 'Wavebinder: Stormfang', 'Wavebinder'), ('7.2', 'Radiant Moongecko', 'Moongecko'),
     ('older', 'Pioneer', 'Pioneer'), ('older', 'Winged Lion', 'Lion'), ('older', 'Domovoy', 'Domovoy')]
+BOSS_NOTES = {
+    'Chizhang': ('Based on an unconfirmed 7.4 leak. Charge and shield timing are estimated. '
+                 'Listed area attacks contribute 50% damage to the second ruler, using the same simulated reactions.'),
+    'Ancient Tree': ('Based on an unconfirmed 7.4 leak. Geo ward depletion is estimated. '
+                     'The model assumes the player stays close to suppress shield regeneration.'),
+}
 NOT_MODELLED = ['7.3 Glacial Wolf (only modelled for Flins and Mavuika)', '7.2 Emperor of Fire and Iron (a Hydro boss; only Neuvillette is modelled)']
 
 
@@ -511,7 +519,8 @@ def boss_times(b):
             continue
         real = kill * real_play_overhead() if kill else None
         verdict = 'Clears' if real and real <= LIMIT_S else 'Tight' if kill else 'Fails'
-        rows.append(dict(version=ver, boss=name, verdict=verdict, model=kill, real=real, share=share, note=''))
+        rows.append(dict(version=ver, boss=name, verdict=verdict, model=kill, real=real, share=share,
+                         note=BOSS_NOTES.get(k, '')))
     return rows
 
 

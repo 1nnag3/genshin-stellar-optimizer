@@ -10,6 +10,7 @@ from gdu.constants import ANEMO, CRYO, ELECTRO, HYDRO, STELLAR, SWIRL_REACTION, 
 from gdu.damage import res_multiplier
 from gdu.optimizer import FightContext, initial_gear
 from gdu.rotation import BASELINE, Member, default_plan
+from gdu.stygian_74 import AncientTree, Chizhang, ancient_tree_outcome, chizhang_outcome
 
 
 class _FakeEval:
@@ -130,7 +131,72 @@ def test_shellspinner_rage_cycles_and_swirl_reading():
     assert r_sc['damage'] > r_sw['damage']
 
 
-def test_stygian_kill_times_runs_all_six_bosses():
+def test_chizhang_tracks_two_hp_bars_and_revives_after_12_seconds():
+    boss = Chizhang(hp_each=100., charge_res=0.)
+    elements = ['hydro', 'hydro']
+
+    def damage(res):
+        return np.full(2, 120. * res_multiplier(res['other']))
+
+    cleaving = chizhang_outcome([1., 2.], elements, damage, cleave=[1., 0.], boss=boss)
+    assert cleaving['kill'] == 1.
+    assert cleaving['damage'] == boss.hp
+
+    timely = chizhang_outcome([1., 12.9], elements, damage, boss=boss)
+    assert timely['kill'] == 12.9
+    assert timely['revivals'] == 0
+
+    late = chizhang_outcome([1., 13.], elements, damage, boss=boss, limit=14.)
+    assert late['kill'] is None
+    assert late['revivals'] == 1
+    assert late['remaining_hp'] == pytest.approx((20., 0.))
+
+
+def test_chizhang_only_matching_shield_counters_and_resets_on_next_charge():
+    boss = Chizhang(hp_each=1000.)
+
+    def damage(res):
+        return np.full(2, 100. * res_multiplier(res['other']))
+
+    out = chizhang_outcome([11., 27.], ['hydro', 'hydro'], damage, cleave=[1., 1.],
+                           shield_windows=[(0., 15., 'electro'), (9., 15., 'cryo')], boss=boss, limit=28.)
+    charged_hit = 100. * res_multiplier(.90)
+    assert out['counters'] == (0, 1)
+    assert out['remaining_hp'] == pytest.approx((1000. - 2 * charged_hit, 1000. - 50. - 90. - charged_hit))
+
+
+def test_ancient_tree_threshold_root_and_vulnerability_duration():
+    boss = AncientTree(hp=1000., ward_u=10.)
+    raw = np.array([500., 0., 250., 0., 100., 100.])
+
+    def damage(res):
+        return raw * res_multiplier(res['other'])
+
+    out = ancient_tree_outcome([1., 2., 3., 4., 5., 16.], damage, [6., 4., 0., 4., 0., 0.], boss=boss)
+    assert out['initial_break'] == 2.
+    assert out['root_at'] == 3.
+    assert out['root_break'] == 4.
+    assert out['damage'] == pytest.approx(225. + 120. + 90.)
+
+
+def test_ancient_tree_timed_root_regenerates_if_player_stays_away():
+    boss = AncientTree(hp=1000., ward_u=10.)
+
+    def damage(res):
+        return np.full(3, 100. * res_multiplier(res['geo']))
+
+    times = [1., 35., 36.]
+    units = [10., 4., 0.]
+    near = ancient_tree_outcome(times, damage, units, boss=boss)
+    far = ancient_tree_outcome(times, damage, units, boss=boss, near=False)
+    assert near['root_at'] == far['root_at'] == 31.
+    assert near['root_break'] == 35.
+    assert near['damage'] == pytest.approx(110.)
+    assert far['root_break'] is None
+    assert far['damage'] == 0.
+
+
+def test_stygian_kill_times_runs_all_registered_bosses():
     members = sorted([Member('Odette', 2), Member('Sandrone', 0), Member('Tsaritsa', 2), Member('Yae', 1)], key=lambda m: m.name)
     ctx = FightContext(members, default_plan(members), BASELINE)
     gear = initial_gear(ctx)

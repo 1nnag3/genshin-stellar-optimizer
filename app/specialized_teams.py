@@ -9,11 +9,12 @@ import streamlit as st
 
 import common as C
 import engine as E
-from equipped_calc import format_sets
+from equipped_calc import TEAM_TYPE, format_sets
 from gdu.artifacts import budget
 from gdu.equipped import available_export
 from gdu.teams import TEAMS, build_from_good, default_builds, optimize, simulate
 from gdu.teams.gear import ROLL_STATS, SLOT_STATS
+from gdu.teams.stygian import dire_estimates
 
 
 STAT_LABELS = {
@@ -93,8 +94,30 @@ def read_builds(model, supports, gear_source):
     return tuple(build_from_good(export, build.name) for build in defaults)
 
 
-def result_tables(result, builds):
-    gear, rotation, hits, energy = st.tabs(['Damage and gear', 'Rotation', 'Hits', 'Energy'])
+def stygian_rows(result, team_type):
+    estimates = dire_estimates(result)
+    overhead = E.real_play_overhead(team_type)
+    notes = {
+        'Chizhang': 'Listed area attacks contribute 50% damage to the second ruler. The replay uses '
+                    'single-target reactions and credits matching Cryo shields from Citlali’s Skill.',
+        'Ancient Tree': 'Geo application and modeled blunt hits use estimated ward depletion. '
+                        'The player stays close during Taking Root.',
+    }
+    rows = []
+    for version, boss, key in E.BOSS_LIST:
+        if key not in estimates:
+            continue
+        outcome = estimates[key]
+        kill = outcome['kill']
+        real = kill * overhead if kill is not None else None
+        verdict = 'Fails' if real is None else ('Clears' if real <= E.LIMIT_S else 'Tight')
+        rows.append(dict(version=version, boss=boss, verdict=verdict, model=kill, real=real,
+                         share=outcome['share'], note=f'Unconfirmed 7.4 leak. {notes[key]}'))
+    return rows
+
+
+def result_tables(result, builds, boss_rows, team_type):
+    gear, bosses, rotation, hits, energy = st.tabs(['Damage and gear', 'Bosses', 'Rotation', 'Hits', 'Energy'])
     damage = result.damage_by_character
     with gear:
         st.dataframe(pd.DataFrame([{
@@ -104,6 +127,9 @@ def result_tables(result, builds):
             'Sands': stat_label(build.mains[0]), 'Goblet': stat_label(build.mains[1]), 'Circlet': stat_label(build.mains[2]),
             'DPS': round(damage[build.name] / result.duration),
         } for build in builds]), hide_index=True, width='stretch')
+    with bosses:
+        st.caption('7.4 Dire estimates use a 120 s fight from empty Energy with the selected build and combo.')
+        C.boss_table(boss_rows, show_coverage=False, team_type=team_type)
     with rotation:
         options = range(len(result.rotations))
         i = st.selectbox('Rotation shown', options, format_func=lambda k: f'{k + 1} · {result.rotations[k]:.1f} s')
@@ -166,6 +192,7 @@ def show(model):
 
     dps, actions = st.columns([1, 2], vertical_alignment='center')
     dps.metric('Dummy DPS', C.fmt_dps(result.dps))
+    selected_combo = combo
     if source == 'Standard builds':
         stamp = (model, builds, combo, settings)
         cache = st.session_state.get('_specialized_search')
@@ -179,5 +206,8 @@ def show(model):
             _, builds, selected_combo, best = cache
             actions.metric(f'Optimized DPS · {selected_combo}', C.fmt_dps(best.dps), f'{best.dps - result.dps:+,.0f}')
             result = best
-    result_tables(result, builds)
+    boss_settings = dict(seconds=E.LIMIT_S, full_energy=False, freezeable=False, resistance=.10)
+    boss_result = result if settings == boss_settings else simulate(model, builds, combo=selected_combo, **boss_settings)
+    team_type = TEAM_TYPE.get(team.lineup[0], model)
+    result_tables(result, builds, stygian_rows(boss_result, team_type), team_type)
     st.caption('Single-target estimates use modeled hit timings, aura decay and particle arrival.')
