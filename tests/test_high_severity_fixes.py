@@ -437,3 +437,105 @@ def test_screen_keeps_saved_gear_as_a_candidate(monkeypatch):
     dps, gear = L.best_start('Tsaritsa', team, L.SC)
     assert dps == max(ctx.dps(g) for g in cands)
     assert gear in cands
+
+
+def test_local_honor_timing_finds_second_basin_and_preserves_incumbent(monkeypatch):
+    from gdu import optimizer
+
+    plan = Plan(order=['Yae', 'Odette', 'Alyosha', 'Tsaritsa'], ca_beams=[], q_every={},
+                tsaritsa_mode='honor', honor_pre=1, honor_tail=12)
+    calls = []
+
+    def score(p):
+        near_peak = 100 - 5 * (abs(p.honor_pre - 4) + abs(p.honor_tail - 1))
+        near_trap = 90 - abs(p.honor_pre - 1) - abs(p.honor_tail - 12)
+        return max(near_peak, near_trap)
+
+    def context(members, p, scenario, quality):
+        def dps(gear):
+            calls.append((p.honor_pre, p.honor_tail))
+            return score(p)
+
+        return SimpleNamespace(plan=p, dps=dps)
+
+    def result(alloc, ctx, gear, stage):
+        return SimpleNamespace(dps=score(ctx.plan), plan=ctx.plan, gear=gear, stage=stage)
+
+    monkeypatch.setattr(optimizer, 'FightContext', context)
+    monkeypatch.setattr(optimizer, '_result', result)
+    seed = SimpleNamespace(dps=score(plan), plan=plan, gear=[], stage='B')
+    best = optimizer.honor_descent(None, [], seed)
+    assert (best.plan.honor_pre, best.plan.honor_tail) == (4, 1)
+    assert len(calls) == len(set(calls)) < len(optimizer.HONOR_STEPS) ** 2
+
+    off_grid = SimpleNamespace(dps=101, plan=replace(plan, honor_pre=6, honor_tail=8), gear=[], stage='B')
+    assert optimizer.honor_descent(None, [], off_grid) is off_grid
+
+
+def test_honor_rotation_trials_keep_full_grid_for_other_callers():
+    from itertools import product
+
+    from gdu.optimizer import HONOR_STEPS, rotation_trials
+
+    members = [Member('Alyosha', 6), Member('Odette', 2), Member('Tsaritsa', 2), Member('Yae', 1)]
+    plan = honor_plan(members)
+
+    def timings(**kwargs):
+        return {(p.honor_pre, p.honor_tail) for p in rotation_trials(members, plan, **kwargs)}
+
+    assert timings() == set(product(HONOR_STEPS, repeat=2))
+    assert timings(honor_grid=False) == {(plan.honor_pre, plan.honor_tail)}
+
+
+@pytest.mark.parametrize('owns_jade', [False, True])
+def test_account_warm_seed_keeps_legal_exact_build(tmp_path, monkeypatch, owns_jade):
+    import best_team_by_gold as search
+
+    team = (('Alyosha', 6, False), ('Odette', 2, False), ('Tsaritsa', 2, False), ('Yae', 1, False))
+    parent = team[:2] + (('Tsaritsa', 1, False), team[-1])
+    fixture_weapons = {
+        'Alyosha': ['Favonius Lance'], 'Odette': ['Favonius Sword'],
+        'Tsaritsa': ['Favonius Warbow'] + (['Jade Vista'] if owns_jade else []), 'Yae': ['The Widsith'],
+    }
+    monkeypatch.setattr(search, 'ROOT', tmp_path)
+    monkeypatch.setattr(search, 'MODE', {'account': True})
+    monkeypatch.setattr(search.L, 'SC', replace(search.L.SC, account=True))
+    monkeypatch.setattr(search, 'account_weapons', lambda name, signature, scenario: fixture_weapons[name])
+    monkeypatch.setattr(search.L, 'gold_of', lambda members: sum(c + 1 for n, c, _ in members if n == 'Tsaritsa'))
+
+    def record(members, weapon, dps, tail):
+        plan = replace(honor_plan(search.L.team_of(members)), honor_tail=tail)
+        weapons = ['Favonius Lance', 'Favonius Sword', weapon, 'The Widsith']
+        gear = [dict(weapon=w, artifact_set='DDS', sands='atk_pct', goblet='atk_pct', circlet='cd', rolls={})
+                for w in weapons]
+        # Saved records need not put their members in alphabetical order.
+        return dict(members=members[::-1], gear=gear[::-1], plan=vars(plan), dps=dps)
+
+    directory = tmp_path / 'results' / 'unified' / 'best_team_by_gold'
+    directory.mkdir(parents=True)
+    (directory / 'targets_test.json').write_text(json.dumps([
+        record(team, 'Jade Vista', 300, 1), record(team, 'Favonius Warbow', 200, 2),
+        record(parent, 'Favonius Warbow', 250, 3),
+    ]), encoding='utf-8')
+    monkeypatch.setattr(search, 'rescore', lambda job: 300 if job[3] and job[3][2]['weapon'] == 'Jade Vista' else 200)
+    seeds = search.seeds('Tsaritsa', 3, SimpleNamespace(map=map))
+    exact = [(p, g) for m, p, g in seeds if m == team]
+    assert len(exact) == 1
+    plan, gear = exact[0]
+    assert gear[2]['weapon'] == ('Jade Vista' if owns_jade else 'Favonius Warbow')
+    assert plan['honor_tail'] == (1 if owns_jade else 2)
+
+
+def test_account_warm_seed_requires_enough_weapon_copies(monkeypatch):
+    import best_team_by_gold as search
+    from gdu import account
+
+    team = (('Odette', 2, False), ('Vesna', 1, False))
+    build = dict(weapon='Favonius Sword', artifact_set='DDS', sands='atk_pct', goblet='atk_pct', circlet='cd', rolls={})
+    monkeypatch.setattr(search.L, 'SC', replace(search.L.SC, account=True))
+    monkeypatch.setattr(search, 'account_weapons', lambda name, signature, scenario: ['Favonius Sword'])
+    monkeypatch.setattr(account, 'weapon_copies_available', lambda weapon: 1)
+    assert not search.account_gear_ok(team, [build, build])
+    assert not search.account_gear_ok(team, [build])
+    monkeypatch.setattr(account, 'weapon_copies_available', lambda weapon: 2)
+    assert search.account_gear_ok(team, [build, build])

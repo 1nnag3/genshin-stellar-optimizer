@@ -30,7 +30,8 @@ The seeds include the best saved builds one gold cheaper, each upgraded by one g
 swapped in) with its gear and plan kept. Every such upgrade is a team at this budget, so the search starts from what the
 cheaper level already found and a level can't come out below the one before it. The quick screen alone can miss those
 teams: it scores on borrowed starting gear and only the top few are refined. Saved seeds are re-scored under today's engine
-before the best are kept. In Account mode only the seeds' plans are kept, since their weapons may not be owned.
+before the best are kept. In Account mode the build's gear is reused if the account can equip it. Otherwise the saved plan
+is scored with the current starting gear.
 Writes results/unified/best_team_by_gold/targets_<carry>[_account][_<N>g]<suffix>.json. _<N>g is added when more than one
 level is searched or in Account mode, so a single Generic level keeps the old name the Best Teams page reads.
 (Earlier name: v3_targets.py.)
@@ -61,6 +62,7 @@ OUT = ROOT/'results/unified/best_team_by_gold'
 NO_SIG = set()  # every signature can be bought (user, 2026-11-17)
 BANNED = set()  # characters left out entirely (--ban, e.g. Odette)
 MODE = dict(account=False,tsaritsa_c6=False,roster=None)
+SEED_GEAR = True  # In Account mode, keep usable saved gear. False restarts from starting gear.
 
 
 def ok(m, carry=None):
@@ -177,7 +179,7 @@ def upgraded(m, plan, gear, carry, gold):
     """One-gold upgrades of a saved build (members m), each with the build's gear and plan; the signature is swapped in
     when that is the upgrade. Partner constellations (Valeriy, Alyosha) follow the Generic rule in Generic mode; Account
     mode keeps the owned constellations."""
-    by_name = dict(zip((n for n,_,_ in m), gear))
+    by_name = dict(zip((n for n,_,_ in m), gear)) if gear is not None else None
     out = []
     for u in upgrades(tuple(m), lambda n: L.options(carry, n), lambda x: L.gold_of([x])):
         if not MODE['account']:
@@ -185,29 +187,64 @@ def upgraded(m, plan, gear, carry, gold):
         u = tuple(sorted(tuple(x) for x in u))
         if L.gold_of(u) != gold or not ok(u, carry) or not carried_by(u, plan, carry):
             continue
-        old = {n: s for n,_,s in m}
-        g = []
-        for n,_,s in u:
-            x = dict(by_name[n])
-            if s and not old[n]:
-                x['weapon'] = signature_of(n)
-            g.append(x)
+        g = None
+        if by_name is not None:
+            old = {n: s for n,_,s in m}
+            g = []
+            for n,_,s in u:
+                x = dict(by_name[n])
+                if s and not old[n]:
+                    x['weapon'] = signature_of(n)
+                g.append(x)
         out.append((u, plan, g))
     return out
 
 
+def account_gear_ok(members, gear):
+    """Check that each member has usable saved gear and that the account has enough copies of its weapons."""
+    from gdu.data import artifacts
+    from gdu.evaluate import Gear
+    from gdu.optimizer import normalize_gear, weapon_room
+
+    if not isinstance(gear, (list, tuple)) or len(gear) != len(members):
+        return False
+    try:
+        builds = [normalize_gear(Gear(**g)) for g in gear]
+    except (AttributeError, TypeError, ValueError):
+        return False
+    sets = artifacts()['sets']
+    for i, (name, _, signature) in enumerate(members):
+        g = builds[i]
+        if not isinstance(g.artifact_set, str) or g.artifact_set not in sets:
+            return False
+        if g.weapon not in account_weapons(name, signature, L.SC):
+            return False
+        if not weapon_room(g.weapon, builds, i, L.SC):
+            return False
+    return True
+
+
+def seed_plan(carry, members, saved):
+    """Fill defaults and ignore retired fields for scoring and refining the same saved plan."""
+    plan = asdict(L.PLANS[carry](members))
+    plan.update({key: value for key, value in saved.items() if key in plan})
+    return plan
+
+
 def rescore(job):
-    """A saved build's dps under today's engine (saved scores can predate a data change)."""
+    """Score a seed in team order with the gear it will use in refinement."""
     lower_priority()
     from gdu.evaluate import Gear
     from gdu.optimizer import FightContext,normalize_gear
     from gdu.rotation import Plan
-    carry,raw,plan,gear = job
-    ms = L.team_of(raw)
-    by_name = dict(zip((n for n,_,_ in raw), gear))
+    carry, members, plan, gear = job
+    ms = L.team_of(members)
     try:
-        p = Plan(**{k:v for k,v in {**asdict(L.PLANS[carry](ms)),**plan}.items() if k in Plan.__dataclass_fields__})
-        return FightContext(ms,p,L.SC).dps([normalize_gear(Gear(**by_name[m.name])) for m in ms])
+        p = Plan(**seed_plan(carry, ms, plan))
+        if gear is None:
+            return L.best_start(carry, ms, L.SC, p)[0]
+        builds = [normalize_gear(Gear(**g)) for g in gear]
+        return FightContext(ms, p, L.SC).dps(builds)
     except Exception:
         return 0.
 
@@ -216,12 +253,13 @@ def seeds(carry, gold, pool=None):
     """Earlier best builds for this carry at this budget, plus one-gold upgrades of the best builds one gold cheaper, as
     (members, plan, gear). With pool, both kinds are re-scored under today's engine before the best are kept (up to 3 builds
     each of 40 teams at this budget and 24 one gold cheaper), since saved scores from before a data change can be far off.
-    In Account mode gear is None (only the plan is kept), since a saved build's weapons may not be owned."""
+    Account mode considers legal saved gear first for each team and uses the saved plan alone when no gear is usable."""
     files = glob.glob(str(ROOT/'results/unified/account_fi/**/targets.json'),recursive=True)+glob.glob(str(ROOT/'results/unified/team_check/state*.json'))
     files += glob.glob(str(ROOT/'results/unified/tsaritsa_*/*.json'))+glob.glob(str(ROOT/'results/unified/carry_ladder/state*.json'))
     files += glob.glob(str(ROOT/'results/unified/v3_7252/targets_*.json')) + glob.glob(str(ROOT/'results/unified/best_team_by_gold/targets_*.json'))  # earlier runs: re-refining them is cheap
     rows = []
-    for f in files:
+    account = MODE['account']
+    for f in sorted(files) if account else files:
         try:
             d = json.load(open(f))
         except Exception:
@@ -229,43 +267,61 @@ def seeds(carry, gold, pool=None):
         for r in (d.values() if isinstance(d,dict) else d):
             if not isinstance(r,dict) or 'members' not in r or 'gear' not in r or 'plan' not in r:
                 continue
-            m = tuple(sorted(tuple(x) for x in r['members']))
+            raw = tuple(tuple(x) for x in r['members'])
+            m = tuple(sorted(raw))
             try:
                 if L.gold_of(m) not in (gold, gold-1) or not ok(m, carry) or not carried_by(m, r['plan'], carry):
                     continue
             except Exception:
                 continue
-            rows.append((r['dps'],m,r['plan'],r['gear'],r['members']))
-    # Several builds per team go to the re-score, since a stale saved score can rank a team's best build below a worse one.
+            gear = r['gear']
+            if isinstance(gear, list) and len(gear) == len(m):
+                gear = [g for _, g in sorted(zip(raw, gear), key=lambda pair: pair[0])]
+            else:
+                gear = None
+            if account and (not SEED_GEAR or not account_gear_ok(m, gear)):
+                gear = None
+            if account or gear is not None:
+                rows.append((r['dps'], m, r['plan'], gear))
+    # Keep legal gear ahead of plan-only seeds before capping teams and variants for the re-score.
     exact,cheaper = {},{}
-    for v,m,p,g,raw in sorted(rows,key=lambda x:-x[0]):
+    for _, m, plan, gear in sorted(rows, key=lambda row: (row[3] is None, -row[0])):
         bucket = exact if L.gold_of(m) == gold else cheaper
-        if len(bucket.setdefault(m,[])) < 3:
-            bucket[m].append((tuple(tuple(x) for x in raw),p,g))
+        builds = bucket.setdefault(m, [])
+        if gear is None and builds and builds[0][2] is not None:
+            continue
+        if len(builds) < 3:
+            builds.append((m, plan, gear))
 
     def ranked(bucket,teams):
         flat = [b for builds in list(bucket.values())[:teams] for b in builds]
         if pool is None or not flat:
             return [builds[0] for builds in bucket.values()]
-        now = list(pool.map(rescore,[(carry,raw,p,g) for raw,p,g in flat]))
+        now = list(pool.map(rescore, [(carry, m, p, g) for m, p, g in flat]))
         out = {}
-        for v,b in sorted(zip(now,flat),key=lambda z:-z[0]):
-            out.setdefault(tuple(sorted(b[0])),b)
+        for _, build in sorted(zip(now, flat), key=lambda pair: -pair[0]):
+            out.setdefault(build[0], build)
         return list(out.values())
 
     exact = ranked(exact,40)
     parents = ranked(cheaper,24)
     ups = {}
-    for raw,p,g in parents[:4]:
-        for u,pu,gu in upgraded(raw,p,g,carry,gold):
-            ups.setdefault(u,(u,pu,gu))
-    def by_name(raw,g):
-        gear = dict(zip((n for n,_,_ in raw),g))
-        return [gear[n] for n,_,_ in sorted(raw)]
-    out = [(tuple(sorted(raw)),p,by_name(raw,g)) for raw,p,g in exact[:8]]+list(ups.values())[:16]
-    if MODE['account']:
-        out = [(m,p,None) for m,p,_ in out]
-    return out
+    for m, plan, gear in parents[:4]:
+        for child, child_plan, child_gear in upgraded(m, plan, gear, carry, gold):
+            if account and not account_gear_ok(child, child_gear):
+                child_gear = None
+            if child not in ups or (ups[child][2] is None and child_gear is not None):
+                ups[child] = (child, child_plan, child_gear)
+    exact_seeds = exact[:8]
+    upgrade_seeds = list(ups.values())[:16]
+    if not account:
+        return exact_seeds + upgrade_seeds
+    out = {m: (m, plan, gear) for m, plan, gear in exact_seeds}
+    for m, plan, gear in upgrade_seeds:
+        # A cheaper parent should not replace gear that was already refined on this exact allocation.
+        if m not in out or (out[m][2] is None and gear is not None):
+            out[m] = (m, plan, gear)
+    return list(out.values())
 
 
 def all_teams(carry,golds=None):
@@ -303,7 +359,10 @@ def search_level(pool,a,rng,carry,gold,allocs,file):
     jobs = {str(m):(carry,m,plan,None) for _,m,plan in graded[:a.refine]}
     for m,plan,gear in seeds(carry,gold,pool):
         ms = L.team_of(m)
-        jobs[str(m)+'#seed'] = (carry,m,{**asdict(L.PLANS[carry](ms)),**plan},gear)
+        job = (carry, m, seed_plan(carry, ms, plan), gear)
+        key = str(m)
+        if job != jobs.get(key):
+            jobs[key + '#seed'] = job
     print(f'{carry} {gold}g: graded {len(graded)}, refining {len(jobs)} ({time.time()-t0:.0f}s)',flush=True)
     running = {pool.submit(L.refine_job,j) for j in jobs.values()}
     while running:

@@ -401,6 +401,7 @@ def screen(alloc, seeds=(), scenario=BASELINE, quality='high'):
 # === Rotation Search ==========================================================
 
 HONOR_STEPS = (0, 1, 2, 3, 4, 5, 7, 10, 12, 15, 20)
+HONOR_START = (2, 1)  # A second starting point based on the saved Honor ladder builds.
 MITYA_FIELD_S = (6., 8., 10., 12., 14., 16., 18., 20.)
 MITYA_MIN_BEACONS = (1, 2, 3, 4, 5)
 
@@ -408,17 +409,17 @@ MITYA_MIN_BEACONS = (1, 2, 3, 4, 5)
 CARRY_FIELD_S = (6., 8., 10., 12., 14., 16., 18.)
 
 
-def rotation_trials(members, plan, openings=True, free_beams=False):
-    """Try each distinct rotation once, in search order."""
+def rotation_trials(members, plan, openings=True, free_beams=False, *, honor_grid=True):
+    """Try each distinct rotation once. Fast refinement searches Honor timing separately."""
     seen = set()
-    for trial in _rotation_trials(members, plan, openings, free_beams):
+    for trial in _rotation_trials(members, plan, openings, free_beams, honor_grid):
         key = plan_key(trial)
         if key not in seen:
             seen.add(key)
             yield trial
 
 
-def _rotation_trials(members, plan, openings, free_beams):
+def _rotation_trials(members, plan, openings, free_beams, honor_grid):
     if plan.carry_mode:
         support = [n for n in plan.order if n != plan.carry_mode]
         for order in permutations(support):
@@ -467,9 +468,10 @@ def _rotation_trials(members, plan, openings, free_beams):
             for least in MITYA_MIN_BEACONS:
                 yield replace(plan, mitya_field_s=field_s, mitya_min_beacons=least)
     elif honor:
-        for pre in HONOR_STEPS:
-            for tail in HONOR_STEPS:
-                yield replace(plan, honor_pre=pre, honor_tail=tail)
+        if honor_grid:
+            for pre in HONOR_STEPS:
+                for tail in HONOR_STEPS:
+                    yield replace(plan, honor_pre=pre, honor_tail=tail)
     elif target == 'Sandrone':
         cons = next(m.cons for m in members if m.name == target)
         for beams in (C1_FREE_BEAM_PLANS if free_beams else C1_BEAM_PLANS) if cons else ([3, 3], [3, 3, 3], [3, 3, 3, 3]):
@@ -665,17 +667,74 @@ def _fit_er(ctx, gear, quality):
     return ctx.ev(gear)
 
 
+def _on_field_honor(plan):
+    return plan.tsaritsa_mode == 'honor' and not plan.carry_mode and plan.mitya_mode != 'overload'
+
+
+def honor_descent(alloc, members, seed, scenario=BASELINE, quality='high'):
+    """Improve Honor timing around the saved timing and an independent second start."""
+    plan = seed.plan
+    if not _on_field_honor(plan):
+        return seed
+
+    def nearest(value):
+        return min(range(len(HONOR_STEPS)), key=lambda i: abs(HONOR_STEPS[i] - value))
+
+    def timed_plan(i, j):
+        return replace(plan, honor_pre=HONOR_STEPS[i], honor_tail=HONOR_STEPS[j])
+
+    scores = {}
+
+    def score(point):
+        if point not in scores:
+            trial = timed_plan(*point)
+            scores[point] = FightContext(members, trial, scenario, quality).dps(seed.gear)
+        return scores[point]
+
+    n = len(HONOR_STEPS)
+    starts = ((nearest(plan.honor_pre), nearest(plan.honor_tail)),
+              (nearest(HONOR_START[0]), nearest(HONOR_START[1])))
+    for current in starts:
+        while True:
+            i, j = current
+            neighbors = ((a, b) for a in range(max(0, i - 2), min(n, i + 3))
+                         for b in range(max(0, j - 2), min(n, j + 3)))
+            best = max(neighbors, key=score)
+            if score(best) <= score(current):
+                break
+            current = best
+
+    best = max(scores, key=scores.get)
+    if scores[best] <= seed.dps:
+        return seed
+    ctx = FightContext(members, timed_plan(*best), scenario, quality)
+    return _result(alloc, ctx, seed.gear, seed.stage)
+
+
+def _refine_honor_timing(alloc, members, seed, best, scenario, quality):
+    # Better support order or Burst cadence at the starting timing may lose once timing improves.
+    # Search the seed's rotation as well, so the initial support arrangement still gets a timing pass.
+    timed_seed = honor_descent(alloc, members, seed, scenario, quality)
+    if best is seed:
+        return timed_seed
+    timed_best = honor_descent(alloc, members, best, scenario, quality)
+    return max((timed_seed, timed_best), key=lambda r: r.dps)
+
+
 def refine(alloc, seed, scenario=BASELINE, quality='high', deep=False):
     members = alloc.as_members()
     plan = lock_beams(copy.deepcopy(seed.plan), members, scenario)
+    local_honor = not deep and _on_field_honor(plan)
     gear = [normalize_gear(g, quality) for g in seed.gear]
     ctx = FightContext(members, plan, scenario, quality)
-    best = _result(alloc, ctx, gear, 'B')
-    for p in rotation_trials(members, plan, openings=deep, free_beams=scenario.free_beams):
+    start = best = _result(alloc, ctx, gear, 'B')
+    for p in rotation_trials(members, plan, openings=deep, free_beams=scenario.free_beams, honor_grid=not local_honor):
         ctx = FightContext(members, p, scenario, quality)
         r = _result(alloc, ctx, gear, 'B')
         if r.dps > best.dps:
             best = r
+    if local_honor:
+        best = _refine_honor_timing(alloc, members, start, best, scenario, quality)
     ctx = FightContext(members, best.plan, scenario, quality)
     gear = copy.deepcopy(best.gear)
     search_gear(ctx, gear, sweeps=2 if deep else 1)
@@ -702,11 +761,15 @@ def refine(alloc, seed, scenario=BASELINE, quality='high', deep=False):
             cand = _result(alloc, ctx, alt, 'B+')
             if cand.dps > best.dps:
                 best = cand
-    for p in rotation_trials(members, best.plan, openings=deep, free_beams=scenario.free_beams):
+    start = best
+    for p in rotation_trials(members, start.plan, openings=deep, free_beams=scenario.free_beams,
+                             honor_grid=not local_honor):
         ctx = FightContext(members, p, scenario, quality)
         r = _result(alloc, ctx, best.gear, best.stage)
         if r.dps > best.dps:
             best = r
+    if local_honor:
+        best = _refine_honor_timing(alloc, members, start, best, scenario, quality)
     best = policy_refit(alloc, best, scenario, quality)
     best = cadence_fit(alloc, best, scenario, quality)
     return best
