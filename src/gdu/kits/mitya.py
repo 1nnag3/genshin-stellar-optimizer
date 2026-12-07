@@ -193,18 +193,28 @@ class MityaActions:
         else:
             core_mult = 1.0
         self.core_mult = core_mult
-        if t <= self.mitya_core_until and self.live_beacons(t) > 0:
-            n = self.beacons
-            self.add_hit(t, "Mitya", "Core detonation", STELLAR, ELECTRO, "skill", mv_em=self.mv("Mitya", "detonate_em") * n * core_mult)
-            self.mitya_consume(t, n)
-            self.beacons = 0
+        if t <= self.mitya_core_until:
+            self.mitya_detonate_core(t)
         self.add_hit(t, "Mitya", "Tap Skill", TALENT, ELECTRO, "skill", mv_atk=self.mv("Mitya", "tap"), apply_tag="free")
         self.emit_particle(t, "Mitya", ELECTRO, count=5.0)
         self.mitya_core_until = t + cfg["core_duration_s"]
         self.mitya_core_token += 1
+        self.push(self.mitya_core_until, self.mitya_expire_core, self.mitya_core_token)
         self.push(t + frame("mitya", "core_interval_s"), self.mitya_core_hit, self.mitya_core_token, 0)
         if self.members["Mitya"].cons >= 1:
             self.beacon_add(t, cfg["constellations"]["c1_e_beacons"])
+
+    def mitya_expire_core(self, token):
+        if token == self.mitya_core_token:
+            self.mitya_detonate_core(self.now)
+
+    def mitya_detonate_core(self, t):
+        n = self.live_beacons(t)
+        if n > 0:
+            mult = self.mv("Mitya", "detonate_em") * n * self.core_mult
+            self.add_hit(t, "Mitya", "Core detonation", STELLAR, ELECTRO, "skill", mv_em=mult)
+            self.mitya_consume(t, n)
+            self.beacons = 0
 
     def mitya_burst(self, t):
         self.add_hit(t + 0.4, "Mitya", "Burst", TALENT, ELECTRO, "burst", mv_atk=self.mv("Mitya", "burst_atk"), mv_em=self.mv("Mitya", "burst_em"), apply_tag="free")

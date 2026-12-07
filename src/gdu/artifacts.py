@@ -5,6 +5,7 @@ from typing import Dict, List
 
 import numpy as np
 
+from .constants import GROUP, TALENT
 from .data import artifacts as _artifacts
 from .rotation import CRYO, ELEMENT, STELLAR, Timeline
 from .weapons import _ca_mask, casts, stellar_times, window_mask, zero_effects
@@ -38,6 +39,35 @@ def set_static(set_key: str) -> Dict[str, float]:
     return dict(_artifacts()["sets"][set_key]["piece2"])
 
 
+def _proc_starts(times, cooldown):
+    starts = []
+    for time in sorted(times):
+        if not starts or time - starts[-1] >= cooldown - 1e-9:
+            starts.append(time)
+    return starts
+
+
+def _marechaussee_stacks(tl: Timeline, name: str, times: np.ndarray, duration: float, cap: int) -> np.ndarray:
+    """Gain stacks on field and keep them until the shared timer runs out."""
+    segments = [(start, end) for start, end, owner in tl.on_field if owner == name]
+    hp_changes = getattr(tl, 'hp_changes', {}).get(name, [])
+    changes = sorted(time for time in hp_changes if any(start <= time < end for start, end in segments))
+    counts = []
+    previous = -np.inf
+    count = 0
+    for time in changes:
+        if time - previous >= duration:
+            count = 0
+        count = min(cap, count + 1)
+        counts.append(count)
+        previous = time
+    stacks = np.zeros(len(times))
+    active = window_mask(times, changes, duration)
+    indices = np.searchsorted(changes, times[active], side='right') - 1
+    stacks[active] = np.asarray(counts)[indices]
+    return stacks
+
+
 def set_effects(tl: Timeline, owner_idx: int, name: str, set_key: str, full_self=False) -> Dict[str, np.ndarray]:
     """Time-dependent 4-piece effects, excluding shared team buffs handled in team_set_effects."""
     a = tl.arrays
@@ -68,22 +98,28 @@ def set_effects(tl: Timeline, owner_idx: int, name: str, set_key: str, full_self
         out["sc_only_stellar"][own] += p4["sc_bonus"]
     elif set_key == "GD":
         same = sum(1 for x in tl.names if x != name and ELEMENT[x] == ELEMENT[name])
-        other = 3 - same
-        mask = own & window_mask(t, tl.triggers.get(name, []), p4["duration_s"])
+        other = len(tl.names) - 1 - same
+        reactions = tl.triggers.get(name, []) + tl.other_triggers.get(name, [])
+        starts = _proc_starts(reactions, p4["trigger_icd_s"])
+        # The triggering hit and its immediate reactions share a timestamp and miss the new buff.
+        mask = own & window_mask(t, starts, p4["duration_s"]) & ~np.isin(t, starts)
         out["atk"][mask] += p4["atk_per_same"] * same
         out["em"][mask] += p4["em_per_other"] * other
     elif set_key == 'SP':
-        mask = own & window_mask(t, tl.triggers.get(name, []), 10.)
-        out['cr'][mask] += .16
-        out['sw_only_stellar'][mask] += .40
+        starts = [event['t'] for event in tl.swirl_events if event['event'] == 'trigger' and event['owner'] == name]
+        mask = own & window_mask(t, starts, p4['duration_s'])
+        out['cr'][mask] += p4['cr_on_trigger']
+        out['sw_only_stellar'][mask] += p4['swirl_bonus']
     elif set_key == 'VV':
         out['sw_only_stellar'][own] += .20
     elif set_key == 'MH':
-        from .weapons import hp_change_stacks
-        out['talent'][own & (a['kind'] == 0) & (a['group'] == 0)] += p4['na_ca_bonus']
-        out['cr'][own] += p4['cr_per_stack'] * hp_change_stacks(tl, name, t, p4['duration_s'], p4['max_stacks'])[own]
+        out['talent'][own & (a['kind'] == TALENT) & (a['group'] == GROUP['na'])] += p4['na_ca_bonus']
+        stacks = _marechaussee_stacks(tl, name, t, p4['duration_s'], p4['max_stacks'])
+        out['cr'][own] += p4['cr_per_stack'] * stacks[own]
     elif set_key == 'RW':
-        mask = own & window_mask(t, t[a['owner'] == owner_idx].tolist(), p4['duration_s'])
+        attacks = np.isin(a['group'], (GROUP['na'], GROUP['skill'], GROUP['burst']))
+        hits = t[(a['owner'] == owner_idx) & attacks]
+        mask = own & window_mask(t, hits, p4['duration_s'])
         out['atk'][mask] += p4['atk_pct']
         if name in p4['witch_characters']:
             out['cr'][mask] += p4['witch_cr']
@@ -138,8 +174,10 @@ def team_set_effects(tl: Timeline, gear) -> Dict[str, np.ndarray]:
             starts = stellar_times(tl, i) + tl.triggers.get(name, [])
             furnace |= window_mask(t, starts, sets["HotF"]["piece4"]["self_duration_s"])
         elif key == "ToM":
-            hits = t[(a["owner"] == i) & (a["group"] == 1)].tolist()
-            millelith |= window_mask(t, hits, sets["ToM"]["piece4"]["duration_s"])
+            p4 = sets["ToM"]["piece4"]
+            hits = t[(a["owner"] == i) & (a["group"] == GROUP['skill'])]
+            starts = _proc_starts(hits, p4["trigger_icd_s"])
+            millelith |= window_mask(t, starts, p4["duration_s"])
         elif key == "NO":
             noblesse |= window_mask(t, casts(tl, name, "burst"), sets["NO"]["piece4"]["duration_s"])
         elif key == "INS":

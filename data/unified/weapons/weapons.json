@@ -21,7 +21,8 @@
     "atk_pct": 0.28,
     "ca_stellar_bonus_stack": 0.16,
     "ca_stack_max": 3,
-    "ca_stack_duration_s": 5.0
+    "ca_stack_duration_s": 5.0,
+    "ca_stack_icd_s": 0.2
    },
    "source": "gachabase_beta weapon pages, retrieved 2026-11-05",
    "confidence": "beta_datamine"
@@ -1456,7 +1457,7 @@
    },
    "refinement": 1,
    "source": "meropide.cn weapon page (https://meropide.cn/chs/weapons/终末嗟叹之诗/, read 2026-11-26): base ATK 608 (608.07), Energy Recharge 55.13%",
-   "confidence": "meropide.cn R1 text: EM +60 for the wielder; a Sigil of Remembrance when the wielder's Skill or Burst hits (at most once per 0.2 s, also off field); 4 Sigils give the party EM +100 and ATK +20% for 12 s, and no Sigils can be gained for 20 s after that. Not modelled: Millennial Movement buffs of the same type don't stack, so an Elegy and a Freedom-Sworn in one team would overlap (no current team has both)."
+   "confidence": "meropide.cn R1 text: EM +60 for the wielder; a Sigil of Remembrance when the wielder's Skill or Burst hits (at most once per 0.2 s, also off field); 4 Sigils give the party EM +100 and ATK +20% for 12 s, and no Sigils can be gained for 20 s after that. KQM testing confirms overlapping Millennial Movement bonuses of the same type use the most recent proc."
   },
   {
    "name": "Breezeborne Refrain",

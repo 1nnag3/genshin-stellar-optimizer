@@ -69,6 +69,16 @@ class Supports(Combat):
             extra += 1
         return min(15, build.talents[index] + extra)
 
+    def cast_effects(self, name, group):
+        super().cast_effects(name, group)
+        if name == 'Escoffier' and group in ('skill', 'burst'):
+            # Pre-Dinner Dance is a separate 15 s cast buff, unlike her on-hit RES shred.
+            if self.cons(name) and all(self.element(n) in ('hydro', 'cryo') for n in self.builds):
+                self.buff('Escoffier: Pre-Dinner Dance', {}, 15.)
+            if group == 'skill' and self.cons(name) >= 2:
+                self.buff('Escoffier: Freshly-Prepped Delicacy', {}, 15.)
+                self.state['escoffier garnish'] = 5
+
     def talent_ratio(self, name, group):
         ratio = self.builds[name].level_multiplier(group)
         if group == 'skill' and 'Skirk' in self.builds and all(
@@ -113,11 +123,12 @@ class Supports(Combat):
             if self.live('Shenhe: Field') and name == self.active:
                 dmg += .15
                 cd += .15 * (self.cons('Shenhe') >= 2)
-            if self.live('Escoffier: Seasoning'):
-                cd += .60 * (self.cons('Escoffier') >= 1 and self.state['pure freeze'])
-                if name == self.active and self.state.get('escoffier garnish', 0):
-                    additional += 2.40 * self.stats('Escoffier')['atk']
-                    self.state['escoffier garnish'] -= 1
+            if self.live('Escoffier: Pre-Dinner Dance'):
+                cd += .60
+            if (name == self.active and name != 'Escoffier' and self.live('Escoffier: Freshly-Prepped Delicacy')
+                    and self.state['escoffier garnish']):
+                additional += 2.40 * self.stats('Escoffier')['atk']
+                self.state['escoffier garnish'] -= 1
         if element in ('hydro', 'cryo') and self.live('Vody: Refrain'):
             charges = self.state['vody charges']
             lead = name == self.active
@@ -126,9 +137,8 @@ class Supports(Combat):
                 additional += .14 * min(25000., max(0., hp - 40000.))
                 charges[lead] -= 1
         if self.active == name and name != 'Citlali' and self.live('Citlali: Itzpapa') and self.state.get('stellar blades', 0):
-            if self.proc('Citlali', 'Stellar Blade', 1.):
-                additional += 2. * self.stats('Citlali')['em']
-                self.state['stellar blades'] -= 1
+            additional += 2. * self.stats('Citlali')['em']
+            self.state['stellar blades'] -= 1
         if name == self.active and self.live('Song of Days Past: Yearning') and self.state.get('yearning', 0):
             additional += self.state['yearning damage']
             self.state['yearning'] -= 1
@@ -186,9 +196,10 @@ class Supports(Combat):
 
     def salon(self, label, mv):
         n = 'Furina'
+        hp_cost = {'Usher': .024, 'Chevalmarin': .016, 'Crabaletta': .036}[label]
         above = [name for name, hp in self.hp.items() if hp > .50]
         for name in above:
-            self.hp_change(name, -.024 if label == 'Chevalmarin' else -.016 if label == 'Usher' else -.036)
+            self.hp_change(name, -hp_cost)
         self.hit(n, label, 0., {'hp': mv}, 'skill', units=1., icd=label, factor=1 + .10 * len(above))
         if self.proc(n, 'Salon particle', 2.5):
             self.particles(n, 1.)
@@ -219,7 +230,8 @@ class Supports(Combat):
             for target in self.builds:
                 self.heal(target, (1.72 * attack + 1343.) * self.talent_ratio(n, 'burst'), n)
         else:
-            self.heal(self.active, .1382 * attack, n)
+            # Rehab Diet heals for 138.24% ATK per tick (KQM TCL Escoffier, A1).
+            self.heal(self.active, 1.3824 * attack, n)
 
     def vody(self, burst=True):
         n, k = 'Vody', HYDRO['Vody']
@@ -231,8 +243,8 @@ class Supports(Combat):
             self.state['vody charges'] = {True: 25, False: 10}
             self.hit(n, 'Song of the Tide', .26, {'hp': k['skill_hp']}, 'skill', units=1.)
             self.later(.26, self.vody_shred)
-            self.particles(n, 3.)
-            self.summon('Vody horn', duration, 3., self.vody_tick)
+            # Use the same hit timing and generation as the main Vody kit.
+            self.summon('Vody horn', duration, 3., self.vody_tick, initial=3.2)
             self.summon('Vody healing', duration, 1.5, self.vody_heal)
             self.step(.68)
         if burst and self.cast(n, 'burst', k['burst_cd'], 'Q · Tide'):
@@ -247,6 +259,7 @@ class Supports(Combat):
 
     def vody_tick(self):
         self.hit('Vody', 'Song horn', 0., {'hp': HYDRO['Vody']['horn_hp']}, 'skill', units=1.)
+        self.particles('Vody', 1.)
         self.later(0., self.vody_shred)
 
     def vody_heal(self):
@@ -495,10 +508,7 @@ class Supports(Combat):
                 self.buff('Mavuika: Gift of Flaming Flowers', {'atk_pct': .30}, 10., 'Mavuika')
         if name == 'Escoffier' and group in ('skill', 'burst'):
             count = sum(self.element(n) in ('hydro', 'cryo') for n in self.builds)
-            self.state['pure freeze'] = count == 4
             shred = HYDRO[name]['a4_shred_by_hydro_cryo_count'][count]
             self.buff('Escoffier: Seasoning', {'cryo_shred': shred, 'hydro_shred': shred}, 12.)
-            if self.cons(name) >= 2 and group == 'skill' and self.proc(name, 'Garnish', 15.):
-                self.state['escoffier garnish'] = 5
         if 'Skirk' in self.builds and name != 'Skirk' and element == self.element(name) and element in ('hydro', 'cryo'):
             self.state.setdefault('deaths crossing', {})[name] = self.t + 20.

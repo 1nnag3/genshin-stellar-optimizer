@@ -7,12 +7,12 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'src'))
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]))
 from gdu.damage import talent_hit,stellar_hit,res_multiplier,def_multiplier
 from gdu.energy import EnergyLedger
-from gdu.constants import NEUTRAL, TALENT
+from gdu.constants import CRYO, ELECTRO, NEUTRAL, TALENT
 from gdu.characters import enumerate_allocations,char_gold,violations,Allocation
 from gdu.rotation import Simulator,simulate,Member,BASELINE,HIGHEST_ONLY,Scenario,default_plan
 from gdu.optimizer import FightContext,initial_gear,normalize_gear
 from gdu.evaluate import Gear,base_stats,TeamEval
-from gdu.reactions import StellarVortex,Aura,ICD
+from gdu.reactions import StellarVortex,ICD
 from gdu.weapons import weapons_for,weapon_data,refinement
 from gdu.artifacts import budget
 
@@ -130,9 +130,12 @@ def test_vortex_six_triggers_and_stale_timer():
     assert v.explode(1)['multiplier']==3 and v.explode(1) is None
 
 def test_stellar_conduct_trigger_has_no_free_damage():
-    a = Aura()
-    assert a.application('cryo',1,0,'Odette')[0] is None
-    assert a.application('electro',1,.2,'Yae')[0]=='stellar_conduct'
+    sim = Simulator(S, default_plan(S))
+    sim.add_hit(0., 'Odette', 'Cryo application', TALENT, CRYO, 'skill', apply_tag='free')
+    sim.now = .2
+    sim.add_hit(.2, 'Mitya', 'Electro application', TALENT, ELECTRO, 'skill', apply_tag='free')
+    assert sim.tl.conduct_triggers_by_owner == {'Mitya': [.2]}
+    assert len(sim.tl.rows) == 2
 
 def test_jubilee_is_shared_named_scenario():
     ctx = FightContext(V,default_plan(V))

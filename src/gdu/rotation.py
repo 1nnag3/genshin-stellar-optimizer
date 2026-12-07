@@ -209,6 +209,8 @@ class Timeline:
         self.casts: List[Tuple[str, str, float]] = []
         self.on_field: List[Tuple[float, float, str]] = []
         self.triggers: Dict[str, List[float]] = {}
+        self.conduct_triggers: List[float] = []
+        self.conduct_triggers_by_owner: Dict[str, List[float]] = {}
         self.particles: List[Tuple[float, str, float]] = []
         self.flat_energy: List[Tuple[float, str, float, str]] = []
         self.energy_requests: List[Tuple[float, str]] = []
@@ -375,6 +377,10 @@ class Simulator(
         self.heap: List = []
         self.seq = 0
         self.has_mitya = "Mitya" in self.names
+        self.has_stellar_conduct_linchpin = bool(STELLAR_CONDUCT_LINCHPINS.intersection(self.names))
+        self.has_stellar_swirl_linchpin = bool(STELLAR_SWIRL_LINCHPINS.intersection(self.names))
+        self.superconduct_until = -1e9
+        self.superconduct_damage_times = (-1e9, -1e9)
         lament = scenario.lament if "Tsaritsa" in self.names else "off"
         instant = "Tsaritsa" in self.names and not self.has_mitya and lament != "off"
         self.pole = Polestar(scenario.field_duration, lament=lament, instant_on_prism=instant, grace=getattr(scenario, "field_grace", 0.0))
@@ -634,6 +640,8 @@ class Simulator(
         in_field = ssc or ssw
         s = dict(react=react, polestar=pole_bonus, in_field=float(in_field))
         stellar, atk, em, cr, cd, sc_cd, elev, res, common = 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0
+        if element == NEUTRAL and t < self.superconduct_until:
+            res += mechanics()['polestar_table']['physical_res_shred']
         on_field = active == name
         dan_ratio, dan_cap = 0.0, 0.0
         cons = self.__dict__.get('_cons_map')
@@ -817,18 +825,18 @@ class Simulator(
             if in_field:
                 stellar += cfg['constellations']['c6_reaction_bonus']
 
-        if 'Vesna' in self.members:
+        vesna_swirl = name == 'Vesna' and t < self.swirl_until
+        if name == 'Vesna':
             vc = cons['Vesna']
-            if name == 'Vesna' and ssw:
+            if vesna_swirl:
                 count = sum(ELEMENT[n] in (CRYO, ANEMO) for n in self.names)
                 atk += .06 * count * (3 if vc >= 4 else 1)
                 em += 25 * (4 - count) * (3 if vc >= 4 else 1)
-            if name == 'Vesna' and t < self.vesna_stance_until:
-                if vc >= 1:
-                    stellar += .20
-                if vc >= 2:
-                    atk += .40
-            if name == 'Vesna' and vc >= 6:
+            if vc >= 1 and t < self.vesna_stance_until:
+                stellar += .20
+            if vc >= 2 and self.vesna_a1 >= 6:
+                atk += .40
+            if vc >= 6:
                 elev += .20
         if 'Beidou' in self.members and cons['Beidou'] >= 6 and t <= self.bd_until:
             bcfg = self.cfg['Beidou']['constellations']
@@ -918,7 +926,7 @@ class Simulator(
             elevation=elev, res=res, common=common, dan_ratio=dan_ratio, dan_cap=dan_cap,
             onfield=float(on_field), cmc_em=cmc_em, cmc_stellar=cmc_bonus,
             far_bonus=far_bonus, suc_share=suc_share, suc_c6=suc_c6,
-            swirl_radiance=float(ssw), vody_active=float(vactive),
+            swirl_radiance=float(ssw or vesna_swirl), vody_active=float(vactive),
             vody_heal=float(t < self.vody_heal_until), vody_horn=float(t < self.vody_horn_until),
             wandering=float(wandering), cryo_aura=float(cryo_aura),
             **sources,
@@ -949,12 +957,18 @@ class Simulator(
         self._cur = None
         owner_idx = self.owner_id[name]
         snap = states[owner_idx]
+        swirl_damage = state[2]
+        if kind == STELLAR:
+            # Direct Anemo and Electro Stellar hits have a fixed reaction type. Cryo can use either Radiance.
+            swirl_damage = element == ANEMO or (element == CRYO and state[2])
+            if swirl_damage:
+                snap['react'] = 1.
         if extra and "common" in extra:
             extra = {**extra, "common": extra["common"] + snap["common"]}
         row = dict(
             t=t, owner=owner_idx, kind=kind, element=element, group=GROUP[group],
             label=f"{name}: {label}", mv_atk=mv_atk, mv_em=mv_em, mult=mult, toast=0.0,
-            reaction=float(state[2]),
+            reaction=float(swirl_damage),
             active_owner=self.owner_id.get(state[0], -1),
             **snap,
         )
@@ -1112,11 +1126,9 @@ class Simulator(
             return False
         was_field = self.pole.field(t)
         ename = {CRYO: 'cryo', ELECTRO: 'electro', HYDRO: 'hydro', ANEMO: 'anemo'}[element]
-        reaction, contributors = self.aura.application(ename, 1., t, name, self.sc.freezeable)
+        reaction, contributors = self.apply_aura(ename, 1., t, name)
         row['applied'] = 1.
-        triggered = reaction == 'stellar_conduct'
-        if triggered:
-            self.on_stellar_trigger(t, name, row)
+        triggered = self.on_cryo_electro_reaction(t, name, reaction, row)
         if name == 'Sucrose' and reaction and (reaction == 'stellar_swirl' or reaction.startswith('swirl_')):
             self.suc_on_swirl(t, reaction)
         if reaction == 'stellar_swirl':
@@ -1125,7 +1137,8 @@ class Simulator(
         elif reaction and reaction.startswith('swirl_'):
             self.tl.other_triggers.setdefault(name, []).append(t)
             self.tl.swirl_triggers.setdefault(name, []).append(t)
-            self.add_reaction_hit(t, name, ORDINARY_SWIRL, HYDRO if reaction.endswith('hydro') else ELECTRO, .6, (name,))
+            swirl_element = {'swirl_cryo': CRYO, 'swirl_hydro': HYDRO, 'swirl_electro': ELECTRO}[reaction]
+            self.add_reaction_hit(t, name, ORDINARY_SWIRL, swirl_element, .6, (name,))
         elif reaction == 'freeze':
             self.tl.freeze_times.append(t)
             self.tl.other_triggers.setdefault(name, []).append(t)
@@ -1133,10 +1146,8 @@ class Simulator(
             self.miz_on_swirl(t, name, reaction)
         if self.sc.swirl_reapply and reaction and (reaction == 'stellar_swirl' or reaction.startswith('swirl_')):
             back = 'cryo' if reaction == 'stellar_swirl' else reaction[len('swirl_'):]
-            r2, _ = self.aura.application(back, self.sc.swirl_reapply_units, t, name if back == 'cryo' else None, self.sc.freezeable)
-            if r2 == 'stellar_conduct':
-                triggered = True
-                self.on_stellar_trigger(t, name, row)
+            r2, _ = self.apply_aura(back, self.sc.swirl_reapply_units, t, name if back == 'cryo' else None)
+            triggered = self.on_cryo_electro_reaction(t, name, r2, row) or triggered
         # The hit that creates a field is not recorded, so only a field that already existed counts.
         if was_field and element in (CRYO, ELECTRO):
             self.pole.record(t)
@@ -1145,7 +1156,8 @@ class Simulator(
     def on_stellar_trigger(self, t, name, row):
         self.tl.triggers.setdefault(name, []).append(t)
         # Stellar-Conduct triggers only; tl.triggers also holds Stellar Swirl triggers (reactions.on_swirl_trigger).
-        self.tl.__dict__.setdefault('conduct_triggers', []).append(t)
+        self.tl.conduct_triggers.append(t)
+        self.tl.conduct_triggers_by_owner.setdefault(name, []).append(t)
         if 'Cyno' in self.members:
             self.cy_on_trigger(t, name)
         self.diona_treasure(t)
@@ -1174,11 +1186,14 @@ class Simulator(
         if "Alyosha" in self.members and self.members["Alyosha"].cons >= 1 and t - self.aly_c1_last >= self.cfg["Alyosha"]["constellations"]["c1_icd"]:
             self.aly_c1_last = t
             self.add_flat(t, "Alyosha", self.cfg["Alyosha"]["constellations"]["c1_energy"], "Alyosha C1")
+        self.electro_resonance(t)
+        if self.members.get("Danica") and self.members["Danica"].cons >= 2 and self.sc.toast == "on_trigger" and self.toast.get(name, 0) > 0 and t <= self.danica_anchor_until:
+            self.consume_toast(name, row)
+
+    def electro_resonance(self, t):
         if self.has_two_electro and t - self.res_last >= mechanics()["general"]["electro_resonance_period_s"]:
             self.res_last = t
             self.emit_particle(t, "electro_resonance", ELECTRO)
-        if self.members.get("Danica") and self.members["Danica"].cons >= 2 and self.sc.toast == "on_trigger" and self.toast.get(name, 0) > 0 and t <= self.danica_anchor_until:
-            self.consume_toast(name, row)
 
     def consume_toast(self, name, row):
         c = self.cfg["Danica"]["constellations"]
@@ -1268,6 +1283,7 @@ class Simulator(
                 self.tl.on_field.append((start, float("inf"), name))
                 if name != 'Vesna':
                     self.chrysalis_stage = 0
+                    self.vesna_a1 = 0
                 end = self.plan_turn(name, start, cycle)
                 self.tl.actions.append(dict(character=name, start=start, end=min(end, self.tl.fight), cycle=cycle))
                 self.onfield_segments[-1] = (start, end, name)

@@ -9,6 +9,10 @@ HITS = _TABLE["hits"]
 MULTS = _TABLE["reaction_multiplier"]
 BONUS = _TABLE["cryo_electro_dmg_bonus"]
 WINDOW = _TABLE["window_s"]
+REACTION_LABELS = {
+    SWIRL_REACTION: 'Stellar Swirl trigger', VORTEX: 'Stellar Vortex',
+    ORDINARY_SWIRL: 'Ordinary Swirl', SUPERCONDUCT: 'Superconduct',
+}
 
 
 def reaction_multiplier(hits: int) -> float:
@@ -90,7 +94,7 @@ class Aura:
             if self.gauge <= 0:
                 self.element = None
                 self.gauge = 0.
-            return ('stellar_swirl' if previous == 'cryo' else 'swirl_' + previous), contributors
+            return 'swirl_' + previous, contributors
         previous = self.element
         if previous and previous != element and {previous, element} == {'cryo', 'hydro'}:
             if freezeable:
@@ -111,7 +115,7 @@ class Aura:
                 self.element = None
                 self.gauge = 0.
                 self.cryo_owners.clear()
-            return 'stellar_conduct', ()
+            return 'superconduct', ()
         if previous != element:
             self.cryo_owners.clear()
         self.element = element
@@ -152,6 +156,30 @@ class StellarVortex:
 
 class ReactionEvents:
     """Reaction event handling used by the single Simulator for either carry."""
+
+    def apply_aura(self, element, units, t, owner):
+        reaction, contributors = self.aura.application(element, units, t, owner, self.sc.freezeable)
+        if reaction == 'superconduct' and self.has_stellar_conduct_linchpin:
+            reaction = 'stellar_conduct'
+        elif reaction == 'swirl_cryo' and self.has_stellar_swirl_linchpin:
+            reaction = 'stellar_swirl'
+        return reaction, contributors
+
+    def on_cryo_electro_reaction(self, t, name, reaction, row):
+        """Apply the effects of the Cryo/Electro reaction and report whether it was Stellar."""
+        if reaction == 'stellar_conduct':
+            self.on_stellar_trigger(t, name, row)
+            return True
+        if reaction == 'superconduct':
+            self.tl.other_triggers.setdefault(name, []).append(t)
+            self.electro_resonance(t)
+            self.superconduct_until = t + 12.
+            # KQM TCL: at most two Superconduct damage instances per target in 0.5 s.
+            older, latest = self.superconduct_damage_times
+            if t - older >= .5:
+                self.superconduct_damage_times = (latest, t)
+                self.add_reaction_hit(t, name, SUPERCONDUCT, CRYO, 1.5, (name,))
+        return False
 
     def consume_quill(self, name, t, kind, element):
         if 'Vody' not in self.members or t >= self.vody_quill_until:
@@ -196,8 +224,8 @@ class ReactionEvents:
         owner_idx = self.owner_id[owner]
         snap = participants[owner_idx]
         row = dict(t=t, owner=owner_idx, kind=kind, element=element, group=GROUP['none'],
-                 label='Stellar Swirl trigger' if kind == SWIRL_REACTION else 'Stellar Vortex' if kind == VORTEX else 'Ordinary Swirl',
-                 mv_atk=0., mv_em=0., mult=mult, toast=0., reaction=1., states=participants, contributors=tuple(contributors),
+                 label=REACTION_LABELS[kind], mv_atk=0., mv_em=0., mult=mult, toast=0.,
+                 reaction=float(kind in (SWIRL_REACTION, VORTEX)), states=participants, contributors=tuple(contributors),
                  active_owner=self.owner_id.get(state[0], -1), **snap)
         self.tl.rows.append(row)
         if kind in (SWIRL_REACTION, VORTEX) and 'CMC' in self.members:
@@ -216,12 +244,11 @@ class ReactionEvents:
         if cryo:
             # One explosion applies one unit, regardless of contributor count.
             # Ownership attribution must not create extra elemental applications.
-            reaction, _ = self.aura.application('cryo', 1., t, cryo[0], self.sc.freezeable)
+            reaction, _ = self.apply_aura('cryo', 1., t, cryo[0])
             if self.aura.element == 'cryo':
                 self.aura.cryo_owners.update(cryo)
-            if reaction == 'stellar_conduct':
-                # meropide.cn: this Cryo can trigger Stellar-Conduct, with the explosion's source as the trigger.
-                self.on_stellar_trigger(t, v['owner'], self.tl.rows[-1])
+            # meropide.cn: this Cryo can react with Electro, with the explosion's source as the trigger.
+            self.on_cryo_electro_reaction(t, v['owner'], reaction, self.tl.rows[-1])
         self.tl.swirl_events.append(dict(t=t, event='vortex', owner=v['owner'], level=2 if v['multiplier'] == 3. else 1, contributors=list(v['contributors'])))
 
 

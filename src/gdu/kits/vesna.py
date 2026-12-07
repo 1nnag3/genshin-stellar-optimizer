@@ -59,9 +59,11 @@ class VesnaActions:
         sword(2)
         if self.plan.vesna_q_early:
             burst()
-        maximum = 4 if c >= 1 else 3
+        limit = 'c1_max_lv3_swords' if c >= 1 else 'c0_max_lv3_swords'
+        maximum = cfg['constellations'][limit]
         while highest < maximum and t < self.tl.fight:
-            if not self.plan.vesna_q_early and highest == maximum - 1:
+            final_sword = highest == maximum - 1
+            if not self.plan.vesna_q_early and final_sword:
                 burst()
             need_normals = essence < 1 and not free
             step_s = (1.9 if need_normals else 0.) * self.ts + .85 * self.ts
@@ -69,15 +71,20 @@ class VesnaActions:
                 break
             if need_normals:
                 normals()
+            if final_sword:
+                # The last Lv. 3 Sword ends the stance. Fit any optional attacks before that Sword.
+                for _ in range(self.plan.vesna_extra_normals):
+                    if t + (1.9 + .85) * self.ts - start > 15. + 1e-8:
+                        break
+                    normals()
             sword(3)
+            if final_sword:
+                self.push(t, self.vesna_end_stance, t)
             if c >= 6 and t + .65 * self.ts - start <= 15. + 1e-8:
                 self.cast(n, 'transpose', t)
                 self.push(t + .1, self.hit_simple, n, 'C6 Transpose', TALENT, ANEMO, 'na', 1.5, 'free')
                 self.push(t + .25, self.vesna_spirit, 2., 'C6 Transpose spirit', 'skill')
                 t += .65 * self.ts
-        for _ in range(self.plan.vesna_extra_normals):
-            if t + 1.9 * self.ts - start < 15.:
-                normals()
         if t - start > 15. + 1e-8:
             raise ValueError('Vesna exceeds 15s stance')
         return t
@@ -87,8 +94,14 @@ class VesnaActions:
         self.vesna_free = self.members['Vesna'].cons >= 1
         self.vesna_a1 = 6 if self.members['Vesna'].cons >= 2 else 0
         self.vesna_stance_until = t + 15.
+        self.push(self.vesna_stance_until, self.vesna_end_stance, self.vesna_stance_until)
         self.add_hit(t + .15, 'Vesna', 'Stance E', TALENT, ANEMO, 'skill', mv_atk=self.mv('Vesna', 'skill_initial'), apply_tag='free')
         self.vesna_particle(t + .15)
+
+    def vesna_end_stance(self, t):
+        if t <= self.vesna_stance_until:
+            self.vesna_stance_until = t
+            self.vesna_essence = 0.
 
     def vesna_sword(self, level, isfree):
         t = self.now
@@ -138,6 +151,6 @@ class VesnaActions:
     def vesna_spirit(self, mv, label, group):
         t = self.now
         factor = 1 + .1 * self.vesna_a1
-        direct = self.pole.active(t) or t < self.swirl_until
+        direct = t < self.swirl_until
         self.add_hit(t, 'Vesna', label, STELLAR if direct else TALENT, ANEMO, group, mv_atk=mv * factor, extra={'a1_factor': factor}, apply_tag=None if direct else 'vesna_wind')
         self.vesna_particle(t)

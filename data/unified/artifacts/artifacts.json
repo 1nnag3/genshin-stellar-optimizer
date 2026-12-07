@@ -137,8 +137,10 @@
    },
    "piece4": {
     "team_atk_pct": 0.2,
-    "duration_s": 3.0
+    "duration_s": 3.0,
+    "trigger_icd_s": 0.5
    },
+   "source": "KQM TCL, https://library.keqingmains.com/equipment/artifacts#tenacity-of-the-millelith",
    "confidence": "verified_live"
   },
   "NO": {
@@ -170,8 +172,10 @@
    "piece4": {
     "atk_per_same": 0.14,
     "em_per_other": 50,
-    "duration_s": 8.0
+    "duration_s": 8.0,
+    "trigger_icd_s": 8.0
    },
+   "source": "KQM TCL, https://library.keqingmains.com/equipment/artifacts#gilded-dreams",
    "confidence": "verified_live"
   },
   "ATK2": {
@@ -217,11 +221,11 @@
     "duration_s": 6.0,
     "witch_cr": 0.2,
     "witch_characters": [
-     "Qiqi",
-     "Diona"
+     "Sucrose"
     ]
    },
-   "confidence": "Gachabase release text; Witch's Homework holders limited to those KQM confirms"
+   "source": "KQM TCL, https://library.keqingmains.com/equipment/artifacts#a-day-carved-from-rising-winds; KQM Sucrose Quick Guide, https://keqingmains.com/q/sucrose-quickguide/",
+   "confidence": "verified_live; Witch's Homework list includes characters in this simulator"
   },
   "MH": {
    "name": "Marechaussee Hunter",
@@ -232,7 +236,8 @@
     "max_stacks": 3,
     "duration_s": 5.0
    },
-   "confidence": "Gachabase v7.2.0 release (ID 15031), retrieved 2026-11-09. The 2-piece NA/CA bonus is applied in set_effects."
+   "source": "KQM TCL, https://library.keqingmains.com/equipment/artifacts#marechaussee-hunter",
+   "confidence": "verified_live; the 2-piece NA/CA bonus is applied in set_effects"
   },
   "INS": {
    "name": "Instructor",

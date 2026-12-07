@@ -159,13 +159,17 @@ class TsaritsaActions:
         self.add_hit(t, "Tsaritsa", "Tap Skill", TALENT, CRYO, "skill", mv_atk=self.mv("Tsaritsa", "tap"), apply_tag="ts_e")
         self.emit_particle(t, "Tsaritsa", CRYO, count=float(self.sc.tsaritsa_particles))
         self.ts_crown_token += 1
-        self.ts_crown_end = t + cfg["crown_duration_s"]
+        self.ts_crown_end = max(t, self.ts_q_until) + cfg["crown_duration_s"]
         self.push(t + 2.0, self.ts_crown, self.ts_crown_token, 0)
 
     def ts_burst(self, t):
         cfg = self.cfg["Tsaritsa"]
+        previous_burst_end = self.ts_q_until
         self.ts_q_until = t + cfg["burst_duration_s"]
-        self.ts_crown_end = max(getattr(self, "ts_crown_end", t), t + cfg["burst_duration_s"])
+        # The 7.3 beta (Gachabase, To the New World) pauses the Crown's duration during the Love Burst.
+        # Preserve the time left on the active Crown and let its attacks continue at the usual cadence.
+        if self.ts_crown_token and t <= self.ts_crown_end:
+            self.ts_crown_end += self.ts_q_until - max(t, previous_burst_end)
         self.add_hit(t + 0.4, "Tsaritsa", "To the New World", TALENT, CRYO, "burst", mv_atk=self.mv("Tsaritsa", "burst"), apply_tag="ts_q")
 
     def ts_crown(self, token, count):

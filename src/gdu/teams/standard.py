@@ -34,6 +34,7 @@ class StandardCombat(Supports):
     def stats(self, name):
         s = super().stats(name)
         if name == 'Mavuika' and self.cons(name) >= 2 and self.live('Nightsoul', name):
+            s['base_atk'] += M['c2_base_atk']
             s['atk'] += M['c2_base_atk'] * (1 + s['atk_pct'])
         if name == 'Skirk' and self.cons(name) >= 4:
             stacks = sum(end > self.t for end in self.state.get('deaths crossing', {}).values())
@@ -65,6 +66,10 @@ class StandardCombat(Supports):
 
     def after_hit(self, name, group, element, lunar, s):
         super().after_hit(name, group, element, lunar, s)
+        if (name == 'Skirk' and self.live('Skirk: Seven-Phase Flash')
+                and self.proc(name, 'Seven-Phase Flash particles', 15.)):
+            # The first hit in the stance generates four Cryo particles, even though Skirk uses no Energy.
+            self.particles(name, 4.)
         if 'Mavuika' in self.builds and group == 'normal' and self.proc('Mavuika', 'Fighting Spirit from normals', .1):
             self.fighting_spirit(1.5)
         elif name == 'Mavuika' and group == 'charged' and self.live('Nightsoul', name):
@@ -367,12 +372,21 @@ class StandardCombat(Supports):
         return droplets
 
     def new_droplets(self, amount):
-        self.droplets().extend([self.t + 15.] * amount)
+        drops = self.droplets()
+        drops.extend([self.t + 15.] * amount)
+        del drops[:-12]
+
+    def heal(self, target, amount, source=None):
+        super().heal(target, amount, source)
+        # Crown of Commiseration also counts overhealing (KQM TCL Neuvillette, C4).
+        if (target == 'Neuvillette' and self.active == target and amount > 0. and self.cons(target) >= 4
+                and self.proc(target, 'Crown of Commiseration', 4.)):
+            self.new_droplets(1)
 
     def neuv_skill(self):
         n, k = 'Neuvillette', HYDRO['Neuvillette']
         if self.cast(n, 'skill', k['skill_cd'], 'E · O Tears, I Shall Repay'):
-            self.hit(n, 'O Tears, I Shall Repay', .28, {'hp': k['skill_hp']}, 'skill', units=2.)
+            self.hit(n, 'O Tears, I Shall Repay', .28, {'hp': k['skill_hp']}, 'skill', units=1.)
             self.later(.28, self.new_droplets, 3)
             self.particles(n, 4.)
             self.step(.53)
@@ -381,9 +395,11 @@ class StandardCombat(Supports):
         n, k = 'Neuvillette', HYDRO['Neuvillette']
         if not self.cast(n, 'burst', k['burst_cd'], 'Q · O Tides, I Have Returned'):
             return False
-        self.hit(n, 'O Tides, I Have Returned', .51, {'hp': k['burst_hp']}, 'burst', units=2.)
+        # The activation and both waterfalls share standard application ICD (KQM TCL Neuvillette).
+        self.hit(n, 'O Tides, I Have Returned', .51, {'hp': k['burst_hp']}, 'burst', units=1., icd='neuvillette burst')
         for i in range(2):
-            self.hit(n, 'Waterfall', .83 + .16 * i, {'hp': k['burst_waterfall_hp']}, 'burst', units=1.)
+            self.hit(n, 'Waterfall', .83 + .16 * i, {'hp': k['burst_waterfall_hp']}, 'burst', units=1.,
+                     icd='neuvillette burst')
         self.later(.67, self.new_droplets, 6)
         self.step(1.03)
         return True
@@ -393,7 +409,7 @@ class StandardCombat(Supports):
         taken = min(amount, len(droplets))
         del droplets[:taken]
         for _ in range(taken):
-            self.hp_change('Neuvillette', .16)
+            self.heal('Neuvillette', .16 * self.stats('Neuvillette')['hp'])
         return taken
 
     def drain_neuv(self):

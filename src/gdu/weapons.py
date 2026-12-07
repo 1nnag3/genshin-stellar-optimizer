@@ -6,7 +6,7 @@ from typing import Dict, List, Optional
 import numpy as np
 
 from .data import character, weapons as _weapons
-from .rotation import CRYO, ELEMENT, STELLAR, TALENT, ELECTRO, Timeline
+from .rotation import CRYO, ELEMENT, STELLAR, TALENT, ELECTRO, NEUTRAL, Timeline
 
 # ---- The two modes -----------------------------------------------------------------------------------------------
 # Generic (Scenario.account False): a hypothetical account. Every four-star at R5, except weapon-banner-only four-stars at
@@ -29,7 +29,7 @@ SCALING_KEYS = {
     'self_reaction_atk_pct', 'self_reaction_em', 'self_reaction_energy', 'self_stellar_atk_pct', 'self_stellar_bonus',
     'cycle_atk_pct', 'cycle_em', 'cycle_stellar', 'healed_atk_pct', 'heal_atk_pct', 'team_atk_pct', 'hp_to_atk', 'talent_dmg_vs_electro', 'em_to_atk', 'others_energy',
     'cast_stellar_cd', 'skill_atk_stack', 'stellar_cd_at_max', 'decree_stellar_active', 'complete_stellar_active',
-    'complete_atk_pct',
+    'complete_atk_pct', 'ca_stellar_bonus_stack', 'stack_em', 'stack_sc_cd',
 }
 # Passive values known from a source at R1, used instead of scaling the data value.
 # Jade Vista R1: +64 EM / +12% ATK per teammate (genshin-builds). Frostbreath R1: +20% ATK, 6 Energy to the others
@@ -209,14 +209,29 @@ def window_mask(times: np.ndarray, starts: List[float], duration: float) -> np.n
 
 
 def torrents_enhanced(t: np.ndarray, electro_hits: List[float], sc_hits: List[float], duration: float) -> np.ndarray:
-    """Torrents of Spring's enhanced effect: only Stellar-Conduct hits made while Attendant's Measure is active (an Electro hit
-    by the wielder within duration) enhance it, and the enhancement lasts no longer than the Measure. Gachabase v7.2.54: "While
-    this effect is active, hits ... that trigger Stellar-Conduct ... enhance the effect"."""
+    """A Stellar-Conduct hit enhances the current continuous Attendant's Measure window."""
     if not len(sc_hits) or not len(electro_hits):
         return np.zeros(len(t), dtype=bool)
-    hits = np.asarray(sc_hits, dtype=float)
-    during = hits[window_mask(hits, electro_hits, duration)]
-    return window_mask(t, during.tolist(), duration) & window_mask(t, electro_hits, duration)
+    electro = np.sort(electro_hits)
+    enhanced = np.sort(sc_hits)
+    enhanced = enhanced[window_mask(enhanced, electro, duration)]
+    if not len(enhanced):
+        return np.zeros(len(t), dtype=bool)
+    starts = electro[np.r_[True, np.diff(electro) > duration]]
+    window = np.searchsorted(starts, t, side="right") - 1
+    proc = np.searchsorted(enhanced, t, side="right") - 1
+    return (window_mask(t, electro, duration) & (proc >= 0)
+            & (enhanced[np.maximum(proc, 0)] >= starts[np.maximum(window, 0)]))
+
+
+def _conduct_hits(tl: Timeline, owner_idx: int, name: str) -> list[float]:
+    a = tl.arrays
+    direct = a["t"][(a["owner"] == owner_idx) & (a["kind"] == STELLAR) & (a["reaction"] == 0)]
+    return direct.tolist() + getattr(tl, "conduct_triggers_by_owner", {}).get(name, [])
+
+
+def _elemental_reactions(tl: Timeline, name: str) -> list[float]:
+    return tl.triggers.get(name, []) + getattr(tl, "other_triggers", {}).get(name, [])
 
 
 def casts(tl: Timeline, name: str, *abilities) -> List[float]:
@@ -300,10 +315,14 @@ def weapon_effects(tl: Timeline, owner_idx: int, name: str, weapon_name: str, fu
     triggers = tl.triggers.get(name, [])
 
     if weapon_name == "A Teaspoon of Transcendence":
-        ca_hits = t[hit_own & np.isin(tl.labels, ["Sandrone: Sweeping fire", "Sandrone: Condensed beam", "Sandrone: Condensed beam (no Radiance)"])]
-        # Charged Attack hits in the last 5 s, per hit: the same comparisons as a loop over every pair, done as one array.
-        gap = t[:, None] - ca_hits[None, :]
-        stacks = np.minimum(3, ((gap >= 0) & (gap <= 5)).sum(axis=1))
+        ca_hits = t[hit_own & _ca_mask(tl.labels)]
+        accepted = []
+        for hit in ca_hits:
+            if not accepted or hit - accepted[-1] >= e['ca_stack_icd_s'] - 1e-9:
+                accepted.append(hit)
+        count = np.searchsorted(accepted, t, side='right')
+        expired = np.searchsorted(accepted, t - e['ca_stack_duration_s'], side='left')
+        stacks = np.minimum(e['ca_stack_max'], count - expired)
         out['stellar'][own] += stacks[own] * e['ca_stellar_bonus_stack']
     elif weapon_name == "Silverdawn":
         starts = sorted(casts(tl, name, "skill", "burst"))
@@ -321,15 +340,13 @@ def weapon_effects(tl: Timeline, owner_idx: int, name: str, weapon_name: str, fu
         out["atk"][mask] += e["cast_atk_pct"]
         out["stellar_cd"][mask] += e["cast_stellar_cd"]
     elif weapon_name == "Torrents of Spring":
-        electro_hits = t[hit_own & (a["element"] == ELECTRO)].tolist()
-        # The passive also counts the wielder's hits that trigger Stellar-Conduct. tl.triggers holds Stellar Swirl triggers
-        # too, which only an Anemo wielder makes; Danica is Electro, so for her these are all Stellar-Conduct.
-        sc_hits = stellar_times(tl, owner_idx) + triggers
+        electro_hits = t[hit_own & (a["element"] == ELECTRO) & (a["kind"] <= STELLAR)].tolist()
+        sc_hits = _conduct_hits(tl, owner_idx, name)
         decree = window_mask(t, electro_hits, e["decree_duration_s"])
         complete = torrents_enhanced(t, electro_hits, sc_hits, e["decree_duration_s"])
-        active = a['active_owner'] == owner_idx if full_self else a["onfield"] == 1.0
-        out["stellar"][decree & active] += e["decree_stellar_active"]
-        out["stellar"][complete & active] += e["complete_stellar_active"]
+        active = a['active_owner'] == owner_idx
+        out["sc_only_stellar"][decree & active] += e["decree_stellar_active"]
+        out["sc_only_stellar"][complete & active] += e["complete_stellar_active"]
         out["atk"][complete & own] += e["complete_atk_pct"]
     elif weapon_name == "Whitelake Frostfeather":
         raw_hits = t[hit_own & (a['group'] == 1)].tolist()
@@ -362,11 +379,19 @@ def weapon_effects(tl: Timeline, owner_idx: int, name: str, weapon_name: str, fu
         out["talent"][talent_skill] += (stacks * e["skill_dmg_stack"])[talent_skill]
         out["talent"][own & (a["kind"] == TALENT) & (stacks >= e["stack_max"])] += e["electro_at_max"]
     elif weapon_name == "Starsealed Edict":
-        skill_casts = casts(tl, name, "skill")
-        mask = window_mask(t, skill_casts, e["skill_em_duration_s"]) & own
-        out["em"][mask] += e["skill_em"] + e["stack_em"] * e["stack_max"]
-        rad = mask & (a["in_field"] == 1.0)
-        out["stellar_cd"][rad] += e["stack_sc_cd"] * e["stack_max"]
+        skill_casts = np.sort(casts(tl, name, "skill"))
+        if len(skill_casts):
+            reactions = np.sort([event for member in tl.names for event in _elemental_reactions(tl, member)])
+            latest = np.searchsorted(skill_casts, t, side='right') - 1
+            start = skill_casts[np.maximum(latest, 0)]
+            mask = own & (latest >= 0) & (t <= start + e["skill_em_duration_s"])
+            # Recasting resets the stack count. The reaction grants its stack after the triggering hit.
+            recent = np.searchsorted(reactions, t[mask], side='left')
+            prior = np.searchsorted(reactions, start[mask], side='left')
+            stacks = np.minimum(e["stack_max"], np.maximum(0, recent - prior))
+            out["em"][mask] += e["skill_em"] + e["stack_em"] * stacks
+            crit_damage = out["stellar_cd"]
+            crit_damage[mask] += e["stack_sc_cd"] * stacks * (a["in_field"][mask] == 1.)
     elif weapon_name in ("Blade of Atonement", "Song of the Vigil"):
         mask = window_mask(t, triggers, e["duration_s"]) & own
         out["atk"][mask] += e["self_stellar_atk_pct"]
@@ -463,7 +488,14 @@ def weapon_effects(tl: Timeline, owner_idx: int, name: str, weapon_name: str, fu
         atk = account_refined().get('Exaiphanes Blade', {}).get('atk_pct') if sc is not None and getattr(sc, 'account', False) else None
         out['atk'][own & window_mask(t, accepted, 8.)] += atk if atk is not None else weapon['traveler_effect']['atk_pct']
     elif weapon_name == "Astral Vulture's Crimson Plumage":
-        out['atk'][own & window_mask(t, triggers, 12.)] += e['swirl_atk_pct']
+        swirl = getattr(tl, "swirl_triggers", {}).get(name, [])
+        out['atk'][own & window_mask(t, swirl, 12.)] += e['swirl_atk_pct']
+        other = sum(ELEMENT[member] != ELEMENT[name] for member in tl.names)
+        if other:
+            talent = own & (a['kind'] == TALENT)
+            charged, burst = (.20, .10) if other == 1 else (.48, .24)
+            out['talent'][talent & _ca_mask(tl.labels)] += charged * scale
+            out['talent'][talent & (a['group'] == 2)] += burst * scale
     elif weapon_name == 'Fractured Halo':
         out['atk'][own & window_mask(t, casts(tl, name, 'skill', 'burst'), 20.)] += e['cast_atk_pct']
     elif weapon_name == 'Symphonist of Scents':
@@ -476,9 +508,24 @@ def weapon_effects(tl: Timeline, owner_idx: int, name: str, weapon_name: str, fu
     elif weapon_name == 'A Thousand Blazing Suns':
         accepted = []
         for s in sorted(casts(tl, name, 'skill', 'burst')):
-            if not accepted or s - accepted[-1] >= 10.:
+            if not accepted or s - accepted[-1] >= 10. - 1e-9:
                 accepted.append(s)
-        mask = own & window_mask(t, accepted, 6.)
+        hits = t[hit_own & (a['group'] == 0) & (a['element'] != NEUTRAL)]
+        uptime = np.zeros(n, dtype=bool)
+        for i, start in enumerate(accepted):
+            end = start + 6.
+            next_start = accepted[i + 1] if i + 1 < len(accepted) else np.inf
+            last_extension = -np.inf
+            for hit in hits[np.searchsorted(hits, start):]:
+                if hit > end or hit >= next_start:
+                    break
+                if hit - last_extension >= 1. - 1e-9:
+                    end += 2.
+                    last_extension = hit
+                    if end >= start + 12.:
+                        break
+            uptime |= (t >= start) & (t <= end)
+        mask = own & uptime
         out['atk'][mask] += .28 * scale
         out['cd'][mask] += .20 * scale
     elif weapon_name == 'Reliquary of Truth':
@@ -573,7 +620,7 @@ def hp_change_stacks(tl: Timeline, name: str, t: np.ndarray, duration: float, ca
     return np.minimum(cap, count).astype(float)
 
 
-def elegy_mask(tl: Timeline, owner_idx: int, e: dict) -> np.ndarray:
+def _elegy_starts(tl: Timeline, owner_idx: int, e: dict) -> list[float]:
     """Elegy for the End (meropide.cn): a Sigil when the holder's Skill or Burst hits, at most one per 0.2 s, also off field.
     Four Sigils give the party its buff for 12 s; no Sigils are gained for 20 s after it triggers."""
     a = tl.arrays
@@ -592,7 +639,11 @@ def elegy_mask(tl: Timeline, owner_idx: int, e: dict) -> np.ndarray:
             starts.append(h)
             locked_until = h + e["sigil_lockout_s"]
             sigils = 0
-    return window_mask(t, starts, e["duration_s"])
+    return starts
+
+
+def elegy_mask(tl: Timeline, owner_idx: int, e: dict) -> np.ndarray:
+    return window_mask(tl.arrays['t'], _elegy_starts(tl, owner_idx, e), e["duration_s"])
 
 
 def breezeborne_mask(tl: Timeline, owner_idx: int, e: dict) -> np.ndarray:
@@ -635,13 +686,13 @@ def sacrificial_jade_mask(tl, name, t, off_s=5., cancel_s=10.):
     return eligible
 
 
-def freedom_sworn_mask(tl, name, t):
-    """Two reactions, 0.5s apart or more, give the party 20% ATK for 12s. No new sigils for 20s after that."""
+def _freedom_sworn_starts(tl, name):
+    """Two reactions at least 0.5s apart activate the buff. New sigils lock out for 20s."""
     sigils = 0
     last = -1e9
     locked = -1e9
     starts = []
-    for x in sorted(tl.triggers.get(name, [])):
+    for x in sorted(_elemental_reactions(tl, name)):
         if x < locked or x - last < .5:
             continue
         last = x
@@ -650,7 +701,11 @@ def freedom_sworn_mask(tl, name, t):
             starts.append(x)
             sigils = 0
             locked = x + 20.
-    return window_mask(t, starts, 12.)
+    return starts
+
+
+def freedom_sworn_mask(tl, name, t):
+    return window_mask(t, _freedom_sworn_starts(tl, name), 12.)
 
 
 def finale_flat_atk(tl, name, t, hp, scenario=None):
@@ -724,6 +779,7 @@ def apply_team_weapon_effects(tl: Timeline, gear, out: dict, scenario, t: np.nda
             out[nextname]['atk_pct'] += window_mask(t, [end], 10.) * ttds_atk
             last = end
     breeze_mask = None
+    millennial = {'atk_pct': [], 'em': [], 'talent': []}
     for n, g in zip(tl.names, gear):
         if g.weapon == 'A Thousand Floating Dreams':
             for m in out:
@@ -740,24 +796,15 @@ def apply_team_weapon_effects(tl: Timeline, gear, out: dict, scenario, t: np.nda
             for m in out:
                 out[m]['stellar'] = out[m]['stellar'] + fx['team_stellar'] * gain
         if g.weapon == 'Elegy for the End':
-            # The party buff (EM and ATK%) for every member while the holder's Millennial Movement is up.
             fx = account_effect(g.weapon, weapon_data(g.weapon)['effect'], scenario)
-            mask = elegy_mask(tl, tl.names.index(n), fx).astype(float)
-            for m in out:
-                out[m]['em'] = out[m]['em'] + fx['team_em'] * mask
-                out[m]['atk_pct'] = out[m]['atk_pct'] + fx['team_atk_pct'] * mask
-        if g.weapon in ('Wandering Evenstar', 'Makhaira Aquamarine'):
-            fx = dict(weapon_data(g.weapon)['effect'])
-            if getattr(scenario, 'account', False):
-                fx.update(account_refined().get(g.weapon, {}))
-            gain = fx['em_to_atk'] * out[n]['em']
-            for m in out:
-                out[m]['flat'] = out[m]['flat'] + gain * (1. if m == n else fx['team_share'])
+            for start in _elegy_starts(tl, tl.names.index(n), fx):
+                millennial['em'].append((start, fx['team_em'], fx['duration_s']))
+                millennial['atk_pct'].append((start, fx['team_atk_pct'], fx['duration_s']))
         if g.weapon == 'Freedom-Sworn':
-            scale = refinement_scale('Freedom-Sworn', scenario)   # R1 values in the code; account uses its refinement
-            mask = freedom_sworn_mask(tl, n, t)
-            for m in out:
-                out[m]['atk_pct'] = out[m]['atk_pct'] + .20 * scale * mask
+            scale = refinement_scale(g.weapon, scenario)
+            for start in _freedom_sworn_starts(tl, n):
+                millennial['atk_pct'].append((start, .20 * scale, 12.))
+                millennial['talent'].append((start, .16 * scale, 12.))
         if g.weapon == 'Symphonist of Scents':
             fx = account_effect(g.weapon, weapon_data(g.weapon)['effect'], scenario)
             dur = fx.get('heal_duration_s', 3.0)
@@ -771,17 +818,31 @@ def apply_team_weapon_effects(tl: Timeline, gear, out: dict, scenario, t: np.nda
                     continue
                 mask = party_mask | (wielder_mask & (a['active_owner'] == mi))
                 out[m]['atk_pct'] = out[m]['atk_pct'] + fx['heal_atk_pct'] * mask
-    # Danica's signature buffs the actual active recipient, while its ATK buff stays personal.
-    if 'Danica' in out:
-        di = tl.names.index('Danica')
-        if gear[di].weapon == 'Torrents of Spring':
-            fx = account_effect('Torrents of Spring', weapon_data('Torrents of Spring')['effect'], scenario)
-            electro = t[(a['owner'] == di) & (a['element'] == ELECTRO)].tolist()
-            stellar = t[(a['owner'] == di) & (a['kind'] == STELLAR)].tolist() + tl.triggers.get('Danica', [])
+    # The most recent Millennial Movement proc replaces overlapping bonuses of the same type.
+    for stat, effects in millennial.items():
+        if not effects:
+            continue
+        bonus = np.zeros(len(t))
+        for start, amount, duration in sorted(effects, key=lambda effect: effect[0]):
+            bonus[(t >= start) & (t <= start + duration)] = amount
+        if stat == 'talent':
+            bonus *= a['group'] == 0  # includes Normal, Charged and Plunging attacks
+        for stats in out.values():
+            stats[stat] += bonus
+    for wi, (name, g) in enumerate(zip(tl.names, gear)):
+        if g.weapon in ('Wandering Evenstar', 'Makhaira Aquamarine'):
+            fx = account_effect(g.weapon, weapon_data(g.weapon)['effect'], scenario)
+            gain = fx['em_to_atk'] * out[name]['em']
+            for m in out:
+                out[m]['flat'] += gain * (1. if m == name else fx['team_share'])
+        if g.weapon == 'Torrents of Spring':
+            fx = account_effect(g.weapon, weapon_data(g.weapon)['effect'], scenario)
+            electro = t[(a['owner'] == wi) & (a['element'] == ELECTRO) & (a['kind'] <= STELLAR)].tolist()
+            stellar = _conduct_hits(tl, wi, name)
             dur = fx['decree_duration_s']
             active_bonus = (fx['decree_stellar_active'] * window_mask(t, electro, dur)
                             + fx['complete_stellar_active'] * torrents_enhanced(t, electro, stellar, dur))
-            for i, n in enumerate(tl.names):
-                out[n]['stellar'] += active_bonus * (a['active_owner'] == i)
-            # The old per-holder function also includes the active component for Danica.
-            out['Danica']['stellar'] -= active_bonus * (a['active_owner'] == di)
+            for i, recipient in enumerate(tl.names):
+                # The holder's active component is already included in weapon_effects.
+                if i != wi:
+                    out[recipient]['stellar'] += active_bonus * (a['active_owner'] == i) * (a['reaction'] == 0)

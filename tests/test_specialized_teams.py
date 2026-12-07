@@ -266,5 +266,10 @@ def test_higher_carry_constellations_scale_upward():
     assert simulate('skirk', with_cons(skirk, 'Skirk', 4), seconds=45., full_energy=True).dps > (
         simulate('skirk', with_cons(skirk, 'Skirk', 3), seconds=45., full_energy=True).dps)
     neuv = default_builds('neuvillette')
-    assert simulate('neuvillette', with_cons(neuv, 'Neuvillette', 6), seconds=120., full_energy=True).dps > (
-        simulate('neuvillette', with_cons(neuv, 'Neuvillette', 5), seconds=120., full_energy=True).dps * 1.10)
+    c5 = simulate('neuvillette', with_cons(neuv, 'Neuvillette', 5), seconds=120., full_energy=True)
+    c6 = simulate('neuvillette', with_cons(neuv, 'Neuvillette', 6), seconds=120., full_energy=True)
+    assert c6.dps > c5.dps
+    assert any(h.label.endswith('C6 current') for h in c6.hits)
+    beam_windows = [a.t for a in c6.actions if a.label.startswith('CA')] + [c6.duration]
+    assert any(sum(h.label == 'Equitable Judgment' and start <= h.t < end for h in c6.hits) > 8
+               for start, end in zip(beam_windows, beam_windows[1:]))

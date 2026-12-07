@@ -4,7 +4,7 @@ from functools import cached_property
 from itertools import product
 import numpy as np
 from .constants import *
-from .data import character, artifacts, mechanics, HOLDERS
+from .data import character, artifacts, mechanics
 from .artifacts import budget, four_star_scales, roll_value, set_effects, set_static, team_set_effects
 from .weapons import (
     account_effect,
@@ -266,8 +266,9 @@ class TeamEval:
 
     def jubilee(self, stats, swirl=False):
         vals = []
+        linchpins = STELLAR_SWIRL_LINCHPINS if swirl else STELLAR_CONDUCT_LINCHPINS
         for n, x in stats.items():
-            if n not in HOLDERS or (not swirl and n == 'Vesna') or (swirl and n == 'Mitya'):
+            if n not in linchpins:
                 continue
             p = character(n)['passives']
             if n == 'Mitya':
@@ -334,6 +335,7 @@ class TeamEval:
         out = np.zeros((len(resistances), len(tl.names), N))
         ordinary, direct, swirl, reaction = self._hit_masks
         has_reaction = reaction.any()
+        superconduct = a['kind'] == SUPERCONDUCT
         jubi = np.where(a['reaction'] == 1, self.jubilee(stats, True), self.jubilee(stats, False))
         resistance = np.stack([self._res_multipliers(gear, res) for res in resistances])
         vals = []
@@ -410,6 +412,11 @@ class TeamEval:
                     # Mizuki C1 additive and C6 expected Swirl CRIT in Dreamdrifter.
                     sw = (sw + a['miz_c1'] * (a['kind'] == ORDINARY_SWIRL) * stats['Mizuki']['em']) * x.get('miz_swirl_crit', 1.)
                 out[:, i, swirl[i]] = sw[swirl[i]] * res[:, swirl[i]]
+            conduct = own & superconduct
+            if conduct.any():
+                em = x['em'][conduct]
+                dmg = a['mult'][conduct] * 1446.85 * (1 + 16 * em / (em + 2000))
+                out[:, i, conduct] = dmg * res[:, conduct]
         if has_reaction:
             for j, reaction_vals in enumerate(np.stack(vals, axis=1)):
                 if exact_swirl:
