@@ -208,6 +208,17 @@ def window_mask(times: np.ndarray, starts: List[float], duration: float) -> np.n
     return diff <= duration
 
 
+def torrents_enhanced(t: np.ndarray, electro_hits: List[float], sc_hits: List[float], duration: float) -> np.ndarray:
+    """Torrents of Spring's enhanced effect: only Stellar-Conduct hits made while Attendant's Measure is active (an Electro hit
+    by the wielder within duration) enhance it, and the enhancement lasts no longer than the Measure. Gachabase v7.2.54: "While
+    this effect is active, hits ... that trigger Stellar-Conduct ... enhance the effect"."""
+    if not len(sc_hits) or not len(electro_hits):
+        return np.zeros(len(t), dtype=bool)
+    hits = np.asarray(sc_hits, dtype=float)
+    during = hits[window_mask(hits, electro_hits, duration)]
+    return window_mask(t, during.tolist(), duration) & window_mask(t, electro_hits, duration)
+
+
 def casts(tl: Timeline, name: str, *abilities) -> List[float]:
     return [t for n, a, t in tl.casts if n == name and a in abilities]
 
@@ -315,7 +326,7 @@ def weapon_effects(tl: Timeline, owner_idx: int, name: str, weapon_name: str, fu
         # too, which only an Anemo wielder makes; Danica is Electro, so for her these are all Stellar-Conduct.
         sc_hits = stellar_times(tl, owner_idx) + triggers
         decree = window_mask(t, electro_hits, e["decree_duration_s"])
-        complete = window_mask(t, sc_hits, e["decree_duration_s"])
+        complete = torrents_enhanced(t, electro_hits, sc_hits, e["decree_duration_s"])
         active = a['active_owner'] == owner_idx if full_self else a["onfield"] == 1.0
         out["stellar"][decree & active] += e["decree_stellar_active"]
         out["stellar"][complete & active] += e["complete_stellar_active"]
@@ -396,7 +407,8 @@ def weapon_effects(tl: Timeline, owner_idx: int, name: str, weapon_name: str, fu
         on = a["onfield"] == 1.0
         skill_hits = t[hit_own & (a["kind"] == TALENT) & (a["group"] == 1) & on].tolist()
         burst_hits = t[hit_own & (a["kind"] == TALENT) & (a["group"] == 2) & on].tolist()
-        out["em"][own & window_mask(t, triggers, e["swirl_s"])] += e["swirl_em"]
+        # Swirl (ordinary or Stellar) only: tl.triggers also holds the wielder's Stellar-Conduct triggers.
+        out["em"][own & window_mask(t, getattr(tl, "swirl_triggers", {}).get(name, []), e["swirl_s"])] += e["swirl_em"]
         out["em"][own & window_mask(t, skill_hits, e["skill_hit_s"])] += e["skill_hit_em"]
         out["em"][own & window_mask(t, burst_hits, e["burst_hit_s"])] += e["burst_hit_em"]
     elif weapon_name == "Echoes of the Heart":
@@ -767,7 +779,8 @@ def apply_team_weapon_effects(tl: Timeline, gear, out: dict, scenario, t: np.nda
             electro = t[(a['owner'] == di) & (a['element'] == ELECTRO)].tolist()
             stellar = t[(a['owner'] == di) & (a['kind'] == STELLAR)].tolist() + tl.triggers.get('Danica', [])
             dur = fx['decree_duration_s']
-            active_bonus = fx['decree_stellar_active'] * window_mask(t, electro, dur) + fx['complete_stellar_active'] * window_mask(t, stellar, dur)
+            active_bonus = (fx['decree_stellar_active'] * window_mask(t, electro, dur)
+                            + fx['complete_stellar_active'] * torrents_enhanced(t, electro, stellar, dur))
             for i, n in enumerate(tl.names):
                 out[n]['stellar'] += active_bonus * (a['active_owner'] == i)
             # The old per-holder function also includes the active component for Danica.

@@ -7,7 +7,7 @@ import numpy as np
 
 from .data import artifacts as _artifacts
 from .rotation import CRYO, ELEMENT, STELLAR, Timeline
-from .weapons import casts, stellar_times, window_mask, zero_effects
+from .weapons import _ca_mask, casts, stellar_times, window_mask, zero_effects
 
 ROLL_TYPES = ["atk_pct", "cr", "cd", "em", "er"]
 SETS = list(_artifacts()["sets"].keys())
@@ -95,10 +95,13 @@ def starspark_mask(tl: Timeline, name: str, p4: dict) -> np.ndarray:
     t = tl.arrays["t"]
     gains = sorted(casts(tl, name, "skill", "burst", "coda", "triumph", "entry"))
     if p4.get("spark_on_normal_attack"):
-        # A Normal Attack also gives a Starspark (v7.2.51). Each of the holder's on-field Normal Attack hits counts.
+        # A Normal Attack also gives a Starspark (v7.2.51). Each of the holder's on-field Normal Attack hits counts, but not
+        # Charged Attacks, which share the Normal Attack group in the timeline: the set text says "perform a Normal Attack"
+        # (Gachabase v7.2.54). Sandrone's C6 clusters come from her Charged Attack beams, so they don't count either.
         idx = tl.names.index(name)
         a = tl.arrays
-        gains = sorted(gains + t[(a["owner"] == idx) & (a["group"] == 0) & (a["onfield"] == 1.0)].tolist())
+        charged = _ca_mask(tl.labels) | (tl.labels == 'Sandrone: C6 cluster')
+        gains = sorted(gains + t[(a["owner"] == idx) & (a["group"] == 0) & (a["onfield"] == 1.0) & ~charged].tolist())
     segments = sorted((a, b) for a, b, who in tl.on_field if who == name)
     events = [(g, "gain") for g in gains]
     drain = p4["lose_per_s_on_field"]

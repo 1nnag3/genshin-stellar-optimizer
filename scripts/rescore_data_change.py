@@ -9,8 +9,8 @@ left alone. This takes minutes where a re-search takes an hour; refine the few b
     python scripts/rescore_data_change.py after  --tag v4      # with the new data
     python scripts/rescore_data_change.py apply  --tag v4      # write the new dps into the saved files (backups first)
 
-Builds in scope (V4): Tsaritsa on field (Blessing of Honor), anyone holding Silverdawn, Danica C2+ on field.
-Files: app/data/library.json, app/data/my_builds.json, results/unified/tsaritsa_main_account/teams.json and
+Builds in scope (V4; see in_scope for later tags): Tsaritsa on field (Blessing of Honor), anyone holding Silverdawn, Danica C2+ on field.
+Files: app/data/library.json, app/data/my_builds.json, app/data/generic_ladder.json (best build per level), results/unified/tsaritsa_main_account/teams.json and
 results/unified/v3_7252/targets_*.json. Scores go to results/unified/data_change_<tag>/.
 """
 import argparse,glob,json,shutil,sys
@@ -23,6 +23,11 @@ sys.path[:0] = [str(ROOT/'app'),str(ROOT/'src')]
 def in_scope(b,tag=''):
     names = {m[0]:m for m in b['members']}
     p = b.get('plan',{})
+    if tag.startswith('passives'):
+        # Torrents of Spring needs its Electro effect, Sunny Morning Sleep-In needs a Swirl, Epochal Advent ignores Charged
+        # Attacks (2026-12-06).
+        return any(g.get('weapon') in ('Torrents of Spring','Sunny Morning Sleep-In') or g.get('artifact_set')=='Starspark'
+                   for g in b['gear'])
     if tag=='v5':
         ts = names.get('Tsaritsa')
         if ts and ts[1]>=2 and p.get('tsaritsa_mode')=='honor':
@@ -54,7 +59,23 @@ def sources(tag=''):
     for f in glob.glob(str(ROOT/'results/unified/v3_7252/targets_*.json')):
         d = json.loads(Path(f).read_text(encoding='utf-8'))
         out += [(f,k,b) for k,b in d.items() if isinstance(b,dict) and 'gear' in b and in_scope(b,tag)]
+    # The shipped Generic ladder: each carry's best build per gold level (runners-up keep no gear, so they stay as saved).
+    f = ROOT/'app/data/generic_ladder.json'
+    if f.exists():
+        d = json.loads(f.read_text(encoding='utf-8'))
+        for carry,levels in d['carries'].items():
+            for gold,b in levels.items():
+                if isinstance(b,dict) and 'gear' in b and in_scope(b,tag):
+                    out.append((str(f),f'{carry}/{gold}',dict(b,mode='generic')))
     return out
+
+
+def entry(table,k):
+    """The saved build for key k: a list row, a dict entry, or a Generic ladder 'carry/gold' entry."""
+    if isinstance(table,dict) and 'carries' in table:
+        carry,gold = k.split('/')
+        return table['carries'][carry][gold]
+    return table[k]
 
 
 def score(job):
@@ -67,7 +88,7 @@ def score(job):
     f,k,b = job
     try:
         mem,plan,gear = E._ctx_gear(b)
-        sc = E.SCENARIO
+        sc = E.scenario_of(b)
         if isinstance(b.get('scenario'),dict):
             s = b['scenario']
             sc = Scenario(**{x:(tuple(v) if isinstance(v,list) else v) for x,v in s.items() if x in Scenario.__dataclass_fields__})
@@ -82,10 +103,11 @@ if __name__=='__main__':
     ap.add_argument('mode',choices=('before','after','apply'))
     ap.add_argument('--tag',required=True)
     ap.add_argument('--workers',type=int,default=8,help='worker processes (1 runs in this process)')
+    ap.add_argument('--only',default='',help='only saved files whose path contains this text, e.g. generic_ladder')
     a = ap.parse_args()
     out = ROOT/f'results/unified/data_change_{a.tag}'
     out.mkdir(parents=True,exist_ok=True)
-    jobs = sources(a.tag)
+    jobs = [j for j in sources(a.tag) if a.only in j[0]]
     print(len(jobs),'builds in scope',flush=True)
     if a.mode in ('before','after'):
         if a.workers<=1:
@@ -116,8 +138,9 @@ if __name__=='__main__':
                 if isinstance(table,list):
                     table[k][0] *= r
                 else:
-                    table[k][f'dps_{a.tag}_before'] = table[k].get(f'dps_{a.tag}_before',table[k]['dps'])
-                    table[k]['dps'] *= r
+                    row = entry(table,k)
+                    row[f'dps_{a.tag}_before'] = row.get(f'dps_{a.tag}_before',row['dps'])
+                    row['dps'] *= r
                 changes.append((r-1,key))
             if isinstance(table,list):
                 table.sort(key=lambda x:-x[0])

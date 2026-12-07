@@ -235,6 +235,8 @@ class Timeline:
         self.actions = []
         self.freeze_times: List[float] = []
         self.other_triggers: Dict[str, List[float]] = {}
+        # Each character's Swirl triggers, ordinary and Stellar (Sunny Morning Sleep-In counts both).
+        self.swirl_triggers: Dict[str, List[float]] = {}
 
     def finalize(self):
         keys = {
@@ -1122,6 +1124,7 @@ class Simulator(
             self.on_swirl_trigger(t, name, contributors)
         elif reaction and reaction.startswith('swirl_'):
             self.tl.other_triggers.setdefault(name, []).append(t)
+            self.tl.swirl_triggers.setdefault(name, []).append(t)
             self.add_reaction_hit(t, name, ORDINARY_SWIRL, HYDRO if reaction.endswith('hydro') else ELECTRO, .6, (name,))
         elif reaction == 'freeze':
             self.tl.freeze_times.append(t)

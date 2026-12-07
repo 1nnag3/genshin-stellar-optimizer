@@ -171,6 +171,7 @@ class ReactionEvents:
 
     def on_swirl_trigger(self, t, name, contributors):
         self.tl.triggers.setdefault(name, []).append(t)
+        self.tl.swirl_triggers.setdefault(name, []).append(t)
         self.diona_treasure(t)
         self.swirl_until = t + (12. if 'Vody' in self.members and t < self.vody_until else 8.)
         self.tl.swirl_events.append(dict(t=t, event='trigger', owner=name, contributors=list(contributors)))
