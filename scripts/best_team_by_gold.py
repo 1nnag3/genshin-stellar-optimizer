@@ -30,7 +30,8 @@ The seeds include the best saved builds one gold cheaper, each upgraded by one g
 swapped in) with its gear and plan kept. Every such upgrade is a team at this budget, so the search starts from what the
 cheaper level already found and a level can't come out below the one before it. The quick screen alone can miss those
 teams: it scores on borrowed starting gear and only the top few are refined. Saved seeds are re-scored under today's engine
-before the best are kept. In Account mode only the seeds' plans are kept, since their weapons may not be owned.
+before the best are kept. In Account mode a seed keeps its gear only when the account can equip it (every weapon owned
+with a copy free, account_gear_ok); otherwise only its plan is kept.
 Writes results/unified/best_team_by_gold/targets_<carry>[_account][_<N>g]<suffix>.json. _<N>g is added when more than one
 level is searched or in Account mode, so a single Generic level keeps the old name the Best Teams page reads.
 (Earlier name: v3_targets.py.)
@@ -61,6 +62,9 @@ OUT = ROOT/'results/unified/best_team_by_gold'
 NO_SIG = set()  # every signature can be bought (user, 2026-11-17)
 BANNED = set()  # characters left out entirely (--ban, e.g. Odette)
 MODE = dict(account=False,tsaritsa_c6=False,roster=None)
+# Account mode: a seed keeps its saved gear when the account can equip it (account_gear_ok), so a rerun starts where the
+# last run stopped instead of re-climbing from starting gear (2026-12-06). False keeps only the plan, as before.
+SEED_GEAR = True
 
 
 def ok(m, carry=None):
@@ -216,7 +220,8 @@ def seeds(carry, gold, pool=None):
     """Earlier best builds for this carry at this budget, plus one-gold upgrades of the best builds one gold cheaper, as
     (members, plan, gear). With pool, both kinds are re-scored under today's engine before the best are kept (up to 3 builds
     each of 40 teams at this budget and 24 one gold cheaper), since saved scores from before a data change can be far off.
-    In Account mode gear is None (only the plan is kept), since a saved build's weapons may not be owned."""
+    In Account mode the gear is kept only when the account can equip it (account_gear_ok); otherwise it is None and only the
+    plan is kept."""
     files = glob.glob(str(ROOT/'results/unified/account_fi/**/targets.json'),recursive=True)+glob.glob(str(ROOT/'results/unified/team_check/state*.json'))
     files += glob.glob(str(ROOT/'results/unified/tsaritsa_*/*.json'))+glob.glob(str(ROOT/'results/unified/carry_ladder/state*.json'))
     files += glob.glob(str(ROOT/'results/unified/v3_7252/targets_*.json')) + glob.glob(str(ROOT/'results/unified/best_team_by_gold/targets_*.json'))  # earlier runs: re-refining them is cheap
@@ -263,9 +268,26 @@ def seeds(carry, gold, pool=None):
         gear = dict(zip((n for n,_,_ in raw),g))
         return [gear[n] for n,_,_ in sorted(raw)]
     out = [(tuple(sorted(raw)),p,by_name(raw,g)) for raw,p,g in exact[:8]]+list(ups.values())[:16]
-    if MODE['account']:
+    if MODE['account'] and SEED_GEAR:
+        out = [(m,p,g if account_gear_ok(m,g) else None) for m,p,g in out]
+    elif MODE['account']:
         out = [(m,p,None) for m,p,_ in out]
     return out
+
+
+def account_gear_ok(m, gear):
+    """Whether a saved build's gear (sorted by name, like m) is usable on this account: every weapon owned (or a signature
+    the team buys) with a copy free for each holder (gdu.optimizer.weapon_room)."""
+    from gdu.evaluate import Gear
+    from gdu.optimizer import normalize_gear,weapon_room
+    try:
+        gs = [normalize_gear(Gear(**g)) for g in gear]
+    except Exception:
+        return False
+    for i,(n,_,s) in enumerate(m):
+        if gs[i].weapon not in account_weapons(n,s,L.SC) or not weapon_room(gs[i].weapon,gs,i,L.SC):
+            return False
+    return True
 
 
 def all_teams(carry,golds=None):

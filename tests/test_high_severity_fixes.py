@@ -437,3 +437,40 @@ def test_screen_keeps_saved_gear_as_a_candidate(monkeypatch):
     dps, gear = L.best_start('Tsaritsa', team, L.SC)
     assert dps == max(ctx.dps(g) for g in cands)
     assert gear in cands
+
+
+def test_honor_descent_finds_the_grid_best_from_its_starts(monkeypatch):
+    """refine searches Tsaritsa's Honor timing by local descent (optimizer.HONOR_SEARCH 'local', 2026-12-06) instead of the
+    121-point grid. On a made-up landscape with a trap near the plan's start and the peak near HONOR_STARTS, the second start
+    finds the peak; a plan without on-field Honor Tsaritsa is returned unchanged."""
+    import gdu.optimizer as O
+    peak, trap = (4, 1), (1, 7)
+    def score(p):
+        a, b = p.honor_pre, p.honor_tail
+        return max(100 - 5 * (abs(a - peak[0]) + abs(b - peak[1])), 90 - abs(a - trap[0]) - abs(b - trap[1]))
+    calls = []
+    def fake_result(alloc, ctx, gear, stage):
+        calls.append(1)
+        return SimpleNamespace(dps=score(ctx.plan), plan=ctx.plan)
+    monkeypatch.setattr(O, '_result', fake_result)
+    monkeypatch.setattr(O, 'FightContext', lambda members, plan, scenario, quality: SimpleNamespace(plan=plan))
+    plan = Plan(order=['Yae', 'Odette', 'Alyosha', 'Tsaritsa'], ca_beams=[], q_every={}, tsaritsa_mode='honor', honor_pre=1, honor_tail=7)
+    best = O.honor_descent(None, [], SimpleNamespace(dps=score(plan), plan=plan, stage='B'), [])
+    assert (best.plan.honor_pre, best.plan.honor_tail) == peak
+    assert len(calls) < len(O.HONOR_STEPS) ** 2 / 2
+    other = SimpleNamespace(dps=1, plan=replace(plan, tsaritsa_mode=''), stage='B')
+    assert O.honor_descent(None, [], other, []) is other
+
+
+def test_account_seed_keeps_gear_only_when_the_account_can_equip_it(monkeypatch):
+    """Account-mode seeds keep their saved gear (best_team_by_gold.SEED_GEAR, 2026-12-06) only when every weapon is owned, or
+    a signature the team buys, with a copy free; otherwise only the plan is kept."""
+    import best_team_by_gold as V
+    owned_pool = {'Tsaritsa': ['Skyward Harp'], 'Yae': ['The Widsith']}
+    monkeypatch.setattr(V, 'account_weapons', lambda n, s, sc: owned_pool[n] + (['sig'] if s else []))
+    monkeypatch.setattr('gdu.optimizer.weapon_room', lambda w, gear, i, sc: sum(g.weapon == w for g in gear) == 1)
+    g = lambda w: {'weapon': w, 'artifact_set': 'DDS', 'sands': 'atk_pct', 'goblet': 'atk_pct', 'circlet': 'cd', 'rolls': {}}
+    team = (('Tsaritsa', 6, False), ('Yae', 1, False))
+    assert V.account_gear_ok(team, [g('Skyward Harp'), g('The Widsith')])
+    assert not V.account_gear_ok(team, [g('Elegy for the End'), g('The Widsith')])
+    assert V.account_gear_ok((('Tsaritsa', 6, True), ('Yae', 1, False)), [g('sig'), g('The Widsith')])

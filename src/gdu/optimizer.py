@@ -406,19 +406,25 @@ MITYA_MIN_BEACONS = (1, 2, 3, 4, 5)
 
 
 CARRY_FIELD_S = (6., 8., 10., 12., 14., 16., 18.)
+# refine searches Tsaritsa's Honor timing (honor_pre x honor_tail) by local descent ('local') or the full HONOR_STEPS grid
+# ('grid', 121 fights per pass). On the best saved build of 16 Tsaritsa teams (2026-12-06), one-start descent found the grid's
+# best on 14 and came within 0.9% on the other two at about a third of the fights; HONOR_STARTS adds a second start.
+HONOR_SEARCH = 'local'
+HONOR_STARTS = ((2, 1),)   # the most common winner among saved Honor builds (2026-12-06)
 
 
-def rotation_trials(members, plan, openings=True, free_beams=False):
-    """Try each distinct rotation once, in search order."""
+def rotation_trials(members, plan, openings=True, free_beams=False, honor_grid=True):
+    """Try each distinct rotation once, in search order. honor_grid=False leaves out the Honor timing grid, for callers
+    that search it with honor_descent instead."""
     seen = set()
-    for trial in _rotation_trials(members, plan, openings, free_beams):
+    for trial in _rotation_trials(members, plan, openings, free_beams, honor_grid):
         key = plan_key(trial)
         if key not in seen:
             seen.add(key)
             yield trial
 
 
-def _rotation_trials(members, plan, openings, free_beams):
+def _rotation_trials(members, plan, openings, free_beams, honor_grid=True):
     if plan.carry_mode:
         support = [n for n in plan.order if n != plan.carry_mode]
         for order in permutations(support):
@@ -467,7 +473,7 @@ def _rotation_trials(members, plan, openings, free_beams):
             for least in MITYA_MIN_BEACONS:
                 yield replace(plan, mitya_field_s=field_s, mitya_min_beacons=least)
     elif honor:
-        for pre in HONOR_STEPS:
+        for pre in HONOR_STEPS if honor_grid else ():
             for tail in HONOR_STEPS:
                 yield replace(plan, honor_pre=pre, honor_tail=tail)
     elif target == 'Sandrone':
@@ -665,17 +671,55 @@ def _fit_er(ctx, gear, quality):
     return ctx.ev(gear)
 
 
+def _honor_index(x):
+    """Position of an Honor step in HONOR_STEPS, or of the nearest one."""
+    return min(range(len(HONOR_STEPS)), key=lambda k: abs(HONOR_STEPS[k] - x))
+
+
+def honor_descent(alloc, members, best, gear, scenario=BASELINE, quality='high'):
+    """Local search over Tsaritsa's Honor timing in place of the full HONOR_STEPS grid: from best.plan's (honor_pre,
+    honor_tail) and from each of HONOR_STARTS, move to the best point within two steps on both axes until none is better.
+    Every point is scored once on this gear. Returns best unchanged for plans without on-field Honor Tsaritsa."""
+    plan = best.plan
+    if plan.carry_mode or plan.tsaritsa_mode != 'honor' or plan.mitya_mode == 'overload':
+        return best
+    seen = {}
+
+    def at(i, j):
+        if (i, j) not in seen:
+            p = replace(plan, honor_pre=HONOR_STEPS[i], honor_tail=HONOR_STEPS[j])
+            seen[(i, j)] = _result(alloc, FightContext(members, p, scenario, quality), gear, best.stage)
+        return seen[(i, j)]
+
+    n = len(HONOR_STEPS)
+    starts = [(_honor_index(plan.honor_pre), _honor_index(plan.honor_tail))]
+    starts += [(_honor_index(a), _honor_index(b)) for a, b in HONOR_STARTS]
+    for cur in starts:
+        while True:
+            i, j = cur
+            near = [(a, b) for a in range(max(0, i - 2), min(n, i + 3)) for b in range(max(0, j - 2), min(n, j + 3))]
+            top = max(near, key=lambda ij: at(*ij).dps)
+            if at(*top).dps <= at(*cur).dps:
+                break
+            cur = top
+    top = max(seen.values(), key=lambda r: r.dps)
+    return top if top.dps > best.dps else best
+
+
 def refine(alloc, seed, scenario=BASELINE, quality='high', deep=False):
     members = alloc.as_members()
     plan = lock_beams(copy.deepcopy(seed.plan), members, scenario)
     gear = [normalize_gear(g, quality) for g in seed.gear]
     ctx = FightContext(members, plan, scenario, quality)
     best = _result(alloc, ctx, gear, 'B')
-    for p in rotation_trials(members, plan, openings=deep, free_beams=scenario.free_beams):
+    grid = HONOR_SEARCH == 'grid'
+    for p in rotation_trials(members, plan, openings=deep, free_beams=scenario.free_beams, honor_grid=grid):
         ctx = FightContext(members, p, scenario, quality)
         r = _result(alloc, ctx, gear, 'B')
         if r.dps > best.dps:
             best = r
+    if not grid:
+        best = honor_descent(alloc, members, best, gear, scenario, quality)
     ctx = FightContext(members, best.plan, scenario, quality)
     gear = copy.deepcopy(best.gear)
     search_gear(ctx, gear, sweeps=2 if deep else 1)
@@ -702,11 +746,13 @@ def refine(alloc, seed, scenario=BASELINE, quality='high', deep=False):
             cand = _result(alloc, ctx, alt, 'B+')
             if cand.dps > best.dps:
                 best = cand
-    for p in rotation_trials(members, best.plan, openings=deep, free_beams=scenario.free_beams):
+    for p in rotation_trials(members, best.plan, openings=deep, free_beams=scenario.free_beams, honor_grid=grid):
         ctx = FightContext(members, p, scenario, quality)
         r = _result(alloc, ctx, best.gear, best.stage)
         if r.dps > best.dps:
             best = r
+    if not grid:
+        best = honor_descent(alloc, members, best, best.gear, scenario, quality)
     best = policy_refit(alloc, best, scenario, quality)
     best = cadence_fit(alloc, best, scenario, quality)
     return best
