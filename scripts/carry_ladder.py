@@ -102,20 +102,83 @@ def builds():
     return BUILDS
 
 
-def start_gear(carry,members):
+def start_gear(carry,members,ranked=True):
+    """Starting gear for the screen: each character's saved build (sets and main stats) or the default, with a weapon
+    from their pool that has a copy free. Characters whose signature the team buys pick first, so a support can't take
+    the only copy before them (2026-12-06: Odette took the only Beyond the Chrysalis ahead of a Vesna that bought it).
+    With ranked, the carry then gets the ranked gear of carry_start(); start_candidates() scores both versions."""
     gear = initial_gear(FightContext(members,PLANS[carry](members),SC))
-    out = []
+    out = [None]*len(members)
     B = builds()
-    for m,g in zip(members,gear):
+    for k in sorted(range(len(members)),key=lambda k:not members[k].signature):
+        m,g = members[k],gear[k]
         pool = account_weapons(m.name,m.signature,SC) if SC.account else weapons_for(m.name,m.signature,SC.allow_battle_pass)
         if m.name in B and B[m.name]['artifact_set'] in SETS_BY_ELEMENT[ELEMENT[m.name]]:
             b = copy.deepcopy(B[m.name])
             b['weapon'] = signature_of(m.name) if m.signature else b['weapon'] if b['weapon'] in pool else g.weapon
             g = Gear(**b)
-        if g.weapon not in pool or not weapon_room(g.weapon,out,len(out),SC):
-            g.weapon = next((w for w in pool if weapon_room(w,out,len(out),SC)),pool[0])
-        out.append(normalize_gear(g))
+        # A team that buys the signature starts with it, also for a character with no saved build; otherwise the screen
+        # scores the signature gold as wasted and drops those teams (2026-12-05: Tsaritsa C6R1 screened like C6R0).
+        if m.signature and signature_of(m.name) in pool:
+            g.weapon = signature_of(m.name)
+        held = [x for x in out if x is not None]
+        if g.weapon not in pool or not weapon_room(g.weapon,held,-1,SC):
+            g.weapon = next((w for w in pool if weapon_room(w,held,-1,SC)),pool[0])
+        out[k] = normalize_gear(g)
+    if ranked:
+        carry_start(carry,members,out)
     return out
+
+
+def start_candidates(carry,members):
+    """The screen's two starting points: saved builds as they are, and the same with the carry on its ranked gear.
+
+    Ranked gear lifts a carry with no saved build, but it can be worse than a saved one (a Silverdawn Tsaritsa build
+    screened 418.0k on its saved artifacts and 373.7k on the ranked ones), so both are scored and the better one kept."""
+    base = start_gear(carry,members,ranked=False)
+    ranked = copy.deepcopy(base)
+    carry_start(carry,members,ranked)
+    return [base] if ranked==base else [base,ranked]
+
+
+def best_start(carry,members,sc,plan=None):
+    """(dps, gear) of the better starting point from start_candidates() on one fight."""
+    ctx = FightContext(members,plan or PLANS[carry](members),sc)
+    return max(((ctx.dps(g),g) for g in start_candidates(carry,members)),key=lambda x:x[0])
+
+
+START_GEAR_FILE = ROOT/'data/unified/mechanics/carry_start_gear.json'
+START_GEAR = {}
+
+
+def start_gear_table():
+    """data/unified/mechanics/carry_start_gear.json (scripts/rank_carry_weapons.py), read once."""
+    if not START_GEAR and START_GEAR_FILE.exists():
+        START_GEAR.update(json.loads(START_GEAR_FILE.read_text(encoding='utf-8')))
+    return START_GEAR
+
+
+def carry_start(carry,members,gear):
+    """Give the carry the ranked starting gear, in place: the first weapon in carry_start_gear.json's list that is in the
+    carry's pool with a copy free (unless the team buys the signature, which it keeps), and the listed set and main stats.
+
+    Without this the screen started a carry with no saved build on a support default (Tsaritsa: Favonius Warbow, Starspark)
+    unless the team bought the signature, so every R0 team screened far below its refined score: Tsaritsa C6R0 / Odette C2R0 /
+    Alyosha C6R0 / Yae C1R0 screened 385k and refined to 654k, behind R1 teams that already held Silverdawn (2026-12-05).
+    The list is a model ranking over the Generic ladder's builds; refinement searches the carry's gear again anyway."""
+    row = start_gear_table().get(carry)
+    i = next((k for k,m in enumerate(members) if m.name==carry),None)
+    if row is None or i is None:
+        return
+    m = members[i]
+    g = copy.deepcopy(gear[i])
+    if not m.signature:
+        pool = account_weapons(m.name,False,SC) if SC.account else weapons_for(m.name,False,SC.allow_battle_pass)
+        g.weapon = next((w for w in row['weapons'] if w in pool and weapon_room(w,gear,i,SC)),g.weapon)
+    g.artifact_set = row['artifact_set']
+    g.sands,g.goblet,g.circlet = row['sands'],row['goblet'],row['circlet']
+    quick_rolls(g,name=m.name)
+    gear[i] = normalize_gear(g)
 
 
 def quick(job):
@@ -128,7 +191,7 @@ def quick(job):
     # refine applies Scenario.require_bursts.
     sc = replace(sc,require_bursts=False)
     ms = team_of(m)
-    return FightContext(ms,PLANS[carry](ms),sc).dps(start_gear(carry,ms)),m
+    return best_start(carry,ms,sc)[0],m
 
 
 def grid(job):
@@ -136,8 +199,8 @@ def grid(job):
     lower_priority()
     carry,m = job
     ms = team_of(m)
-    gear = start_gear(carry,ms)
     base = PLANS[carry](ms)
+    gear = best_start(carry,ms,replace(SC,require_bursts=False),base)[1]
     trials = [base]+[p for p in rotation_trials(ms,base,openings=False,free_beams=True) if tuple(p.order)==tuple(base.order)]
     rng = random.Random(str(m))
     trials = trials[:1]+rng.sample(trials[1:],min(24,len(trials)-1))
@@ -161,7 +224,7 @@ def refine_job(job):
     carry,m,plan,gear_ = job
     alloc = Allocation(tuple(m))
     ms = team_of(m)
-    gear = [normalize_gear(Gear(**g)) for g in gear_] if gear_ else start_gear(carry,ms)
+    gear = [normalize_gear(Gear(**g)) for g in gear_] if gear_ else best_start(carry,ms,SC,Plan(**plan))[1]
     return m,finish(refine(alloc,_result(alloc,FightContext(ms,Plan(**plan),SC),gear,'screen'),SC,deep=False),m,carry=carry)
 
 

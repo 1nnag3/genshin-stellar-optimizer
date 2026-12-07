@@ -361,3 +361,79 @@ def test_cheapest_clear_dedupes_count_filters_offfield_supports_and_falls_back_t
     monkeypatch.setattr(E, 'library', lambda: {'teams': {}})
     monkeypatch.setattr(E, 'my_builds', lambda: {})
     assert E.saved_build_count() > 0
+
+
+def test_start_gear_equips_bought_signature_without_saved_build(monkeypatch):
+    """A team that buys a signature starts the screen with it, even for a character with no saved build (2026-12-05:
+    Tsaritsa C6R1 was screened with a generic bow, scored like C6R0, and never refined)."""
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'scripts'))
+    import carry_ladder as L
+    from gdu.weapons import signature_of
+    # Account mode (the bug didn't show in Generic), with a saved build for someone else only, so builds() doesn't read
+    # results/ and Tsaritsa has none.
+    monkeypatch.setattr(L, 'SC', replace(L.SC, account=True))
+    monkeypatch.setattr(L, 'BUILDS', {'Yae': {'weapon': 'The Widsith', 'artifact_set': 'HotF', 'sands': 'atk_pct', 'goblet': 'atk_pct', 'circlet': 'cr', 'rolls': {'cr': 10, 'cd': 10}}})
+    with_sig = L.team_of((('Alyosha', 6, False), ('Odette', 2, False), ('Tsaritsa', 6, True), ('Yae', 1, False)))
+    without = L.team_of((('Alyosha', 6, False), ('Odette', 2, False), ('Tsaritsa', 6, False), ('Yae', 1, False)))
+    tsaritsa = [m.name for m in with_sig].index('Tsaritsa')
+    assert L.start_gear('Tsaritsa', with_sig)[tsaritsa].weapon == signature_of('Tsaritsa')
+    assert L.start_gear('Tsaritsa', without)[tsaritsa].weapon != signature_of('Tsaritsa')
+
+
+def test_start_gear_gives_carry_the_ranked_weapon_and_set(monkeypatch):
+    """Without a bought signature the carry starts on the first weapon of data/unified/mechanics/carry_start_gear.json that
+    it may use, with the listed set and main stats, not a support default (2026-12-05: Tsaritsa C6R0 screened on
+    Favonius Warbow and Starspark, 385k against 654k refined, and was never refined)."""
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'scripts'))
+    import carry_ladder as L
+    from gdu.weapons import account_weapons, signature_of
+    monkeypatch.setattr(L, 'SC', replace(L.SC, account=True))
+    monkeypatch.setattr(L, 'BUILDS', {'Yae': {'weapon': 'The Widsith', 'artifact_set': 'HotF', 'sands': 'atk_pct', 'goblet': 'atk_pct', 'circlet': 'cr', 'rolls': {'cr': 10, 'cd': 10}}})
+    row = L.start_gear_table()['Tsaritsa']
+    team = L.team_of((('Alyosha', 6, False), ('Odette', 2, False), ('Tsaritsa', 6, False), ('Yae', 1, False)))
+    i = [m.name for m in team].index('Tsaritsa')
+    g = L.start_gear('Tsaritsa', team)[i]
+    pool = account_weapons('Tsaritsa', False, L.SC)
+    assert g.weapon == next(w for w in row['weapons'] if w in pool)
+    assert (g.artifact_set, g.sands, g.goblet, g.circlet) == (row['artifact_set'], row['sands'], row['goblet'], row['circlet'])
+    bought = L.team_of((('Alyosha', 6, False), ('Odette', 2, False), ('Tsaritsa', 6, True), ('Yae', 1, False)))
+    assert L.start_gear('Tsaritsa', bought)[i].weapon == signature_of('Tsaritsa')
+
+
+def test_start_gear_reserves_a_bought_signature(monkeypatch):
+    """Characters who buy their signature pick their weapon first, so a support earlier in name order can't take the only
+    copy (2026-12-06: Odette took the only Beyond the Chrysalis before Vesna C1R1 was equipped)."""
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'scripts'))
+    import carry_ladder as L
+    import gdu.account
+    from gdu.weapons import signature_of, weapons_for
+    sig = signature_of('Vesna')
+    monkeypatch.setattr(L, 'SC', replace(L.SC, account=True))
+    monkeypatch.setattr(gdu.account, 'weapon_copies_available', lambda w: 1)
+    monkeypatch.setattr(L, 'account_weapons', lambda n, s, sc: ([sig] if n in ('Odette', 'Vesna') else []) + weapons_for(n, False, True)[:3])
+    monkeypatch.setattr(L, 'BUILDS', {'Odette': {'weapon': sig, 'artifact_set': 'HotF', 'sands': 'atk_pct', 'goblet': 'atk_pct', 'circlet': 'cr', 'rolls': {'cr': 10, 'cd': 10}}})
+    team = L.team_of((('Odette', 2, False), ('Qiqi', 2, False), ('Vesna', 1, True), ('Yae', 1, False)))
+    gear = dict(zip([m.name for m in team], L.start_gear('Vesna', team, ranked=False)))
+    assert gear['Vesna'].weapon == sig
+    assert gear['Odette'].weapon != sig
+
+
+def test_screen_keeps_saved_gear_as_a_candidate(monkeypatch):
+    """The carry's ranked gear is a second starting point, not a replacement for a saved build: the screen scores both
+    and keeps the better (2026-12-06: ranked artifacts dropped a saved Silverdawn Tsaritsa build from 418.0k to 373.7k)."""
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'scripts'))
+    import carry_ladder as L
+    from gdu.optimizer import FightContext
+    row = L.start_gear_table()['Tsaritsa']
+    other = next(s for s in L.SETS_BY_ELEMENT[L.ELEMENT['Tsaritsa']] if s != row['artifact_set'])
+    monkeypatch.setattr(L, 'BUILDS', {'Tsaritsa': {'weapon': row['weapons'][-1], 'artifact_set': other, 'sands': 'atk_pct', 'goblet': 'atk_pct', 'circlet': 'cd', 'rolls': {'cr': 10, 'cd': 10}}})
+    team = L.team_of((('Alyosha', 6, False), ('Odette', 2, False), ('Tsaritsa', 6, False), ('Yae', 1, False)))
+    i = [m.name for m in team].index('Tsaritsa')
+    cands = L.start_candidates('Tsaritsa', team)
+    assert len(cands) == 2
+    assert cands[0][i].artifact_set == other
+    assert cands[1][i].artifact_set == row['artifact_set']
+    ctx = FightContext(team, L.PLANS['Tsaritsa'](team), L.SC)
+    dps, gear = L.best_start('Tsaritsa', team, L.SC)
+    assert dps == max(ctx.dps(g) for g in cands)
+    assert gear in cands

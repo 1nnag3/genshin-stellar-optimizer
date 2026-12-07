@@ -20,6 +20,7 @@ Studies of one particular account or pull plan don't belong here. Keep them in `
 
 | Script | What it does |
 | --- | --- |
+| `rank_carry_weapons.py` | Ranks each carry's non-signature weapons, artifact sets and main stats on the Generic ladder's builds and writes `data/unified/mechanics/carry_start_gear.json`, the starting gear the team search screen gives the carry. Rerun after weapon or kit changes |
 | `rescore_data_change.py` | After a kit-data change, re-scores only the saved builds it can affect (before/after on the same gear) instead of re-searching |
 | `extract_unified_kits.py`, `unify_setup.py` | Build `data/unified/` from the source data |
 | `validate.py`, `verify_unified_outputs.py` | Consistency checks on the engine and its outputs |
