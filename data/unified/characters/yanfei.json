@@ -1,0 +1,45 @@
+{
+ "name": "Yanfei",
+ "element": "pyro",
+ "weapon_type": "catalyst",
+ "rarity": 4,
+ "game_id": 10000048,
+ "source": "https://gi.gachabase.net/diff/characters/10000048/yanfei?prev=beta_7.2.54_49700932&cur=beta_7.3.50_49994921&lang=en",
+ "confidence": "live talents; provisional beta 7.3.50 additions",
+ "base": {"hp": 9352, "atk": 240, "def": 587, "em": 0},
+ "ascension": {"stat": "elemental", "value": 0.24},
+ "energy_cost": 80,
+ "burst_cd": 20.0,
+ "skill_cd": 9.0,
+ "talent_level": 10,
+ "talents_lv10": {
+  "na_1": 1.05, "na_2": 0.938, "na_3": 1.368,
+  "ca_0": 1.6, "ca_1": 1.882, "ca_2": 2.165, "ca_3": 2.447, "ca_4": 2.729,
+  "skill": 3.0528, "burst": 3.2832, "blazing_eye": 0.80
+ },
+ "talent_group": {
+  "na_1": "na", "na_2": "na", "na_3": "na", "ca_0": "na", "ca_1": "na", "ca_2": "na",
+  "ca_3": "na", "ca_4": "na", "skill": "skill", "burst": "burst"
+ },
+ "skill_particles": 3.0,
+ "seal": {"max": 3, "duration_s": 10.0},
+ "burst": {
+  "brilliance_duration_s": 15.0, "brilliance_interval_s": 1.0,
+  "brilliance_dmg_by_level": [0.334, 0.354, 0.374, 0.40, 0.42, 0.44, 0.466, 0.492, 0.518, 0.544, 0.57, 0.596, 0.622, 0.648, 0.674]
+ },
+ "passives": {
+  "proviso_pyro_per_seal": 0.05, "proviso_duration_s": 6.0,
+  "accord_ca_multiplier": 2.4, "accord_sealed_verdict_pyro": 0.20, "grand_accord_pyro": 0.30
+ },
+ "constellations": {
+  "c3_target": "skill", "c5_target": "burst",
+  "c2_ca_cr": 0.20, "c4_shield_hp": 0.45, "c4_shield_s": 15.0,
+  "c6_max_seals": 1, "c6_extra_seal": 1, "c6_ca_cr_per_seal": 0.05
+ },
+ "timings": {
+  "skill_hit_s": 0.42, "skill_cast_s": 0.64, "burst_hit_s": 0.58, "burst_cast_s": 0.88,
+  "na_hit_s": [0.27, 0.26, 0.28], "na_cast_s": [0.38, 0.42, 0.56],
+  "ca_hit_s": 0.42, "ca_cast_s": 0.78, "a4_hit_delay_s": 0.08
+ },
+ "notes": "KQM TCL https://library.keqingmains.com/yanfei/ and 7.3.50 beta comparison. Frames are modeled approximations. Blazing Eye damage is probability-weighted by the triggering CA's crit rate; its possible Pyro application is represented deterministically. Enemy HP is not tracked by the combat loop, so her existing C2 low-enemy-HP CRIT Rate is evaluated against an explicit midpoint estimate; no set of stacks persists through a swap."
+}

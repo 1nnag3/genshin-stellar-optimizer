@@ -11,7 +11,7 @@ from .characters import Allocation
 from .constants import *
 from .evaluate import Gear, TeamEval, base_stats, optimize_rolls
 from .artifacts import budget
-from .weapons import weapons_for, account_weapons
+from .weapons import weapons_for, account_weapons, signature_of
 from .energy import burst_summary
 
 
@@ -242,24 +242,63 @@ DEFAULT_WEAPONS = {
     # Craftable R5 catalyst with reaction EM and a Stellar bonus; Game Rant's F2P pick for Stellar Swirl Mizuki (2026-08).
     'Mizuki': 'Echoes of the Heart',
     'Escoffier': 'Favonius Lance',  # assumed default: an Energy-friendly polearm; the search tries the others
+    'Pingmo': 'Favonius Lance',
+    'Shenhe': 'Favonius Lance',
+    'Qingping': 'Favonius Codex',
+    'Hu Tao': 'Primordial Jade Winged-Spear',
+    'Xiao': 'Primordial Jade Winged-Spear',
+    'Keqing': "Lion's Roar",
+    'Yanfei': 'The Widsith',
+    'Ganyu': 'Hamayumi',
+    'Chongyun': 'Sacrificial Greatsword',
+    'Yelan': 'Favonius Warbow',
+    'Xianyun': 'Favonius Codex',
+    'Zhongli': 'Favonius Lance',
 }
 SETS_BY_ELEMENT = {
-    CRYO: ['DDS', 'HotF', 'Starspark', 'ATK2', 'NO', 'ToM', 'GD', 'MH', 'INS', 'EoSF'],
-    ELECTRO: ['DDS', 'HotF', 'ATK2', 'NO', 'ToM', 'TF', 'GD', 'INS', 'EoSF'],
-    ANEMO: ['SP', 'HotF', 'VV', 'ATK2', 'NO', 'ToM', 'GD', 'INS', 'EoSF'],
-    HYDRO: ['HotF', 'ToM', 'NO', 'ATK2', 'GD', 'INS', 'EoSF'],
+    CRYO: ['DDS', 'HotF', 'Starspark', 'ES', 'ATK2', 'NO', 'ToM', 'GD', 'MH', 'INS', 'EoSF'],
+    ELECTRO: ['DDS', 'HotF', 'ES', 'ATK2', 'NO', 'ToM', 'TF', 'GD', 'INS', 'EoSF'],
+    ANEMO: ['SP', 'HotF', 'VV', 'ES', 'ATK2', 'NO', 'ToM', 'GD', 'MH', 'INS', 'EoSF'],
+    HYDRO: ['HotF', 'ES', 'ToM', 'NO', 'ATK2', 'GD', 'INS', 'EoSF'],
+    PYRO: ['HotF', 'ES', 'ATK2', 'NO', 'ToM', 'GD', 'MH', 'INS', 'EoSF'],
+    GEO: ['ES', 'ToM', 'NO', 'HotF', 'ATK2', 'GD', 'INS', 'EoSF'],
 }
+# Starting points for these kits. The search can change the set and all three main stats.
+GEAR_STARTS = {
+    'Pingmo': ('ES', 'atk_pct', 'atk_pct', 'cr'),
+    'Shenhe': ('NO', 'atk_pct', 'atk_pct', 'atk_pct'),
+    'Qingping': ('GD', 'atk_pct', 'elemental', 'cr'),
+    'Hu Tao': ('ATK2', 'hp_pct', 'elemental', 'cr'),
+    'Xiao': ('ATK2', 'atk_pct', 'elemental', 'cr'),
+    'Keqing': ('TF', 'atk_pct', 'elemental', 'cr'),
+    'Yanfei': ('ATK2', 'atk_pct', 'elemental', 'cr'),
+    'Ganyu': ('ATK2', 'atk_pct', 'elemental', 'cr'),
+    'Chongyun': ('NO', 'atk_pct', 'elemental', 'cr'),
+    'Yelan': ('EoSF', 'hp_pct', 'elemental', 'cr'),
+    'Xianyun': ('NO', 'atk_pct', 'atk_pct', 'atk_pct'),
+    'Zhongli': ('ES', 'hp_pct', 'hp_pct', 'cr'),
+}
+HP_DAMAGE_KITS = {'Hu Tao', 'Yelan', 'Zhongli'}
+ATK_SUPPORT_KITS = {'Shenhe', 'Xianyun'}
 
 
-def normalize_gear(g, quality='high'):
+def normalize_gear(g, quality='high', name=None):
     g = copy.deepcopy(g)
     b = budget(quality)
     values = {k: min(b['max_per_type'], max(0, int(v))) for k, v in g.rolls.items()}
     if sum(values.values()) > b['liquid']:
         factor = b['liquid'] / sum(values.values())
         values = {k: int(v * factor) for k, v in values.items()}
+    uses_hp = name == 'Vody' or name in HP_DAMAGE_KITS or 'hp_pct' in (g.sands, g.goblet, g.circlet)
+    uses_atk = name in ATK_SUPPORT_KITS or (g.sands == g.goblet == g.circlet == 'atk_pct')
+    fill_order = (
+        ('hp_pct', 'cd', 'cr', 'em') if uses_hp
+        else ('atk_pct', 'cd', 'cr', 'em') if uses_atk
+        else ('em', 'cd', 'cr', 'atk_pct') if g.circlet == 'em'
+        else ('cd', 'cr', 'atk_pct', 'em')
+    )
     while sum(values.values()) < b['liquid']:
-        for k in ('cd', 'cr', 'atk_pct', 'em'):
+        for k in fill_order:
             if values.get(k, 0) < b['max_per_type']:
                 values[k] = values.get(k, 0) + 1
                 break
@@ -272,14 +311,16 @@ def quick_rolls(g, quality='high', name=None):
     er = min(g.rolls.get('er', 0), b['max_per_type'])
     left = b['liquid'] - er
     g.rolls = {'er': er}
-    is_vody = name == 'Vody' or 'hp_pct' in (g.sands, g.goblet, g.circlet)
+    uses_hp = name == 'Vody' or name in HP_DAMAGE_KITS or 'hp_pct' in (g.sands, g.goblet, g.circlet)
+    uses_atk = name in ATK_SUPPORT_KITS or (g.sands == g.goblet == g.circlet == 'atk_pct')
     order = (
-        ('hp_pct', 'cd', 'cr', 'em') if is_vody
+        ('hp_pct', 'cd', 'cr', 'em') if uses_hp
+        else ('atk_pct', 'cd', 'cr', 'em') if uses_atk
         else ('em', 'cd', 'cr', 'atk_pct') if g.circlet == 'em'
         else ('cd', 'cr', 'atk_pct', 'em')
     )
     for k in order:
-        value = min(b['max_per_type'], (left + 1) // 2 if k == 'cd' and g.circlet != 'em' and not is_vody else left)
+        value = min(b['max_per_type'], (left + 1) // 2 if k == 'cd' and g.circlet != 'em' and not uses_hp and not uses_atk else left)
         g.rolls[k] = value
         left -= value
         if left <= 0:
@@ -299,6 +340,8 @@ def initial_gear(ctx):
         if not options:
             options = weapons_for(m.name, m.signature, ctx.scenario.allow_battle_pass)
         preferred = DEFAULT_WEAPONS[m.name]
+        if m.name in GEAR_STARTS and m.signature:
+            preferred = signature_of(m.name)
         # Respect copy counts across already-picked teammates; fall back to the first option only if none has room.
         name = next(
             (w for w in ([preferred] + [x for x in options if x != preferred])
@@ -318,12 +361,20 @@ def initial_gear(ctx):
         )
         stat = 'hp_pct' if m.name == 'Vody' else 'em' if m.name in ('Mitya', 'Sucrose', 'Mizuki') else 'atk_pct'
         circ = 'hp_pct' if m.name == 'Vody' else 'em' if m.name == 'Sucrose' else 'cr'
-        g = Gear(name, aset, 'er' if m.name in ('Faruzan', 'Diona') else stat, stat, circ, {'er': 6 if ctx.uses_burst(m.name) else 0})
+        sands = 'er' if m.name in ('Faruzan', 'Diona') else stat
+        aset, sands, goblet, circ = GEAR_STARTS.get(m.name, (aset, sands, stat, circ))
+        g = Gear(name, aset, sands, goblet, circ, {'er': 6 if ctx.uses_burst(m.name) else 0})
         if m.name == 'Vody':
             g.rolls = {'hp_pct': min(10, budget(ctx.roll_budget)['max_per_type'])}
+        elif m.name in HP_DAMAGE_KITS:
+            limits = budget(ctx.roll_budget)
+            g.rolls['hp_pct'] = min(6, limits['max_per_type'], limits['liquid'] - g.rolls['er'])
+        elif m.name in ATK_SUPPORT_KITS:
+            limits = budget(ctx.roll_budget)
+            g.rolls['atk_pct'] = min(10, limits['max_per_type'], limits['liquid'] - g.rolls['er'])
         elif m.name == 'Sucrose':
             g.rolls = {'em': min(10, budget(ctx.roll_budget)['max_per_type']), 'er': 6 if ctx.uses_burst(m.name) else 0}
-        ans.append(normalize_gear(g, ctx.roll_budget))
+        ans.append(normalize_gear(g, ctx.roll_budget, name=m.name))
     return ans
 
 
@@ -331,11 +382,15 @@ def alt_gear_seeds(ctx):
     """Alternative ER/Favonius-support seed for deep search to escape damage-weapon local optima."""
     base = initial_gear(ctx)
     alt = copy.deepcopy(base)
-    non_mitya_carry = any(x in ctx.names for x in ('Sandrone', 'Vesna', 'Mizuki')) or ctx.plan.tsaritsa_mode == 'honor'
+    liyue_carry = ctx.plan.carry_mode if ctx.plan.carry_mode in GEAR_STARTS else ''
+    non_mitya_carry = (any(x in ctx.names for x in ('Sandrone', 'Vesna', 'Mizuki'))
+                       or ctx.plan.tsaritsa_mode == 'honor' or bool(liyue_carry))
     changed = False
     for i, m in enumerate(ctx.members):
         n = m.name
-        is_carry = n in ('Sandrone', 'Vesna', 'Mizuki') or (n == 'Tsaritsa' and ctx.plan.tsaritsa_mode == 'honor') or (n == 'Mitya' and not non_mitya_carry)
+        is_carry = (n in ('Sandrone', 'Vesna', 'Mizuki') or n == liyue_carry
+                    or (n == 'Tsaritsa' and ctx.plan.tsaritsa_mode == 'honor')
+                    or (n == 'Mitya' and not non_mitya_carry))
         if is_carry or not ctx.uses_burst(n):
             continue
         pool = account_weapons(n, m.signature, ctx.scenario) if ctx.scenario.account else weapons_for(n, m.signature, ctx.scenario.allow_battle_pass)
@@ -345,7 +400,7 @@ def alt_gear_seeds(ctx):
             changed = True
         if n != 'Vody' and alt[i].sands != 'er':
             alt[i].sands = 'er'
-            quick_rolls(alt[i], ctx.roll_budget)
+            quick_rolls(alt[i], ctx.roll_budget, name=n)
             changed = True
     return [alt] if changed else []
 
@@ -374,16 +429,20 @@ def screen(alloc, seeds=(), scenario=BASELINE, quality='high'):
     best = None
     alternate_best = None
     # Every allocation gets both an all-enabled and a carry-no-Burst opportunity.
+    names = sorted(alloc.names)
     for p, g in list(candidates):
+        carry = (p.carry_mode if p.carry_mode in names else
+                 'Mitya' if p.mitya_mode == 'overload' and 'Mitya' in names else
+                 'Tsaritsa' if p.tsaritsa_mode == 'honor' and 'Tsaritsa' in names else
+                 'Vesna' if 'Vesna' in names else
+                 'Sandrone' if 'Sandrone' in names else None)
+        if carry is None:
+            continue
         q = dict(p.q_every)
-        q['Vesna' if 'Vesna' in alloc.names else 'Sandrone'] = 0
+        q[carry] = 0
         trial = copy.deepcopy(g)
-        names = sorted(alloc.names)
-        i = names.index('Vesna' if 'Vesna' in alloc.names else 'Sandrone')
-        trial[i].rolls.pop('er', None)
-        if trial[i].sands == 'er':
-            trial[i].sands = 'atk_pct'
-        trial[i] = normalize_gear(trial[i], quality)
+        i = names.index(carry)
+        trial[i] = strip_er(trial[i], quality, name=carry)
         candidates.append((replace(p, q_every=q), trial))
     for p, gear in candidates:
         ctx = FightContext(members, p, scenario, quality)
@@ -430,9 +489,12 @@ def _rotation_trials(members, plan, openings, free_beams, honor_grid):
             for cadence in cadences_for(n):
                 if cadence != plan.q_every[n]:
                     yield replace(plan, q_every={**plan.q_every, n: cadence})
-        # Mizuki's turn lasts exactly her Dreamdrifter (kits/mizuki.py), so carry_field_s doesn't apply to her.
-        for field_s in (CARRY_FIELD_S if plan.carry_mode != 'Mizuki' else ()):
-            yield replace(plan, carry_field_s=field_s)
+        # Mizuki and Pingmo use fixed Dreamdrifter and C6 attack strings.
+        if plan.carry_mode not in ('Mizuki', 'Pingmo'):
+            for field_s in CARRY_FIELD_S:
+                yield replace(plan, carry_field_s=field_s)
+        if plan.carry_mode == 'Xiao':
+            yield replace(plan, carry_field_s=15.)
         if plan.carry_mode == 'Cyno':
             yield replace(plan, cyno_wait_endseer=not plan.cyno_wait_endseer)
         if plan.carry_mode == 'CMC':
@@ -515,12 +577,19 @@ def search_gear(ctx, gear, sweeps=1, rolled=False):
                 else weapons_for(n, m.signature, ctx.scenario.allow_battle_pass)
             )
             set_pool = SETS_BY_ELEMENT[ELEMENT[n]] + (['RW'] if ctx.scenario.account else [])
+            sands = ['hp_pct', 'er', 'em'] if n == 'Vody' else ['atk_pct', 'em', 'er']
+            goblets = ['hp_pct', 'em', 'elemental'] if n == 'Vody' else ['atk_pct', 'em', 'elemental']
+            circlets = ['hp_pct', 'cr', 'cd'] if n == 'Vody' else ['atk_pct', 'cr', 'cd', 'em']
+            if n in HP_DAMAGE_KITS:
+                sands.append('hp_pct')
+                goblets.append('hp_pct')
+                circlets.append('hp_pct')
             fields = [
                 ('weapon', weapon_pool),
                 ('artifact_set', set_pool),
-                ('sands', ['hp_pct', 'er', 'em'] if n == 'Vody' else ['atk_pct', 'em', 'er']),
-                ('goblet', ['hp_pct', 'em', 'elemental'] if n == 'Vody' else ['atk_pct', 'em', 'elemental']),
-                ('circlet', ['hp_pct', 'cr', 'cd'] if n == 'Vody' else ['atk_pct', 'cr', 'cd', 'em']),
+                ('sands', sands),
+                ('goblet', goblets),
+                ('circlet', circlets),
                 ('er_rolls', [x for x in (0, 4, 8, 10) if x <= b['max_per_type']]),
             ]
             for field, options in fields:
@@ -568,7 +637,7 @@ def policy_refit(alloc, best, scenario=BASELINE, quality='high'):
             for er in ((0,) if cadence == 0 else tuple(x for x in (0, 4, 8, 10) if x <= b['max_per_type'])):
                 gear = copy.deepcopy(best.gear)
                 gear[i].rolls['er'] = er
-                quick_rolls(gear[i], quality)
+                quick_rolls(gear[i], quality, name=n)
                 r = _result(alloc, ctx, gear, best.stage)
                 if r.dps > best.dps:
                     best = r
@@ -576,7 +645,7 @@ def policy_refit(alloc, best, scenario=BASELINE, quality='high'):
                 gear = copy.deepcopy(best.gear)
                 gear[i].sands = 'er'
                 gear[i].rolls['er'] = min(10, b['max_per_type'])
-                quick_rolls(gear[i], quality)
+                quick_rolls(gear[i], quality, name=n)
                 r = _result(alloc, ctx, gear, best.stage)
                 if r.dps > best.dps:
                     best = r
@@ -596,7 +665,9 @@ def rotation_er(tl, name, er_now, counted=None):
         if e['character'] != name or e['t'] >= tl.fight:
             continue
         if e['event'] == 'particle':
-            raw += e['amount'] / max(er_now, 1e-9)
+            bonus = e.get('er_bonus_energy', 0.)
+            raw += (e['amount'] - bonus) / max(er_now, 1e-9)
+            flat += bonus
         elif e['event'] == 'refund':
             flat += e['amount']
         elif e['event'] == 'burst':
@@ -780,7 +851,7 @@ def strip_er(g, quality='high', name=None):
     g = copy.deepcopy(g)
     g.rolls.pop('er', None)
     if g.sands == 'er':
-        if name == 'Vody' or 'hp_pct' in (g.goblet, g.circlet):
+        if name == 'Vody' or name in HP_DAMAGE_KITS or 'hp_pct' in (g.goblet, g.circlet):
             g.sands = 'hp_pct'
         elif name in ('Mitya', 'Sucrose', 'Mizuki') or g.circlet == 'em':
             g.sands = 'em'
@@ -802,7 +873,7 @@ def er_sweep(ctx, base, i, quality='high'):
             g = copy.deepcopy(base)
             if sands != g[i].sands:
                 g[i].sands = sands
-                quick_rolls(g[i], quality)
+                quick_rolls(g[i], quality, name=ctx.names[i])
             for _ in range(k):
                 add_er_roll(g[i], quality)
             memo[(sands, k)] = (ctx.dps(g), g)

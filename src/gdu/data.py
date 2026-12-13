@@ -14,7 +14,8 @@ RESULTS = ROOT / "results" / "unified"
 CHARACTERS = [
     "sandrone", "vesna", "tsaritsa", "danica", "odette", "yae", "mitya", "alyosha",
     "cmc", "faruzan", "vody", "qiqi", "diona", "valeriy", "beidou", "sucrose",
-    "mizuki", "escoffier", "cyno", "wriothesley",
+    "mizuki", "escoffier", "cyno", "wriothesley", "pingmo", "shenhe", "qingping",
+    "chongyun", "ganyu", "hu_tao", "keqing", "xianyun", "xiao", "yanfei", "yelan", "zhongli",
 ]
 POOL = ["Tsaritsa", "Danica", "Yae", "Odette", "Mitya", "Alyosha"]
 HOLDERS = {"Sandrone", "Vesna", "Tsaritsa", "Danica", "Odette", "Mitya", "CMC"}
@@ -69,7 +70,8 @@ def write_json_atomic(path: Path | str, payload, **dump_kw) -> None:
 
 @lru_cache(maxsize=None)
 def character(name: str) -> dict:
-    return _load(DATA / "characters" / f"{name.lower()}.json")
+    key = name.lower().replace(" ", "_")
+    return _load(DATA / "characters" / f"{key}.json")
 
 
 @lru_cache(maxsize=None)
@@ -85,6 +87,24 @@ def artifacts() -> dict:
 @lru_cache(maxsize=None)
 def mechanics() -> dict:
     return _load(DATA / "mechanics" / "stellar_conduct.json")
+
+
+@lru_cache(maxsize=None)
+def enlightenment() -> dict:
+    return _load(DATA / "mechanics" / "enlightenment.json")
+
+
+@lru_cache(maxsize=None)
+def enlightenment_alignments(name: str) -> frozenset[str]:
+    """The character's beta Enlightenment alignments after their quest is complete."""
+    return frozenset(enlightenment()["alignments"].get(name, ()))
+
+
+@lru_cache(maxsize=None)
+def is_liyue(name: str) -> bool:
+    """Whether the named character qualifies for Liyue regional effects."""
+    data = enlightenment()
+    return name in data["alignments"] or name in data["other_liyue_characters"]
 
 
 @lru_cache(maxsize=None)

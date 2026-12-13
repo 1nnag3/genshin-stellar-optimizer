@@ -12,6 +12,13 @@ WINDOW = _TABLE["window_s"]
 REACTION_LABELS = {
     SWIRL_REACTION: 'Stellar Swirl trigger', VORTEX: 'Stellar Vortex',
     ORDINARY_SWIRL: 'Ordinary Swirl', SUPERCONDUCT: 'Superconduct',
+    OVERLOADED: 'Overloaded',
+}
+SWIRLABLE = ('cryo', 'electro', 'hydro', 'pyro')
+# KQM elemental gauge theory: triggering element, aura, reaction, damage and gauge multipliers.
+AMPLIFY = {
+    ('pyro', 'cryo'): ('melt', 2., 2.), ('cryo', 'pyro'): ('melt', 1.5, .5),
+    ('hydro', 'pyro'): ('vaporize', 2., 2.), ('pyro', 'hydro'): ('vaporize', 1.5, .5),
 }
 
 
@@ -83,10 +90,10 @@ class Aura:
         return True
 
     def application(self, element, units, t, owner=None, freezeable=False):
-        """Cryo/Electro/Hydro gauge and Anemo consumption; no direct Stellar aura."""
+        """Apply elemental gauge to the single target, returning its reaction and contributors."""
         self._decay(t)
         if element == 'anemo':
-            if self.element not in ('cryo', 'hydro', 'electro'):
+            if self.element not in SWIRLABLE:
                 return None, ()
             previous = self.element
             contributors = tuple(sorted(self.cryo_owners | ({owner} if owner else set())))
@@ -95,7 +102,20 @@ class Aura:
                 self.element = None
                 self.gauge = 0.
             return 'swirl_' + previous, contributors
+        if element == 'geo':
+            if self.element not in SWIRLABLE:
+                return None, ()
+            previous = self.element
+            self.consume(.5 * units)
+            return 'crystallize_' + previous, ()
         previous = self.element
+        if (element, previous) in AMPLIFY:
+            reaction, factor, gauge = AMPLIFY[element, previous]
+            self.consume(gauge * units)
+            return f'{reaction}_{factor:g}', ()
+        if {previous, element} == {'pyro', 'electro'}:
+            self.consume(units)
+            return 'overloaded', ()
         if previous and previous != element and {previous, element} == {'cryo', 'hydro'}:
             if freezeable:
                 self.element = 'cryo'
@@ -116,6 +136,12 @@ class Aura:
                 self.gauge = 0.
                 self.cryo_owners.clear()
             return 'superconduct', ()
+        if previous and previous != element and {previous, element} == {'electro', 'hydro'}:
+            self.cryo_owners.clear()
+            self.element = element
+            self.gauge = .8 * units
+            self.rate = .8 * units / (2.5 * units + 7.)
+            return 'electro_charged', ()
         if previous != element:
             self.cryo_owners.clear()
         self.element = element
@@ -124,6 +150,13 @@ class Aura:
         if element == 'cryo' and owner:
             self.cryo_owners.add(owner)
         return None, ()
+
+    def consume(self, units):
+        self.gauge -= units
+        if self.gauge <= 0:
+            self.element = None
+            self.gauge = 0.
+            self.cryo_owners.clear()
 
 
 class StellarVortex:

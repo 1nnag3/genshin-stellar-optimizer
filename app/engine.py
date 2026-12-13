@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT / 'src') not in sys.path:
     sys.path.insert(0, str(ROOT / 'src'))
 
-from gdu.account import FREE_FIXED, PROTECTORS, STANDARD_GENERIC_CONS, STANDARD_WITH_SIGNATURE
+from gdu.account import FREE_FIXED, PROTECTORS, STANDARD_GENERIC_CONS, STANDARD_WITH_SIGNATURE, has_protection
 from gdu.calibration import overhead as _overhead
 from gdu.characters import Allocation
 from gdu.constants import CRYO, ELECTRO, ELEMENT, ELEMENT_NAMES
@@ -21,7 +21,7 @@ from gdu.data import artifacts, character, weapons, write_json_atomic
 from gdu.evaluate import Gear
 from gdu.optimizer import FightContext, _result, normalize_gear, refine, screen
 from gdu.owned import invalidate as _invalidate_owned, norm as _norm, watch as _watch_owned
-from gdu.rotation import BASELINE, Member, Plan
+from gdu.rotation import BASELINE, LIYUE_CARRIES, Member, Plan
 from gdu.weapons import account_weapons
 
 # The app runs for hours while an export may be re-imported from outside it: re-check the account files on each read.
@@ -42,7 +42,8 @@ FIGHTS = {'stygian': ('Stygian: 120 s from 0 Energy', 120., False),
 GENERIC = replace(BASELINE, free_beams=True, name='generic')
 # Free characters' fixed constellations in Generic mode (gdu.characters.char_gold).
 # Alyosha and Valeriy are C6 beside Odette C2+ / Mitya C2+, otherwise C2 (gdu.account.partner_cons; shown here at C6).
-GENERIC_FIXED = {'CMC': 6, 'Alyosha': 6, 'Valeriy': 6, 'Faruzan': 6, 'Diona': 6, 'Beidou': 6, 'Sucrose': 6, 'Qiqi': 2}
+GENERIC_FIXED = {'CMC': 6, 'Alyosha': 6, 'Valeriy': 6, 'Faruzan': 6, 'Diona': 6, 'Beidou': 6, 'Sucrose': 6, 'Qiqi': 2,
+                 'Qingping': 6, 'Yanfei': 6, 'Chongyun': 6, 'Keqing': 0}
 # Standard five-stars with a limited signature (Mizuki): constellation fixed (owned, or Generic C0), signature buyable for 1 gold.
 STANDARD_SIG = set(STANDARD_WITH_SIGNATURE)
 GENERIC_STANDARD = dict(STANDARD_GENERIC_CONS)
@@ -80,7 +81,7 @@ def real_play_overhead(team_type='stellar'):
 REAL_PLAY = real_play_overhead()
 DISPLAY = {'CMC': 'Cryo Traveler', 'Vody': 'Vodyanitsa (Vody)'}
 SHORT_DISPLAY = {'CMC': 'Cryo Traveler', 'Vody': 'Vody'}
-CARRY_PRIORITY = ('Sandrone', 'Vesna', 'Tsaritsa', 'Mitya', 'Mizuki', 'Wriothesley', 'Cyno', 'CMC')
+CARRY_PRIORITY = ('Sandrone', 'Vesna', 'Tsaritsa', 'Mitya', 'Mizuki', 'Wriothesley', 'Cyno') + LIYUE_CARRIES + ('CMC',)
 DEFAULT_STARTER = ('Sandrone', 'Odette', 'Yae', 'Vody')
 _MINOR_WORDS = frozenset({'of', 'in', 'the', 'to', 'and', 'for', 'on', 'with', 'from'})
 
@@ -130,6 +131,7 @@ def _weapon_name_map():
 
 
 _WEAPON_MAP = _weapon_name_map()
+_WEAPON_DISPLAY = {'pingmo_sig': 'Pingmo Signature', 'zhongli_sig': 'Zhongli Signature'}
 _SET_MAP = {_norm(name): name for name in SET_NAMES.values()}
 
 
@@ -137,7 +139,8 @@ def readable_weapon(name_or_key):
     """Map a GOOD weapon key or internal name to its proper display name."""
     if not name_or_key:
         return ''
-    return _WEAPON_MAP.get(_norm(name_or_key)) or _humanize_good_key(name_or_key)
+    name = _WEAPON_MAP.get(_norm(name_or_key)) or _humanize_good_key(name_or_key)
+    return _WEAPON_DISPLAY.get(name, name)
 
 
 def readable_set(name_or_key):
@@ -210,9 +213,9 @@ def rule_problems(members, require_protector=True):
     out = []
     if len(names) != 4:
         out.append('A team needs four different characters.')
-    if require_protector and not names & PROTECTORS:
+    if require_protector and not has_protection(members):
         options = ', '.join(short_display(n) for n in sorted(PROTECTORS))
-        out.append(f'No healer or shielder in this team (available: {options}).')
+        out.append(f'No healer or shielder in this team (available: {options}, Yanfei C4+).')
     if 'Sandrone' in names and 'Vesna' in names:
         out.append('Sandrone and Vesna both fight on field; the simulator has no shared rotation for both.')
     if 'Mizuki' in names and names & {'Sandrone', 'Vesna'}:
@@ -233,9 +236,11 @@ def default_team(acc):
             return preset
     owned = [n for n in CHARACTERS if n in acc]
     carry = next((n for n in CARRY_PRIORITY if n in acc), None)
-    protectors = [n for n in owned if n in PROTECTORS and n != carry]
-    if carry and protectors:
-        picked = [carry, protectors[0]]
+    if carry in (None, 'CMC') and acc.get('Pingmo', {}).get('cons', 0) >= 6:
+        carry = 'Pingmo'
+    protectors = [n for n in owned if n != carry and has_protection([(n, acc[n]['cons'])])]
+    if carry and (protectors or has_protection([(carry, acc[carry]['cons'])])):
+        picked = [carry] + protectors[:1]
         if carry == 'Vesna':
             cryo = [n for n in owned if ELEMENT[n] == CRYO and n not in picked]
             if cryo:
@@ -421,9 +426,16 @@ def carry_start_plan(mem):
             return carry_plan(mem, c)
     if 'Tsaritsa' in names:
         return honor_plan(mem)
+    for carry in LIYUE_CARRIES:
+        if carry in names:
+            return carry_plan(mem, carry)
+    if any(m.name == 'Pingmo' and m.cons >= 6 for m in mem):
+        return carry_plan(mem, 'Pingmo')
     if 'CMC' in names:
         return carry_plan(mem, 'CMC')
-    raise ValueError('No on-field carry in this team (Sandrone, Vesna, Mizuki, Mitya, Tsaritsa, Cyno, Wriothesley or Cryo Traveler).')
+    if 'Yelan' in names:
+        return carry_plan(mem, 'Yelan')
+    raise ValueError('Choose an on-field carry such as Sandrone, Hu Tao, Ganyu, Yelan, Cryo Traveler or Pingmo C6.')
 
 
 def optimise(members, deep=True, fight='stygian'):
@@ -454,7 +466,7 @@ def weapon_label(weapon, generic=False):
         r = own.get(weapon, 1) if own else refinement(weapon_data(weapon))
     except KeyError:
         return weapon
-    return f'{weapon} R{r}'
+    return f'{readable_weapon(weapon)} R{r}'
 
 
 def weapons_line(members, gear, generic=False):
@@ -551,7 +563,7 @@ def _matches_carry(members, plan, carry):
         return True
     if carry == 'Mitya' and p.get('mitya_mode') == 'overload':
         return True
-    if carry == 'CMC' and p.get('carry_mode') == 'CMC':
+    if p.get('carry_mode') == carry:
         return True
     return False
 
@@ -609,12 +621,15 @@ def cheapest_clear(carry, boss_key, acc, max_gold=8, per_gold=8, progress=None,
 
 # ---------------------------------------------------------------- best teams on the account
 
-CARRY_ORDER = ('Sandrone', 'Vesna', 'Mizuki', 'Tsaritsa', 'Mitya', 'CMC')
+CARRY_ORDER = ('Sandrone', 'Vesna', 'Mizuki', 'Tsaritsa', 'Mitya') + LIYUE_CARRIES + ('CMC',)
 
 
 def carry_of(members):
-    names = {m[0] for m in members}
-    return next((c for c in CARRY_ORDER if c in names), sorted(names)[0])
+    roster = {n: cons for n, cons, _ in members}
+    carry = next((c for c in CARRY_ORDER if c in roster), None)
+    if carry in (None, 'CMC') and roster.get('Pingmo', 0) >= 6:
+        return 'Pingmo'
+    return carry or min(roster)
 
 
 def roster_teams(acc, require_protector=True):
@@ -637,7 +652,9 @@ def best_account_teams(acc=None, top=10, require_protector=True, include_unsaved
     acc = acc or load_account()
     lib = library()['teams']
     mine = my_builds()
-    teams = [m for m in roster_teams(acc, require_protector) if {x[0] for x in m} & set(CARRY_ORDER)]   # someone must deal the damage
+    carries = set(CARRY_ORDER)
+    teams = [team for team in roster_teams(acc, require_protector)
+             if any(n in carries or (n == 'Pingmo' and c >= 6) for n, c, _ in team)]
     rows, skipped = [], 0
     for i, members in enumerate(teams):
         k = key(members)

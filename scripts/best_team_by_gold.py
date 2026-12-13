@@ -75,7 +75,7 @@ def ok(m, carry=None):
             return False
     if os.environ.get('BTBG_BUY') and any((n,c,s) not in account_options(carry or '',n) for n,c,s in m):
         return False   # --buy: a seed that spends gold outside the list
-    return has_protection(names) and not any(s and n in NO_SIG for n,_,s in m) and not names&BANNED
+    return has_protection(m) and not any(s and n in NO_SIG for n,_,s in m) and not names&BANNED
 
 
 def account_cost(name,cons,sig):

@@ -38,7 +38,11 @@ def conditional_er(tl, name, actual):
                     return False
                 state -= capacity
             elif e['amount'] > 0:
-                state = min(capacity, state + e['amount'] * (er / actual if e['event'] == 'particle' else 1.))
+                incoming = e['amount']
+                if e['event'] == 'particle':
+                    bonus = e.get('er_bonus_energy', 0.)
+                    incoming = (incoming - bonus) * er / actual + bonus
+                state = min(capacity, state + incoming)
         return True
     lo = 0.
     hi = max(actual, 1.)
@@ -101,7 +105,9 @@ def diagnostics(rec, rank):
             burst_times=cast, end_energy=tl.end_energy[name], energy_received=gained, energy_wasted=wasted,
             interpretation='Conditional ER holds this recorded inflow/cast schedule fixed; missed requests are not assumed affordable.'))
     for e in tl.energy_events:
-        events.append(dict(target=rec['target'], rank=rank, **e))
+        event = dict(target=rec['target'], rank=rank, **e)
+        event.setdefault('er_bonus_energy', 0.)
+        events.append(event)
         if e['event'] in ('burst', 'missed_burst'):
             bursts.append(dict(target=rec['target'], rank=rank, **e))
     for e in tl.actions:

@@ -1,0 +1,59 @@
+{
+ "name": "Hu Tao",
+ "element": "pyro",
+ "weapon_type": "polearm",
+ "rarity": 5,
+ "game_id": 10000046,
+ "source": "https://gi.nanoka.cc/character/10000046",
+ "confidence": "7.3.50 beta, baseline frame and particle data from KQM",
+ "base": {"hp": 15552, "atk": 106, "def": 876, "em": 0},
+ "ascension": {"stat": "cd", "value": 0.384},
+ "energy_cost": 60,
+ "burst_cd": 15.0,
+ "skill_cd": 16.0,
+ "talent_level": 10,
+ "talents_lv10": {
+  "na_1": 0.836, "na_2": 0.861, "na_3": 1.089, "na_4": 1.171,
+  "na_5a": 0.594, "na_5b": 0.628, "na_6": 1.534, "ca": 2.426, "plunge": 2.915,
+  "blood_blossom": 1.152, "burst": 4.9392, "burst_low_hp": 6.174
+ },
+ "talent_group": {
+  "na_1": "na", "na_2": "na", "na_3": "na", "na_4": "na", "na_5a": "na", "na_5b": "na", "na_6": "na", "ca": "na", "plunge": "na",
+  "blood_blossom": "skill", "burst": "burst", "burst_low_hp": "burst"
+ },
+ "skill": {
+  "hp_cost": 0.30, "duration_s": 9.0, "atk_bonus_cap": 4.0,
+  "blossom_interval_s": 4.0, "blossom_duration_s": 8.0, "particle_icd_s": 5.0, "particles": 2.4,
+  "atk_ratio_by_level": [0.0384, 0.0407, 0.0430, 0.0460, 0.0483, 0.0506, 0.0536, 0.0566, 0.0596, 0.0626, 0.0655, 0.0685, 0.0715, 0.0745, 0.0775]
+ },
+ "burst": {
+  "heal_single_target_multiplier": 2.0, "low_hp_threshold": 0.50, "low_hp_heal_multiplier": 1.3333333333,
+  "heal_ratio_by_level": [0.0626, 0.0664, 0.0701, 0.075, 0.0788, 0.0825, 0.0874, 0.0923, 0.0971, 0.102, 0.1069, 0.1118, 0.1166, 0.1215, 0.1263]
+ },
+ "passives": {
+  "flutter_cr": 0.12, "flutter_after_s": 8.0,
+  "rouge_low_hp_threshold": 0.50, "rouge_low_hp_pyro": 0.44,
+  "rouge_upper_hp_threshold": 0.75, "rouge_upper_hp_pyro": 0.33, "rouge_persist_s": 8.0,
+  "accord_na_multiplier": 1.75, "accord_ca_multiplier": 1.10, "grand_accord_cd": 0.40
+ },
+ "constellations": {
+  "c3_target": "skill", "c5_target": "burst",
+  "c1_accord_na_ca_dmg": 0.33, "c1_umbra_per_stack": 0.30, "c1_umbra_max_bonus": 3.8,
+  "c1_umbra_max_stacks": 4, "c1_enhanced_charged_attacks": 3,
+  "c2_blossom_hp": 0.10, "c2_accord_na_hp": 0.0333, "c2_accord_ca_hp": 0.03,
+  "c4_burst_atk": 4.5,
+  "c6_accord_hp_threshold": 0.50, "c6_hp_threshold": 0.25,
+  "c6_duration_s": 10.0, "c6_icd_s": 60.0, "c6_accord_icd_s": 30.0,
+  "c6_cr": 1.0, "c6_accord_overcrit_conversion": 1.5, "c6_accord_cd_cap": 1.5
+ },
+ "timings": {
+  "skill_cast_s": 0.4666666667, "burst_cast_s": 1.6166666667, "burst_hit_s": 1.1,
+  "na1_hit_s": 0.20, "na2_start_s": 0.3166666667, "na2_hit_s": 0.4666666667,
+  "na3_hit_s": 0.7833333333, "na4_hit_s": 1.15,
+  "ca_after_na2_hit_s": 0.7166666667, "ca_after_na4_hit_s": 1.40,
+  "n2c_dash_cycle_s": 1.0, "n2c_jump_cycle_s": 1.25, "n4c_dash_cycle_s": 1.65,
+  "ca_after_na1_hit_s": 0.50, "plunge_after_n1c_hit_s": 1.15, "n1cjp_cycle_s": 1.35
+ },
+ "signature": "Staff of Homa",
+ "notes": "Beta 7.3.50 rev. 49994921. KQM TCL: https://library.keqingmains.com/characters/pyro/hu-tao. Uses N2C jump cancels at C0 and dash cancels at C1+, with modeled delays including recovery. One target, no incoming damage, and no generic ally-heal amounts; the sole Burst heal doubles when the Liyue Passive Contract is active. Blood Blossom tick cadence excludes hitlag. Enemy-defeat-only C4 has no assumed trigger. Dynamic stat effects use the shared stat timeline."
+}

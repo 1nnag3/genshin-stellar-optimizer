@@ -5,7 +5,7 @@ from typing import Dict, List
 
 import numpy as np
 
-from .constants import GROUP, TALENT
+from .constants import ATTACK_TYPE, GROUP, NEUTRAL, TALENT
 from .data import artifacts as _artifacts
 from .rotation import CRYO, ELEMENT, STELLAR, Timeline
 from .weapons import _ca_mask, casts, stellar_times, window_mask, zero_effects
@@ -113,7 +113,8 @@ def set_effects(tl: Timeline, owner_idx: int, name: str, set_key: str, full_self
     elif set_key == 'VV':
         out['sw_only_stellar'][own] += .20
     elif set_key == 'MH':
-        out['talent'][own & (a['kind'] == TALENT) & (a['group'] == GROUP['na'])] += p4['na_ca_bonus']
+        na_ca = (a['group'] == GROUP['na']) & (a.get('attack_type', 0.) != ATTACK_TYPE['plunge'])
+        out['talent'][own & (a['kind'] == TALENT) & na_ca] += p4['na_ca_bonus']
         stacks = _marechaussee_stacks(tl, name, t, p4['duration_s'], p4['max_stacks'])
         out['cr'][own] += p4['cr_per_stack'] * stacks[own]
     elif set_key == 'RW':
@@ -123,6 +124,8 @@ def set_effects(tl: Timeline, owner_idx: int, name: str, set_key: str, full_self
         out['atk'][mask] += p4['atk_pct']
         if name in p4['witch_characters']:
             out['cr'][mask] += p4['witch_cr']
+    elif set_key == 'ES':
+        out['talent'][own & (a['kind'] == TALENT) & np.isin(a['group'], (GROUP['skill'], GROUP['burst']))] += p4['skill_burst_dmg']
     return out
 
 
@@ -136,8 +139,9 @@ def starspark_mask(tl: Timeline, name: str, p4: dict) -> np.ndarray:
         # (Gachabase v7.2.54). Sandrone's C6 clusters come from her Charged Attack beams, so they don't count either.
         idx = tl.names.index(name)
         a = tl.arrays
-        charged = _ca_mask(tl.labels) | (tl.labels == 'Sandrone: C6 cluster')
-        gains = sorted(gains + t[(a["owner"] == idx) & (a["group"] == 0) & (a["onfield"] == 1.0) & ~charged].tolist())
+        normal = (a.get('attack_type', 0.) == ATTACK_TYPE['normal']) & ~_ca_mask(tl.labels)
+        normal &= tl.labels != 'Sandrone: C6 cluster'
+        gains = sorted(gains + t[(a['owner'] == idx) & (a['group'] == GROUP['na']) & (a['onfield'] == 1.) & normal].tolist())
     segments = sorted((a, b) for a, b, who in tl.on_field if who == name)
     events = [(g, "gain") for g in gains]
     drain = p4["lose_per_s_on_field"]
@@ -168,6 +172,7 @@ def team_set_effects(tl: Timeline, gear) -> Dict[str, np.ndarray]:
     millelith = np.zeros(n, dtype=bool)
     noblesse = np.zeros(n, dtype=bool)
     instructor = np.zeros(n, dtype=bool)
+    sojourn = np.zeros(n, dtype=bool)
     for i, name in enumerate(tl.names):
         key = gear[i].artifact_set
         if key == "HotF":
@@ -186,9 +191,16 @@ def team_set_effects(tl: Timeline, gear) -> Dict[str, np.ndarray]:
             reactions = tl.triggers.get(name, []) + getattr(tl, "other_triggers", {}).get(name, [])
             starts = [x for x in reactions if any(a0 <= x < b0 for a0, b0 in on_segs)]
             instructor |= window_mask(t, starts, sets["INS"]["piece4"]["duration_s"])
+        elif key == "ES":
+            # 4pc Empyrean Sojourn: Skill/Burst hits (including off-field) buff nearby Enlightened allies for 10s (non-stacking).
+            hits = t[(a["owner"] == i) & np.isin(a["group"], (GROUP['skill'], GROUP['burst']))]
+            sojourn |= window_mask(t, hits, sets["ES"]["piece4"]["duration_s"])
     out["stellar"][furnace] += sets["HotF"]["piece4"]["team_stellar_bonus"]
     out["atk"][millelith] += sets["ToM"]["piece4"]["team_atk_pct"]
     out["atk"][noblesse] += sets["NO"]["piece4"]["team_atk_pct"]
     if "INS" in sets:
         out["em"][instructor] += sets["INS"]["piece4"]["team_em"]
+    if "ES" in sets:
+        elem_mask = (a["element"] != NEUTRAL) if "element" in a else np.ones(n, dtype=bool)
+        out["es_enlightened"] = sets["ES"]["piece4"]["enlightened_elemental_dmg"] * (sojourn & elem_mask)
     return out

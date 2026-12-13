@@ -5,17 +5,22 @@ import numpy as np
 
 import engine as E
 from gdu.artifacts import team_set_effects
-from gdu.constants import CRYO, ELECTRO, HYDRO, ORDINARY_SWIRL, SWIRL_REACTION
+from gdu.constants import ATTACK_TYPE, CRYO, ELECTRO, GROUP, HYDRO, NEUTRAL, ORDINARY_SWIRL, PYRO, SWIRL_REACTION, TALENT
 from gdu.energy import burst_summary
 from gdu.evaluate import Gear, base_stats
 from gdu.optimizer import FightContext
-from gdu.weapons import account_effect, breezeborne_mask, elegy_mask, freedom_sworn_mask, weapon_data, window_mask
+from gdu.rotation import CRANE_ECHOING_CALL, PINGMO_SIGNATURE, ZHONGLI_SIGNATURE
+from gdu.weapons import (
+    SKILL_ABILITIES, account_effect, adeptal_cadence_mask, breezeborne_mask, casts, elegy_mask,
+    freedom_sworn_mask, weapon_data, window_mask,
+)
 
 _TEAM_SETS = (
     ('NO', '4pc Noblesse Oblige'),
     ('ToM', '4pc Tenacity of the Millelith'),
     ('HotF', '4pc Heart of the Furnace'),
     ('INS', '4pc Instructor'),
+    ('ES', '4pc Empyrean Sojourn'),
 )
 
 
@@ -75,7 +80,7 @@ def rotation_diagnostics(build: dict) -> dict:
             for i, g in enumerate(gear):
                 if g.artifact_set != 'VV':
                     continue
-                for elem in (CRYO, HYDRO, ELECTRO):
+                for elem in (CRYO, HYDRO, ELECTRO, PYRO):
                     hitmask = ((a['kind'] == SWIRL_REACTION) & (elem == CRYO)) | ((a['kind'] == ORDINARY_SWIRL) & (a['element'] == elem))
                     starts = t[hitmask & (a['owner'] == i) & (a['active_owner'] == i)].tolist()
                     vv_any |= window_mask(t, starts, 10.0) & (a['element'] == elem)
@@ -83,6 +88,8 @@ def rotation_diagnostics(build: dict) -> dict:
 
         if 'p_res' in a:
             kit_shred = np.any(a['p_res'][:, m] > 1e-9, axis=0)
+            if 'zhongli_empyrean_res' in a:
+                kit_shred = kit_shred | (a['zhongli_empyrean_res'][m] > 1e-9)
             if np.any(kit_shred):
                 buffs.append({'buff': 'Kit RES Shred', 'uptime_pct': round(float(np.mean(kit_shred) * 100.0), 1)})
 
@@ -112,6 +119,25 @@ def rotation_diagnostics(build: dict) -> dict:
                 mask = breezeborne_mask(tl, i, fx)
             elif w == 'Freedom-Sworn':
                 mask = freedom_sworn_mask(tl, n, t)
+            elif w == CRANE_ECHOING_CALL:
+                fx = account_effect(w, weapon_data(w)['effect'], sc)
+                plunge = (a['kind'] == TALENT) & (a['group'] == GROUP['na']) & (a['attack_type'] == ATTACK_TYPE['plunge'])
+                starts = np.flatnonzero(plunge & (a['owner'] == i))
+                if len(starts):
+                    previous = np.searchsorted(starts, np.arange(len(t)), side='left') - 1
+                    mask = (previous >= 0) & (t - t[starts[np.maximum(previous, 0)]] < fx['plunge_dmg_duration_s']) & plunge
+                else:
+                    mask = np.zeros(len(t), dtype=bool)
+            elif w == PINGMO_SIGNATURE:
+                fx = account_effect(w, weapon_data(w)['effect'], sc)
+                melody = window_mask(t, casts(tl, n, *SKILL_ABILITIES, 'burst'), fx['melody_duration_s'])
+                cadence = adeptal_cadence_mask(tl, fx) & (a['element'] != NEUTRAL)
+                mask = melody | cadence
+                label = f'{E.readable_weapon(w)} ({E.short_display(n)})'
+            elif w == ZHONGLI_SIGNATURE:
+                fx = account_effect(w, weapon_data(w)['effect'], sc)
+                mask = window_mask(t, casts(tl, n, 'shield'), fx['duration_s'])
+                label = f'{E.readable_weapon(w)} ({E.short_display(n)})'
             else:
                 continue
             buffs.append({'buff': label, 'uptime_pct': round(float(np.mean(mask[m]) * 100.0), 1)})

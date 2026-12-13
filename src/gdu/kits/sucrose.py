@@ -1,7 +1,7 @@
 """Sucrose actions on the shared chronological engine (added 2026-11-13; kit from Gachabase, timings assumed).
 
 Turn: Skill (two charges at C1), then Burst when the plan Bursts her this rotation. The Burst ticks Anemo every 2 s for
-6 s (8 s at C2). From the first tick that meets a Cryo, Electro or Hydro aura, each tick also deals absorbed-element damage
+6 s (8 s at C2). From the first tick that meets a Cryo, Electro, Hydro or Pyro aura, each tick also deals absorbed-element damage
 of that element. Her buffs are timers read by the snapshot:
 - A1 (suc_a1_until, per element): +50 EM to party members of the swirled element, after her Swirl or Stellar Swirl.
 - A4 (suc_share_until): party members get 20% of her EM, after her Skill or Burst hits (resolved in evaluate).
@@ -10,6 +10,10 @@ of that element. Her buffs are timers read by the snapshot:
 from __future__ import annotations
 from typing import *
 from ..constants import *
+from ..reactions import SWIRLABLE
+
+
+SWIRL_ELEMENTS = {label.lower(): code for code, label in ELEMENT_NAMES.items() if label.lower() in SWIRLABLE}
 
 
 class SucroseActions:
@@ -22,13 +26,15 @@ class SucroseActions:
         self.suc_charges_ready = [-1e9] * (2 if self.members['Sucrose'].cons >= 1 else 1) if 'Sucrose' in self.members else []
 
     def _suc_target_element(self):
-        """Carry element to VV-shred on this team ('cryo', 'electro', 'hydro', or None)."""
+        """Carry element to VV-shred on this team, if the element can Swirl."""
         if self.plan.mitya_mode == 'overload':
             return 'electro'
         if self.plan.carry_mode == 'Mizuki':
             return 'cryo'
         if self.plan.carry_mode:
-            return {CRYO: 'cryo', ELECTRO: 'electro', HYDRO: 'hydro'}.get(ELEMENT.get(self.plan.carry_mode))
+            element = ELEMENT.get(self.plan.carry_mode)
+            label = ELEMENT_NAMES[element].lower() if element is not None else None
+            return label if label in SWIRLABLE else None
         if self.plan.tsaritsa_mode == 'honor' and 'Tsaritsa' in self.members:
             return 'cryo'
         if 'Sandrone' in self.members or 'Vesna' in self.members:
@@ -42,14 +48,17 @@ class SucroseActions:
         turn_start = t
         self.suc_swirled_this_turn = set()
         want_str = self._suc_target_element()
-        want_el = {'cryo': CRYO, 'electro': ELECTRO, 'hydro': HYDRO}.get(want_str)
+        want_el = SWIRL_ELEMENTS.get(want_str)
         # Skill: use a charge if one is ready, otherwise wait for the earliest.
         ready = min(self.suc_charges_ready)
         t = max(t, ready)
         i = self.suc_charges_ready.index(ready)
         self.cast(n, 'skill', t)
         # Charges recharge one at a time, each taking the full cooldown after the previous one.
-        self.suc_charges_ready[i] = max(t, max(self.suc_charges_ready)) + cfg['skill_cd'] if len(self.suc_charges_ready) > 1 else t + cfg['skill_cd']
+        cd = cfg['skill_cd']
+        if 'Chongyun' in self.members:
+            cd = self.chongyun_recovery(n, 'skill', t, cd)
+        self.suc_charges_ready[i] = max(t, max(self.suc_charges_ready)) + cd if len(self.suc_charges_ready) > 1 else t + cd
         self.set_cd(n, 'skill', t, 0. if min(self.suc_charges_ready) <= t else min(self.suc_charges_ready) - t)
         self.push(t + .3 * self.ts, self.suc_skill_hit)
         t += tm['skill_cast_s'] * self.ts
@@ -62,18 +71,20 @@ class SucroseActions:
             self.drive(t)
         # If Skill/Burst missed swirling the carry's element (e.g. an off-field hit just cleared the aura),
         # wait briefly for the next off-field tick and weave a fast catalyst N1 so VV actually triggers.
-        need = (want_el is not None and want_el not in self.suc_swirled_this_turn) or (want_el is None and not self.suc_swirled_this_turn)
+        has_swirlable = any(ELEMENT[m] in SWIRL_ELEMENTS.values() for m in self.names)
+        need = has_swirlable and ((want_el is not None and want_el not in self.suc_swirled_this_turn)
+                                  or (want_el is None and not self.suc_swirled_this_turn))
         if need and t < self.tl.fight:
             deadline = min(self.tl.fight - 1e-6, max(turn_start + 1.0, t + 1.5))
             self.aura._decay(t)
-            got = (self.aura.element == want_str) if want_str else (self.aura.element in ('cryo', 'electro', 'hydro'))
+            got = (self.aura.element == want_str) if want_str else self.aura.element in SWIRLABLE
             while not got and self.heap and self.heap[0][0] <= deadline:
                 ev_t = self.heap[0][0]
                 self.drive(ev_t + 1e-9)
                 t = max(t, ev_t)
                 self.aura._decay(t)
-                got = (self.aura.element == want_str) if want_str else (self.aura.element in ('cryo', 'electro', 'hydro'))
-            if got or (self.aura.element in ('cryo', 'electro', 'hydro') and not self.suc_swirled_this_turn):
+                got = (self.aura.element == want_str) if want_str else self.aura.element in SWIRLABLE
+            if got or (self.aura.element in SWIRLABLE and not self.suc_swirled_this_turn):
                 self.push(t + tm['na1_hit_s'] * self.ts, self.suc_n1_hit)
                 t += tm['na1_cast_s'] * self.ts
                 self.drive(t)
@@ -116,7 +127,7 @@ class SucroseActions:
         else:
             # meropide.cn: the Eye can take an element only after its first attack (Anemo first, then the absorbed hit).
             self.aura._decay(t)
-            el = {'cryo': CRYO, 'electro': ELECTRO, 'hydro': HYDRO}.get(self.aura.element)
+            el = SWIRL_ELEMENTS.get(self.aura.element)
             if el is not None:
                 self.suc_absorbed = el
                 if self.members[n].cons >= 6:
@@ -125,7 +136,7 @@ class SucroseActions:
 
     def suc_on_swirl(self, t, reaction):
         """A1: called from apply_element when Sucrose's Anemo hit Swirls."""
-        el = CRYO if reaction == 'stellar_swirl' else {'swirl_cryo': CRYO, 'swirl_electro': ELECTRO, 'swirl_hydro': HYDRO}.get(reaction)
+        el = CRYO if reaction == 'stellar_swirl' else SWIRL_ELEMENTS.get(reaction.removeprefix('swirl_'))
         if el is not None:
             self.suc_a1_until[el] = t + self.cfg['Sucrose']['passives']['a1_s']
             if self.owner_on_field('Sucrose', t):

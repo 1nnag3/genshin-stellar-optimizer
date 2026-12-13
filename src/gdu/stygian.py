@@ -12,7 +12,8 @@ from __future__ import annotations
 from dataclasses import dataclass, replace
 import numpy as np
 from .bosses import WAVEBINDER_N6_72
-from .constants import ANEMO, CRYO, ELECTRO, ELEMENT_NAMES, HYDRO, ORDINARY_SWIRL, STELLAR, SWIRL_REACTION, VORTEX
+from .constants import ANEMO, ATTACK_TYPE, CRYO, ELECTRO, ELEMENT_NAMES, GEO, HYDRO, ORDINARY_SWIRL, STELLAR, SWIRL_REACTION, VORTEX
+from .data import character
 from .stygian_74 import AncientTree, Chizhang, ancient_tree_outcome, chizhang_outcome
 
 
@@ -405,9 +406,30 @@ _CLEAVE_ATTACKS = frozenset({
     'Sandrone: Bombardment', 'Sandrone: Convective Inhibition Ray', 'Sandrone: Ray (no Radiance)', 'Sandrone: C6 cluster',
     'Vesna: Charged', 'Vesna: Stance E', 'Vesna: Burst spirit',
     'Wriothesley: Darkgold Wolfbite',
+    'Xiao: High Plunge', 'Xiao: Feathered Fight', 'Xiao: Lemniscatic Wind Cycling',
+    'Xianyun: Driftcloud Wave', 'Xianyun: Stars Gather at Dusk', 'Xianyun: Starwicker', 'Xianyun: Starwicker follow-up',
+    "Shenhe: Divine Maiden's Deliverance", 'Shenhe: Talisman Spirit', 'Shenhe: Spring Spirit Summoning (hold)',
+    'Pingmo: Sanctifying Strains', 'Pingmo: Threefold Heart-Strings', 'Pingmo: Lake Lotus', 'Pingmo: Mountain Pavilion', 'Pingmo: Arbored Zithersong',
+    'Qingping: Skill', 'Qingping: Burst', 'Qingping: Capture',
+    'Hu Tao: Spirit Soother',
+    'Yanfei: Signed Edict', 'Yanfei: Done Deal', 'Yanfei: Blazing Eye',
+    'Ganyu: Trail of the Qilin', 'Ganyu: Ice Lotus', 'Ganyu: Frostflake Bloom', 'Ganyu: Sagefrost Codex', 'Ganyu: Ice Shard', 'Ganyu: Giant Ice Shard',
+    "Chongyun: Chonghua's Layered Frost", 'Chongyun: Rimechaser Blade', 'Chongyun: Cloud-Parting Star', 'Chongyun: Accord spirit blade',
+    'Keqing: Starward Sword', 'Keqing: Starward Sword slash', 'Keqing: Starward Sword final', 'Keqing: Sublime Starslash',
+    'Yelan: Lingering Lifeline', 'Yelan: Depth-Clarion Dice', 'Yelan: Breakthrough Barb', 'Yelan: Exquisite Breakthrough Barb', 'Yelan: C2 Exquisite Breakthrough Barb',
+    'Zhongli: Dominus Lapidis (Hold)', 'Zhongli: Dominus Lapidis (Stele)', 'Zhongli: Stone Stele Resonance',
+    'Zhongli: Planet Befall', 'Zhongli: Empyrean Resonance', 'Zhongli: Splendorous Heavens',
 })
 _BLUNT_ATTACKS = frozenset({
     'Beidou: Tidecaller', 'Wriothesley: Luster: Vaulting Fist', 'Wriothesley: Rebuke: Vaulting Fist',
+    'Xiao: High Plunge', 'Xiao: Feathered Fight',
+    'Xianyun: Driftcloud Wave',
+    'Chongyun: Normal Attack 1', 'Chongyun: Normal Attack 2', 'Chongyun: Normal Attack 3', 'Chongyun: Normal Attack 4',
+    "Chongyun: Chonghua's Layered Frost", 'Chongyun: Rimechaser Blade',
+    'Yanfei: Charged Attack (0 seals)', 'Yanfei: Charged Attack (1 seals)', 'Yanfei: Charged Attack (2 seals)',
+    'Yanfei: Charged Attack (3 seals)', 'Yanfei: Charged Attack (4 seals)',
+    'Yanfei: Signed Edict', 'Yanfei: Done Deal', 'Yanfei: Blazing Eye',
+    'Zhongli: Dominus Lapidis (Hold)', 'Zhongli: Planet Befall', 'Zhongli: Empyrean Resonance', 'Zhongli: Splendorous Heavens',
 })
 
 
@@ -440,21 +462,39 @@ def _diona_shields(ev):
             for name, action, t in ev.tl.casts if (name, action) == ('Diona', 'skill')]
 
 
+def _zhongli_shields(ev):
+    if 'Zhongli' not in getattr(ev.tl, 'members', {}):
+        return ()
+    duration = character('Zhongli')['skill']['shield_duration_s']
+    return tuple((t, t + duration, 'geo')
+                 for name, action, t in ev.tl.casts if (name, action) == ('Zhongli', 'shield'))
+
+
 def chizhang(ev, gear, b=Chizhang(), limit=120.):
     """Score the twins from a Stellar timeline, with 50% overlap for identified area attacks."""
     a = ev.tl.arrays
     elements = [ELEMENT_NAMES[code].lower() for code in a['element']]
-    cleaves = np.isin(a['kind'], (SWIRL_REACTION, VORTEX, ORDINARY_SWIRL)) | _attacks_in(ev.tl, _CLEAVE_ATTACKS)
+    plunges = a.get('attack_type', np.zeros(len(a['t']))) == ATTACK_TYPE['plunge']
+    cleaves = np.isin(a['kind'], (SWIRL_REACTION, VORTEX, ORDINARY_SWIRL)) | _attacks_in(ev.tl, _CLEAVE_ATTACKS) | plunges
+    shields = (*_diona_shields(ev), *_zhongli_shields(ev))
     return chizhang_outcome(a['t'], elements, lambda res: _damage_at_res(ev, gear, res),
-                            cleave=.5 * cleaves, shield_windows=_diona_shields(ev), boss=b, limit=limit)
+                            cleave=.5 * cleaves, shield_windows=shields, boss=b, limit=limit)
 
 
 def _tree_ward_units(tl):
     a = tl.arrays
     times = a['t']
-    # Proxies: 1U per identified blunt attack, 4x applied gauge in Stellar Radiance.
+    # Proxies: 1U per identified blunt or plunging attack, 2x gauge on Geo hits (Planet Befall 4U -> 8U, Hold E Geo drain 8U), 4x applied gauge in Stellar Radiance.
     # Count actual Stellar Glimmer triggers as 4U when the same hit has not already earned it.
-    units = _attacks_in(tl, _BLUNT_ATTACKS).astype(float)
+    plunges = a.get('attack_type', np.zeros(len(times))) == ATTACK_TYPE['plunge']
+    units = (_attacks_in(tl, _BLUNT_ATTACKS) | plunges).astype(float)
+    geo_hits = (a['element'] == GEO) & (a.get('applied', 0.) > 0.)
+    geo_units = np.where(
+        np.isin(tl.labels, ('Zhongli: Planet Befall', 'Zhongli: Dominus Lapidis (Hold)')),
+        8.,
+        np.where(geo_hits, 2., 0.),
+    )
+    units = np.maximum(units, geo_units)
     radiance = a['in_field'] > 0
     matching = np.isin(a['element'], (CRYO, ELECTRO, ANEMO))
     units = np.maximum(units, 4. * a.get('applied', 0.) * (radiance & matching))

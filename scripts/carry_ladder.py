@@ -33,7 +33,7 @@ from search_pruning import Plateau,within
 SC = replace(BASELINE,free_beams=True,name='carry_ladder')
 OUT = ROOT/'results/unified/carry_ladder'
 CARRIES = ('Sandrone','Vesna','Tsaritsa','Mitya','Mizuki')
-FREE = {'Alyosha':6,'CMC':6,'Faruzan':6,'Diona':6,'Qiqi':2,'Valeriy':6,'Beidou':6,'Sucrose':6}   # free four-stars and standard characters at fixed constellations
+FREE = {'Alyosha':6,'CMC':6,'Faruzan':6,'Diona':6,'Qiqi':2,'Valeriy':6,'Beidou':6,'Sucrose':6,'Qingping':6,'Yanfei':6,'Chongyun':6,'Keqing':0}
 EXCLUDE = {'Sandrone':{'CMC','Faruzan'}}
 PLANS = {'Sandrone':default_plan,'Vesna':default_plan,'Tsaritsa':honor_plan,'Mitya':mitya_plan,'Mizuki':mizuki_plan,
        'Wriothesley':lambda ms:carry_plan(ms,'Wriothesley'),'Cyno':lambda ms:carry_plan(ms,'Cyno'),'CMC':lambda ms:carry_plan(ms,'CMC')}
@@ -229,8 +229,13 @@ def refine_job(job):
 
 
 def stat_options(n,field):
+    from gdu.optimizer import HP_DAMAGE_KITS
     vody = n=='Vody'
-    return dict(sands=['hp_pct','er','em'] if vody else ['atk_pct','em','er'],goblet=['hp_pct','em','elemental'] if vody else ['atk_pct','em','elemental'],circlet=['hp_pct','cr','cd'] if vody else ['atk_pct','cr','cd','em'])[field]
+    hp_kit = n in HP_DAMAGE_KITS
+    sands = ['hp_pct','er','em'] if vody else (['atk_pct','em','er','hp_pct'] if hp_kit else ['atk_pct','em','er'])
+    goblet = ['hp_pct','em','elemental'] if vody else (['atk_pct','em','elemental','hp_pct'] if hp_kit else ['atk_pct','em','elemental'])
+    circlet = ['hp_pct','cr','cd'] if vody else (['atk_pct','cr','cd','em','hp_pct'] if hp_kit else ['atk_pct','cr','cd','em'])
+    return dict(sands=sands,goblet=goblet,circlet=circlet)[field]
 
 
 def ils(job):

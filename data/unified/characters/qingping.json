@@ -1,0 +1,74 @@
+{
+ "name": "Qingping",
+ "element": "cryo",
+ "weapon_type": "catalyst",
+ "rarity": 4,
+ "signature": null,
+ "source": "7.3.50 beta data (rev 49994921, 2026-12-13): https://gi.gachabase.net/characters/10000144/qingping/beta?lang=en and https://gi.nanoka.cc/character/10000144",
+ "confidence": "Datamined level-90 stats, level-10 multipliers, rule terms and effects. Cast timings, particles, gauge, ICD and unshown interactions remain assumptions.",
+ "base": {"hp": 9081, "atk": 268, "def": 570},
+ "ascension": {"stat": "atk_pct", "value": 0.24},
+ "energy_cost": 60,
+ "burst_cd": 18.0,
+ "skill_cd": 15.0,
+ "talents_lv10": {
+  "skill": 1.382,
+  "capture": 2.16,
+  "black_stone": 4.032,
+  "burst": 3.542,
+  "na_1": 0.803,
+  "na_2": 0.664,
+  "na_3": 1.066,
+  "charged": 2.38,
+  "plunge": 1.123,
+  "plunge_low": 2.246,
+  "plunge_high": 2.806
+ },
+ "talent_group": {
+  "skill": "skill",
+  "capture": "skill",
+  "black_stone": "skill",
+  "burst": "burst",
+  "na_1": "na",
+  "na_2": "na",
+  "na_3": "na",
+  "charged": "na",
+  "plunge": "na",
+  "plunge_low": "na",
+  "plunge_high": "na"
+ },
+ "skill": {
+  "board_s": 15.0,
+  "active_interval_s": 1.5,
+  "off_field_interval_s": 1.0,
+  "white_stones_per_capture": 4,
+  "burst_white_stones": 4,
+  "skill_particles": 3.0
+ },
+ "passives": {
+  "a1_bonus_per_stack": 0.04,
+  "a1_stack_cap": 4,
+  "a4_atk_ratio": 4.44,
+  "accord_stack_cap": 6,
+  "grand_accord_share": 0.75
+ },
+ "constellations": {
+  "c1_board_extension_s": 6.0,
+  "c1_white_stone_interval_s": 3.0,
+  "c2_dmg_per_capture": 0.25,
+  "c2_max_stacks": 3,
+  "c3_target": "skill",
+  "c4_energy": 5.0,
+  "c4_cooldown_s": 6.0,
+  "c5_target": "burst",
+  "c6_a1_multiplier": 1.5
+ },
+ "timings": {
+  "skill_s": 0.7,
+  "skill_hit_s": 0.3,
+  "burst_s": 1.2,
+  "burst_hit_s": 0.6,
+  "confidence": "Assumed pending live frame data."
+ },
+ "notes": "Single stationary target. Assumed: the Skill's initial hit generates 3 particles and can place a White Stone; Capture has standard ICD and cannot generate its own White Stones. The Burst hit can generate the regular on-field stone and the subsequent four stones. Its wording about culling Black Stones is treated as flavor, because the Black Stone rule describes removal on Capture only. Capture receives the C2 stack it triggers. The A1 model uses the expected marginal stack count for each random buff, with no roll variance."
+}

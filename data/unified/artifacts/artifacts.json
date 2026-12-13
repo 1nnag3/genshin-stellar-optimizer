@@ -262,11 +262,22 @@
    },
    "source": "meropide.cn artifact page (https://meropide.cn/chs/artifacts/绝缘之旗印/, read 2026-11-26)",
    "confidence": "meropide.cn text: 2pc Energy Recharge +20%; 4pc Elemental Burst DMG +25% of Energy Recharge, at most +75%. Assumed: total ER (100% base included) from the wearer's static stats, as the page's mechanics section is empty."
+  },
+  "ES": {
+   "name": "Empyrean Sojourn (ID 15050)",
+   "piece2": {
+    "er": 0.2
+   },
+   "piece4": {
+    "skill_burst_dmg": 0.25,
+    "enlightened_elemental_dmg": 0.3,
+    "duration_s": 10.0
+   },
+   "source": "Gachabase v7.3.50 D49994921 (https://gi.gachabase.net/artifacts/15050/beta?lang=en)",
+   "confidence": "beta_datamine: 2pc ER +20%; 4pc Skill & Burst DMG +25%, and Skill/Burst hits grant nearby Enlightened party members +30% All Elemental DMG Bonus for 10s (works off-field, non-stacking)."
   }
  },
- "not_modeled": {
-  "Unnamed 7.3 Set (ID 15050)": "2pc ER +20%; 4pc +25% Skill/Burst DMG with text 'More effects will be revealed in later versions'. Incomplete, so excluded rather than guessed. Talent DMG only, so also low value in this archetype."
- },
+ "not_modeled": {},
  "four_star": {
   "main_scale": 0.746,
   "sub_value_scale": 0.8,

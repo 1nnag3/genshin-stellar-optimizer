@@ -4,7 +4,7 @@ from functools import cached_property
 from itertools import product
 import numpy as np
 from .constants import *
-from .data import character, artifacts, mechanics
+from .data import character, artifacts, enlightenment_alignments, mechanics
 from .artifacts import budget, four_star_scales, roll_value, set_effects, set_static, team_set_effects
 from .weapons import (
     account_effect,
@@ -22,6 +22,7 @@ from .weapons import (
     window_mask,
 )
 from .damage import stellar_hit, talent_hit, crit_multiplier, res_multiplier, def_multiplier
+from .kits.yelan import yelan_hp_bonuses
 
 TALENT_DEF_MULT = def_multiplier(90, 100)
 
@@ -159,6 +160,9 @@ class TeamEval:
         self.mask = (tl.arrays['t'] >= 0) & (tl.arrays['t'] < tl.fight)
         self.steady = self.mask
         self.is_stellar = tl.arrays['kind'] == STELLAR
+        if 'Yanfei' in tl.names:
+            self._yanfei_charge = np.array([label.startswith('Yanfei: Charged Attack') for label in tl.labels], dtype=bool)
+            self._yanfei_eye = tl.labels == 'Yanfei: Blazing Eye'
 
     def _effects(self, i, g):
         key = (i, g.weapon, g.artifact_set)
@@ -175,6 +179,10 @@ class TeamEval:
         N = len(t)
         out = {}
         base = {}
+        elements = [ELEMENT[n] for n in tl.names]
+        pyro_resonance = .25 if elements.count(PYRO) >= 2 else 0.
+        hydro_resonance = .25 if elements.count(HYDRO) >= 2 else 0.
+        yelan_hp, yelan_party_hp = yelan_hp_bonuses(tl, t, len(set(elements))) if 'Yelan' in tl.members else (0., 0.)
         for i, (name, g) in enumerate(zip(tl.names, gear)):
             previous, stats = self._base_cache[i]
             if previous != g:
@@ -192,14 +200,18 @@ class TeamEval:
             x = {}
             for k, p in (('atk_pct', 'atk'), ('cr', 'cr'), ('cd', 'cd'), ('em', 'em')):
                 x[k] = b[k] + a['p_' + p][i] + fx[p] + teamfx[p]
+            x['atk_pct'] += pyro_resonance
             x['flat'] = b['flat'] + fx['flat']
-            x['hp_pct'] = np.full(N, b['hp_pct'])
+            x['hp_pct'] = np.full(N, b['hp_pct'] + hydro_resonance)
+            x['hp_pct'] += yelan_party_hp + (yelan_hp if n == 'Yelan' else 0.)
             x['stellar'] = a['p_stellar'][i] + fx['stellar'] + teamfx['stellar']
             x['stellar'] += np.where(a['reaction'] == 1, fx['sw_only_stellar'], fx['sc_only_stellar'])
             x['stellar_cd'] = a['p_stellar_cd'][i] + fx['stellar_cd']
             x['talent'] = fx['talent'] + teamfx['talent']
+            if enlightenment_alignments(n):
+                x['talent'] = x['talent'] + teamfx.get('es_enlightened', 0.)
             x['common'] = a['p_common'][i] + fx['common']
-            x['er'] = b['er']
+            x['er'] = b['er'] + a['p_er_bonus'][i] if 'p_er_bonus' in a else b['er']
             x['base'] = b['base']
             apply_pre_hp_weapon_stats(tl, n, g.weapon, x, self.scenario, t)
             if n == 'Vody':
@@ -214,8 +226,17 @@ class TeamEval:
                     x['hymn_boost'] = np.where(hymn_boost, 1.75, 1.)
                     x['hymn_scale'] = hymn_scale
                     x['hp_pct'] += x['hymn_count'] * (.04 * hymn_scale) * x['hymn_boost']
+            if n == 'Zhongli' and tl.members[n].cons >= 4:
+                c4 = character(n)['constellations']
+                x['hp_pct'] += window_mask(t, casts(tl, n, 'burst'), c4['c4_hp_duration_s']) * c4['c4_hp_pct']
             x['hp'] = b['hp_base'] * (1 + x['hp_pct']) + b['hp_flat']
-            apply_post_hp_weapon_stats(tl, i, g.weapon, b['er'], x, self.scenario, t)
+            apply_post_hp_weapon_stats(tl, i, g.weapon, x['er'], x, self.scenario, t)
+            if n == 'Hu Tao':
+                cfg = character(n)
+                x['flat'] += np.minimum(a['p_hu_tao_atk_ratio'][i] * x['hp'], cfg['skill']['atk_bonus_cap'] * b['base'])
+                if g.weapon == 'Staff of Homa':
+                    low_hp_atk = 0.008 * refinement_scale(g.weapon, self.scenario) + 0.002
+                    x['flat'] += a['p_hu_tao_low_hp'][i] * low_hp_atk * x['hp']
             if n == 'Danica':
                 x['atk'] = b['base'] * (1 + x['atk_pct']) + x['flat']
             out[n] = x
@@ -249,7 +270,7 @@ class TeamEval:
             if n in ('Sandrone', 'CMC'):
                 x['em'] += np.minimum(160., .08 * x['atk'])
             x['special'] = 1 + np.minimum(.30, np.maximum(0, x['atk'] - 1000) * .00015) if n == 'Odette' else np.ones(N)
-            if gear[i].weapon == 'Finale of the Deep' and ('Vody' in out or 'Alyosha' in out):
+            if gear[i].weapon == 'Finale of the Deep' and ('Vody' in out or 'Alyosha' in out or 'Xianyun' in out):
                 x['atk'] += finale_flat_atk(tl, n, t, x['hp'], self.scenario)
         if 'Danica' in out and tl.members['Danica'].cons >= 6:
             cfg = character('Danica')
@@ -262,6 +283,19 @@ class TeamEval:
                 out[n]['stellar'] += bonus * (a['active_owner'] == i)
         if 'Mizuki' in out:
             mizuki_buffs(tl, out)
+        if 'Hu Tao' in out and tl.members['Hu Tao'].cons >= 6:
+            idx = tl.names.index('Hu Tao')
+            c6 = character('Hu Tao')['constellations']
+            s = out['Hu Tao']
+            cd = c6['c6_accord_overcrit_conversion'] * np.maximum(0.0, s['cr'] - 1.0)
+            s['cd'] += a['p_hu_tao_c6'][idx] * np.minimum(c6['c6_accord_cd_cap'], cd)
+        if 'Pingmo' in out:
+            p = character('Pingmo')['passives']
+            panorama = a['pingmo_panorama'] * (a['element'] != NEUTRAL) * np.minimum(
+                p['panorama_dmg_cap'], p['panorama_dmg_per_100_atk'] * out['Pingmo']['atk'] / 100.
+            )
+            for x in out.values():
+                x['common'] = x['common'] + panorama
         return out, base
 
     def jubilee(self, stats, swirl=False):
@@ -292,21 +326,62 @@ class TeamEval:
         return np.array([[n in c for c in self.tl.contributors] for n in self.tl.names], dtype=bool)
 
     @cached_property
+    def _shenhe_burst_source_rows(self):
+        arrays = self.tl.arrays
+        initial = np.flatnonzero(self.tl.labels == "Shenhe: Divine Maiden's Deliverance")
+        initial_times = arrays['t'][initial]
+        snapshots = arrays['shenhe_burst_snapshot']
+        periodic = (self.tl.labels == 'Shenhe: Talisman Spirit') & np.isin(snapshots, initial_times)
+        return periodic, initial[np.searchsorted(initial_times, snapshots[periodic])]
+
+    @cached_property
+    def _ganyu_burst_source_rows(self):
+        arrays = self.tl.arrays
+        is_shard = np.isin(self.tl.labels, ('Ganyu: Ice Shard', 'Ganyu: Giant Ice Shard'))
+        periodic = is_shard & (arrays['ganyu_burst_snapshot'] >= 0.)
+        if not periodic.any():
+            return periodic, np.array([], dtype=int)
+        # Prefer dedicated Burst snapshot rows if present; otherwise fall back to the first shard of each Burst.
+        snap_rows = np.flatnonzero(self.tl.labels == 'Ganyu: Burst snapshot')
+        if len(snap_rows):
+            snap_times = arrays['t'][snap_rows]
+            valid = periodic & np.isin(arrays['ganyu_burst_snapshot'], snap_times)
+            return valid, snap_rows[np.searchsorted(snap_times, arrays['ganyu_burst_snapshot'][valid])]
+        indices = np.flatnonzero(periodic)
+        _, first, mapping = np.unique(arrays['ganyu_burst_snapshot'][periodic], return_index=True, return_inverse=True)
+        source = indices[first[mapping]]
+        return periodic, source
+
+    @cached_property
+    def _chongyun_skill_source_rows(self):
+        arrays = self.tl.arrays
+        initial = {t: i for i, t in enumerate(arrays['t']) if self.tl.labels[i] == "Chongyun: Chonghua's Layered Frost"}
+        is_a4 = self.tl.labels == 'Chongyun: Rimechaser Blade'
+        a4 = np.array([flag and t in initial for flag, t in zip(is_a4, arrays['chongyun_skill_snapshot'])], dtype=bool)
+        source = [initial[t] for t in arrays['chongyun_skill_snapshot'][a4]]
+        return a4, source
+
+    @cached_property
     def _vv_shred(self):
         """Per-wearer 4pc VV shred on each hit element, from that wearer's on-field Swirls."""
         a = self.tl.arrays
         shred = np.zeros((len(self.tl.names), len(self.owner)), dtype=bool)
         for i in range(len(self.tl.names)):
             on_field = (self.owner == i) & (a['active_owner'] == i)
-            for elem in (CRYO, HYDRO, ELECTRO):
+            for elem in (CRYO, HYDRO, ELECTRO, PYRO):
                 hit = ((a['kind'] == SWIRL_REACTION) & (elem == CRYO)) | ((a['kind'] == ORDINARY_SWIRL) & (a['element'] == elem))
                 starts = a['t'][hit & on_field].tolist()
                 shred[i] |= window_mask(a['t'], starts, 10.) & (a['element'] == elem)
         return shred
 
-    def _res_multipliers(self, gear, enemy_res):
+    def _res_multipliers(self, gear, enemy_res, extra_shred=None):
         enemy_res = np.asarray(enemy_res, dtype=float)
         vv = tuple(i for i, g in enumerate(gear) if g.artifact_set == 'VV')
+        if extra_shred is not None:
+            res = enemy_res - self.tl.arrays['p_res'] - extra_shred[None, :]
+            if vv:
+                res -= self._vv_shred[list(vv)].any(axis=0) * .40
+            return res_multiplier(res)
         key = (vv, enemy_res.shape, enemy_res.tobytes())
         if key not in self._res_cache:
             res = enemy_res - self.tl.arrays['p_res']
@@ -335,9 +410,18 @@ class TeamEval:
         out = np.zeros((len(resistances), len(tl.names), N))
         ordinary, direct, swirl, reaction = self._hit_masks
         has_reaction = reaction.any()
-        superconduct = a['kind'] == SUPERCONDUCT
+        transformative = (a['kind'] == SUPERCONDUCT) | (a['kind'] == OVERLOADED)
+        amplify = a.get('amplify')
+        defense = a.get('pingmo_def_shred', 0.) + a.get('xianyun_def_shred', 0.)
+        talent_def = def_multiplier(90, 100, defense) if np.ndim(defense) else TALENT_DEF_MULT
         jubi = np.where(a['reaction'] == 1, self.jubilee(stats, True), self.jubilee(stats, False))
-        resistance = np.stack([self._res_multipliers(gear, res) for res in resistances])
+        extra_res_shred = None
+        if 'Zhongli' in stats and 'zhongli_empyrean_res' in a:
+            zp = character('Zhongli')['passives']
+            extra_res_shred = a['zhongli_empyrean_res'] * np.minimum(
+                zp['accord_res_cap'], zp['accord_res_per_1000_hp'] * stats['Zhongli']['hp'] / 1000.
+            )
+        resistance = np.stack([self._res_multipliers(gear, res, extra_res_shred) for res in resistances])
         vals = []
         exact_swirl = has_reaction and any(g.artifact_stats is not None for g in gear)
         swirl_cr, swirl_cd = [], []
@@ -346,25 +430,38 @@ class TeamEval:
         lament = 1. + character('Tsaritsa')['swirl_kit']['passives']['ssw_base_reaction_increase'] if 'Tsaritsa' in stats else 1.
         direct_lament = np.where(a['reaction'] == 1, lament, 1.) if 'Tsaritsa' in stats and s.tsaritsa_swirl_a4 == 'all_stellar' else 1.
         miz_add = a['miz_c1'] * (a['kind'] == SWIRL_REACTION) * stats['Mizuki']['em'] if 'Mizuki' in stats else np.zeros(N)
+        if 'Pingmo' in stats:
+            cfg = character('Pingmo')
+            cap = cfg['constellations']['c1_quill_atk_cap'] if tl.members['Pingmo'].cons else cfg['skill']['quill_atk_cap']
+            pingmo_add = a['pingmo_quill'] * np.minimum(cap, stats['Pingmo']['atk']) + a['pingmo_c6'] * stats['Pingmo']['atk']
         for i, (n, g) in enumerate(zip(tl.names, gear)):
             x = stats[n]
             own = self.owner == i
             res = resistance[:, i]
             cd = x['cd'] + (is_anemo & (a['p_far_bonus'][i] > 0)) * far_c6_cd
             critcd = cd + x['stellar_cd']
-            elemental = base[n]['elemental'] + x['talent'] + x['common'] + a['p_polestar'][i] * np.isin(a['element'], [CRYO, ELECTRO])
+            elemental = base[n]['elemental'] * (a['element'] == ELEMENT[n]) + x['talent'] + x['common'] + a['p_polestar'][i] * np.isin(a['element'], [CRYO, ELECTRO])
             if g.artifact_stats is not None:
                 for element, label in ELEMENT_NAMES.items():
                     elemental += base[n].get(label.lower(), 0.) * (a['element'] == element)
                 elemental += base[n]['phys'] * (a['element'] == NEUTRAL)
             elemental += base[n]['burst_dmg'] * (a['group'] == 2) + a['p_far_bonus'][i] * (a['element'] == ANEMO)
+            if g.artifact_set == 'EoSF' and 'p_er_bonus' in a:
+                effect = artifacts()['sets']['EoSF']['piece4']
+                cap, scale = effect['burst_dmg_cap'], effect['burst_dmg_per_er']
+                dynamic_emblem = np.minimum(cap, scale * x['er']) - min(cap, scale * base[n]['er'])
+                elemental += dynamic_emblem * (a['group'] == GROUP['burst'])
             elemental += a['p_suc_c6'][i]  # Sucrose C6: absorbed element, ordinary hits only
             elemental += x.get('miz_elem', 0.)  # Mizuki C2
             if n == 'Yae':
                 elemental += a['sakura'] * character('Yae')['passives']['a4_sakura_per_em'] * x['em']
             if n == 'Alyosha':
-                elemental += np.isin(a['group'], [1, 2]) * min(character(n)['passives']['a4_cap'], character(n)['passives']['a4_per_er'] * x['er'] * 100.)
+                p = character(n)['passives']
+                elemental += np.isin(a['group'], [1, 2]) * np.minimum(p['a4_cap'], p['a4_per_er'] * x['er'] * 100.)
             raw = a['mv_atk'] * x['atk'] + a['mv_em'] * x['em'] + a['mv_hp'] * x['hp']
+            if n == 'Shenhe':
+                periodic, source_rows = self._shenhe_burst_source_rows
+                raw[periodic] = a['mv_atk'][periodic] * x['atk'][source_rows]
             add = a['toast'] * (stats['Danica']['atk'] if 'Danica' in stats else 0.) * own
             if 'Qiqi' in stats:
                 add = add + a['glimpse'] * character('Qiqi')['constellations']['c6_glimpse_atk'] * stats['Qiqi']['atk'] * own
@@ -377,9 +474,66 @@ class TeamEval:
             if 'Vody' in stats:
                 quill = a['p_quill'][i] * np.minimum(25000, np.maximum(0, stats['Vody']['hp'] - 40000)) / 1000
             ordinary_add = add + quill * 140.
+            if 'Pingmo' in stats:
+                ordinary_add += pingmo_add * own
+            if n == 'Hu Tao' and 'hu_tao_add_atk' in a:
+                ordinary_add = ordinary_add + (a['hu_tao_add_atk'] * x['atk'] + a['hu_tao_add_hp'] * x['hp']) * own
+            talent_cr = x['cr']
+            talent_cd = cd
+            if n == 'Ganyu':
+                periodic, source = self._ganyu_burst_source_rows
+                if periodic.any():
+                    raw[periodic] = a['mv_atk'][periodic] * x['atk'][source]
+                    elemental[periodic] = elemental[source] + a['ganyu_burst_ramp'][periodic]
+                    talent_cr = np.where(periodic, 0., talent_cr)
+                    talent_cr[periodic] = x['cr'][source]
+                    talent_cd = np.where(periodic, 0., talent_cd)
+                    talent_cd[periodic] = cd[source]
+            if n == 'Chongyun':
+                elemental = elemental + a['chongyun_grand_skill']
+                a4, source = self._chongyun_skill_source_rows
+                if a4.any():
+                    raw[a4] = a['mv_atk'][a4] * x['atk'][source]
+                    elemental[a4] = elemental[source]
+                    talent_cr = np.where(a4, 0., talent_cr)
+                    talent_cr[a4] = x['cr'][source]
+                    talent_cd = np.where(a4, 0., talent_cd)
+                    talent_cd[a4] = cd[source]
+            if 'Ganyu' in stats:
+                # Ganyu C4 Westward Sojourn is a dynamic additive DMG Bonus taken debuff on talent hits.
+                elemental = elemental + a['ganyu_vulnerability']
+            if 'Shenhe' in stats:
+                ordinary_add += a['shenhe_quill'] * stats['Shenhe']['atk'] * own
+                elemental += a['shenhe_dmg']
+                talent_cr = talent_cr + a['shenhe_c4_crit']
+                talent_cd = talent_cd + a['shenhe_quill_cd']
+            if 'Xianyun' in stats:
+                cfg = character('Xianyun')
+                if tl.members['Xianyun'].cons >= 2:
+                    scale = cfg['constellations']['c2_plunge_atk']
+                    cap = cfg['constellations']['c2_plunge_cap']
+                else:
+                    scale = cfg['passives']['plunge_atk']
+                    cap = cfg['passives']['plunge_cap']
+                ordinary_add += a['xianyun_quill'] * np.minimum(scale * stats['Xianyun']['atk'], cap) * own
+                talent_cr = talent_cr + a['xianyun_plunge_cr']
+                talent_cd = talent_cd + a['xianyun_plunge_cd'] + a['xianyun_wave_cd']
             if 'Faruzan' in stats:
                 ordinary_add += a.get('far_flat', np.zeros(N)) * .32 * base['Faruzan']['base'] * own
-            d = talent_hit(raw * a['mult'], 1., elemental, x['cr'], cd, None, TALENT_DEF_MULT, ordinary_add, res_mult=res)
+            if n == 'Yanfei':
+                c = character(n)['constellations']
+                cons = tl.members[n].cons
+                c2_crit = c['c2_ca_cr'] * (a['t'] >= tl.fight / 2.0) if cons >= 2 else np.zeros(N)
+                c6_crit = a.get('yanfei_c6_cr', np.zeros(N)) if cons >= 6 else np.zeros(N)
+                trigger_c6_crit = a.get('yanfei_trigger_c6_cr', np.zeros(N)) if cons >= 6 else np.zeros(N)
+                # C2 boosts all Charged Attack DMG (including Blazing Eye); C6 boosts the triggering Charged Attack per seal.
+                talent_cr = talent_cr + c2_crit * (self._yanfei_charge | self._yanfei_eye) + c6_crit * self._yanfei_charge
+            d = talent_hit(raw * a['mult'], 1., elemental, talent_cr, talent_cd, None, talent_def, ordinary_add, res_mult=res)
+            if n == 'Yanfei':
+                # The triggering Charged Attack and the resulting Blazing Eye use separate crit rolls.
+                d[:, self._yanfei_eye] *= np.clip(x['cr'] + c2_crit + trigger_c6_crit, 0.0, 1.0)[self._yanfei_eye]
+            if amplify is not None:
+                d *= np.where(amplify > 0., amplify * (1. + 2.78 * x['em'] / (x['em'] + 1400.)), 1.)
             out[:, i, ordinary[i]] = d[:, ordinary[i]]
             q = quill * 260.
             if s.quill_special:
@@ -412,11 +566,11 @@ class TeamEval:
                     # Mizuki C1 additive and C6 expected Swirl CRIT in Dreamdrifter.
                     sw = (sw + a['miz_c1'] * (a['kind'] == ORDINARY_SWIRL) * stats['Mizuki']['em']) * x.get('miz_swirl_crit', 1.)
                 out[:, i, swirl[i]] = sw[swirl[i]] * res[:, swirl[i]]
-            conduct = own & superconduct
-            if conduct.any():
-                em = x['em'][conduct]
-                dmg = a['mult'][conduct] * 1446.85 * (1 + 16 * em / (em + 2000))
-                out[:, i, conduct] = dmg * res[:, conduct]
+            transformed = own & transformative
+            if transformed.any():
+                em = x['em'][transformed]
+                dmg = a['mult'][transformed] * 1446.85 * (1 + 16 * em / (em + 2000))
+                out[:, i, transformed] = dmg * res[:, transformed]
         if has_reaction:
             for j, reaction_vals in enumerate(np.stack(vals, axis=1)):
                 if exact_swirl:
@@ -455,23 +609,27 @@ class TeamEval:
         cast = set()
         flat = {}
         raw = {}
+        extra_er = {}
         for e in getattr(self.tl, 'energy_events', []):
             n = e['character']
             if e['t'] >= self.tl.fight:
                 continue
             if e['event'] == 'particle':
                 er = self.tl.er_profile.get(n, 1.) if hasattr(self.tl, 'er_profile') else 1.
-                raw[n] = raw.get(n, 0.) + e['amount'] / max(er, 1e-9)
+                bonus = e.get('er_bonus_energy', 0.)
+                raw[n] = raw.get(n, 0.) + (e['amount'] - bonus) / max(er, 1e-9)
+                extra_er[n] = extra_er.get(n, 0.) + bonus
             elif e['event'] == 'refund':
                 flat[n] = flat.get(n, 0.) + e['amount']
             elif e['event'] == 'burst':
                 cast.add(n)
                 flat[n] = 0.
                 raw[n] = 0.
+                extra_er[n] = 0.
             elif e['event'] == 'missed_burst':
                 if n in getattr(self.tl, 'when_available', ()):
                     continue   # Bursts whenever the Energy is there: a Burst it can't afford isn't a failure
-                need = character(n)['energy_cost'] - flat.get(n, 0.)
+                need = character(n)['energy_cost'] - flat.get(n, 0.) - extra_er.get(n, 0.)
                 cap = er_cap.get(n, self.OPENING_ER_CAP)
                 if n not in cast and need > raw.get(n, 0.) * cap:
                     continue   # an opening Burst no build could have had the Energy for
@@ -537,7 +695,7 @@ def optimize_char_rolls(ev, gear, i):
     name = ev.tl.names[i]
     er = gear[i].rolls.get('er', 0)
     base_seed = {'er': er} if er else {}
-    choices = ('hp_pct', 'cr', 'cd', 'em', 'atk_pct') if name == 'Vody' else ('atk_pct', 'cr', 'cd', 'em')
+    choices = ('hp_pct', 'cr', 'cd', 'em', 'atk_pct') if name in ('Vody', 'Hu Tao', 'Yelan', 'Zhongli') else ('atk_pct', 'cr', 'cd', 'em')
     best_dps, best_rolls = _greedy_rolls(ev, gear, i, choices, base_seed, b)
     # Threshold-cliff characters (Vody 40k HP Quills/Hymn, Mizuki C6 500 EM) can stall on +1-roll greedy steps.
     cliff = 'hp_pct' if name == 'Vody' else 'em' if name == 'Mizuki' and ev.tl.members['Mizuki'].cons >= 6 else None

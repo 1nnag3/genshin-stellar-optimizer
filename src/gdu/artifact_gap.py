@@ -28,7 +28,7 @@ from .artifacts import budget
 from .constants import ELEMENT, ELEMENT_NAMES
 from .data import artifacts
 from .evaluate import Gear, base_stats
-from .optimizer import SETS_BY_ELEMENT, FightContext, initial_gear, normalize_gear
+from .optimizer import HP_DAMAGE_KITS, SETS_BY_ELEMENT, FightContext, initial_gear, normalize_gear
 from .unified_pipeline import lower_priority
 
 SANDS = ('atk_pct', 'em', 'er')
@@ -90,7 +90,7 @@ def _allocate_rolls(ctx, gear, i, candidate, memo):
     g = replace(candidate)
     g.rolls = {'er': er} if er else {}
     ev = ctx.ev(_with(ctx, gear, i, g))
-    choices = VODY_ROLL_CHOICES if ctx.names[i] == 'Vody' else ROLL_CHOICES
+    choices = VODY_ROLL_CHOICES if (ctx.names[i] == 'Vody' or ctx.names[i] in HP_DAMAGE_KITS) else ROLL_CHOICES
     for _ in range(b['liquid'] - er):
         best = None
         best_value = None
@@ -117,7 +117,14 @@ def _fields(ctx, i):
     sets = list(SETS_BY_ELEMENT.get(ELEMENT[name], SETS_BY_ELEMENT[ELEMENT['Sandrone']]))
     if ctx.scenario.account:
         sets.append('RW')
-    sands, goblets, circlets = VODY_SLOTS if name == 'Vody' else (SANDS, GOBLETS, CIRCLETS)
+    if name == 'Vody':
+        sands, goblets, circlets = VODY_SLOTS
+    elif name in HP_DAMAGE_KITS:
+        sands = SANDS + ('hp_pct',)
+        goblets = GOBLETS + ('hp_pct',)
+        circlets = CIRCLETS + ('hp_pct',)
+    else:
+        sands, goblets, circlets = SANDS, GOBLETS, CIRCLETS
     er_rolls = [x for x in (0, 2, 4, 6, 8, 10) if x <= b['max_per_type']]
     return [('artifact_set', sets), ('sands', list(sands)), ('goblet', list(goblets)), ('circlet', list(circlets)),
             ('er_rolls', er_rolls)]

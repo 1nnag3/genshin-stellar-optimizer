@@ -170,7 +170,7 @@ def score_engine_build(build, base_result=None):
             sets_text = (format_sets(Counter(p['set'] for p in char_pieces))
                          if char_pieces else E.SET_NAMES.get(g.get('artifact_set', ''), g.get('artifact_set') or 'Mixed'))
             builds.append(dict(
-                character=E.display(name), constellation=cons, weapon=wname, refinement=rank,
+                character=E.display(name), constellation=cons, weapon=E.readable_weapon(wname), refinement=rank,
                 pieces=len(char_pieces) if char_pieces else 5, sets=sets_text,
                 sands=E.STAT_SHORT.get(g.get('sands', '—'), g.get('sands', '—')),
                 goblet=E.STAT_SHORT.get(g.get('goblet', '—'), g.get('goblet', '—')),

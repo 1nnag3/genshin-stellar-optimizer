@@ -37,9 +37,10 @@ class BeidouActions:
         self.bd_until = t + cfg["burst_duration_s"]
         self.add_hit(t + 0.3, "Beidou", "Stormbreaker", TALENT, ELECTRO, "burst", mv_atk=self.mv("Beidou", "burst"), apply_tag="free")
 
-    def bd_arc(self, t, name, group):
+    def bd_arc(self, t, name, group, attack_type=ATTACK_TYPE['normal']):
         """Thunderbeast's Targe: the active character's Normal and Charged Attacks call lightning, at most once a second."""
-        if "Beidou" not in self.members or t > self.bd_until or name == "Beidou" or group != "na":
+        if ("Beidou" not in self.members or t > self.bd_until or name == "Beidou"
+                or group != "na" or attack_type == ATTACK_TYPE['plunge']):
             return
         if not self.owner_on_field(name, t) or t - self.bd_arc_last < self.cfg["Beidou"]["arc_icd_s"]:
             return

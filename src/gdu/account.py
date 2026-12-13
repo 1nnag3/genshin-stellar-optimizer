@@ -49,7 +49,8 @@ class _LegacyRoster(MutableMapping[str, tuple[int, bool]]):
 
 OWNED = _LegacyRoster()
 TARGETS = {'Sandrone': 453764., 'Vesna': 399748.}
-FREE_FIXED = {'Qiqi', 'Diona', 'Alyosha', 'CMC', 'Faruzan', 'Valeriy', 'Beidou', 'Sucrose'}
+FREE_FIXED = {'Qiqi', 'Diona', 'Alyosha', 'CMC', 'Faruzan', 'Valeriy', 'Beidou', 'Sucrose', 'Qingping', 'Yanfei', 'Chongyun',
+              'Keqing'}
 PULLABLE = ('Danica', 'Tsaritsa', 'Mitya')
 # Standard-banner five-stars whose signature is a limited weapon: free at the constellation owned (never bought), but the
 # signature costs 1 gold like any other. Mizuki has been on the standard banner since 5.5.
@@ -61,17 +62,21 @@ LIMITED_CAP = 2
 # Free four-stars: Sucrose joins every carry except Vesna, and Valeriy only joins Mitya (user, 2026-11-24).
 # Faruzan only joins Vesna: his buffs are Anemo-only, and when another carry needs an Anemo Swirler Sucrose is the
 # obvious choice (user, 2026-11-25). Beidou joins no pool: she never made a ladder team (user, 2026-11-25).
-SANDRONE_POOL = ('Odette', 'Yae', 'Alyosha', 'Qiqi', 'Diona', 'Danica', 'Tsaritsa', 'Mitya', 'Vody', 'Sucrose', 'Escoffier')
-VESNA_POOL = ('Odette', 'Tsaritsa', 'CMC', 'Faruzan', 'Vody', 'Qiqi', 'Diona', 'Escoffier')
+SANDRONE_POOL = ('Odette', 'Yae', 'Alyosha', 'Qiqi', 'Diona', 'Danica', 'Tsaritsa', 'Mitya', 'Vody', 'Sucrose',
+                 'Escoffier', 'Pingmo', 'Shenhe', 'Qingping')
+VESNA_POOL = ('Odette', 'Tsaritsa', 'CMC', 'Faruzan', 'Vody', 'Qiqi', 'Diona', 'Escoffier', 'Pingmo', 'Shenhe', 'Qingping')
 # Sandrone and Vesna do their damage on field, so a Seal would waste them.
-TSARITSA_POOL = ('Odette', 'Yae', 'Alyosha', 'Qiqi', 'Diona', 'Danica', 'Mitya', 'CMC', 'Vody', 'Sucrose', 'Escoffier')
-MITYA_POOL = ('Odette', 'Yae', 'Alyosha', 'Qiqi', 'Diona', 'Danica', 'Tsaritsa', 'CMC', 'Vody', 'Valeriy', 'Sucrose', 'Escoffier')
+TSARITSA_POOL = ('Odette', 'Yae', 'Alyosha', 'Qiqi', 'Diona', 'Danica', 'Mitya', 'CMC', 'Vody', 'Sucrose',
+                 'Escoffier', 'Pingmo', 'Shenhe', 'Qingping')
+MITYA_POOL = ('Odette', 'Yae', 'Alyosha', 'Qiqi', 'Diona', 'Danica', 'Tsaritsa', 'CMC', 'Vody', 'Valeriy', 'Sucrose',
+              'Escoffier', 'Pingmo', 'Shenhe', 'Qingping')
 # Mizuki Stellar Swirl (results/unified/mizuki_ssw/report.md): she drives on field, so no other on-field carry; the team needs
 # a Stellar Swirl enabler that can sit off field (Odette or Cryo Traveler; Mobalytics lists Vesna, Odette, Sandrone and Cryo
 # Traveler as of 7.1) and Cryo to swirl. Electro is left out: Stellar-Conduct would use up the Cryo she swirls.
-MIZUKI_POOL = ('Odette', 'CMC', 'Tsaritsa', 'Qiqi', 'Diona', 'Sucrose', 'Vody', 'Escoffier')
+MIZUKI_POOL = ('Odette', 'CMC', 'Tsaritsa', 'Qiqi', 'Diona', 'Sucrose', 'Vody', 'Escoffier', 'Pingmo', 'Shenhe', 'Qingping')
 STELLAR_SWIRL_ENABLERS = frozenset({'Vesna', 'Odette', 'Sandrone', 'CMC'})
-SIGNATURE_CAN_BE_BOUGHT = {'Sandrone', 'Vesna', 'Odette', 'Yae', 'Vody', 'Danica', 'Tsaritsa', 'Mitya', 'Escoffier'}
+SIGNATURE_CAN_BE_BOUGHT = {'Sandrone', 'Vesna', 'Odette', 'Yae', 'Vody', 'Danica', 'Tsaritsa', 'Mitya', 'Escoffier', 'Pingmo', 'Shenhe',
+                           'Hu Tao', 'Xiao', 'Yelan', 'Xianyun', 'Zhongli'}
 
 
 def member_cost(name: str, cons: int, sig: bool, *, roster: dict[str, tuple[int, bool]] | None = None) -> int:
@@ -167,12 +172,19 @@ def minimum_gold(carry: str, trio: Tuple[str,...]) -> int:
 # Beidou shield. Sandrone, Odette, Tsaritsa, Mitya, Yae, Vesna, Cryo Traveler and Faruzan do neither.
 # Mizuki heals: a Snack from her Burst picked up below 70% HP heals instead of exploding (meropide). The damage model
 # assumes full HP, so her Snacks always explode there.
-PROTECTORS = frozenset({'Vody', 'Qiqi', 'Alyosha', 'Diona', 'Danica', 'Valeriy', 'Beidou', 'Mizuki', 'Escoffier'})
+PROTECTORS = frozenset({'Vody', 'Qiqi', 'Alyosha', 'Diona', 'Danica', 'Valeriy', 'Beidou', 'Mizuki', 'Escoffier', 'Xianyun', 'Zhongli'})
 
 
-def has_protection(names) -> bool:
-    """True when the team has at least one healer or shielder."""
-    return bool(PROTECTORS & {n[0] if isinstance(n, (tuple, list)) else n for n in names})
+def has_protection(members) -> bool:
+    """True when the roster has a healer or shielder. Supply Yanfei's constellation to check her C4 shield."""
+    for member in members:
+        if isinstance(member, (tuple, list)):
+            name, cons = member[:2]
+            if name in PROTECTORS or (name == 'Yanfei' and cons >= 4):
+                return True
+        elif member in PROTECTORS:
+            return True
+    return False
 
 
 # Generic mode (user, 2026-11-24): Valeriy is C6 only beside Mitya C2+, and Alyosha C6 only beside Odette C2+; otherwise each is C2.

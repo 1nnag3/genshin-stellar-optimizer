@@ -6,6 +6,25 @@
   "stat_source": "gachabase_beta weapon pages, retrieved 2026-11-05"
  },
  "signature_weapons": {
+  "Crane's Echoing Call": {
+   "id": 14515,
+   "type": "catalyst",
+   "star": 5,
+   "base": 741,
+   "sub": ["atk_pct", 0.165],
+   "owner": "Xianyun",
+   "refinement": 1,
+   "effect": {
+    "plunge_dmg": 0.28,
+    "plunge_dmg_step": 0.13,
+    "plunge_dmg_duration_s": 20.0,
+    "plunge_energy": 2.5,
+    "plunge_energy_step": 0.25,
+    "plunge_energy_cd_s": 0.7
+   },
+   "source": "https://library.keqingmains.com/equipment/weapons/catalysts",
+   "confidence": "Live KQM weapon table R1–R5."
+  },
   "A Teaspoon of Transcendence": {
    "id": 12516,
    "type": "claymore",
@@ -266,6 +285,50 @@
     "heal_duration_s": 3.0
    },
    "confidence": "Fandom / meropide R1: +12% ATK, +12% ATK off-field, and +32% ATK for 3 s to wielder and healed character when healing (Burst party heal + 9 s A1 active heal)."
+  },
+  "pingmo_sig": {
+   "id": 13518,
+   "type": "polearm",
+   "star": 5,
+   "base": 674,
+   "sub": [
+    "cr",
+    0.221
+   ],
+   "owner": "Pingmo",
+   "refinement": 1,
+   "effect": {
+    "cast_atk_pct": 0.20,
+    "melody_duration_s": 20.0,
+    "cadence_elemental": 0.20,
+    "cadence_elemental_refine_step": 0.07,
+    "cadence_duration_s": 4.0,
+    "cadence_icd_s": 2.0,
+    "cadence_energy": 2.0
+   },
+   "source": "Gachabase 7.3.50 D49994921 (unnamed 7.4 beta polearm): https://gi.gachabase.net/weapons/13518/weapon-polearm/beta?lang=en; Games and Chill R1-R5: https://gamesandchill.com/en/weapons/pingmo-signature/",
+   "confidence": "beta_datamine"
+  },
+  "zhongli_sig": {
+   "id": 13519,
+   "type": "polearm",
+   "star": 5,
+   "base": 476,
+   "sub": [
+    "cd",
+    1.103
+   ],
+   "owner": "Zhongli",
+   "refinement": 1,
+   "effect": {
+    "hp_pct": 0.16,
+    "dmg_per_1000_hp": 0.007,
+    "dmg_cap": 0.28,
+    "liyue_multiplier": 1.5,
+    "duration_s": 20.0
+   },
+   "source": "Gachabase 7.3.50 D49994921 (unnamed 7.4 beta polearm): https://gi.gachabase.net/weapons/13519/weapon-polearm/beta?lang=en",
+   "confidence": "beta_datamine: R1-R5 verified (16/20/24/28/32% HP; 0.7/0.875/1.05/1.225/1.4% DMG per 1,000 Max HP up to 28/35/42/49/56%, x1.5 if Liyue, 20s after Shield)"
   }
  },
  "alternatives": [
@@ -413,7 +476,9 @@
     0.306
    ],
    "class": "standard",
-   "effect": {},
+   "effect": {
+    "sacrificial": true
+   },
    "source": "gachabase_beta weapon pages, retrieved 2026-11-05",
    "confidence": "verified_live"
   },
@@ -902,7 +967,10 @@
     0.496
    ],
    "class": "standard",
-   "effect": {},
+   "effect": {
+    "na_ca_dmg": 0.12,
+    "flight_dmg_per_stack": 0.08
+   },
    "source": "gachabase_beta weapon pages, retrieved 2026-11-05",
    "confidence": "verified_live"
   },

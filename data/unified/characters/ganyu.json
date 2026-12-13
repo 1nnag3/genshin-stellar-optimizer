@@ -1,0 +1,81 @@
+{
+  "name": "Ganyu",
+  "element": "cryo",
+  "weapon_type": "bow",
+  "rarity": 5,
+  "game_id": 10000037,
+  "source": "Gachabase 7.3.50 diff (https://gi.gachabase.net/diff/characters/10000037/ganyu?prev=beta_7.2.54_49700932&cur=beta_7.3.50_49994921&lang=en); KQM Talent Library (https://library.keqingmains.com/ganyu/); translated beta notes (https://gamesandchill.com/en/leaks/genshin-impact-7-4-leak-details-ganyu-s-burst-and-charged-attack-buffs/)",
+  "confidence": "live_base_and_provisional_7_4_beta",
+  "base": {"atk": 335, "hp": 9797, "def": 630},
+  "ascension": {"stat": "cd", "value": 0.384},
+  "energy_cost": 60,
+  "burst_cd": 15.0,
+  "skill_cd": 10.0,
+  "talents_lv10": {
+    "arrow": 2.304,
+    "bloom": 3.9168,
+    "skill": 2.376,
+    "shard": 1.2649,
+    "giant_shard": 7.59
+  },
+  "talent_group": {
+    "arrow": "na",
+    "bloom": "na",
+    "skill": "skill",
+    "shard": "burst",
+    "giant_shard": "burst"
+  },
+  "skill": {"lotus_s": 6.0, "particles_per_hit": 2},
+  "burst": {
+    "duration_s": 15.0,
+    "normal_interval_s": 1.5,
+    "giant_interval_s": 3.0,
+    "ramp_interval_s": 3.0,
+    "ramp_bonus_per_step": 0.1,
+    "note": "KQM single-target cadence: only the guaranteed hit in each five-shard group. Giant cadence is assumed at one hit per 3 s until measured. Shard stats are sampled at the first guaranteed hit."
+  },
+  "passives": {
+    "a1_cr": 0.2,
+    "a1_duration_s": 5.0,
+    "a4_cryo_dmg": 0.2,
+    "a4_enlightened_elemental_dmg": 0.2,
+    "accord_charges": 1,
+    "codex_cap": 2,
+    "codex_bloom_mult": 2.0,
+    "lotus_bloom_mult": 3.0,
+    "grand_accord_cd": 0.4,
+    "accord_note": "Uses the Chinese beta reading where one nearby Ice Lotus is consumed by a solo-Cryo enhanced shot. Only the two-Cryo branch adds a separate damage instance; its application and short delay are assumed."
+  },
+  "constellations": {
+    "c1_res": 0.15,
+    "c1_res_s": 6.0,
+    "c1_energy": 2,
+    "c1_burst_bloom_dmg": 0.6,
+    "c2_extra_charges": 1,
+    "c2_accord_atk": 0.5,
+    "c2_accord_atk_s": 10.0,
+    "c2_codex_cap": 3,
+    "c3_target": "burst",
+    "c4_initial_vulnerability": 0.05,
+    "c4_step_s": 3.0,
+    "c4_vulnerability_step": 0.15,
+    "c4_vulnerability_cap": 0.5,
+    "c4_linger_s": 3.0,
+    "c5_target": "skill",
+    "c6_instant_shot_s": 30.0,
+    "c6_bloom_cd": 0.6
+  },
+  "timings": {
+    "skill_s": 0.47,
+    "skill_hit_s": 0.217,
+    "burst_snapshot_s": 1.833,
+    "burst_s": 2.07,
+    "burst_first_hit_s": 2.467,
+    "charged_s": 1.883,
+    "instant_shot_s": 0.43,
+    "release_recovery_s": 0.25,
+    "bloom_delay_s": 0.3,
+    "codex_bloom_delay_s": 0.05,
+    "note": "Released timings from KQM; distances, recovery, instant shot, and beta extra Bloom delay estimated."
+  }
+}

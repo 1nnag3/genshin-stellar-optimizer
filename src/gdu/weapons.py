@@ -5,8 +5,8 @@ from typing import Dict, List, Optional
 
 import numpy as np
 
-from .data import character, weapons as _weapons
-from .rotation import CRYO, ELEMENT, STELLAR, TALENT, ELECTRO, NEUTRAL, Timeline
+from .data import character, is_liyue, weapons as _weapons
+from .rotation import ATTACK_TYPE, CRYO, ELEMENT, GROUP, PYRO, STELLAR, TALENT, ELECTRO, NEUTRAL, PINGMO_SIGNATURE, ZHONGLI_SIGNATURE, Timeline
 
 # ---- The two modes -----------------------------------------------------------------------------------------------
 # Generic (Scenario.account False): a hypothetical account. Every four-star at R5, except weapon-banner-only four-stars at
@@ -30,6 +30,7 @@ SCALING_KEYS = {
     'cycle_atk_pct', 'cycle_em', 'cycle_stellar', 'healed_atk_pct', 'heal_atk_pct', 'team_atk_pct', 'hp_to_atk', 'talent_dmg_vs_electro', 'em_to_atk', 'others_energy',
     'cast_stellar_cd', 'skill_atk_stack', 'stellar_cd_at_max', 'decree_stellar_active', 'complete_stellar_active',
     'complete_atk_pct', 'ca_stellar_bonus_stack', 'stack_em', 'stack_sc_cd',
+    'na_ca_dmg', 'flight_dmg_per_stack', 'dmg_per_1000_hp', 'dmg_cap',
 }
 # Passive values known from a source at R1, used instead of scaling the data value.
 # Jade Vista R1: +64 EM / +12% ATK per teammate (genshin-builds). Frostbreath R1: +20% ATK, 6 Energy to the others
@@ -97,6 +98,12 @@ def _build_refined(own: Dict[str, int]) -> Dict[str, dict]:
         effect_src = {**data.get("effect", {}), **data.get("traveler_effect", {})}
         scaled = {k: v * f for k, v in effect_src.items()
                   if k in SCALING_KEYS and isinstance(v, (int, float)) and not isinstance(v, bool)}
+        if w == PINGMO_SIGNATURE:
+            step = effect_src['cadence_elemental_refine_step']
+            scaled['cadence_elemental'] = effect_src['cadence_elemental'] + (r - data_r) * step
+        if w == "Crane's Echoing Call":
+            for key in ('plunge_dmg', 'plunge_energy'):
+                scaled[key] = effect_src[key] + (r - data_r) * effect_src[key + '_step']
         if scaled:
             out[w] = scaled
     return out
@@ -298,6 +305,13 @@ def _ca_mask(labels: np.ndarray) -> np.ndarray:
     return np.array([any(k in str(x) for k in needles) for x in labels], dtype=bool)
 
 
+def _is_ca(tl: Timeline) -> np.ndarray:
+    """True for Charged Attack rows using attack_type metadata plus legacy label matching."""
+    a = tl.arrays
+    by_type = a['attack_type'] == ATTACK_TYPE['charged'] if 'attack_type' in a else np.zeros(len(a['t']), dtype=bool)
+    return by_type | _ca_mask(tl.labels)
+
+
 def weapon_effects(tl: Timeline, owner_idx: int, name: str, weapon_name: str, full_self=False) -> Dict[str, np.ndarray]:
     """Time-dependent passive effects for one wielder. These are per-hit arrays for the whole team."""
     a = tl.arrays
@@ -315,7 +329,7 @@ def weapon_effects(tl: Timeline, owner_idx: int, name: str, weapon_name: str, fu
     triggers = tl.triggers.get(name, [])
 
     if weapon_name == "A Teaspoon of Transcendence":
-        ca_hits = t[hit_own & _ca_mask(tl.labels)]
+        ca_hits = t[hit_own & _is_ca(tl)]
         accepted = []
         for hit in ca_hits:
             if not accepted or hit - accepted[-1] >= e['ca_stack_icd_s'] - 1e-9:
@@ -411,10 +425,13 @@ def weapon_effects(tl: Timeline, owner_idx: int, name: str, weapon_name: str, fu
         out['em'][mask & (phase == 1)] += e['cycle_em']
         out['stellar'][mask & (phase == 2)] += e['cycle_stellar']
     elif weapon_name == "Tidal Shadow":
-        # Triggers when the wielder is healed (Alyosha and Vody heal the active character).
-        heals = casts(tl, "Alyosha", "heal") + casts(tl, "Vody", "heal")
+        # Triggers when the wielder is healed (Alyosha/Vody heal active; Xianyun heals whole party; Hu Tao heals self).
+        active_heals = casts(tl, "Alyosha", "heal") + casts(tl, "Vody", "heal")
         on_segs = [(a0, b0) for a0, b0, who in tl.on_field if who == name]
-        healed = [h for h in heals if any(a0 <= h < b0 for a0, b0 in on_segs)]
+        healed = [h for h in active_heals if any(a0 <= h < b0 for a0, b0 in on_segs)]
+        healed += casts(tl, "Xianyun", "heal")
+        if name == "Hu Tao":
+            healed += casts(tl, "Hu Tao", "heal")
         out["atk"][own & window_mask(t, healed, e["duration_s"])] += e["healed_atk_pct"]
     elif weapon_name == "Emberwell":
         mask = window_mask(t, triggers, e["duration_s"]) & own
@@ -466,7 +483,7 @@ def weapon_effects(tl: Timeline, owner_idx: int, name: str, weapon_name: str, fu
         mask = window_mask(t, triggers, e["duration_s"]) & own
         out["atk"][mask] += e["self_reaction_atk_pct"]
     elif weapon_name == "Lion's Roar":
-        if any(ELEMENT[x] == ELECTRO for x in tl.names):
+        if any(ELEMENT[x] in (ELECTRO, PYRO) for x in tl.names):
             out["talent"][own & (a["kind"] == TALENT)] += e["talent_dmg_vs_electro"] * 0.5
     elif weapon_name == "The Stringless":
         out["talent"][own & (a["kind"] == TALENT) & np.isin(a["group"], [1, 2])] += e["skill_burst_dmg"]
@@ -494,8 +511,15 @@ def weapon_effects(tl: Timeline, owner_idx: int, name: str, weapon_name: str, fu
         if other:
             talent = own & (a['kind'] == TALENT)
             charged, burst = (.20, .10) if other == 1 else (.48, .24)
-            out['talent'][talent & _ca_mask(tl.labels)] += charged * scale
+            out['talent'][talent & _is_ca(tl)] += charged * scale
             out['talent'][talent & (a['group'] == 2)] += burst * scale
+    elif weapon_name == "Amos' Bow":
+        # Strong-Willed: +12% NA/CA DMG + 8% per 0.1s arrow flight (KQM standard: 1 stack on Arrow/NA, 3 stacks on Bloom).
+        attack_type = a['attack_type'] if 'attack_type' in a else np.zeros(n)
+        na_ca = own & (a['kind'] == TALENT) & (a['group'] == GROUP['na']) & (attack_type != ATTACK_TYPE['plunge'])
+        bloom = np.array(['Bloom' in str(x) or 'Codex' in str(x) for x in tl.labels], dtype=bool)
+        stacks = np.where(bloom, 3.0, 1.0)
+        out['talent'][na_ca] += (e['na_ca_dmg'] + stacks * e['flight_dmg_per_stack'])[na_ca]
     elif weapon_name == 'Fractured Halo':
         out['atk'][own & window_mask(t, casts(tl, name, 'skill', 'burst'), 20.)] += e['cast_atk_pct']
     elif weapon_name == 'Symphonist of Scents':
@@ -503,7 +527,7 @@ def weapon_effects(tl: Timeline, owner_idx: int, name: str, weapon_name: str, fu
     elif weapon_name == 'Calamity Queller':
         for s in casts(tl, name, 'skill'):
             live = own & (t >= s) & (t < s + 20.)
-            ramp = np.minimum(6, np.floor(np.maximum(0, t - s) + 1)) * (.032 * scale)
+            ramp = np.minimum(6, np.floor(np.maximum(0, t - s))) * (.032 * scale)
             out['atk'][live] = np.maximum(out['atk'][live], (ramp * np.where(a['active_owner'] == owner_idx, 1., 2.))[live])
     elif weapon_name == 'A Thousand Blazing Suns':
         accepted = []
@@ -537,7 +561,7 @@ def weapon_effects(tl: Timeline, owner_idx: int, name: str, weapon_name: str, fu
         other = sum(1 for x in tl.names if x != name and ELEMENT[x] != ELEMENT[name])
         out['talent'][own & (a['kind'] == TALENT)] += e['other_talent'] * other
     elif weapon_name == 'Harbinger of Dawn':
-        out['cr'][own] += (.28 if 'Vody' in tl.names or 'Alyosha' in tl.names else .14) * scale
+        out['cr'][own] += (.28 if any(h in tl.names for h in ('Vody', 'Alyosha', 'Xianyun')) else .14) * scale
     elif weapon_name == 'Lost Prayer to the Sacred Winds':
         for start, end, who in tl.on_field:
             if who != name:
@@ -545,23 +569,43 @@ def weapon_effects(tl: Timeline, owner_idx: int, name: str, weapon_name: str, fu
             mask = own & (t >= start) & (t < end)
             out['talent'][mask] += (.08 * scale) * np.minimum(4, np.floor((t[mask] - start) / 4))
     elif weapon_name == 'Primordial Jade Winged-Spear':
+        # Shared 6s stack timer refreshed by each on-field hit (0.3s ICD); stack applies after the triggering hit.
         accepted = []
+        counts = []
+        last = -1e9
+        cur = 0
         for hit in t[hit_own & (a['active_owner'] == owner_idx)]:
-            if not accepted or hit - accepted[-1] >= .3:
+            if not accepted or hit - accepted[-1] >= .3 - 1e-9:
+                cur = 1 if hit - last > 6. else min(7, cur + 1)
+                last = hit
                 accepted.append(hit)
-        stacks = np.minimum(7, np.array([sum(0 <= time - hit <= 6 for hit in accepted) for time in t]))
+                counts.append(cur)
+        if accepted:
+            arr = np.asarray(accepted)
+            cnt = np.asarray(counts, dtype=float)
+            idx = np.searchsorted(arr, t, side='left') - 1
+            active = (idx >= 0) & ((t - arr[np.maximum(idx, 0)]) <= 6.)
+            stacks = np.where(active, cnt[np.maximum(idx, 0)], 0.)
+        else:
+            stacks = np.zeros(n)
         out['atk'][own] += stacks[own] * (.032 * scale)
-        out['talent'][own & (stacks == 7)] += .12 * scale
+        out['talent'][own & (stacks >= 7)] += .12 * scale
     elif weapon_name == "Thundering Pulse":
         # Three emblems: Normal Attack damage in the last 5s, a Skill in the last 10s, and Energy below full, taken as always.
-        normal_hits = t[hit_own & (a["kind"] == TALENT) & (a["group"] == 0)].tolist()
+        attack_type = a['attack_type'] if 'attack_type' in a else np.zeros(n)
+        is_normal = (a["kind"] == TALENT) & (a["group"] == GROUP['na']) & ~_is_ca(tl) & (attack_type != ATTACK_TYPE['plunge'])
+        normal_hits = t[hit_own & is_normal].tolist()
         stacks = 1 + window_mask(t, normal_hits, 5.0).astype(int) + window_mask(t, casts(tl, name, "skill"), 10.0).astype(int)
         values = np.array([0.0, 0.12, 0.24, 0.40]) * scale
-        mask = own & (a["kind"] == TALENT) & (a["group"] == 0)
+        mask = own & is_normal
         out["talent"][mask] += values[stacks][mask]
     elif weapon_name == "Hamayumi":
-        # R5 at less than full Energy. Doubling at full Energy isn't modeled, which favors no one on a Burst-using carry.
-        out["talent"][own & (a["kind"] == TALENT) & (a["group"] == 0)] += 0.32 * scale
+        # KQM Full Draw: distinct Normal and Charged bonuses. Assumes less than full Energy.
+        attacks = own & (a['kind'] == TALENT) & (a['group'] == GROUP['na'])
+        attack_type = a.get('attack_type', ATTACK_TYPE['normal'])
+        charged = _is_ca(tl)
+        out['talent'][attacks & charged] += .24 * scale
+        out['talent'][attacks & ~charged & (attack_type != ATTACK_TYPE['plunge'])] += .32 * scale
     elif weapon_name == "Skyward Pride":
         out["talent"][own & (a["kind"] == TALENT)] += e["common_dmg"]
     elif weapon_name == '"The Catch"':
@@ -572,7 +616,7 @@ def weapon_effects(tl: Timeline, owner_idx: int, name: str, weapon_name: str, fu
         out['stellar'][own] += e['stellar_per_member'] * min(e['max_members'], sum(1 for x in tl.names if ELEMENT[x] in (CRYO, ELECTRO)))
     elif weapon_name == 'Dawning Frost':
         skill_hits = t[hit_own & (a['group'] == 1)].tolist()
-        ca_hits = t[hit_own & _ca_mask(tl.labels)].tolist()
+        ca_hits = t[hit_own & _is_ca(tl)].tolist()
         out['em'][own] += e['skill_em'] * window_mask(t, skill_hits, e['duration_s'])[own]
         if 'ca_em' in e and ca_hits:
             out['em'][own] += e['ca_em'] * window_mask(t, ca_hits, e['duration_s'])[own]
@@ -597,8 +641,9 @@ def weapon_effects(tl: Timeline, owner_idx: int, name: str, weapon_name: str, fu
             out['em'][own] += e['skill_em_stack'] * stacks[own]
     elif weapon_name == 'Cashflow Supervision':
         stacks = hp_change_stacks(tl, name, t, e['duration_s'], e['max_stacks'], e['icd_s'])
-        ca = np.array(['Vaulting Fist' in str(x) for x in tl.labels], dtype=bool)
-        normal = own & (a['kind'] == TALENT) & (a['group'] == 0)
+        attack_type = a['attack_type'] if 'attack_type' in a else np.zeros(n)
+        ca = _is_ca(tl)
+        normal = own & (a['kind'] == TALENT) & (a['group'] == GROUP['na']) & (attack_type != ATTACK_TYPE['plunge'])
         out['talent'][normal & ~ca] += e['na_per_stack'] * stacks[normal & ~ca]
         out['talent'][normal & ca] += e['ca_per_stack'] * stacks[normal & ca]
         out['sc_only_stellar'][own] += e['stellar_per_stack'] * stacks[own]
@@ -667,6 +712,22 @@ def breezeborne_mask(tl: Timeline, owner_idx: int, e: dict) -> np.ndarray:
     return window_mask(t, starts, e["duration_s"])
 
 
+def adeptal_cadence_mask(tl: Timeline, effect: dict) -> np.ndarray:
+    """The party's attack hits refresh the damage bonus after the triggering hit."""
+    a = tl.arrays
+    t = a['t']
+    attacks = np.flatnonzero((a['group'] == GROUP['na']) & np.isin(a['kind'], (TALENT, STELLAR)))
+    starts = []
+    for i in attacks:
+        if not starts or t[i] - t[starts[-1]] >= effect['cadence_icd_s'] - 1e-9:
+            starts.append(i)
+    if not starts:
+        return np.zeros(len(t), dtype=bool)
+    idx = np.searchsorted(starts, np.arange(len(t)), side='left') - 1
+    since = t - t[np.asarray(starts)[np.maximum(0, idx)]]
+    return (idx >= 0) & (since <= effect['cadence_duration_s'])
+
+
 def sacrificial_jade_mask(tl, name, t, off_s=5., cancel_s=10.):
     """Active after more than off_s seconds off field; cancelled after cancel_s seconds on field (five and ten for
     Sacrificial Jade and Blazing Lionfang).
@@ -711,18 +772,20 @@ def freedom_sworn_mask(tl, name, t):
 def finale_flat_atk(tl, name, t, hp, scenario=None):
     """Finale of the Deep flat ATK: min(300, 4.8% of the Bond of Life cleared) at R5 for 15s (scaled by refinement in Account mode).
 
-    A Skill grants a Bond of Life worth 25% of Max HP, once every 10s. Vody and Alyosha heal the
-    active character, so the Bond clears on the first heal tick while the wielder is on field.
+    A Skill grants a Bond of Life worth 25% of Max HP, once every 10s. Vody and Alyosha heal the active
+    character while Xianyun heals the whole party, clearing the Bond on the first eligible heal tick.
     """
-    heals = sorted(casts(tl, 'Vody', 'heal') + casts(tl, 'Alyosha', 'heal'))
+    active_heals = sorted(casts(tl, 'Vody', 'heal') + casts(tl, 'Alyosha', 'heal'))
+    party_heals = sorted(casts(tl, 'Xianyun', 'heal'))
     on_field = sorted((a, b) for a, b, who in tl.on_field if who == name)
+    eligible_heals = sorted([h for h in active_heals if any(a <= h < b for a, b in on_field)] + party_heals)
     granted = []
     last = -1e9
     for cast in sorted(casts(tl, name, 'skill', 'coda', 'windborne')):
         if cast - last < 10.:
             continue
         last = cast
-        clear = next((h for h in heals if h >= cast and any(a <= h < b for a, b in on_field)), None)
+        clear = next((h for h in eligible_heals if h >= cast), None)
         if clear is not None:
             granted.append(clear)
     scale = refinement_scale('Finale of the Deep', scenario)
@@ -748,7 +811,7 @@ def apply_post_hp_weapon_stats(tl: Timeline, i: int, weapon_name: str, base_er: 
         scale = refinement_scale('Engulfing Lightning', scenario)
         own_r = owned_weapons().get('Engulfing Lightning', 1) if scenario is not None and getattr(scenario, 'account', False) else 1
         cap = .8 + .1 * (own_r - 1)
-        x['atk_pct'] = x['atk_pct'] + min(cap, (.28 * scale) * max(0., base_er - 1.))
+        x['atk_pct'] = x['atk_pct'] + np.minimum(cap, (.28 * scale) * np.maximum(0., base_er - 1.))
     elif weapon_name == 'Staff of Homa':
         scale = refinement_scale('Staff of Homa', scenario)
         x['flat'] = x['flat'] + (.008 * scale) * x['hp']
@@ -779,8 +842,22 @@ def apply_team_weapon_effects(tl: Timeline, gear, out: dict, scenario, t: np.nda
             out[nextname]['atk_pct'] += window_mask(t, [end], 10.) * ttds_atk
             last = end
     breeze_mask = None
+    cadence_mask = None
+    pingmo_atk = {}
+    pingmo_dmg = {}
+    zhongli_sig_dmg = {}
+    crane_bonus = None
     millennial = {'atk_pct': [], 'em': [], 'talent': []}
     for n, g in zip(tl.names, gear):
+        if g.weapon == "Crane's Echoing Call":
+            effect = account_effect(g.weapon, weapon_data(g.weapon)['effect'], scenario)
+            plunge = (a['kind'] == TALENT) & (a['group'] == GROUP['na']) & (a['attack_type'] == ATTACK_TYPE['plunge'])
+            starts = np.flatnonzero(plunge & (a['owner'] == tl.names.index(n)))
+            if len(starts):
+                previous = np.searchsorted(starts, np.arange(len(t)), side='left') - 1
+                mask = (previous >= 0) & (t - t[starts[np.maximum(previous, 0)]] < effect['plunge_dmg_duration_s'])
+                bonus = mask * plunge * effect['plunge_dmg']
+                crane_bonus = bonus if crane_bonus is None else np.maximum(crane_bonus, bonus)
         if g.weapon == 'A Thousand Floating Dreams':
             for m in out:
                 if m != n:
@@ -811,13 +888,45 @@ def apply_team_weapon_effects(tl: Timeline, gear, out: dict, scenario, t: np.nda
             heals = casts(tl, n, 'heal')
             wielder_mask = window_mask(t, heals, dur)
             out[n]['atk_pct'] = out[n]['atk_pct'] + fx['heal_atk_pct'] * wielder_mask
-            burst_heals = [x + character('Escoffier')['timings']['burst_hit_s'] for x in casts(tl, n, 'burst')] if n == 'Escoffier' else []
+            if n == 'Hu Tao':
+                # Hu Tao's Burst heals only herself.
+                continue
+            burst_heals = [x + character('Escoffier')['timings']['burst_hit_s'] for x in casts(tl, n, 'burst')] if n == 'Escoffier' else heals if n == 'Xianyun' else []
             party_mask = window_mask(t, burst_heals, dur)
             for mi, m in enumerate(tl.names):
                 if m == n:
                     continue
                 mask = party_mask | (wielder_mask & (a['active_owner'] == mi))
                 out[m]['atk_pct'] = out[m]['atk_pct'] + fx['heal_atk_pct'] * mask
+        if g.weapon == PINGMO_SIGNATURE:  # pingmo_sig: the beta's unnamed polearm (ID 13518)
+            fx = account_effect(g.weapon, weapon_data(g.weapon)['effect'], scenario)
+            melody = window_mask(t, casts(tl, n, *SKILL_ABILITIES, 'burst'), fx['melody_duration_s'])
+            if cadence_mask is None:
+                cadence_mask = adeptal_cadence_mask(tl, fx) & (a['element'] != NEUTRAL)
+            atk_bonus = fx['cast_atk_pct'] * melody
+            dmg_bonus = fx['cadence_elemental'] * cadence_mask
+            recipients = list(out) if is_liyue(n) else [n]
+            for m in recipients:
+                pingmo_atk[m] = atk_bonus if m not in pingmo_atk else np.maximum(pingmo_atk[m], atk_bonus)
+                pingmo_dmg[m] = dmg_bonus if m not in pingmo_dmg else np.maximum(pingmo_dmg[m], dmg_bonus)
+        if g.weapon == ZHONGLI_SIGNATURE:  # zhongli_sig: the beta's unnamed Geo Contract polearm (ID 13519)
+            fx = account_effect(g.weapon, weapon_data(g.weapon)['effect'], scenario)
+            active = window_mask(t, casts(tl, n, 'shield'), fx['duration_s'])
+            mult = fx['liyue_multiplier'] if is_liyue(n) else 1.0
+            bonus = active * mult * np.minimum(fx['dmg_cap'], fx['dmg_per_1000_hp'] * out[n]['hp'] / 1000.)
+            wi = tl.names.index(n)
+            for mi, m in enumerate(tl.names):
+                elig = bonus if mi == wi else bonus * (a['active_owner'] == mi)
+                zhongli_sig_dmg[m] = elig if m not in zhongli_sig_dmg else np.maximum(zhongli_sig_dmg[m], elig)
+    for m, bonus in pingmo_atk.items():
+        out[m]['atk_pct'] += bonus
+    for m, bonus in pingmo_dmg.items():
+        out[m]['talent'] += bonus
+    for m, bonus in zhongli_sig_dmg.items():
+        out[m]['talent'] += bonus
+    if crane_bonus is not None:
+        for stats in out.values():
+            stats['talent'] += crane_bonus
     # The most recent Millennial Movement proc replaces overlapping bonuses of the same type.
     for stat, effects in millennial.items():
         if not effects:

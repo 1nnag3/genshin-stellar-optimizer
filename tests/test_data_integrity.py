@@ -13,7 +13,7 @@ VALID_ELEMENTS = {'cryo', 'electro', 'anemo', 'hydro', 'pyro', 'geo', 'dendro'}
 VALID_WEAPONS = {'sword', 'claymore', 'polearm', 'bow', 'catalyst'}
 STATIC_WEAPON_KEYS = {
     'atk_pct', 'cr', 'cd', 'hp_pct', 'em', 'er', 'elemental', 'common_dmg',
-    'favonius', 'jade_vista', 'other_atk_pct', 'same_em', 'healing_bonus',
+    'favonius', 'sacrificial', 'jade_vista', 'other_atk_pct', 'same_em', 'healing_bonus',
 }
 
 
@@ -25,7 +25,7 @@ def test_character_jsons_valid():
     assert files
     stems = {path.stem for path in files}
     assert set(CHARACTERS) == stems
-    assert {name.lower() for name in ELEMENT} == stems
+    assert {name.lower().replace(' ', '_') for name in ELEMENT} == stems
     for path in files:
         data = json.loads(path.read_text(encoding='utf-8'))
         assert data.get('element') in VALID_ELEMENTS, path.name

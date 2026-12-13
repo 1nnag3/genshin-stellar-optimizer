@@ -182,9 +182,12 @@ def equipped_view():
         st.warning(f'Could not read the gear export. {error}')
         return
 
-    options = ['Custom Stellar team'] + [f'{c} · 7.2 Dire' for c in ('Flins', 'Neuvillette') if c in SETUPS]
+    custom = 'Custom Stellar team'
+    options = [custom] + [f'{c} · 7.2 Dire' for c in ('Flins', 'Neuvillette') if c in SETUPS]
     options += ['Compare 7.2 Dire clears'] if RECORDED_DIRE else []
-    choice = st.selectbox('Lineup', options) if len(options) > 1 else 'Custom Stellar team'
+    choice = custom
+    if len(options) > 1:
+        choice = st.selectbox('Lineup', options, format_func=lambda name: 'Custom team' if name == custom else name)
 
     if choice == 'Compare 7.2 Dire clears':
         try:
@@ -207,7 +210,7 @@ def equipped_view():
                 st.caption(f"{row['team']} · {row['note']}")
         return
 
-    if choice == 'Custom Stellar team':
+    if choice == custom:
         available = export_characters(export)
         if len(available) < 4:
             st.info(f'Found {len(available)} supported level-90 characters with weapons in this export. '
@@ -292,7 +295,7 @@ def equipped_view():
             artifact_gap_view(active_result, snapshot)
     with bosses:
         team_type = TEAM_TYPE.get(choice.split(' · ')[0], 'stellar')
-        C.boss_table(active_result['bosses'], show_coverage=choice == 'Custom Stellar team', team_type=team_type)
+        C.boss_table(active_result['bosses'], show_coverage=choice == custom, team_type=team_type)
     with gear:
         gear_table([{
             'Character': row['character'], 'Cons': f"C{row['constellation']}",
@@ -313,6 +316,8 @@ def build_search_view(fight, generic=False):
     else:
         members = C.team_picker('calc', E.default_team(E.load_account()))
         gold, why = E.gold_cost(members, E.load_account())
+    if E.names_has(members, 'Pingmo'):
+        st.caption('Pingmo uses a pre-release 7.4 kit with estimated rotation timings.')
     try:
         with st.spinner('Loading build…'):
             build, source = C.find_generic(members) if generic else C.find(members, fight)
@@ -390,7 +395,7 @@ if incoming:
         state.pop(f'_{prefix}_sig_{name}', None)
 
 archetype = st.selectbox('Archetype', ('stellar', *TEAMS), key='_calculator_archetype',
-                         format_func=lambda key: 'Stellar' if key == 'stellar' else TEAMS[key].title)
+                         format_func=lambda key: 'General / Stellar' if key == 'stellar' else TEAMS[key].title)
 if archetype != 'stellar':
     specialized_teams.show(archetype)
     st.stop()

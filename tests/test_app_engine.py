@@ -102,6 +102,35 @@ def test_builds_other_carries_from_scratch():
     assert b['dps'] > 0
 
 
+@pytest.mark.parametrize('carry, cons, companion, companion_cons', [
+    ('Hu Tao', 0, 'Pingmo', 0), ('Xiao', 0, 'Pingmo', 0), ('Keqing', 0, 'Pingmo', 0), ('Yanfei', 6, 'Pingmo', 0),
+    ('Ganyu', 0, 'Pingmo', 0), ('Chongyun', 6, 'Pingmo', 0), ('Pingmo', 6, 'Yelan', 0), ('Pingmo', 6, 'CMC', 6),
+])
+def test_pingmo_rosters_start_in_team_calculator(carry, cons, companion, companion_cons, monkeypatch):
+    members = [[carry, cons, False], [companion, companion_cons, False], ['Shenhe', 0, True], ['Qingping', 6, False]]
+    monkeypatch.setattr(E, 'my_builds', lambda: {})
+    monkeypatch.setattr(E, 'generic_saved', lambda: {})
+
+    assert set(n for n, _, _ in members) <= set(E.CHARACTERS)
+    assert E.generic_gold(members)[0] is not None
+    build, source = E.find_build_generic(members)
+
+    assert source == 'quick estimate'
+    assert build['plan']['carry_mode'] == carry
+    assert build['plan']['order'][-1] == carry
+    assert build['dps'] > 0
+
+
+def test_pingmo_signature_label_and_liyue_protection():
+    assert E.weapon_label('pingmo_sig', generic=True) == 'Pingmo Signature R1'
+    team = [['Pingmo', 0, False], ['Hu Tao', 0, False], ['Yanfei', 3, False], ['Shenhe', 0, False]]
+    assert E.rule_problems(team)
+    team[2][1] = 4
+    assert E.rule_problems(team) == []
+    team[2] = ['Xianyun', 0, False]
+    assert E.rule_problems(team) == []
+
+
 def test_traveler_carry_uses_freezing_ice():
     # 2026-11-13: the on-field Traveler turn now casts Freezing Ice (it used to only happen in her support turn).
     from dataclasses import replace

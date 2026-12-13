@@ -24,15 +24,18 @@ class EnergyLedger:
             raise ValueError(f'Energy moved backwards: {t} < {self.time}')
         self.time = max(t, self.time)
 
-    def gain(self, t, name, amount, source, particle=False):
+    def gain(self, t, name, amount, source, particle=False, *, er_bonus=0.):
         self._time(t)
         if not 0 <= t < self.horizon:
             return 0.
         before = self.state[name]
-        incoming = amount * (self.er[name] if particle else 1.)
+        incoming = amount * (self.er[name] + er_bonus if particle else 1.)
         self.state[name] = min(self.capacity[name], before + incoming)
-        self.events.append(dict(t=t, character=name, event='particle' if particle else 'refund', source=source,
-                                before=before, amount=incoming, after=self.state[name], wasted=before + incoming - self.state[name]))
+        event = dict(t=t, character=name, event='particle' if particle else 'refund', source=source,
+                     before=before, amount=incoming, after=self.state[name], wasted=before + incoming - self.state[name])
+        if particle and er_bonus:
+            event['er_bonus_energy'] = amount * er_bonus
+        self.events.append(event)
         return self.state[name] - before
 
     def spend(self, t, name, cost=None):

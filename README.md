@@ -67,6 +67,12 @@ Open **Team Calculator → Archetype** and choose a team. Each model can score a
 
 These teams use a single-target simulator with per-hit reactions, Energy, and a rotation trace. Hit offsets, particle arrival and some periodic attack timings are estimates. The equipped mode uses the supported weapon pool for each character.
 
+### 7.4 beta Liyue teams
+
+The general Team Calculator supports Pingmo, Zhongli, Hu Tao, Xiao, Ganyu, Keqing, Yanfei, Chongyun, Yelan, Shenhe, Xianyun and Qingping from the December 13 7.4 datamine (internal build v7.3.50, revision 49994921), along with the Empyrean Sojourn artifact set and the beta signature polearms. The simulator assumes their Enlightenment quests are complete. Include an on-field carry to run a full rotation, such as Xiao with Xianyun, Pingmo and Qingping. Pingmo can lead a team at C6.
+
+The character data files document provisional timings, particle generation and individual kit assumptions. Qingping's randomized buffs use expected stacks. The shared simulator scores a single target and assumes no incoming enemy attacks.
+
 ## Two modes: Generic and Account
 
 Every result is in one of two modes. Reports and scripts say which.

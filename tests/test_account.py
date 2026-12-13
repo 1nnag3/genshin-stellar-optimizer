@@ -7,7 +7,7 @@ import pytest
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'src'))
 from gdu.account import TARGETS,additional_gold,allocations_at,compositions,disjoint,member_cost,minimum_gold,weapon_clashes
 from gdu.characters import Allocation
-from gdu.constants import STELLAR,TALENT
+from gdu.constants import CRYO, ELECTRO, ELEMENT, STELLAR, TALENT
 from gdu.data import character
 from gdu.evaluate import Gear,TeamEval,freedom_sworn_mask
 from gdu.optimizer import FightContext,initial_gear,search_gear
@@ -50,8 +50,9 @@ def test_no_downgrade_or_unsupported_state(bad):
 def test_compositions_and_exact_gold():
     s = compositions('Sandrone')
     v = compositions('Vesna')
-    assert all({'Yae','Alyosha','Danica','Mitya','Beidou'}&set(c) for c in s)
-    assert all({'Odette','Tsaritsa','CMC','Qiqi','Diona','Escoffier'}&set(c) for c in v)
+    assert all(any(ELEMENT[n] == ELECTRO for n in trio) for trio in s)
+    assert all(any(ELEMENT[n] == CRYO for n in trio) for trio in v)
+    assert any({'Pingmo', 'Shenhe'} <= set(trio) for trio in v)
     assert minimum_gold('Sandrone',('Odette','Yae','Qiqi'))==0 and minimum_gold('Sandrone',('Tsaritsa','Danica','Odette'))==2
     for g in (0,1,2):
         for a in allocations_at('Sandrone',('Odette','Yae','Qiqi'),g):
@@ -222,7 +223,7 @@ def test_every_allocation_respects_the_cap():
             for gold in range(0,6):
                 for a in allocations_at(carry,trio,gold):
                     for n,c,s in a.members:
-                        assert c==6 if n in ('Diona','Alyosha','CMC','Faruzan','Beidou','Sucrose') else c==2 if n=='Qiqi' else c<=2
+                        assert c==6 if n in ('Diona','Alyosha','CMC','Faruzan','Beidou','Sucrose','Qingping') else c==2 if n=='Qiqi' else c<=2
     assert any('Mitya' in t for t in compositions('Sandrone')) and not any('Mitya' in t for t in compositions('Vesna'))
 
 
@@ -238,13 +239,17 @@ def test_yae_c2_raises_sakura_level_and_c1_does_not():
 
 def test_rising_winds_gives_atk_after_hits_and_crit_only_with_witch_homework():
     from gdu.artifacts import set_effects
-    team = sorted(D,key=lambda m:m.name)
+    team = sorted([Member('Vesna',1,True),Member('CMC',6),Member('Vody',2,True),Member('Sucrose',6)],key=lambda m:m.name)
     ctx = FightContext(team,default_plan(team))
     tl = ctx.ev(initial_gear(ctx)).tl
     v = set_effects(tl,tl.names.index('Vesna'),'Vesna','RW',True)
-    d = set_effects(tl,tl.names.index('Diona'),'Diona','RW',True)
+    s = set_effects(tl,tl.names.index('Sucrose'),'Sucrose','RW',True)
     assert v['atk'].max()==pytest.approx(.25) and v['cr'].max()==0.
-    assert d['atk'].max()==pytest.approx(.25) and d['cr'].max()==pytest.approx(.20)
+    assert s['atk'].max()==pytest.approx(.25) and s['cr'].max()==pytest.approx(.20)
+    d_ctx = FightContext(sorted(D,key=lambda m:m.name),default_plan(D))
+    d_tl = d_ctx.ev(initial_gear(d_ctx)).tl
+    d = set_effects(d_tl,d_tl.names.index('Diona'),'Diona','RW',True)
+    assert d['atk'].max()==pytest.approx(.25) and d['cr'].max()==0.
     assert 'RW' not in __import__('gdu.optimizer',fromlist=['SETS_BY_ELEMENT']).SETS_BY_ELEMENT[0]
 
 

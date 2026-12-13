@@ -1,8 +1,12 @@
 """Shared numeric enums and character-element lookup tables."""
 
 CRYO, ELECTRO, ANEMO, HYDRO, NEUTRAL = 0, 1, 2, 3, 4
+PYRO = 5
+GEO = 6
 TALENT, STELLAR, SWIRL_REACTION, VORTEX, ORDINARY_SWIRL, SUPERCONDUCT = 0, 1, 2, 3, 4, 5
+OVERLOADED = 6
 GROUP = {'na': 0, 'skill': 1, 'burst': 2, 'none': 3}  # 'none': damage with no NA/Skill/Burst tag
+ATTACK_TYPE = {'normal': 0, 'charged': 1, 'plunge': 2}
 
 # Jubilee passives upgrade specific reactions. Danica and Tsaritsa use their 7.3 beta kits.
 STELLAR_CONDUCT_LINCHPINS = frozenset({'Sandrone', 'Odette', 'CMC', 'Tsaritsa', 'Mitya', 'Danica'})
@@ -18,6 +22,10 @@ ELEMENT = {
     'Diona': CRYO,
     'Escoffier': CRYO,
     'Wriothesley': CRYO,
+    'Shenhe': CRYO,
+    'Qingping': CRYO,
+    'Chongyun': CRYO,
+    'Ganyu': CRYO,
     # Electro
     'Danica': ELECTRO,
     'Yae': ELECTRO,
@@ -26,13 +34,23 @@ ELEMENT = {
     'Valeriy': ELECTRO,
     'Beidou': ELECTRO,
     'Cyno': ELECTRO,
+    'Keqing': ELECTRO,
     # Anemo
     'Vesna': ANEMO,
     'Faruzan': ANEMO,
     'Sucrose': ANEMO,
     'Mizuki': ANEMO,
+    'Xianyun': ANEMO,
+    'Xiao': ANEMO,
     # Hydro
     'Vody': HYDRO,
+    'Pingmo': HYDRO,
+    'Yelan': HYDRO,
+    # Pyro
+    'Hu Tao': PYRO,
+    'Yanfei': PYRO,
+    # Geo
+    'Zhongli': GEO,
 }
 
 ELEMENT_NAMES = {
@@ -41,4 +59,6 @@ ELEMENT_NAMES = {
     ANEMO: 'Anemo',
     HYDRO: 'Hydro',
     NEUTRAL: 'Neutral',
+    PYRO: 'Pyro',
+    GEO: 'Geo',
 }

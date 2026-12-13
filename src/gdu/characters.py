@@ -18,6 +18,10 @@ def char_gold(name: str, cons: int, signature: bool) -> int:
         raise ValueError(f"{name} has no signature weapon in the data")  # e.g. Escoffier: nothing to buy
     if name in ('Qiqi', 'Valeriy'):
         return 0
+    if name == 'Keqing':
+        if cons != 0 or signature:
+            raise ValueError('Keqing is only allowed at C0 R0 in Generic mode')
+        return 0
     if name == 'Mizuki':
         # Standard-banner five-star: C0 in Generic mode (gdu.account.STANDARD_GENERIC_CONS); her signature costs 1 gold.
         if cons != 0:
@@ -33,7 +37,7 @@ def char_gold(name: str, cons: int, signature: bool) -> int:
         if cons not in (2, 6) or signature:
             raise ValueError("Alyosha is only allowed at C2 or C6 R0")
         return 0
-    if name in ('Faruzan', 'Diona', 'Beidou', 'Sucrose'):
+    if name in ('Faruzan', 'Diona', 'Beidou', 'Sucrose', 'Qingping', 'Yanfei', 'Chongyun'):
         if cons != 6 or signature:
             raise ValueError(f"{name} is only allowed at C6 R0")
         return 0
@@ -104,13 +108,16 @@ def violations(members: Sequence[Tuple[str, int, bool]], budget: int = BUDGET) -
 
 
 def member_options(name: str, budget: int) -> List[Tuple[str, int, bool]]:
-    if name in ("Alyosha", 'CMC', 'Faruzan', 'Qiqi', 'Diona'):
+    if name == 'Keqing':
+        return [(name, 0, False)]
+    if name in ("Alyosha", 'CMC', 'Faruzan', 'Qiqi', 'Diona', 'Qingping', 'Yanfei', 'Chongyun'):
         return [(name, 6, False)]
     if name == "Yae":
         return [(name, 1, False), (name, 1, True)]
+    has_sig = character(name).get("signature") is not None
     out = []
     for cons in range(0, MAX_NORMAL_CONS + 1):
-        for sig in (False, True):
+        for sig in ((False, True) if has_sig else (False,)):
             if 1 + cons + int(sig) <= budget:
                 out.append((name, cons, sig))
     return out

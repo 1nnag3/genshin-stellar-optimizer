@@ -191,7 +191,7 @@ def team_picker(prefix, default, names_only=False, options=None, generic=False):
                 if name in E.STANDARD_SIG:
                     cons = owned['cons']
                     st.caption(f'C{cons} · standard banner, fixed in Generic mode' if generic else f'C{cons} · From your account (edit in My Account)')
-                    weapon = E.signature(name)
+                    weapon = E.readable_weapon(E.signature(name))
                     sig_key = f'_{prefix}_sig_{name}'
                     if sig_key in state:
                         signature = st.checkbox('Signature', disabled=not weapon, help=weapon, key=sig_key)
@@ -214,7 +214,7 @@ def team_picker(prefix, default, names_only=False, options=None, generic=False):
                         idx = cons_options.index(cons) if cons in cons_options else 0
                         cons = st.selectbox('Constellation', cons_options, index=idx,
                                             format_func=lambda c: f'C{c}', key=cons_key)
-                    weapon = E.signature(name)
+                    weapon = E.readable_weapon(E.signature(name))
                     sig_key = f'_{prefix}_sig_{name}'
                     if sig_key in state:
                         signature = st.checkbox('Signature', disabled=not weapon, help=weapon, key=sig_key)
