@@ -31,6 +31,8 @@ SCALING_KEYS = {
     'cast_stellar_cd', 'skill_atk_stack', 'stellar_cd_at_max', 'decree_stellar_active', 'complete_stellar_active',
     'complete_atk_pct', 'ca_stellar_bonus_stack', 'stack_em', 'stack_sc_cd',
     'na_ca_dmg', 'flight_dmg_per_stack', 'dmg_per_1000_hp', 'dmg_cap',
+    'skill_cr', 'cast_er', 'skill_dmg_per_stack', 'hp_per_stack', 'brilliance_atk_pct', 'brilliance_cd',
+    'emblem_1', 'emblem_2', 'emblem_3',
 }
 # Passive values known from a source at R1, used instead of scaling the data value.
 # Jade Vista R1: +64 EM / +12% ATK per teammate (genshin-builds). Frostbreath R1: +20% ATK, 6 Energy to the others
@@ -273,6 +275,26 @@ SKILL_ABILITIES = ("skill", "coda", "windborne")
 
 def zero_effects(n: int) -> Dict[str, np.ndarray]:
     return {k: np.zeros(n) for k in ("atk", "flat", "em", "cr", "cd", "stellar", "stellar_cd", "sc_only_stellar", "sw_only_stellar", "common", "talent")}
+
+
+def sub_full_energy_mask(tl: Timeline, name: str, times: np.ndarray) -> np.ndarray:
+    """True where the character's Energy is strictly below 100% (used by Mistsplitter Reforged Stack 3)."""
+    cost = character(name)["energy_cost"]
+    if cost <= 0:
+        return np.zeros(len(times), dtype=bool)
+    events = getattr(tl, "energy_events", None)
+    if not events:
+        return np.ones(len(times), dtype=bool)
+    mine = sorted((e["t"], e["after"]) for e in events if e["character"] == name)
+    scenario = getattr(tl, "scenario", None)
+    start = cost if scenario is not None and getattr(scenario, "start_full_energy", False) else 0.0
+    if not mine:
+        return np.full(len(times), start < cost - 1e-6)
+    et = np.array([x for x, _ in mine])
+    ev = np.array([y for _, y in mine])
+    idx = np.searchsorted(et, times, side="right") - 1
+    energy = np.where(idx >= 0, ev[np.clip(idx, 0, None)], start)
+    return energy < cost - 1e-6
 
 
 def weapon_static(weapon: dict, name: str, tl: Timeline) -> Dict[str, float]:
@@ -531,27 +553,31 @@ def weapon_effects(tl: Timeline, owner_idx: int, name: str, weapon_name: str, fu
             out['atk'][live] = np.maximum(out['atk'][live], (ramp * np.where(a['active_owner'] == owner_idx, 1., 2.))[live])
     elif weapon_name == 'A Thousand Blazing Suns':
         accepted = []
-        for s in sorted(casts(tl, name, 'skill', 'burst')):
-            if not accepted or s - accepted[-1] >= 10. - 1e-9:
+        for s in sorted(casts(tl, name, *SKILL_ABILITIES, 'burst')):
+            if not accepted or s - accepted[-1] >= e['cd_s'] - 1e-9:
                 accepted.append(s)
         hits = t[hit_own & (a['group'] == 0) & (a['element'] != NEUTRAL)]
         uptime = np.zeros(n, dtype=bool)
         for i, start in enumerate(accepted):
-            end = start + 6.
+            end = start + e['duration_s']
             next_start = accepted[i + 1] if i + 1 < len(accepted) else np.inf
             last_extension = -np.inf
             for hit in hits[np.searchsorted(hits, start):]:
                 if hit > end or hit >= next_start:
                     break
-                if hit - last_extension >= 1. - 1e-9:
-                    end += 2.
+                if hit - last_extension >= e['extend_icd_s'] - 1e-9:
+                    end += e['extend_s']
                     last_extension = hit
-                    if end >= start + 12.:
+                    if end >= start + e['duration_s'] + e['max_extend_s'] - 1e-9:
                         break
             uptime |= (t >= start) & (t <= end)
+        ns = np.zeros(n, dtype=bool)
+        for n0, n1 in getattr(tl, 'nightsoul_windows', {}).get(name, ()):
+            ns |= (t >= n0) & (t < n1)
+        mult = np.where(ns, e['nightsoul_mult'], 1.0)
         mask = own & uptime
-        out['atk'][mask] += .28 * scale
-        out['cd'][mask] += .20 * scale
+        out['atk'][mask] += e['brilliance_atk_pct'] * mult[mask]
+        out['cd'][mask] += e['brilliance_cd'] * mult[mask]
     elif weapon_name == 'Reliquary of Truth':
         # Secret of Lies: EM for 12 s after an Elemental Skill (meropide.cn). Moon of Truth needs Lunar-Bloom DMG, which Stellar
         # teams never deal, so neither it nor the both-active +50% applies. The +8% CRIT Rate is static (weapon_static).
@@ -647,6 +673,22 @@ def weapon_effects(tl: Timeline, owner_idx: int, name: str, weapon_name: str, fu
         out['talent'][normal & ~ca] += e['na_per_stack'] * stacks[normal & ~ca]
         out['talent'][normal & ca] += e['ca_per_stack'] * stacks[normal & ca]
         out['sc_only_stellar'][own] += e['stellar_per_stack'] * stacks[own]
+    elif weapon_name == 'Splendor of Tranquil Waters':
+        stacks = hp_change_stacks(tl, name, t, e['duration_s'], e['skill_max_stacks'], e['icd_s'])
+        skill = own & (a['kind'] == TALENT) & (a['group'] == GROUP['skill'])
+        out['talent'][skill] += e['skill_dmg_per_stack'] * stacks[skill]
+    elif weapon_name == 'Fleuve Cendre Ferryman':
+        skill = own & (a['kind'] == TALENT) & (a['group'] == GROUP['skill'])
+        out['cr'][skill] += e['skill_cr']
+    elif weapon_name == 'Mistsplitter Reforged':
+        elem_na = t[hit_own & (a['group'] == GROUP['na']) & (a['element'] != NEUTRAL) & ~_is_ca(tl)].tolist()
+        s1 = window_mask(t, elem_na, e['na_duration_s'])
+        s2 = window_mask(t, casts(tl, name, 'burst'), e['burst_duration_s'])
+        s3 = sub_full_energy_mask(tl, name, t)
+        stacks = s1.astype(int) + s2.astype(int) + s3.astype(int)
+        vals = np.array([0.0, e['emblem_1'], e['emblem_2'], e['emblem_3']])
+        match_elem = own & (a['kind'] == TALENT) & (a['element'] == ELEMENT[name])
+        out['talent'][match_elem] += vals[stacks][match_elem]
     if "elemental" in e and weapon_name not in ("The Widsith", 'Lost Prayer to the Sacred Winds'):
         out["talent"][own & (a["kind"] == TALENT)] += e["elemental"]
     return out
@@ -775,8 +817,8 @@ def finale_flat_atk(tl, name, t, hp, scenario=None):
     A Skill grants a Bond of Life worth 25% of Max HP, once every 10s. Vody and Alyosha heal the active
     character while Xianyun heals the whole party, clearing the Bond on the first eligible heal tick.
     """
-    active_heals = sorted(casts(tl, 'Vody', 'heal') + casts(tl, 'Alyosha', 'heal'))
-    party_heals = sorted(casts(tl, 'Xianyun', 'heal'))
+    active_heals = sorted(casts(tl, 'Vody', 'heal') + casts(tl, 'Alyosha', 'heal') + casts(tl, 'Bennett', 'heal'))
+    party_heals = sorted(casts(tl, 'Xianyun', 'heal') + casts(tl, 'Escoffier', 'heal') + casts(tl, 'Furina', 'heal'))
     on_field = sorted((a, b) for a, b, who in tl.on_field if who == name)
     eligible_heals = sorted([h for h in active_heals if any(a <= h < b for a, b in on_field)] + party_heals)
     granted = []
@@ -803,6 +845,23 @@ def apply_pre_hp_weapon_stats(tl: Timeline, name: str, weapon_name: str, x: dict
         e = account_effect(weapon_name, weapon_data(weapon_name)['effect'], scenario)
         active = sacrificial_jade_mask(tl, name, t, e['offfield_s'], e['onfield_cancel_s'])
         x['atk_pct'] += active * e['offfield_atk_pct']
+    elif weapon_name == 'Splendor of Tranquil Waters':
+        e = account_effect(weapon_name, weapon_data(weapon_name)['effect'], scenario)
+        ally_changes = []
+        for other, times in getattr(tl, 'hp_changes', {}).items():
+            if other != name:
+                ally_changes.extend(times)
+        kept = []
+        for hx in sorted(ally_changes):
+            if not kept or hx - kept[-1] >= e['icd_s'] - 1e-9:
+                kept.append(hx)
+        if kept:
+            arr = np.asarray(kept)
+            stacks = np.minimum(e['hp_max_stacks'], np.searchsorted(arr, t, side='right') - np.searchsorted(arr, t - e['duration_s'], side='left'))
+            x['hp_pct'] += e['hp_per_stack'] * stacks
+    elif weapon_name == 'Fleuve Cendre Ferryman':
+        e = account_effect(weapon_name, weapon_data(weapon_name)['effect'], scenario)
+        x['er'] = x['er'] + e['cast_er'] * window_mask(t, casts(tl, name, *SKILL_ABILITIES), e['duration_s'])
 
 
 def apply_post_hp_weapon_stats(tl: Timeline, i: int, weapon_name: str, base_er: float, x: dict, scenario, t: np.ndarray) -> None:

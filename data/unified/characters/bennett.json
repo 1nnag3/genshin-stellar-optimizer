@@ -1,0 +1,60 @@
+{
+ "name": "Bennett",
+ "element": "pyro",
+ "weapon_type": "sword",
+ "rarity": 4,
+ "game_id": 10000032,
+ "signature": null,
+ "source": "KQM TCL (https://library.keqingmains.com/characters/pyro/bennett); Gachabase 10000032",
+ "confidence": "verified_live: Lv90 stats, Lv10/Lv13 multipliers, particles, and Inspiration Field mechanics verified; cast animation lengths from KQM/mavuika team model.",
+ "base": {"hp": 12397, "atk": 191, "def": 771},
+ "ascension": {"stat": "er", "value": 0.267},
+ "energy_cost": 60,
+ "burst_cd": 15.0,
+ "skill_cd": 5.0,
+ "talents_lv10": {
+  "na_1": 0.881,
+  "na_2": 0.845,
+  "na_3": 1.08,
+  "na_4": 1.18,
+  "na_5": 1.421,
+  "skill_tap": 2.475,
+  "burst": 4.19,
+  "burst_atk": 1.008
+ },
+ "talent_group": {
+  "na_1": "na",
+  "na_2": "na",
+  "na_3": "na",
+  "na_4": "na",
+  "na_5": "na",
+  "skill_tap": "skill",
+  "burst": "burst",
+  "burst_atk": "burst"
+ },
+ "skill": {
+  "tap_particles": 2.25,
+  "tap_aura_units": 2.0
+ },
+ "burst": {
+  "duration_s": 12.0,
+  "aura_units": 2.0,
+  "heal_interval_s": 1.0,
+  "heal_hp_threshold": 0.70,
+  "heal_target_fraction": 0.85
+ },
+ "constellations": {
+  "c1_atk_bonus": 0.20,
+  "c2_er_below_70": 0.30,
+  "c3_target": "skill",
+  "c5_target": "burst",
+  "c6_pyro_dmg": 0.15
+ },
+ "timings": {
+  "skill_s": 0.42,
+  "skill_hit_s": 0.21,
+  "burst_s": 0.75,
+  "burst_hit_s": 0.39
+ },
+ "notes": "Uses Tap Skill (2.25 Pyro particles average, 2U Pyro) and Fantastic Voyage (12s Inspiration Field, 2U Pyro). Casts Q before E when Q is ready so the next teammate can funnel E particles; casts E first if Energy is not yet full. C1 removes the >70% HP requirement and adds +20% Base ATK to the buff; C5 raises Burst to Lv13 (+119% + 20% = 139% Base ATK); C6 grants +15% Pyro DMG Bonus to the active character inside Inspiration Field (applies to all weapon types per KQM TCL) and infuses overridable melee Normal Attacks with Pyro."
+}

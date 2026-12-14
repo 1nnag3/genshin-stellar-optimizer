@@ -1,0 +1,82 @@
+{
+ "name": "Ayaka",
+ "element": "cryo",
+ "weapon_type": "sword",
+ "rarity": 5,
+ "game_id": 10000002,
+ "signature": "Mistsplitter Reforged",
+ "source": "KQM TCL (https://library.keqingmains.com/characters/cryo/kamisato-ayaka); Gachabase 10000002",
+ "confidence": "verified_live: Lv90 stats, Lv10 multipliers (Hyouka 430.56%, Soumetsu 202.14% x19 + 303.21%), particles (4.5 avg), ICD, C1-C6, and Dash->N1->Q->E->N2C rotation verified.",
+ "base": {"hp": 12858, "atk": 342, "def": 784},
+ "ascension": {"stat": "cd", "value": 0.384},
+ "energy_cost": 80,
+ "burst_cd": 20.0,
+ "skill_cd": 10.0,
+ "talents_lv10": {
+  "na_1": 0.904,
+  "na_2": 0.962,
+  "na_3": 1.238,
+  "na_4": 0.448,
+  "na_5": 1.545,
+  "ca": 1.09,
+  "skill": 4.3056,
+  "burst_cut": 2.0214,
+  "burst_bloom": 3.0321
+ },
+ "talent_group": {
+  "na_1": "na",
+  "na_2": "na",
+  "na_3": "na",
+  "na_4": "na",
+  "na_5": "na",
+  "ca": "na",
+  "skill": "skill",
+  "burst_cut": "burst",
+  "burst_bloom": "burst"
+ },
+ "skill": {
+  "particles": 4.5,
+  "aura_units": 2.0
+ },
+ "burst": {
+  "cuts": 19,
+  "duration_s": 5.0,
+  "cut_interval_s": 0.25,
+  "bloom_delay_s": 5.0
+ },
+ "passives": {
+  "dash_infusion_s": 5.0,
+  "a1_naca_dmg": 0.30,
+  "a1_duration_s": 6.0,
+  "a4_cryo_dmg": 0.18,
+  "a4_duration_s": 10.0
+ },
+ "constellations": {
+  "c1_expected_cd_reduction_s": 0.15,
+  "c1_icd_s": 0.10,
+  "c2_mini_count": 2,
+  "c2_mini_scale": 0.20,
+  "c3_target": "burst",
+  "c4_def_shred": 0.30,
+  "c4_duration_s": 6.0,
+  "c5_target": "skill",
+  "c6_ca_dmg": 2.98,
+  "c6_cd_s": 10.0,
+  "c6_linger_s": 0.50
+ },
+ "timings": {
+  "dash_s": 0.35,
+  "dash_hit_s": 0.30,
+  "n1_s": 0.25,
+  "n1_hit_s": 0.18,
+  "n2_hit_s": 0.43,
+  "ca_hit_offsets_s": [0.75, 0.80, 0.85],
+  "n2c_s": 1.35,
+  "skill_s": 0.60,
+  "skill_hit_s": 0.35,
+  "burst_s": 1.60,
+  "burst_snapshot_s": 1.55,
+  "burst_first_hit_s": 1.65
+ },
+ "notes": "Runs Dash -> N1 -> Q (snapshots all 3 Mistsplitter stacks + A4) -> E (catches 4.5 Cryo particles into empty bar & triggers A1 +30% NA/CA) -> N2C dash loop (re-dashing to keep 5s Cryo infusion and A4 active). C2 spawns 2 smaller storms (20% DMG each, sharing ICD with the main storm and consuming Quills per hit); C4 applies -30% DEF for 6s refreshed on every Soumetsu tick (~11s total); C6 Usurahi Butou grants +298% Charged Attack DMG across all 3 hits of the triggering CA every 10s."
+}

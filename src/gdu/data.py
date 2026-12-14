@@ -16,6 +16,7 @@ CHARACTERS = [
     "cmc", "faruzan", "vody", "qiqi", "diona", "valeriy", "beidou", "sucrose",
     "mizuki", "escoffier", "cyno", "wriothesley", "pingmo", "shenhe", "qingping",
     "chongyun", "ganyu", "hu_tao", "keqing", "xianyun", "xiao", "yanfei", "yelan", "zhongli",
+    "bennett", "xiangling", "furina", "mavuika", "ayaka",
 ]
 POOL = ["Tsaritsa", "Danica", "Yae", "Odette", "Mitya", "Alyosha"]
 HOLDERS = {"Sandrone", "Vesna", "Tsaritsa", "Danica", "Odette", "Mitya", "CMC"}

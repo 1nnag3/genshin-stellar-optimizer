@@ -19,7 +19,8 @@ EXAMPLE_CHARACTERS = {'Sandrone': (2, True), 'Odette': (2, False), 'Yae': (1, Fa
 def example_weapons():
     from gdu.data import weapons
     own = {w['name']: 1 for w in weapons()['alternatives'] if w['class'] == 'limited_5star'}
-    own.update({'New Bough': 1, "Winter's Heavy Heart": 1, 'Wandering Evenstar': 3, 'Makhaira Aquamarine': 1,
+    own.update({'Splendor of Tranquil Waters': 1, 'A Thousand Blazing Suns': 1, 'Mistsplitter Reforged': 1,
+                'New Bough': 1, "Winter's Heavy Heart": 1, 'Wandering Evenstar': 3, 'Makhaira Aquamarine': 1,
                 'Jade Vista': 1, 'Frostbreath': 1, 'Exaiphanes Blade': 5})
     # Common gacha and craftable four-stars, as most accounts own them (account mode only uses owned weapons).
     for w in ('Favonius Sword', 'Favonius Greatsword', 'Favonius Lance', 'Favonius Codex', 'Favonius Warbow',

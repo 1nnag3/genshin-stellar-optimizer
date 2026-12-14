@@ -1,0 +1,83 @@
+{
+ "name": "Furina",
+ "element": "hydro",
+ "weapon_type": "sword",
+ "rarity": 5,
+ "game_id": 10000089,
+ "signature": "Splendor of Tranquil Waters",
+ "source": "Gachabase 10000089; KQM TCL (https://library.keqingmains.com/characters/hydro/furina); repo data/hydro/neuvillette_team.json",
+ "confidence": "verified_live: Lv90 stats, Lv10/Lv13 multipliers, Fanfare ratios, Salon drain rates, and C1-C6 verified; Salon attack intervals follow KQM community measurements.",
+ "base": {"hp": 15307, "atk": 244, "def": 696},
+ "ascension": {"stat": "cr", "value": 0.192},
+ "energy_cost": 60,
+ "burst_cd": 15.0,
+ "skill_cd": 20.0,
+ "talents_lv10": {
+  "na_1": 0.957,
+  "na_2": 0.858,
+  "na_3": 1.077,
+  "na_4": 1.445,
+  "ousia_bubble": 0.142,
+  "usher": 0.1073,
+  "chevalmarin": 0.0582,
+  "crabaletta": 0.1492,
+  "burst": 0.205
+ },
+ "talent_group": {
+  "na_1": "na",
+  "na_2": "na",
+  "na_3": "na",
+  "na_4": "na",
+  "ousia_bubble": "skill",
+  "usher": "skill",
+  "chevalmarin": "skill",
+  "crabaletta": "skill",
+  "burst": "burst"
+ },
+ "skill": {
+  "duration_s": 30.0,
+  "particle_icd_s": 2.5,
+  "hp_floor": 0.50,
+  "members": {
+   "Gentilhomme Usher": {"mv_key": "usher", "interval_s": 2.9, "hp_cost": 0.024},
+   "Surintendante Chevalmarin": {"mv_key": "chevalmarin", "interval_s": 1.6, "hp_cost": 0.016},
+   "Mademoiselle Crabaletta": {"mv_key": "crabaletta", "interval_s": 5.0, "hp_cost": 0.036}
+  },
+  "boost_per_member_above_half": 0.10
+ },
+ "burst": {
+  "duration_s": 18.0,
+  "fanfare_cap_c0": 300.0,
+  "fanfare_cap_c1": 400.0,
+  "dmg_per_fanfare_lv10": 0.0025,
+  "dmg_per_fanfare_lv13": 0.0031
+ },
+ "passives": {
+  "a1_overheal_pct": 0.02,
+  "a1_interval_s": 2.0,
+  "a1_duration_s": 4.0,
+  "a4_salon_dmg_per_1000_hp": 0.007,
+  "a4_salon_dmg_cap": 0.28
+ },
+ "constellations": {
+  "c1_initial_fanfare": 150.0,
+  "c2_fanfare_rate": 3.5,
+  "c2_overflow_hp_per_point": 0.0035,
+  "c2_overflow_hp_cap": 1.40,
+  "c3_target": "burst",
+  "c4_energy": 4.0,
+  "c4_icd_s": 5.0,
+  "c5_target": "skill",
+  "c6_na_hp_bonus": 0.18,
+  "c6_ousia_heal_pct": 0.08,
+  "c6_hits": 3
+ },
+ "timings": {
+  "skill_s": 0.58,
+  "skill_hit_s": 0.20,
+  "burst_s": 0.83,
+  "burst_hit_s": 0.42,
+  "c6_na_s": 0.35
+ },
+ "notes": "Runs in Ousia alignment (Salon Solitaire + Let the People Rejoice). Salon Members drain party HP down to 50% (granting 1.1x-1.4x base DMG multiplier, triggering Marechaussee Hunter / Splendor of Tranquil Waters stacks, and accumulating Fanfare). External party healers restore party HP to feed Fanfare and sustain >50% HP. C2 accelerates Fanfare gain 3.5x and converts overflow above 400 into up to +140% Max HP; C3 raises Burst Fanfare conversion to 0.31%/stack (up to +124% team DMG); C4 refunds 4 Energy every 5s; C6 weaves 3 quick infused Hydro NAs (+18% Max HP each) to trigger Ousia party-wide healing."
+}

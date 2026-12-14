@@ -9,6 +9,7 @@ import numpy as np
 from .rotation import Member, Plan, Scenario, BASELINE, LOCKED_C1_BEAMS, default_plan, default_order, simulate, ENERGY_WEAPONS, WHEN_AVAILABLE
 from .characters import Allocation
 from .constants import *
+from .data import character
 from .evaluate import Gear, TeamEval, base_stats, optimize_rolls
 from .artifacts import budget
 from .weapons import weapons_for, account_weapons, signature_of
@@ -140,7 +141,7 @@ class FightContext:
             b = base_stats(name, g, self.holder, self.roll_budget)
             weapon = g.weapon if g.weapon in ENERGY_WEAPONS else None
             cr = round(b['cr'], 6) if weapon and weapon.startswith('Favonius') else 0.
-            aset = g.artifact_set if cr else ''
+            aset = g.artifact_set if (cr or g.artifact_set == 'Scroll') else ''
             ans.append((name, (round(b['er'], 6), weapon, cr, aset)))
         return tuple(ans)
 
@@ -254,14 +255,19 @@ DEFAULT_WEAPONS = {
     'Yelan': 'Favonius Warbow',
     'Xianyun': 'Favonius Codex',
     'Zhongli': 'Favonius Lance',
+    'Bennett': 'Sapwood Blade',
+    'Xiangling': '"The Catch"',
+    'Furina': 'Fleuve Cendre Ferryman',
+    'Mavuika': 'Tidal Shadow',
+    'Ayaka': 'Finale of the Deep',
 }
 SETS_BY_ELEMENT = {
-    CRYO: ['DDS', 'HotF', 'Starspark', 'ES', 'ATK2', 'NO', 'ToM', 'GD', 'MH', 'INS', 'EoSF'],
-    ELECTRO: ['DDS', 'HotF', 'ES', 'ATK2', 'NO', 'ToM', 'TF', 'GD', 'INS', 'EoSF'],
-    ANEMO: ['SP', 'HotF', 'VV', 'ES', 'ATK2', 'NO', 'ToM', 'GD', 'MH', 'INS', 'EoSF'],
-    HYDRO: ['HotF', 'ES', 'ToM', 'NO', 'ATK2', 'GD', 'INS', 'EoSF'],
-    PYRO: ['HotF', 'ES', 'ATK2', 'NO', 'ToM', 'GD', 'MH', 'INS', 'EoSF'],
-    GEO: ['ES', 'ToM', 'NO', 'HotF', 'ATK2', 'GD', 'INS', 'EoSF'],
+    CRYO: ['DDS', 'HotF', 'Starspark', 'ES', 'BS', 'WT', 'GT', 'Scroll', 'ATK2', 'NO', 'ToM', 'GD', 'MH', 'INS', 'EoSF'],
+    ELECTRO: ['DDS', 'HotF', 'ES', 'WT', 'GT', 'ATK2', 'NO', 'ToM', 'TF', 'GD', 'INS', 'EoSF'],
+    ANEMO: ['SP', 'HotF', 'VV', 'ES', 'WT', 'GT', 'ATK2', 'NO', 'ToM', 'GD', 'MH', 'INS', 'EoSF'],
+    HYDRO: ['HotF', 'ES', 'GT', 'WT', 'MH', 'Scroll', 'ToM', 'NO', 'ATK2', 'GD', 'INS', 'EoSF'],
+    PYRO: ['HotF', 'ES', 'WT', 'GT', 'Scroll', 'OC', 'ATK2', 'NO', 'ToM', 'GD', 'MH', 'INS', 'EoSF'],
+    GEO: ['ES', 'GT', 'Scroll', 'ToM', 'NO', 'HotF', 'ATK2', 'GD', 'INS', 'EoSF'],
 }
 # Starting points for these kits. The search can change the set and all three main stats.
 GEAR_STARTS = {
@@ -272,13 +278,18 @@ GEAR_STARTS = {
     'Xiao': ('ATK2', 'atk_pct', 'elemental', 'cr'),
     'Keqing': ('TF', 'atk_pct', 'elemental', 'cr'),
     'Yanfei': ('ATK2', 'atk_pct', 'elemental', 'cr'),
-    'Ganyu': ('ATK2', 'atk_pct', 'elemental', 'cr'),
+    'Ganyu': ('WT', 'atk_pct', 'elemental', 'cr'),
     'Chongyun': ('NO', 'atk_pct', 'elemental', 'cr'),
     'Yelan': ('EoSF', 'hp_pct', 'elemental', 'cr'),
     'Xianyun': ('NO', 'atk_pct', 'atk_pct', 'atk_pct'),
     'Zhongli': ('ES', 'hp_pct', 'hp_pct', 'cr'),
+    'Bennett': ('NO', 'er', 'hp_pct', 'cr'),
+    'Xiangling': ('EoSF', 'er', 'elemental', 'cr'),
+    'Furina': ('GT', 'er', 'hp_pct', 'cr'),
+    'Mavuika': ('Scroll', 'atk_pct', 'elemental', 'cr'),
+    'Ayaka': ('BS', 'atk_pct', 'elemental', 'cd'),
 }
-HP_DAMAGE_KITS = {'Hu Tao', 'Yelan', 'Zhongli'}
+HP_DAMAGE_KITS = {'Hu Tao', 'Yelan', 'Zhongli', 'Furina'}
 ATK_SUPPORT_KITS = {'Shenhe', 'Xianyun'}
 
 
@@ -363,7 +374,10 @@ def initial_gear(ctx):
         circ = 'hp_pct' if m.name == 'Vody' else 'em' if m.name == 'Sucrose' else 'cr'
         sands = 'er' if m.name in ('Faruzan', 'Diona') else stat
         aset, sands, goblet, circ = GEAR_STARTS.get(m.name, (aset, sands, stat, circ))
-        g = Gear(name, aset, sands, goblet, circ, {'er': 6 if ctx.uses_burst(m.name) else 0})
+        if m.name == 'Mavuika' and ctx.plan.carry_mode == 'Mavuika':
+            aset = 'OC'
+        needs_er = ctx.uses_burst(m.name) and character(m.name)['energy_cost'] > 0
+        g = Gear(name, aset, sands, goblet, circ, {'er': 6 if needs_er else 0})
         if m.name == 'Vody':
             g.rolls = {'hp_pct': min(10, budget(ctx.roll_budget)['max_per_type'])}
         elif m.name in HP_DAMAGE_KITS:
@@ -576,8 +590,17 @@ def search_gear(ctx, gear, sweeps=1, rolled=False):
                 if ctx.scenario.account
                 else weapons_for(n, m.signature, ctx.scenario.allow_battle_pass)
             )
-            set_pool = SETS_BY_ELEMENT[ELEMENT[n]] + (['RW'] if ctx.scenario.account else [])
-            sands = ['hp_pct', 'er', 'em'] if n == 'Vody' else ['atk_pct', 'em', 'er']
+            set_pool = list(SETS_BY_ELEMENT[ELEMENT[n]]) + (['RW'] if ctx.scenario.account else [])
+            wtype = character(n)['weapon_type']
+            if wtype not in ('bow', 'catalyst') and 'WT' in set_pool:
+                set_pool.remove('WT')
+            if n != 'Mavuika':
+                if 'OC' in set_pool:
+                    set_pool.remove('OC')
+                if 'Scroll' in set_pool:
+                    set_pool.remove('Scroll')
+            zero_energy = character(n)['energy_cost'] == 0
+            sands = ['hp_pct', 'er', 'em'] if n == 'Vody' else (['atk_pct', 'em'] if zero_energy else ['atk_pct', 'em', 'er'])
             goblets = ['hp_pct', 'em', 'elemental'] if n == 'Vody' else ['atk_pct', 'em', 'elemental']
             circlets = ['hp_pct', 'cr', 'cd'] if n == 'Vody' else ['atk_pct', 'cr', 'cd', 'em']
             if n in HP_DAMAGE_KITS:
@@ -590,8 +613,9 @@ def search_gear(ctx, gear, sweeps=1, rolled=False):
                 ('sands', sands),
                 ('goblet', goblets),
                 ('circlet', circlets),
-                ('er_rolls', [x for x in (0, 4, 8, 10) if x <= b['max_per_type']]),
             ]
+            if not zero_energy:
+                fields.append(('er_rolls', [x for x in (0, 4, 8, 10) if x <= b['max_per_type']]))
             for field, options in fields:
                 original = copy.deepcopy(gear[i])
                 best = copy.deepcopy(original)
@@ -604,19 +628,31 @@ def search_gear(ctx, gear, sweeps=1, rolled=False):
                         continue
                     if field == 'weapon' and not weapon_room(option, gear, i, ctx.scenario):
                         continue
-                    trial = copy.deepcopy(original)
-                    if field == 'er_rolls':
-                        trial.rolls['er'] = option
-                        quick_rolls(trial, ctx.roll_budget, name=n)
-                    else:
-                        setattr(trial, field, option)
-                    gear[i] = trial
-                    value = ctx.dps(gear)
-                    if value > field_best + 1e-5:
-                        field_best = value
-                        best_score = value
-                        best = copy.deepcopy(trial)
-                        changed = True
+                    candidates = [option]
+                    for cand in candidates:
+                        trial = copy.deepcopy(original)
+                        if field == 'er_rolls':
+                            trial.rolls['er'] = cand
+                            quick_rolls(trial, ctx.roll_budget, name=n)
+                        else:
+                            setattr(trial, field, cand)
+                        variants = [trial]
+                        if field == 'artifact_set' and cand in ('BS', 'OC', 'MH') and trial.circlet == 'cr':
+                            alt = copy.deepcopy(trial)
+                            alt.circlet = 'cd'
+                            variants.append(alt)
+                        if field == 'weapon' and cand.startswith('Favonius') and trial.circlet != 'cr':
+                            alt = copy.deepcopy(trial)
+                            alt.circlet = 'cr'
+                            variants.append(alt)
+                        for variant in variants:
+                            gear[i] = variant
+                            value = ctx.dps(gear)
+                            if value > field_best + 1e-5:
+                                field_best = value
+                                best_score = value
+                                best = copy.deepcopy(variant)
+                                changed = True
                 gear[i] = best
         if not changed:
             break

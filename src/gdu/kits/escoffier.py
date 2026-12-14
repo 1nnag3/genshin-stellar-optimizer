@@ -26,9 +26,14 @@ class EscoffierActions:
         """A4: a Skill or Burst hit starts (or refreshes) the Hydro/Cryo RES shred."""
         self.esc_shred_until = max(self.esc_shred_until, t + self.cfg['Escoffier']['passives']['a4_shred_s'])
 
+    def esc_c1_trigger(self, t):
+        if self.members['Escoffier'].cons >= 1 and all(ELEMENT[n] in (CRYO, HYDRO) for n in self.names):
+            self.esc_c1_until = max(self.esc_c1_until, t + self.cfg['Escoffier']['constellations']['c1_duration_s'])
+
     def esc_skill(self):
         t = self.now
         cfg = self.cfg['Escoffier']
+        self.esc_c1_trigger(t)
         if self.members['Escoffier'].cons >= 2:
             # C2: tapping the Skill gives 5 Cold Dish stacks for 15 s (a new tap resets them).
             self.esc_c2_stacks = cfg['constellations']['c2_stacks']
@@ -53,6 +58,7 @@ class EscoffierActions:
     def esc_burst(self):
         t = self.now
         cfg = self.cfg['Escoffier']
+        self.esc_c1_trigger(t)
         hit = t + cfg['timings']['burst_hit_s']
         self.add_hit(hit, 'Escoffier', 'Burst', TALENT, CRYO, 'burst', mv_atk=self.mv('Escoffier', 'burst'), apply_tag='esc_q')
         self.push(hit, self.esc_shred, hit)

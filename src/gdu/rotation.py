@@ -49,6 +49,11 @@ from .kits import (
     VodyActions,
     YaeActions,
     ZhongliActions,
+    BennettActions,
+    XianglingActions,
+    FurinaActions,
+    MavuikaActions,
+    AyakaActions,
 )
 
 # === Scenario & Plan ==========================================================
@@ -65,7 +70,7 @@ ENERGY_WEAPONS = {
 }
 
 # Cashflow Supervision is here because its ATK SPD changes Wriothesley's timeline.
-ENERGY_WEAPONS |= {'Cashflow Supervision', 'Beyond the Chrysalis', 'Exaiphanes Blade', 'Amenoma Kageuchi', 'Prototype Amber', 'Sacrificial Greatsword'}
+ENERGY_WEAPONS |= {'Cashflow Supervision', 'Beyond the Chrysalis', 'Exaiphanes Blade', 'Amenoma Kageuchi', 'Prototype Amber', 'Sacrificial Greatsword', 'Fleuve Cendre Ferryman'}
 
 
 WHEN_AVAILABLE = -1   # Plan.q_every: Burst whenever the Energy is there (the player's rule, 2026-11-27)
@@ -255,6 +260,9 @@ class Timeline:
         self.other_triggers: Dict[str, List[float]] = {}
         # Each character's Swirl triggers, ordinary and Stellar (Sunny Morning Sleep-In counts both).
         self.swirl_triggers: Dict[str, List[float]] = {}
+        self.scroll_reactions: List[Tuple[float, str, str, str, bool]] = []
+        self.nightsoul_windows: Dict[str, List[Tuple[float, float]]] = {}
+        self.nightsoul_consume: Dict[str, List[float]] = {}
 
     def finalize(self):
         keys = {
@@ -291,6 +299,14 @@ class Timeline:
             keys.update(('chongyun_skill_snapshot', 'chongyun_grand_skill'))
         if 'Zhongli' in self.names:
             keys.add('zhongli_empyrean_res')
+        if 'Xiangling' in self.names:
+            keys.update(('xiangling_burst_snapshot', 'xiangling_guoba_snapshot'))
+        if 'Mavuika' in self.names:
+            keys.update(('mavuika_def_shred', 'mavuika_c2_base_atk'))
+        if 'Furina' in self.names:
+            keys.add('furina_c2_hp')
+        if 'Ayaka' in self.names:
+            keys.update(('ayaka_burst_snapshot', 'ayaka_def_shred'))
         # One pass over the rows for every scalar column (same values as one list per key).
         klist = sorted(keys)
         # Each row merged over the defaults and read with one itemgetter (C-level), flattened straight into an array.
@@ -313,6 +329,8 @@ class Timeline:
             pkeys += ('er_bonus',)
         if 'Hu Tao' in self.names:
             pkeys += ('hu_tao_atk_ratio', 'hu_tao_c6', 'hu_tao_low_hp')
+        if 'Bennett' in self.names:
+            pkeys += ('bennett_field',)
         n = len(self.names)
         defaults = dict.fromkeys(pkeys, 0.)
         pick = operator.itemgetter(*pkeys)
@@ -373,6 +391,11 @@ class Simulator(
     KeqingActions,
     YelanActions,
     ZhongliActions,
+    BennettActions,
+    XianglingActions,
+    FurinaActions,
+    MavuikaActions,
+    AyakaActions,
 ):
     def __init__(
         self,
@@ -537,6 +560,7 @@ class Simulator(
         self.vody_horn_until = -1e9
         self.vody_shred_until = -1e9
         self.esc_shred_until = -1e9
+        self.esc_c1_until = -1e9
         self.esc_c2_stacks = 0
         self.esc_c2_until = -1e9
         self.esc_parfait_token = 0
@@ -592,6 +616,19 @@ class Simulator(
             self.yelan_init()
         if 'Zhongli' in self.members:
             self.zhongli_init()
+        self.party_hp = {n: 1.0 for n in self.names}
+        self.natlan_count = sum(n == 'Mavuika' for n in self.names)
+        self.fleuve_er_until = {}
+        if 'Bennett' in self.members:
+            self.bennett_init()
+        if 'Xiangling' in self.members:
+            self.xiangling_init()
+        if 'Furina' in self.members:
+            self.furina_init()
+        if 'Mavuika' in self.members:
+            self.mavuika_init()
+        if 'Ayaka' in self.members:
+            self.ayaka_init()
 
     # ---- helpers -------------------------------------------------------------
     def push(self, t: float, fn, *args):
@@ -650,6 +687,28 @@ class Simulator(
                 self.push(t, self.enlightenment_cast, name)
             if self.energy is not None and self.weapon.get(name) in ('Amenoma Kageuchi', 'Prototype Amber'):
                 self.push(t, self.weapon_cast_hook, name, ability)
+            if self.weapon.get(name) == 'Fleuve Cendre Ferryman' and ability in ('skill', 'coda', 'windborne'):
+                self.fleuve_er_until[name] = t + 5.0
+            if ability == 'heal' and 'Furina' in self.members and name not in ('Bennett', 'Furina', 'Hu Tao'):
+                if name in ('Xianyun', 'Escoffier', 'Qiqi'):
+                    for target in self.names:
+                        self.change_party_hp(target, 0.35, t, healer=name)
+                else:
+                    active = self.active_char(t)
+                    if active:
+                        self.change_party_hp(active, 0.25, t, healer=name)
+
+    def change_party_hp(self, target, delta, t, healer=None):
+        old = self.party_hp.get(target, 1.0)
+        raw_new = old + delta
+        new = min(1.0, max(0.0, raw_new))
+        self.party_hp[target] = new
+        if healer and healer != 'Furina' and 'Furina' in self.members and target == self.active_char(t) and raw_new > 1.0 + 1e-9:
+            self.furina_trigger_endless_waltz(t)
+        if abs(new - old) > 1e-9:
+            self.tl.hp_changes.setdefault(target, []).append(t)
+            if 'Furina' in self.members:
+                self.furina_on_hp_change(new - old, t)
 
     def enlightenment_cast(self, name):
         t = self.now
@@ -997,6 +1056,8 @@ class Simulator(
             # Escoffier A4 (kits/escoffier.py): Hydro/Cryo RES shred by the party's Hydro and Cryo member count.
             count = sum(ELEMENT[n] in (CRYO, HYDRO) for n in self.names)
             res += self.cfg['Escoffier']['passives']['a4_shred_by_hydro_cryo_count'][min(4, count)]
+        if 'Escoffier' in self.members and element == CRYO and t < self.esc_c1_until:
+            cd += self.cfg['Escoffier']['constellations']['c1_cryo_cd']
         vactive = 'Vody' in self.members and t < self.vody_until
         wandering = (self.vortex.active is not None and self.vortex.active.get('wandering', False)) or t < self.wandering_until
         if 'Vody' in self.members:
@@ -1081,6 +1142,29 @@ class Simulator(
             common += zl_dmg
             res += zl_res
             s['zhongli_empyrean_res'] = zl_emp_res
+        if 'Bennett' in self.members:
+            ben_field, ben_c6 = self.bennett_buffs(name, t, element, on_field)
+            s['bennett_field'] = ben_field
+            common += ben_c6
+        if 'Xiangling' in self.members:
+            xl_atk, xl_dmg, xl_res = self.xiangling_buffs(name, t, element, on_field)
+            atk += xl_atk
+            common += xl_dmg
+            res += xl_res
+        if 'Furina' in self.members:
+            fur_dmg, fur_c2_hp = self.furina_buffs(name, t)
+            common += fur_dmg
+            s['furina_c2_hp'] = fur_c2_hp
+        if 'Mavuika' in self.members:
+            mav_atk, mav_dmg, mav_def, mav_base = self.mavuika_buffs(name, t, on_field)
+            atk += mav_atk
+            common += mav_dmg
+            s['mavuika_def_shred'] = mav_def
+            s['mavuika_c2_base_atk'] = mav_base
+        if 'Ayaka' in self.members:
+            ay_dmg, ay_def = self.ayaka_buffs(name, t, element)
+            common += ay_dmg
+            s['ayaka_def_shred'] = ay_def
         s.update(
             stellar=stellar, atk=atk, em=em, cr=cr, cd=cd, stellar_cd=sc_cd,
             elevation=elev, res=res, common=common, dan_ratio=dan_ratio, dan_cap=dan_cap,
@@ -1116,6 +1200,10 @@ class Simulator(
             if self.chongyun_infuses(name, t):
                 element = CRYO
                 apply_tag = apply_tag or f'{name}_chongyun_infusion'
+        if kind == TALENT and group == 'na' and (element == NEUTRAL or overridable_infusion or element == CRYO) and 'Bennett' in self.members:
+            if name not in ('Hu Tao', 'Mavuika', 'Xiao', 'Cyno', 'Ganyu', 'Wriothesley', 'Chongyun') and self.bennett_infuses(name, t):
+                element = PYRO
+                apply_tag = apply_tag or f'{name}_bennett_infusion'
         self._cur = (name, label, kind)
         state = self._snapshot_state(t, element)
         states = [self.snapshot(n, t, element, state, record_sources=n == name) for n in self.names]
@@ -1123,6 +1211,10 @@ class Simulator(
         owner_idx = self.owner_id[name]
         if name == 'Ganyu' and getattr(self, '_ganyu_burst_snap_override', None) is not None:
             states[owner_idx] = dict(self._ganyu_burst_snap_override)
+        if name == 'Xiangling' and getattr(self, '_xiangling_guoba_snap_override', None) is not None:
+            states[owner_idx] = dict(self._xiangling_guoba_snap_override)
+        if name == 'Ayaka' and getattr(self, '_ayaka_burst_snap_override', None) is not None:
+            states[owner_idx] = dict(self._ayaka_burst_snap_override)
         snap = states[owner_idx]
         keqing_present = 'Keqing' in self.members
         if keqing_present:
@@ -1194,6 +1286,16 @@ class Simulator(
             self.pingmo_trigger(t, name, label, kind, group)
         if 'Zhongli' in self.members:
             self.zhongli_on_hit(t, name, label, kind)
+        if 'Mavuika' in self.members:
+            self.mavuika_on_hit(t, name, group, kind)
+        if self.natlan_count and element != NEUTRAL:
+            nb_cd = {1: 18.0, 2: 12.0}.get(self.natlan_count, 9.0)
+            if self.proc_ready('party', 'Nightsoul Burst', nb_cd - 1e-9, t):
+                for member_name in self.names:
+                    if self.artifact_profile.get(member_name) == 'Scroll':
+                        self.add_flat(t, member_name, 6.0, 'Scroll 2pc')
+                if 'Mavuika' in self.members:
+                    self.mavuika_on_nightsoul_burst(t)
         return row
 
     # ---- energy ------------------------------------------------------------------
@@ -1204,6 +1306,8 @@ class Simulator(
             bonus += self.keqing_er_bonus(name, t)
         if name == 'Xiao':
             bonus += self.xiao_offfield_er(name, t)
+        if t < self.fleuve_er_until.get(name, -float('inf')):
+            bonus += 0.32
         return bonus
 
     def gain_energy(self, name: str, base: float, source: str, is_particle: bool):
@@ -1363,8 +1467,12 @@ class Simulator(
             return False, None
         was_field = self.pole.field(t)
         ename = ELEMENT_NAMES[element].lower()
+        prior_aura = self.aura.element if self.aura.gauge > self.aura.rate * (t - self.aura.t) else None
         reaction, contributors = self.apply_aura(ename, row.get('aura_units', 1.), t, name)
         row['applied'] = 1.
+        if reaction and prior_aura:
+            in_ns = name == 'Mavuika' and self.mavuika_in_nightsoul(t)
+            self.tl.scroll_reactions.append((t, name, ename, prior_aura, in_ns))
         triggered = self.on_cryo_electro_reaction(t, name, reaction, row)
         if name == 'Sucrose' and reaction and (reaction == 'stellar_swirl' or reaction.startswith('swirl_')):
             self.suc_on_swirl(t, reaction)
@@ -1577,10 +1685,10 @@ class Simulator(
 _BASE_RANK = {
     "Qingping": 1,
     "Xianyun": 4,
-    "Yae": 0, "Odette": 1, "Alyosha": 2, "Diona": 2, "Escoffier": 2, "Shenhe": 2, "Zhongli": 2,
-    "Danica": 3, "CMC": 3, "Beidou": 3, "Tsaritsa": 4, "Faruzan": 4,
-    "Mitya": 5, "Valeriy": 5, "Pingmo": 5, "Vody": 6, "Sucrose": 6, "Qiqi": 7,
-    "Sandrone": 9, "Vesna": 9, "Wriothesley": 9, "Cyno": 9, "Mizuki": 9, "Xiao": 9,
+    "Yae": 0, "Odette": 1, "Alyosha": 2, "Diona": 2, "Escoffier": 2, "Shenhe": 2, "Zhongli": 2, "Furina": 2,
+    "Danica": 3, "CMC": 3, "Beidou": 3, "Tsaritsa": 4, "Faruzan": 4, "Bennett": 4,
+    "Mitya": 5, "Valeriy": 5, "Pingmo": 5, "Xiangling": 5, "Mavuika": 5, "Vody": 6, "Sucrose": 6, "Qiqi": 7,
+    "Sandrone": 9, "Vesna": 9, "Wriothesley": 9, "Cyno": 9, "Mizuki": 9, "Xiao": 9, "Ayaka": 9,
 }
 
 
@@ -1598,6 +1706,8 @@ def default_plan(members: Sequence[Member]) -> Plan:
         for name in LIYUE_CARRIES:
             if name in names:
                 return carry_plan(members, name)
+        if 'Ayaka' in names:
+            return carry_plan(members, 'Ayaka')
         if any(m.name == 'Pingmo' and m.cons >= 6 for m in members):
             return carry_plan(members, 'Pingmo')
         return Plan(order=default_order(names), ca_beams=[])
@@ -1624,20 +1734,21 @@ def mitya_plan(members: Sequence[Member]) -> Plan:
     return Plan(order=sorted(names, key=lambda n: rank.get(n, 5)), ca_beams=[], q_every=q_every, mitya_mode="overload", mitya_field_s=12., mitya_min_beacons=3)
 
 
-CARRY_PLAN_NAMES = ('Wriothesley', 'Cyno', 'CMC')
+CARRY_PLAN_NAMES = ('Wriothesley', 'Cyno', 'CMC', 'Mavuika', 'Ayaka')
 LIYUE_CARRIES = ('Hu Tao', 'Xiao', 'Keqing', 'Yanfei', 'Ganyu', 'Chongyun')
 
 
 def carry_plan(members: Sequence[Member], carry: str) -> Plan:
     """Supports set up, then Wriothesley, Cyno or the Cryo Traveler holds the field for carry_field_s."""
     names = [m.name for m in members]
-    q_every = {n: 0 if n == "Yae" else 2 if n == "Odette" else 1 for n in names}
+    q_every = {n: 0 if n in ("Yae", "Vody") else 2 if n == "Odette" else 1 for n in names}
     if carry == 'Mizuki' and 'Odette' in q_every:
         # Beside Mizuki, Odette starts out Bursting every rotation, as her Burst is the team's main Cryo (assumed starting
         # point; the rotation search also tries 0 and 2).
         q_every['Odette'] = 1
     order = sorted([n for n in names if n != carry], key=lambda n: _BASE_RANK.get(n, 5)) + [carry]
-    return Plan(order=order, ca_beams=[], q_every=q_every, carry_mode=carry, carry_field_s=15. if carry == 'Xiao' else 12.)
+    field_s = 15. if carry == 'Xiao' else 13.5 if carry == 'Ayaka' else 12.
+    return Plan(order=order, ca_beams=[], q_every=q_every, carry_mode=carry, carry_field_s=field_s)
 
 
 def mizuki_plan(members: Sequence[Member]) -> Plan:

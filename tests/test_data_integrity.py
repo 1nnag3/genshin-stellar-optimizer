@@ -31,7 +31,7 @@ def test_character_jsons_valid():
         assert data.get('element') in VALID_ELEMENTS, path.name
         assert data.get('weapon_type') in VALID_WEAPONS, path.name
         assert data['base']['atk'] > 0, path.name
-        assert data['energy_cost'] > 0, path.name
+        assert data['energy_cost'] >= 0, path.name
         assert data.get('source'), f'{path.name} missing source'
         assert data.get('confidence'), f'{path.name} missing confidence'
 

@@ -21,6 +21,7 @@ _TEAM_SETS = (
     ('HotF', '4pc Heart of the Furnace'),
     ('INS', '4pc Instructor'),
     ('ES', '4pc Empyrean Sojourn'),
+    ('Scroll', '4pc Scroll of the Hero of Cinder City'),
 )
 
 

@@ -50,7 +50,7 @@ class _LegacyRoster(MutableMapping[str, tuple[int, bool]]):
 OWNED = _LegacyRoster()
 TARGETS = {'Sandrone': 453764., 'Vesna': 399748.}
 FREE_FIXED = {'Qiqi', 'Diona', 'Alyosha', 'CMC', 'Faruzan', 'Valeriy', 'Beidou', 'Sucrose', 'Qingping', 'Yanfei', 'Chongyun',
-              'Keqing'}
+              'Keqing', 'Bennett', 'Xiangling'}
 PULLABLE = ('Danica', 'Tsaritsa', 'Mitya')
 # Standard-banner five-stars whose signature is a limited weapon: free at the constellation owned (never bought), but the
 # signature costs 1 gold like any other. Mizuki has been on the standard banner since 5.5.
@@ -76,7 +76,7 @@ MITYA_POOL = ('Odette', 'Yae', 'Alyosha', 'Qiqi', 'Diona', 'Danica', 'Tsaritsa',
 MIZUKI_POOL = ('Odette', 'CMC', 'Tsaritsa', 'Qiqi', 'Diona', 'Sucrose', 'Vody', 'Escoffier', 'Pingmo', 'Shenhe', 'Qingping')
 STELLAR_SWIRL_ENABLERS = frozenset({'Vesna', 'Odette', 'Sandrone', 'CMC'})
 SIGNATURE_CAN_BE_BOUGHT = {'Sandrone', 'Vesna', 'Odette', 'Yae', 'Vody', 'Danica', 'Tsaritsa', 'Mitya', 'Escoffier', 'Pingmo', 'Shenhe',
-                           'Hu Tao', 'Xiao', 'Yelan', 'Xianyun', 'Zhongli'}
+                           'Hu Tao', 'Xiao', 'Yelan', 'Xianyun', 'Zhongli', 'Furina', 'Mavuika', 'Ayaka'}
 
 
 def member_cost(name: str, cons: int, sig: bool, *, roster: dict[str, tuple[int, bool]] | None = None) -> int:
@@ -172,15 +172,15 @@ def minimum_gold(carry: str, trio: Tuple[str,...]) -> int:
 # Beidou shield. Sandrone, Odette, Tsaritsa, Mitya, Yae, Vesna, Cryo Traveler and Faruzan do neither.
 # Mizuki heals: a Snack from her Burst picked up below 70% HP heals instead of exploding (meropide). The damage model
 # assumes full HP, so her Snacks always explode there.
-PROTECTORS = frozenset({'Vody', 'Qiqi', 'Alyosha', 'Diona', 'Danica', 'Valeriy', 'Beidou', 'Mizuki', 'Escoffier', 'Xianyun', 'Zhongli'})
+PROTECTORS = frozenset({'Vody', 'Qiqi', 'Alyosha', 'Diona', 'Danica', 'Valeriy', 'Beidou', 'Mizuki', 'Escoffier', 'Xianyun', 'Zhongli', 'Bennett'})
 
 
 def has_protection(members) -> bool:
-    """True when the roster has a healer or shielder. Supply Yanfei's constellation to check her C4 shield."""
+    """True when the roster has a healer or shielder. Supply Yanfei's/Furina's constellation to check C4/C6."""
     for member in members:
         if isinstance(member, (tuple, list)):
             name, cons = member[:2]
-            if name in PROTECTORS or (name == 'Yanfei' and cons >= 4):
+            if name in PROTECTORS or (name == 'Yanfei' and cons >= 4) or (name == 'Furina' and cons >= 6):
                 return True
         elif member in PROTECTORS:
             return True

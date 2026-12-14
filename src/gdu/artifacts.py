@@ -5,10 +5,12 @@ from typing import Dict, List
 
 import numpy as np
 
-from .constants import ATTACK_TYPE, GROUP, NEUTRAL, TALENT
-from .data import artifacts as _artifacts
+from .constants import ATTACK_TYPE, ELEMENT_NAMES, GROUP, NEUTRAL, TALENT
+from .data import artifacts as _artifacts, character
 from .rotation import CRYO, ELEMENT, STELLAR, Timeline
 from .weapons import _ca_mask, casts, stellar_times, window_mask, zero_effects
+
+_ELEM_CODE = {name.lower(): code for code, name in ELEMENT_NAMES.items()}
 
 ROLL_TYPES = ["atk_pct", "cr", "cd", "em", "er"]
 SETS = list(_artifacts()["sets"].keys())
@@ -126,6 +128,33 @@ def set_effects(tl: Timeline, owner_idx: int, name: str, set_key: str, full_self
             out['cr'][mask] += p4['witch_cr']
     elif set_key == 'ES':
         out['talent'][own & (a['kind'] == TALENT) & np.isin(a['group'], (GROUP['skill'], GROUP['burst']))] += p4['skill_burst_dmg']
+    elif set_key == 'WT':
+        if character(name)['weapon_type'] in p4['weapon_types']:
+            ca = (a['group'] == GROUP['na']) & ((a.get('attack_type', 0.) == ATTACK_TYPE['charged']) | _ca_mask(tl.labels))
+            out['talent'][own & (a['kind'] == TALENT) & ca] += p4['ca_dmg']
+    elif set_key == 'BS':
+        if 'cryo_aura' in a:
+            out['cr'][own & (a['cryo_aura'] == 1.0)] += p4['cryo_cr']
+        sc = getattr(tl, 'scenario', None)
+        if sc is not None and getattr(sc, 'freezeable', False):
+            frozen = window_mask(t, getattr(tl, 'freeze_times', []), p4['frozen_duration_s'])
+            out['cr'][own & frozen] += p4['frozen_cr']
+    elif set_key == 'GT':
+        skill = own & (a['kind'] == TALENT) & (a['group'] == GROUP['skill'])
+        out['talent'][skill] += p4['skill_dmg_2pc'] + p4['skill_dmg_4pc']
+        offfield = (a['active_owner'] != owner_idx) if 'active_owner' in a else (a.get('onfield', np.ones(n)) == 0.)
+        out['talent'][skill & offfield] += p4['offfield_skill_dmg']
+    elif set_key == 'OC':
+        segs = getattr(tl, 'nightsoul_windows', {}).get(name, ())
+        if segs:
+            in_ns = np.zeros(n, dtype=bool)
+            for s0, s1 in segs:
+                in_ns |= (t >= s0) & (t < s1)
+            onfield = (a['active_owner'] == owner_idx) if 'active_owner' in a else (a.get('onfield', np.zeros(n)) == 1.)
+            out['common'][own & in_ns & onfield] += p4['nightsoul_onfield_dmg']
+        consumes = getattr(tl, 'nightsoul_consume', {}).get(name, ())
+        if consumes:
+            out['cr'][own & window_mask(t, consumes, p4['duration_s'])] += p4['cr']
     return out
 
 
@@ -203,4 +232,33 @@ def team_set_effects(tl: Timeline, gear) -> Dict[str, np.ndarray]:
     if "ES" in sets:
         elem_mask = (a["element"] != NEUTRAL) if "element" in a else np.ones(n, dtype=bool)
         out["es_enlightened"] = sets["ES"]["piece4"]["enlightened_elemental_dmg"] * (sojourn & elem_mask)
+    if "Scroll" in sets and "element" in a:
+        p4 = sets["Scroll"]["piece4"]
+        scroll_holders = {name for i, name in enumerate(tl.names) if gear[i].artifact_set == "Scroll"}
+        scroll_dmg = np.zeros(n)
+        if scroll_holders:
+            rxns = getattr(tl, "scroll_reactions", ())
+            by_elem_base: Dict[int, List[float]] = {}
+            by_elem_ns: Dict[int, List[float]] = {}
+            for rt, r_owner, e1, e2, in_ns in rxns:
+                if r_owner not in scroll_holders:
+                    continue
+                for ename in (e1, e2):
+                    code = _ELEM_CODE.get(ename)
+                    if code is None or code == NEUTRAL:
+                        continue
+                    by_elem_base.setdefault(code, []).append(rt)
+                    if in_ns:
+                        by_elem_ns.setdefault(code, []).append(rt)
+            for code in set(by_elem_base) | set(by_elem_ns):
+                emask = a["element"] == code
+                if not np.any(emask):
+                    continue
+                b = np.zeros(n)
+                if code in by_elem_base:
+                    b += p4["team_dmg"] * window_mask(t, by_elem_base[code], p4["duration_s"])
+                if code in by_elem_ns:
+                    b += p4["nightsoul_extra_dmg"] * window_mask(t, by_elem_ns[code], p4["nightsoul_duration_s"])
+                scroll_dmg = np.where(emask, np.maximum(scroll_dmg, b), scroll_dmg)
+        out["scroll_dmg"] = scroll_dmg
     return out

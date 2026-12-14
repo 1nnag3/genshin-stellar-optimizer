@@ -81,7 +81,7 @@ def real_play_overhead(team_type='stellar'):
 REAL_PLAY = real_play_overhead()
 DISPLAY = {'CMC': 'Cryo Traveler', 'Vody': 'Vodyanitsa (Vody)'}
 SHORT_DISPLAY = {'CMC': 'Cryo Traveler', 'Vody': 'Vody'}
-CARRY_PRIORITY = ('Sandrone', 'Vesna', 'Tsaritsa', 'Mitya', 'Mizuki', 'Wriothesley', 'Cyno') + LIYUE_CARRIES + ('CMC',)
+CARRY_PRIORITY = ('Sandrone', 'Vesna', 'Tsaritsa', 'Mitya', 'Mizuki', 'Wriothesley', 'Cyno', 'Ayaka') + LIYUE_CARRIES + ('Mavuika', 'CMC')
 DEFAULT_STARTER = ('Sandrone', 'Odette', 'Yae', 'Vody')
 _MINOR_WORDS = frozenset({'of', 'in', 'the', 'to', 'and', 'for', 'on', 'with', 'from'})
 
@@ -421,7 +421,7 @@ def carry_start_plan(mem):
         return mizuki_plan(mem)
     if 'Mitya' in names:
         return mitya_plan(mem)
-    for c in ('Wriothesley', 'Cyno'):
+    for c in ('Wriothesley', 'Cyno', 'Ayaka'):
         if c in names:
             return carry_plan(mem, c)
     if 'Tsaritsa' in names:
@@ -431,6 +431,8 @@ def carry_start_plan(mem):
             return carry_plan(mem, carry)
     if any(m.name == 'Pingmo' and m.cons >= 6 for m in mem):
         return carry_plan(mem, 'Pingmo')
+    if 'Mavuika' in names:
+        return carry_plan(mem, 'Mavuika')
     if 'CMC' in names:
         return carry_plan(mem, 'CMC')
     if 'Yelan' in names:

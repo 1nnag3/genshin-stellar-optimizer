@@ -275,6 +275,69 @@
    },
    "source": "Gachabase v7.3.50 D49994921 (https://gi.gachabase.net/artifacts/15050/beta?lang=en)",
    "confidence": "beta_datamine: 2pc ER +20%; 4pc Skill & Burst DMG +25%, and Skill/Burst hits grant nearby Enlightened party members +30% All Elemental DMG Bonus for 10s (works off-field, non-stacking)."
+  },
+  "WT": {
+   "name": "Wanderer's Troupe",
+   "piece2": {
+    "em": 80.0
+   },
+   "piece4": {
+    "ca_dmg": 0.35,
+    "weapon_types": [
+     "bow",
+     "catalyst"
+    ]
+   },
+   "source": "KQM TCL, https://library.keqingmains.com/equipment/artifacts#wanderers-troupe",
+   "confidence": "verified_live: 2pc EM +80; 4pc Charged Attack DMG +35% for Bow and Catalyst wielders."
+  },
+  "BS": {
+   "name": "Blizzard Strayer",
+   "piece2": {
+    "cryo": 0.15
+   },
+   "piece4": {
+    "cryo_cr": 0.2,
+    "frozen_cr": 0.2,
+    "frozen_duration_s": 3.5
+   },
+   "source": "KQM TCL, https://library.keqingmains.com/equipment/artifacts#blizzard-strayer",
+   "confidence": "verified_live: 2pc Cryo DMG +15%; 4pc +20% CRIT Rate against Cryo-affected enemies, plus +20% more if Frozen (when scenario.freezeable is True)."
+  },
+  "GT": {
+   "name": "Golden Troupe",
+   "piece2": {},
+   "piece4": {
+    "skill_dmg_2pc": 0.2,
+    "skill_dmg_4pc": 0.25,
+    "offfield_skill_dmg": 0.25
+   },
+   "source": "KQM TCL, https://library.keqingmains.com/equipment/artifacts#golden-troupe",
+   "confidence": "verified_live: 2pc Skill DMG +20%; 4pc Skill DMG +25%, plus +25% additional while off-field (+70% total off-field)."
+  },
+  "Scroll": {
+   "name": "Scroll of the Hero of Cinder City",
+   "piece2": {},
+   "piece4": {
+    "nightsoul_burst_energy": 6.0,
+    "team_dmg": 0.12,
+    "nightsoul_extra_dmg": 0.28,
+    "duration_s": 15.0,
+    "nightsoul_duration_s": 20.0
+   },
+   "source": "KQM TCL, https://library.keqingmains.com/equipment/artifacts#scroll-of-the-hero-of-cinder-city",
+   "confidence": "verified_live: 2pc restores 6 Energy on Nightsoul Burst; 4pc grants +12% DMG (+28% more in Nightsoul's Blessing = +40%) to elements involved in the wearer's reaction (non-stacking)."
+  },
+  "OC": {
+   "name": "Obsidian Codex",
+   "piece2": {},
+   "piece4": {
+    "nightsoul_onfield_dmg": 0.15,
+    "cr": 0.4,
+    "duration_s": 6.0
+   },
+   "source": "KQM TCL, https://library.keqingmains.com/equipment/artifacts#obsidian-codex",
+   "confidence": "verified_live: 2pc DMG +15% on-field in Nightsoul's Blessing; 4pc CRIT Rate +40% for 6s after consuming Nightsoul points on-field."
   }
  },
  "not_modeled": {},

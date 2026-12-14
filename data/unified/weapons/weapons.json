@@ -329,6 +329,74 @@
    },
    "source": "Gachabase 7.3.50 D49994921 (unnamed 7.4 beta polearm): https://gi.gachabase.net/weapons/13519/weapon-polearm/beta?lang=en",
    "confidence": "beta_datamine: R1-R5 verified (16/20/24/28/32% HP; 0.7/0.875/1.05/1.225/1.4% DMG per 1,000 Max HP up to 28/35/42/49/56%, x1.5 if Liyue, 20s after Shield)"
+  },
+  "Splendor of Tranquil Waters": {
+   "id": 11513,
+   "type": "sword",
+   "star": 5,
+   "base": 542,
+   "sub": [
+    "cd",
+    0.882
+   ],
+   "owner": "Furina",
+   "refinement": 1,
+   "effect": {
+    "skill_dmg_per_stack": 0.08,
+    "skill_max_stacks": 3,
+    "hp_per_stack": 0.14,
+    "hp_max_stacks": 2,
+    "duration_s": 6.0,
+    "icd_s": 0.2
+   },
+   "source": "Gachabase 11513; KQM TCL",
+   "confidence": "verified_live: +8% Skill DMG per own HP change (max 3) and +14% Max HP per ally HP change (max 2) for 6s at R1."
+  },
+  "A Thousand Blazing Suns": {
+   "id": 12514,
+   "type": "claymore",
+   "star": 5,
+   "base": 741,
+   "sub": [
+    "cr",
+    0.11
+   ],
+   "owner": "Mavuika",
+   "refinement": 1,
+   "effect": {
+    "brilliance_cd": 0.2,
+    "brilliance_atk_pct": 0.28,
+    "duration_s": 6.0,
+    "extend_s": 2.0,
+    "max_extend_s": 6.0,
+    "extend_icd_s": 1.0,
+    "cd_s": 10.0,
+    "nightsoul_mult": 1.75
+   },
+   "source": "Gachabase 12514; KQM TCL",
+   "confidence": "verified_live: Scorching Brilliance (+20% CD, +28% ATK for 6s, +2s up to +6s on Elemental NA/CA, x1.75 in Nightsoul's Blessing, 10s CD) at R1."
+  },
+  "Mistsplitter Reforged": {
+   "id": 11509,
+   "type": "sword",
+   "star": 5,
+   "base": 674,
+   "sub": [
+    "cd",
+    0.441
+   ],
+   "owner": "Ayaka",
+   "refinement": 1,
+   "effect": {
+    "elemental": 0.12,
+    "emblem_1": 0.08,
+    "emblem_2": 0.16,
+    "emblem_3": 0.28,
+    "na_duration_s": 5.0,
+    "burst_duration_s": 10.0
+   },
+   "source": "Gachabase 11509; KQM TCL",
+   "confidence": "verified_live: +12% All Elemental DMG; 1/2/3 Mistsplitter's Emblem stacks grant +8/16/28% wearer-element DMG (5s on Elemental NA, 10s on Burst cast, and while Energy < 100%) at R1."
   }
  },
  "alternatives": [
@@ -1356,20 +1424,6 @@
    "confidence": "Fandom R1 text; conditions outside this archetype are left out"
   },
   {
-   "name": "A Thousand Blazing Suns",
-   "type": "claymore",
-   "star": 5,
-   "base": 741,
-   "sub": [
-    "cr",
-    0.11
-   ],
-   "class": "limited_5star",
-   "effect": {},
-   "refinement": 1,
-   "confidence": "Fandom R1 text; conditions outside this archetype are left out"
-  },
-  {
    "name": "Azurelight",
    "type": "sword",
    "star": 5,
@@ -1399,36 +1453,6 @@
    ],
    "class": "limited_5star",
    "effect": {},
-   "refinement": 1,
-   "confidence": "Fandom R1 text; conditions outside this archetype are left out"
-  },
-  {
-   "name": "Splendor of Tranquil Waters",
-   "type": "sword",
-   "star": 5,
-   "base": 542,
-   "sub": [
-    "cd",
-    0.882
-   ],
-   "class": "limited_5star",
-   "effect": {},
-   "refinement": 1,
-   "confidence": "Fandom R1 text; conditions outside this archetype are left out"
-  },
-  {
-   "name": "Mistsplitter Reforged",
-   "type": "sword",
-   "star": 5,
-   "base": 674,
-   "sub": [
-    "cd",
-    0.441
-   ],
-   "class": "limited_5star",
-   "effect": {
-    "elemental": 0.12
-   },
    "refinement": 1,
    "confidence": "Fandom R1 text; conditions outside this archetype are left out"
   },
@@ -1636,6 +1660,38 @@
    "class": "weapon_banner_4star",
    "refinement": 1,
    "confidence": "Gachabase v7.2.51 R1 text, retrieved 2026-11-09. Weapon-banner exclusive: allowed at R1 for the 8-gold targets only (user's rule)."
+  },
+  {
+   "name": "Sapwood Blade",
+   "type": "sword",
+   "star": 4,
+   "base": 565,
+   "sub": [
+    "er",
+    0.306
+   ],
+   "class": "craftable",
+   "effect": {},
+   "source": "KQM TCL, https://library.keqingmains.com/equipment/weapons/swords#sapwood-blade",
+   "confidence": "verified_live: craftable 4-star sword (565 Base ATK, 30.6% ER); Dendro-reaction Leaf of Consciousness EM passive has no trigger outside Dendro."
+  },
+  {
+   "name": "Fleuve Cendre Ferryman",
+   "type": "sword",
+   "star": 4,
+   "base": 510,
+   "sub": [
+    "er",
+    0.459
+   ],
+   "class": "fishing",
+   "effect": {
+    "skill_cr": 0.16,
+    "cast_er": 0.32,
+    "duration_s": 5.0
+   },
+   "source": "KQM TCL, https://library.keqingmains.com/equipment/weapons/swords#fleuve-cendre-ferryman",
+   "confidence": "verified_live: R5 fishing 4-star sword (+16% Skill CRIT Rate; +32% ER for 5s after casting Elemental Skill)."
   }
  ],
  "excluded_examples": {

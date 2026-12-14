@@ -34,3 +34,8 @@ from .xiao import XiaoActions
 from .ganyu import GanyuActions
 from .chongyun import ChongyunActions
 from .zhongli import ZhongliActions
+from .bennett import BennettActions
+from .xiangling import XianglingActions
+from .furina import FurinaActions
+from .mavuika import MavuikaActions
+from .ayaka import AyakaActions

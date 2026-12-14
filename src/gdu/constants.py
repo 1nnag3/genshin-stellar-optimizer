@@ -26,6 +26,7 @@ ELEMENT = {
     'Qingping': CRYO,
     'Chongyun': CRYO,
     'Ganyu': CRYO,
+    'Ayaka': CRYO,
     # Electro
     'Danica': ELECTRO,
     'Yae': ELECTRO,
@@ -46,9 +47,13 @@ ELEMENT = {
     'Vody': HYDRO,
     'Pingmo': HYDRO,
     'Yelan': HYDRO,
+    'Furina': HYDRO,
     # Pyro
     'Hu Tao': PYRO,
     'Yanfei': PYRO,
+    'Bennett': PYRO,
+    'Xiangling': PYRO,
+    'Mavuika': PYRO,
     # Geo
     'Zhongli': GEO,
 }

@@ -1,0 +1,93 @@
+{
+ "name": "Mavuika",
+ "element": "pyro",
+ "weapon_type": "claymore",
+ "rarity": 5,
+ "game_id": 10000106,
+ "signature": "A Thousand Blazing Suns",
+ "source": "Gachabase 10000106; KQM TCL (https://library.keqingmains.com/characters/pyro/mavuika); repo src/gdu/mavuika.py and src/gdu/teams/standard.py",
+ "confidence": "verified_live: Lv90 stats, Lv10 multipliers, Fighting Spirit scaling, Nightsoul Burst A1, Kiongozi A4, and C1-C6 verified; off-field Ring and Flamestrider C8F frame intervals match the repo standard Mavuika model.",
+ "base": {"hp": 12552, "atk": 359, "def": 792},
+ "ascension": {"stat": "cd", "value": 0.384},
+ "energy_cost": 0,
+ "burst_cd": 18.0,
+ "skill_cd": 15.0,
+ "talents_lv10": {
+  "na_1": 1.132,
+  "na_2": 1.169,
+  "na_3": 1.383,
+  "na_4": 1.378,
+  "na_5": 1.799,
+  "skill_init": 1.339,
+  "ring": 2.304,
+  "bike_ca": 1.955,
+  "bike_ca_final": 2.72,
+  "burst": 8.006,
+  "burst_per_fs": 0.029,
+  "ca_per_fs": 0.0102,
+  "na_per_fs": 0.0051
+ },
+ "talent_group": {
+  "na_1": "skill",
+  "na_2": "skill",
+  "na_3": "skill",
+  "na_4": "skill",
+  "na_5": "skill",
+  "skill_init": "skill",
+  "ring": "skill",
+  "bike_ca": "skill",
+  "bike_ca_final": "skill",
+  "burst": "burst",
+  "burst_per_fs": "burst",
+  "ca_per_fs": "burst",
+  "na_per_fs": "burst"
+ },
+ "skill": {
+  "ring_duration_s": 12.0,
+  "c1_ring_duration_s": 15.0,
+  "ring_interval_s": 2.0,
+  "ring_first_tick_s": 1.7,
+  "particles": 5.0,
+  "spirit_per_tick": 10.0,
+  "spirit_per_na": 1.5,
+  "spirit_na_icd_s": 0.1
+ },
+ "burst": {
+  "min_spirit": 100.0,
+  "max_spirit": 200.0,
+  "crucible_s": 7.0,
+  "aura_units": 2.0
+ },
+ "passives": {
+  "a1_atk_pct": 0.30,
+  "a1_duration_s": 10.0,
+  "a4_dmg_per_fs": 0.002,
+  "a4_dmg_cap": 0.40,
+  "a4_duration_s": 20.0
+ },
+ "constellations": {
+  "c1_spirit_mult": 1.25,
+  "c1_atk_pct": 0.40,
+  "c1_atk_duration_s": 8.0,
+  "c2_base_atk": 200.0,
+  "c2_ring_def_shred": 0.20,
+  "c2_na_atk": 0.60,
+  "c2_ca_atk": 0.90,
+  "c2_burst_atk": 1.20,
+  "c3_target": "burst",
+  "c4_extra_dmg": 0.10,
+  "c5_target": "skill",
+  "c6_ring_extra_atk": 2.00,
+  "c6_scorching_atk": 5.00,
+  "c6_scorching_interval_s": 3.0
+ },
+ "timings": {
+  "skill_s": 0.42,
+  "skill_hit_s": 0.17,
+  "burst_s": 0.91,
+  "burst_hit_s": 0.70,
+  "ca_interval_s": 0.72,
+  "ca_final_s": 0.55
+ },
+ "notes": "Uses Fighting Spirit (0-200) instead of Energy (starts at 200 if start_full_energy=True, else 0 in Stygian). In support/sub-DPS mode (another carry leading), casts Q (Sunfell Slice + A4 Kiongozi active DMG buff) when Fighting Spirit >= 100 then Tap E (Ring of Searing Radiance, 1U Pyro every 2s, 5 Pyro particles, triggers Scroll of the Hero of Cinder City and C2 -20% DEF shred). In carry_mode='Mavuika', runs Q -> Flamestrider C8F Charged Attack combo during the 7s Crucible window."
+}

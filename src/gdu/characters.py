@@ -37,7 +37,7 @@ def char_gold(name: str, cons: int, signature: bool) -> int:
         if cons not in (2, 6) or signature:
             raise ValueError("Alyosha is only allowed at C2 or C6 R0")
         return 0
-    if name in ('Faruzan', 'Diona', 'Beidou', 'Sucrose', 'Qingping', 'Yanfei', 'Chongyun'):
+    if name in ('Faruzan', 'Diona', 'Beidou', 'Sucrose', 'Qingping', 'Yanfei', 'Chongyun', 'Bennett', 'Xiangling'):
         if cons != 6 or signature:
             raise ValueError(f"{name} is only allowed at C6 R0")
         return 0
@@ -110,7 +110,7 @@ def violations(members: Sequence[Tuple[str, int, bool]], budget: int = BUDGET) -
 def member_options(name: str, budget: int) -> List[Tuple[str, int, bool]]:
     if name == 'Keqing':
         return [(name, 0, False)]
-    if name in ("Alyosha", 'CMC', 'Faruzan', 'Qiqi', 'Diona', 'Qingping', 'Yanfei', 'Chongyun'):
+    if name in ("Alyosha", 'CMC', 'Faruzan', 'Qiqi', 'Diona', 'Qingping', 'Yanfei', 'Chongyun', 'Bennett', 'Xiangling'):
         return [(name, 6, False)]
     if name == "Yae":
         return [(name, 1, False), (name, 1, True)]

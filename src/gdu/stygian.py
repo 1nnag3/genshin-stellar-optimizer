@@ -419,6 +419,15 @@ _CLEAVE_ATTACKS = frozenset({
     'Yelan: Lingering Lifeline', 'Yelan: Depth-Clarion Dice', 'Yelan: Breakthrough Barb', 'Yelan: Exquisite Breakthrough Barb', 'Yelan: C2 Exquisite Breakthrough Barb',
     'Zhongli: Dominus Lapidis (Hold)', 'Zhongli: Dominus Lapidis (Stele)', 'Zhongli: Stone Stele Resonance',
     'Zhongli: Planet Befall', 'Zhongli: Empyrean Resonance', 'Zhongli: Splendorous Heavens',
+    'Bennett: Fantastic Voyage',
+    'Xiangling: Guoba Attack', 'Xiangling: Pyronado', 'Xiangling: Pyronado Swing 1', 'Xiangling: Pyronado Swing 2', 'Xiangling: Pyronado Swing 3',
+    'Furina: Ousia Bubble', 'Furina: Let the People Rejoice',
+    'Mavuika: The Named Moment', 'Mavuika: Searing Radiance', 'Mavuika: Searing Radiance (C6)',
+    'Mavuika: Sunfell Slice', 'Mavuika: Flamestrider Charged Spin', 'Mavuika: Flamestrider Finisher',
+    'Mavuika: Scorching Ring of Searing Radiance',
+    'Ayaka: Kamisato Art: Hyouka', 'Ayaka: Soumetsu Cut', 'Ayaka: Soumetsu Mini Cut',
+    'Ayaka: Soumetsu Bloom', 'Ayaka: Soumetsu Mini Bloom',
+    'Ayaka: Charged Attack 1', 'Ayaka: Charged Attack 2', 'Ayaka: Charged Attack 3',
 })
 _BLUNT_ATTACKS = frozenset({
     'Beidou: Tidecaller', 'Wriothesley: Luster: Vaulting Fist', 'Wriothesley: Rebuke: Vaulting Fist',
@@ -430,6 +439,7 @@ _BLUNT_ATTACKS = frozenset({
     'Yanfei: Charged Attack (3 seals)', 'Yanfei: Charged Attack (4 seals)',
     'Yanfei: Signed Edict', 'Yanfei: Done Deal', 'Yanfei: Blazing Eye',
     'Zhongli: Dominus Lapidis (Hold)', 'Zhongli: Planet Befall', 'Zhongli: Empyrean Resonance', 'Zhongli: Splendorous Heavens',
+    'Mavuika: Sunfell Slice', 'Mavuika: Flamestrider Charged Spin', 'Mavuika: Flamestrider Finisher',
 })
 
 
