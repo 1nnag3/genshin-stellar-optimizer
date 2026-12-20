@@ -128,7 +128,8 @@
     "spark_on_normal_attack": true,
     "on_field_only": false
    },
-   "confidence": "beta_datamine v7.2.51: Skill, Burst or Normal Attack each give a Starspark. on_field_only false since 2026-11-12: a leak correction the user passed on (Clockworkprincess, labelled Reliable) says the 4-piece works off field in both beta versions, and Gachabase's current text only drains Starsparks while on the field. It was true from 2026-11-09, read from a beta diff that removed the sentence 'This effect remains active even when the equipping character is off-field'."
+   "source": "gachabase_live_7.3 (v7.3.0 Rev. 49815652)",
+   "confidence": "verified_live: Skill, Burst, or Normal Attack grants 1 Starspark (max 2); +20% CRIT Rate on Cryo DMG and +20% more if that Cryo DMG is Stellar Glimmer reaction DMG; drains 1 Starspark per 3s while on-field (works off-field)."
   },
   "ToM": {
    "name": "Tenacity of the Millelith",

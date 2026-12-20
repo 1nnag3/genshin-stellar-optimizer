@@ -26,7 +26,7 @@ SCENARIOS = {
  'fav_seed_2': replace(BASELINE, name='fav_seed_2', fav_mode='seeded', seed=2),
  'fav_seed_3': replace(BASELINE, name='fav_seed_3', fav_mode='seeded', seed=3),
  'accolades_plus_share': replace(BASELINE, name='accolades_plus_share', accolade='share_plus_triple'),
- 'tsaritsa_a4_all_ssw': replace(BASELINE, name='tsaritsa_a4_all_ssw', tsaritsa_swirl_a4='all_stellar'),
+ 'tsaritsa_a4_reaction_only': replace(BASELINE, name='tsaritsa_a4_reaction_only', tsaritsa_swirl_a4='reaction_only'),
  'lament_off': replace(BASELINE, name='lament_off', lament='off'),
  'lament_cumulative': replace(BASELINE, name='lament_cumulative', lament='cumulative'),
  'polestar_6s': replace(BASELINE, name='polestar_6s', field_duration=6.),

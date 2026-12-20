@@ -57,17 +57,22 @@
    ],
    "owner": "Tsaritsa",
    "refinement": 1,
-   "confidence": "beta_datamine",
+   "source": "gachabase_live_7.3 (v7.3.0 Rev. 49815652)",
+   "confidence": "verified_live",
    "effect": {
     "cast_atk_pct": 0.4,
+    "cast_atk_pct_step": 0.12,
     "cast_stellar_cd": 0.4,
+    "cast_stellar_cd_step": 0.12,
     "base_duration_s": 6.0,
     "extend_s": 3.0,
+    "extend_icd_s": 0.1,
     "extend_max": 8,
     "energy": 10,
+    "energy_step": 0.5,
     "energy_icd": 18.0
    },
-   "revision_note": "2026-11-23: 7.3 beta V4 (2026-11-23; values checked against Gachabase raw params, build D49468064, the same day): Energy restoration cooldown 15 s -> 18 s."
+   "revision_note": "2026-11-23: 7.3 beta V4 (build D49468064): Energy restoration cooldown 15 s -> 18 s. 2026-12-19: verified live v7.3.0 Rev. 49815652 (gi.gachabase.net): R1 40%/40%/10 Energy (18 s ICD, 0.1 s extension ICD); R5 88%/88%/12 Energy (+12% ATK/CD and +0.5 Energy per refinement)."
   },
   "Torrents of Spring": {
    "id": 12517,
@@ -80,7 +85,8 @@
    ],
    "owner": "Danica",
    "refinement": 1,
-   "confidence": "beta_datamine",
+   "source": "gachabase_live_7.3 (v7.3.0 Rev. 49815652)",
+   "confidence": "verified_live",
    "effect": {
     "atk_pct": 0.16,
     "decree_stellar_active": 0.2,
@@ -1482,13 +1488,14 @@
     0.413
    ],
    "class": "event",
-   "r5_inferred": true,
+   "r5_inferred": false,
    "effect": {
     "skill_em_stack": 104,
     "max_stacks": 2,
     "duration_s": 12.0
    },
-   "confidence": "Gachabase beta v7.2.51 (ID 11438), R1 text: EM +52 for 12 s after Elemental Skill use, max 2 stacks with independent durations. R5 taken as twice R1. Event weapon per the user."
+   "source": "gachabase_live_7.3 (ID 11438, v7.1.0 Rev. 48533839)",
+   "confidence": "verified_live: R1 +52 EM / R5 +104 EM for 12 s after Elemental Skill use, max 2 independent stacks."
   },
   {
    "name": "Blazing Lionfang",
@@ -1500,7 +1507,7 @@
     0.459
    ],
    "class": "event",
-   "r5_inferred": true,
+   "r5_inferred": false,
    "effect": {
     "offfield_atk_pct": 0.4,
     "offfield_s": 5.0,
@@ -1508,7 +1515,8 @@
     "switch_proc_atk": 5.6,
     "switch_proc_cd_s": 14.0
    },
-   "confidence": "Gachabase beta v7.2.54 (D49700932, ID 12438): free 7.3 event 4-star claymore (Song of Our Covenant). The page shows R1: +20% ATK after >=5s off-field, canceled after >10s on-field; switch-in AoE 280% ATK, 14s CD. R5 values (+40%, 560%) are inferred at the usual +25% of R1 per refinement. The switch-in proc is omitted like other minor weapon procs, so the weapon scores as a lower bound."
+   "source": "gachabase_live_7.3 (ID 12438, v7.3.0 Rev. 49815652)",
+   "confidence": "verified_live: free 7.3 event 4-star claymore (Song of Our Covenant). R1 +20% ATK / 280% AoE, R5 +40% ATK / 560% AoE after >=5s off-field, canceled after >10s on-field, 14s proc CD. Switch-in proc omitted like other minor weapon procs."
   },
   {
    "name": "Primordial Jade Cutter",
@@ -1568,7 +1576,8 @@
    },
    "class": "weapon_banner_4star",
    "refinement": 1,
-   "confidence": "Gachabase v7.2.51 R1 text, retrieved 2026-11-09. Weapon-banner exclusive: allowed at R1 for the 8-gold targets only (user's rule)."
+   "source": "gachabase_live_7.3 (ID 15437, v7.1.0 Rev. 48533839)",
+   "confidence": "verified_live: R1 +20% ER, 3 Skill/Burst hits (0.03s ICD) grant party +24% Stellar Glimmer DMG for 12s (R5: 40% ER / 48%). Weapon-banner exclusive."
   },
   {
    "name": "New Bough",

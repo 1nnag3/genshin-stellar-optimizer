@@ -29,15 +29,17 @@ from gdu.rotation import BASELINE, WHEN_AVAILABLE, Member, Plan, Simulator, carr
 
 
 def test_tsaritsa_love_post_seal_sharing_and_c6_triumph():
-    # C6 Love Triumph gets 2.0x multiplier compared to C5.
+    # Live C6 Love keeps regular unsealing Triumph at 1.0x and adds an extra 2.0x C6 Triumph on swap-out after Skill.
     m5 = sorted([Member('Odette', 2), Member('Sandrone', 2, True), Member('Tsaritsa', 5), Member('Yae', 1)], key=lambda m: m.name)
     m6 = sorted([Member('Odette', 2), Member('Sandrone', 2, True), Member('Tsaritsa', 6), Member('Yae', 1)], key=lambda m: m.name)
     tl5 = simulate(m5, default_plan(m5), BASELINE)
     tl6 = simulate(m6, default_plan(m6), BASELINE)
     i5 = [i for i, l in enumerate(tl5.labels) if l == 'Tsaritsa: Palestar Edict: Triumph']
     i6 = [i for i, l in enumerate(tl6.labels) if l == 'Tsaritsa: Palestar Edict: Triumph']
-    assert i5 and i6
-    assert tl6.arrays['mv_atk'][i6[0]] == pytest.approx(2.0 * tl5.arrays['mv_atk'][i5[0]])
+    c6 = [i for i, l in enumerate(tl6.labels) if l == 'Tsaritsa: C6 Palestar Edict: Triumph']
+    assert i5 and i6 and c6
+    assert tl6.arrays['mv_atk'][i6[0]] == pytest.approx(tl5.arrays['mv_atk'][i5[0]])
+    assert tl6.arrays['mv_atk'][c6[0]] == pytest.approx(2.0 * tl5.arrays['mv_atk'][i5[0]])
 
     # Love mode Accolade sharing stays active for 8 s after ts_seal_until.
     sim = Simulator(m5, default_plan(m5), BASELINE)

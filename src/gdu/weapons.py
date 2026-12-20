@@ -106,6 +106,9 @@ def _build_refined(own: Dict[str, int]) -> Dict[str, dict]:
         if w == "Crane's Echoing Call":
             for key in ('plunge_dmg', 'plunge_energy'):
                 scaled[key] = effect_src[key] + (r - data_r) * effect_src[key + '_step']
+        if w == 'Silverdawn':
+            for key in ('cast_atk_pct', 'cast_stellar_cd', 'energy'):
+                scaled[key] = effect_src[key] + (r - data_r) * effect_src[key + '_step']
         if scaled:
             out[w] = scaled
     return out
@@ -362,15 +365,18 @@ def weapon_effects(tl: Timeline, owner_idx: int, name: str, weapon_name: str, fu
         out['stellar'][own] += stacks[own] * e['ca_stellar_bonus_stack']
     elif weapon_name == "Silverdawn":
         starts = sorted(casts(tl, name, "skill", "burst"))
-        hits = stellar_times(tl, owner_idx)
+        hits = sorted(stellar_times(tl, owner_idx) + tl.triggers.get(name, []))
+        ext_icd = e.get("extend_icd_s", 0.1)
         uptime = np.zeros(n, dtype=bool)
-        for i, s in enumerate(starts):
+        for s in starts:
             end = s + e["base_duration_s"]
             extends = 0
+            last_ext = -np.inf
             for h in hits:
-                if s <= h <= end and extends < e["extend_max"]:
+                if s <= h <= end and extends < e["extend_max"] and h - last_ext >= ext_icd - 1e-9:
                     end += e["extend_s"]
                     extends += 1
+                    last_ext = h
             uptime |= (t >= s) & (t <= end)
         mask = uptime & own
         out["atk"][mask] += e["cast_atk_pct"]

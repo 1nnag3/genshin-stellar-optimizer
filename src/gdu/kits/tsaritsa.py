@@ -50,10 +50,12 @@ class TsaritsaActions:
             t += frame("tsaritsa", "evernight_s") * self.ts
             step = 0
             last = t
+            per_na = self.sc.honor_seal_per_na
             while t < seal_end and t < self.tl.fight:
                 last = t
+                reduction = per_na[step] if isinstance(per_na, tuple) else per_na
                 normal()
-                seal_end -= self.sc.honor_seal_per_na
+                seal_end -= reduction
             # A Normal Attack can end the Seal early, but only at the moment it lands.
             self.ts_honor_until = max(seal_end, last)
             # Each Doom stage takes the place of a swap, so no swap cooldown applies.
@@ -145,17 +147,22 @@ class TsaritsaActions:
         self.ts_share_until = until + self.cfg["Tsaritsa"]["passives"]["a1_share_after_seal_s"]
 
     def ts_triumph(self, t):
+        self.add_hit(t, "Tsaritsa", "Palestar Edict: Triumph", STELLAR, CRYO, "burst", mv_atk=self.mv("Tsaritsa", "triumph_sc"))
+
+    def ts_c6_triumph(self, t):
         cfg = self.cfg["Tsaritsa"]
-        mv = self.mv("Tsaritsa", "triumph_sc")
-        if self.members["Tsaritsa"].cons >= 6:
-            mv *= cfg["constellations"]["c6_love_triumph_mult"]
-        self.add_hit(t, "Tsaritsa", "Palestar Edict: Triumph", STELLAR, CRYO, "burst", mv_atk=mv)
+        mv = self.mv("Tsaritsa", "triumph_sc") * cfg["constellations"]["c6_love_triumph_mult"]
+        self.add_hit(t, "Tsaritsa", "C6 Palestar Edict: Triumph", STELLAR, CRYO, "burst", mv_atk=mv)
 
     def ts_skill(self, t):
         cfg = self.cfg["Tsaritsa"]
         self.ts_accolade_until = t + cfg["passives"]["a1_duration_s"]
         if self.members["Tsaritsa"].cons >= 2:
             self.ts_c2_until = t + cfg["constellations"]["c2_love_duration_s"]
+        if self.members["Tsaritsa"].cons >= 6 and t - self.ts_c6l_last >= cfg["constellations"]["c6_cd_s"] - 1e-9:
+            self.ts_c6l_last = t
+            self.ts_c6l_until = t + cfg["constellations"]["c6_duration_s"]
+            self.ts_c6l_pending = True
         self.add_hit(t, "Tsaritsa", "Tap Skill", TALENT, CRYO, "skill", mv_atk=self.mv("Tsaritsa", "tap"), apply_tag="ts_e")
         self.emit_particle(t, "Tsaritsa", CRYO, count=float(self.sc.tsaritsa_particles))
         self.ts_crown_token += 1
@@ -180,10 +187,13 @@ class TsaritsaActions:
         self.add_hit(t, "Tsaritsa", "Crown", TALENT, CRYO, "skill", mv_atk=self.mv("Tsaritsa", "crown"), apply_tag=tag)
         if self.radiance(t):
             self.add_hit(t + 0.02, "Tsaritsa", "Crown Stellar", STELLAR, CRYO, "skill", mv_atk=self.mv("Tsaritsa", "crown_sc"))
-            if t <= self.ts_q_until:
-                self.add_hit(t + 0.04, "Tsaritsa", "Crown Burst Stellar", STELLAR, CRYO, "burst", mv_atk=self.mv("Tsaritsa", "crown_q_sc"))
         else:
             self.add_hit(t + 0.02, "Tsaritsa", "Crown second hit", TALENT, CRYO, "skill", mv_atk=self.mv("Tsaritsa", "crown"), apply_tag=tag)
-        if count % 4 == 3:
-            self.emit_particle(t, "Tsaritsa", CRYO)
+        if t <= self.ts_q_until:
+            self.add_hit(t + 0.04, "Tsaritsa", "Crown Burst Stellar", STELLAR, CRYO, "burst", mv_atk=self.mv("Tsaritsa", "crown_q_sc"))
+        chance = frame("tsaritsa", "crown_particle_chance_per_attack")
+        if chance > 0:
+            every = max(1, int(round(1.0 / chance)))
+            if count % every == every - 1:
+                self.emit_particle(t, "Tsaritsa", CRYO)
         self.push(t + frame("tsaritsa", "crown_interval_s") * self.sc.cryo_interval_factor, self.ts_crown, token, count + 1)

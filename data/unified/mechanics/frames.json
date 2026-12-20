@@ -131,25 +131,40 @@
     },
     "crown_interval_s": {
       "value": 2.0,
-      "confidence": "beta_datamine"
+      "confidence": "verified_live"
     },
     "particles_on_skill": {
-      "value": 4,
-      "confidence": "assumed",
-      "note": "No beta data. Tested 2-6."
+      "value": 5,
+      "confidence": "community",
+      "source": "mobalytics_anastasya; erquickcalc",
+      "note": "Live 7.3 guides report 5 Cryo particles on Tap or Hold Skill hit (was 4, assumed). Not on Prydwen's guide or the wiki as of 2026-12-20, so unconfirmed; particles_low/particles_high in scenarios.py bracket it."
     },
     "crown_particle_chance_per_attack": {
-      "value": 0.25,
-      "confidence": "assumed"
+      "value": 0.0,
+      "confidence": "community",
+      "note": "Live 7.3 guides report 5 particles on Skill cast and no Palestar Crown particles (was 0.25, assumed). Unconfirmed as of 2026-12-20."
     },
     "seal_duration_s": {
       "value": 20.0,
-      "confidence": "beta_datamine"
+      "confidence": "verified_live"
     },
     "seal_reduction_per_stellar_hit_s": {
-      "value": 0.0,
-      "confidence": "assumed",
-      "note": "Mechanic exists per text. Amount unpublished, default 0 is conservative."
+      "value": 0.2,
+      "confidence": "community",
+      "source": "prydwen_anastasya",
+      "note": "Prydwen live 7.3: 0.2 s shaved per ally Stellar Glimmer hit (15-18 s effective Seal; fixed default 3.6 s reduction matches this)."
+    },
+    "honor_seal_reduction_na_s": {
+      "value": [
+        2.0,
+        4.0,
+        4.0,
+        6.0,
+        6.0
+      ],
+      "confidence": "community",
+      "source": "prydwen_anastasya",
+      "note": "Prydwen live 7.3: N1 2 s, N2 4 s, N3 4 s, N4 6 s, N5 6 s (22 s per N5)."
     },
     "hold_s": {
       "value": 0.9,
@@ -197,22 +212,24 @@
     },
     "coord_icd_s": {
       "value": 1.5,
-      "confidence": "beta_datamine"
+      "confidence": "verified_live"
     },
     "excitement_per_hit": {
       "value": 50,
       "icd_s": 0.1,
-      "confidence": "beta_datamine"
+      "confidence": "verified_live",
+      "note": "Live 7.3 resource name is Will to Cleanse (50 per active ally Electro/Cryo hit, 0.1 s CD)."
     },
     "particles_on_skill": {
-      "value": 3,
-      "confidence": "assumed",
-      "note": "No beta data. Tested 1-5."
+      "value": 5,
+      "confidence": "community",
+      "source": "mobalytics_danica",
+      "note": "Mobalytics live 7.3: 5 Electro particles on initial Scouring Anchor hit (was 3, assumed). Unconfirmed elsewhere as of 2026-12-20."
     },
     "particles_on_entry": {
       "value": 2,
       "confidence": "assumed",
-      "note": "No beta data. Tested 0-4."
+      "note": "Prydwen and Mobalytics confirm Will to Protect generates Energy normally, but exact particle count is not yet published."
     },
     "anchor_na_s": {
       "value": [

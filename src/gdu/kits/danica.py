@@ -11,20 +11,31 @@ class DanicaActions:
     def turn_danica(self, t, cycle):
         cfg = self.cfg["Danica"]
         anchor_live = getattr(self, "dan_plan_anchor", -1e9) > t
+        # C2: on entering combat with no Storm Anchor out, Danica uses Will to Protect straight away (once per fight).
+        # It has no anchor to reset, so she still summons one with her Skill right after.
+        opener = self.members["Danica"].cons >= 2 and not anchor_live and not self.danica_c2_opener_used
+        if opener:
+            self.danica_c2_opener_used = True
+            self.cast("Danica", "entry", t)
+            self.set_cd("Danica", "entry", t, cfg["entry_cd"])
+            self.push(t, self.dan_entry, t, True)
+            t += frame("danica", "entry_e2_s") * self.ts
         if not anchor_live:
             t = self.wait_ready("Danica", "skill", t)
             self.cast("Danica", "skill", t)
             self.set_cd("Danica", "skill", t, cfg["skill_cd"])
-            self.push(t, self.dan_skill, t)
+            self.push(t, self.dan_skill, t, opener)
             self.dan_plan_anchor = t + cfg["anchor_duration_s"]
             t += frame("danica", "skill_s") * self.ts
-            return t
-        t = self.wait_ready("Danica", "entry", t)
-        self.cast("Danica", "entry", t)
-        self.set_cd("Danica", "entry", t, cfg["entry_cd"])
-        self.push(t, self.dan_entry, t)
-        self.dan_plan_anchor = t + cfg["anchor_duration_s"]
-        t += frame("danica", "entry_e2_s") * self.ts
+            if not opener:
+                return t
+        else:
+            t = self.wait_ready("Danica", "entry", t)
+            self.cast("Danica", "entry", t)
+            self.set_cd("Danica", "entry", t, cfg["entry_cd"])
+            self.push(t, self.dan_entry, t)
+            self.dan_plan_anchor = t + cfg["anchor_duration_s"]
+            t += frame("danica", "entry_e2_s") * self.ts
         when = self.try_burst("Danica", t) if self.q_this_cycle("Danica", cycle) else None
         if when is not None:
             t = when
@@ -38,15 +49,22 @@ class DanicaActions:
             self.toast = {n: stacks for n in self.names}
             self.toast_consumed = 0
 
-    def dan_skill(self, t):
+    def dan_skill(self, t, keep_form=False):
         self.danica_anchor_until = t + self.cfg["Danica"]["anchor_duration_s"]
+        # A new anchor means the old one (and the Attendant Form tied to it) has ended. The C2 opener's form came with
+        # no anchor, so it carries over to the first one (an assumption: the text doesn't say).
+        if not keep_form:
+            self.danica_in_maid = False
+            self.danica_buff_until = -1e9
         self.add_hit(t, "Danica", "Skill", TALENT, ELECTRO, "skill", mv_atk=self.mv("Danica", "skill"), apply_tag="dan_e")
         self.emit_particle(t, "Danica", ELECTRO, count=float(self.sc.danica_particles))
         self.dan_reset_toast()
 
-    def dan_entry(self, t):
+    def dan_entry(self, t, opener=False):
         cfg = self.cfg["Danica"]
-        self.danica_anchor_until = t + cfg["anchor_duration_s"]
+        # Will to Protect resets the Storm Anchor's duration (and with it the C2 stacks). The C2 opener has none to reset.
+        if not opener:
+            self.danica_anchor_until = t + cfg["anchor_duration_s"]
         self.danica_entry_count += 1
         self.danica_in_maid = True
         self.add_hit(t + 0.3, "Danica", "Entry Skill E2", STELLAR, ELECTRO, "skill", mv_atk=self.mv("Danica", "entry_sc"))

@@ -44,16 +44,16 @@
       "raw_params": {"p1": 1, "p2": 0.15}
     },
     "danica_toast": {
-      "options": ["on_trigger", "on_stellar_hit"],
-      "default": "on_trigger",
-      "text": "Danica C2 literally consumes a stack when a character triggers Stellar-Conduct. on_stellar_hit is the optimistic reading where each dealt Stellar-Conduct hit consumes a stack.",
-      "confidence": "assumed"
+      "options": ["on_stellar_hit", "on_trigger"],
+      "default": "on_stellar_hit",
+      "text": "Live 7.3 Danica C2 (Raise a Chorus, v7.3.0 Rev. 49815652): consumes 1 stack when dealing Stellar-Conduct reaction DMG for +80% of Danica's ATK. on_trigger is kept only as a legacy beta sensitivity toggle.",
+      "confidence": "verified_live"
     },
     "accolade_share": {
-      "options": ["share_plus_triple", "triple_only", "share_only"],
-      "default": "triple_only",
-      "text": "Tsaritsa sealed state. C0: Sealed character's Accolade is split among the three others (12% / 3 = +4% each). C1 adds 300% to Accolades she grants while sealed, with the split no longer dispelling. triple_only applies x3 at C1+ with no extra split; share_plus_triple applies both; share_only ignores the x3.",
-      "confidence": "assumed"
+      "options": ["live", "triple_only", "share_plus_triple", "share_only"],
+      "default": "live",
+      "text": "Live 7.3 Anastasya C1 (v7.3.0 Rev. 49815652, confirmed by Prydwen & Mobalytics): Sealed characters keep their own Accolade at C1+; in Love mode Anastasya's Cryo Accolade split equally among 3 unsealed allies provides 300% of its split bonus (3 x 1/3 = +1 full Cryo Accolade: +12% CD, +15% ATK each, on top of each ally's own Accolade). Legacy modes triple_only, share_plus_triple, and share_only remain for sensitivity comparisons.",
+      "confidence": "verified_live"
     },
     "danica_jubilee_scale": {
       "options": ["per_100_atk"],

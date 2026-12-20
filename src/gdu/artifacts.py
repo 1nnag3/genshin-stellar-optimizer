@@ -94,8 +94,9 @@ def set_effects(tl: Timeline, owner_idx: int, name: str, set_key: str, full_self
             # on_field_only (off by default since 2026-11-12): only hits dealt while the holder is the active character get the CRIT Rate.
             if p4.get("on_field_only"):
                 mask &= a["onfield"] == 1.0
-            out["cr"][mask & (a['element'] == CRYO)] += p4["cryo_cr"]
-            out["cr"][mask & np.isin(a["kind"], [1, 2, 3])] += p4["cryo_stellar_cr"]
+            cryo_hit = a['element'] == CRYO
+            out["cr"][mask & cryo_hit] += p4["cryo_cr"]
+            out["cr"][mask & cryo_hit & np.isin(a["kind"], [1, 2, 3])] += p4["cryo_stellar_cr"]
     elif set_key == "TF":
         out["sc_only_stellar"][own] += p4["sc_bonus"]
     elif set_key == "GD":
@@ -161,7 +162,7 @@ def set_effects(tl: Timeline, owner_idx: int, name: str, set_key: str, full_self
 def starspark_mask(tl: Timeline, name: str, p4: dict) -> np.ndarray:
     """Starspark uptime. Sparks come from skill and burst casts and drain only while on field."""
     t = tl.arrays["t"]
-    gains = sorted(casts(tl, name, "skill", "burst", "coda", "triumph", "entry"))
+    gains = sorted(casts(tl, name, "skill", "burst", "coda", "triumph", "doom", "entry"))
     if p4.get("spark_on_normal_attack"):
         # A Normal Attack also gives a Starspark (v7.2.51). Each of the holder's on-field Normal Attack hits counts, but not
         # Charged Attacks, which share the Normal Attack group in the timeline: the set text says "perform a Normal Attack"

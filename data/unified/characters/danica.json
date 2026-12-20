@@ -4,8 +4,8 @@
   "weapon_type": "claymore",
   "rarity": 5,
   "game_id": 10000147,
-  "source": "gachabase_beta",
-  "confidence": "beta_datamine",
+  "source": "gachabase_live_7.3",
+  "confidence": "verified_live",
   "base": {
     "hp": 13042,
     "atk": 337,
@@ -45,10 +45,10 @@
     "q_mid": "burst",
     "q5": "burst",
     "q5_sc": "burst",
-    "anchor_na_1": "na",
-    "anchor_na_2": "na",
-    "anchor_na_3": "na",
-    "anchor_na_4": "na"
+    "anchor_na_1": "skill",
+    "anchor_na_2": "skill",
+    "anchor_na_3": "skill",
+    "anchor_na_4": "skill"
   },
   "anchor_duration_s": 25.0,
   "burst_atk_ratio": 0.1,
@@ -59,7 +59,7 @@
     "a1_rad_electro_res": 0.15,
     "a1_rad_cryo_res": 0.3,
     "a4_entry_atk": 0.2,
-    "a4_stacks": 3,
+    "a4_stacks": 1,
     "jubilee_per_100_atk": 0.007,
     "jubilee_cap": 0.14
   },
@@ -75,15 +75,15 @@
     "c5_target": "skill",
     "c4_energy": 3,
     "c4_icd": 3.5,
-    "c6_stellar_bonus": 0.15,
+    "c6_elevation": 0.15,
     "c6_per_1000_atk": 0.1,
     "c6_cap": 0.4,
     "c2_purge_window_s": 6.0,
     "c2_purge_mult": 1.5,
-    "c2_note": "V3 beta C2 (Gachabase zh-cn text and raw params 1.5/10/0.8/2/3.5, read 2026-11-16): summoning or resetting the Storm Anchor gives every party member 10 stacks; a Stellar-Conduct reaction hit uses 1 for +80% of Danica's ATK. In Maid: Cleaner form Danica's own Stellar-Conduct hits use up to 2 for +350% of her ATK (read as 175% per stack used). Holding Normal Attack into Will to Purge also resets the stacks. The once-per-battle opener (switch-in Skill on entering combat, then a 6 s window to hold Normal Attack into a 150% Will to Purge) isn't modelled. The old '+1 stack to the active character per 6 used' is gone. 2026-11-23, 7.3 beta V4 (2026-11-23; values checked against Gachabase raw params, build D49468064, the same day): the Maid: Cleaner form addition is +500% of her ATK for up to 2 stacks (was 350%)."
+    "c2_note": "Verified live v7.3.0 Rev. 49815652 (gi.gachabase.net, 2026-12-19): Danica can immediately use Will to Protect when entering combat (once while no Storm Anchor is active). Modelled in kits/danica.py as once per fight: the opener has no anchor to reset, so she summons one with her Skill straight after, and the Royal Guard form carries over to that anchor (assumed; the text doesn't say). Summoning Storm Anchor grants 10 stacks of Raise a Chorus to every party member; dealing Stellar-Conduct reaction DMG consumes 1 stack for +80% of Danica's ATK (up to 2 stacks for +500% of her ATK in Maid: Cleaner form). Resetting Storm Anchor duration or holding NA into Will to Purge resets stacks."
   },
   "signature": "Torrents of Spring",
-  "notes": "Defense Maid is the off-field route. Plan.danica_mode='battle' puts her on field in Battle Maid, with anchor Normal Attacks building Excitement for On-Field Skill E2. Values from Gachabase beta, all prefixed 'test' on the source. 2026-11-16: updated to the 7.3 V3 beta (build 7.2.52). Checked against Gachabase raw params (its text still shows V2 wording); the on-field (Honor) multipliers are from the leak report (gamesandchill.com, 2026-11-16). Changes: Royal Guard ATK share 12.5% -> 10%, cap 500 -> 400; Burst CD 15 -> 18 s; Will to Protect CD 14 -> 16 s; C1 Royal Guard multiplier 80% -> 100%; C6 20% -> 15%; C2 reworked (not modelled).",
+  "notes": "Defense Maid (Maid: Royal Guard) is the off-field route. Battle Maid (Maid: Cleaner) data is kept for reference (live resource name: Will to Cleanse). Verified live v7.3.0 Rev. 49815652 (2026-12-19): no multiplier changes from V5 beta; fixed A4 Will to Protect non-stacking (+20% ATK flat), C6 15% Elevation (independent multiplier), C2 Raise a Chorus trigger on dealing Stellar-Conduct DMG plus immediate combat-entry Will to Protect, and anchor_na talent_group -> skill.",
   "battle": {
     "excitement_max": 100,
     "excitement_per_na": 25,

@@ -474,7 +474,8 @@ def screen(alloc, seeds=(), scenario=BASELINE, quality='high'):
 # === Rotation Search ==========================================================
 
 HONOR_STEPS = (0, 1, 2, 3, 4, 5, 7, 10, 12, 15, 20)
-HONOR_START = (2, 1)  # A second starting point based on the saved Honor ladder builds.
+HONOR_START = (2, 10)  # Primary starting point matching live 7.3 Honor Seal (2/4/4/6/6 s -> ~20 s rotation).
+HONOR_STARTS = (HONOR_START, (2, 1))  # Check both the live high-tail basin and the short-tail basin.
 MITYA_FIELD_S = (6., 8., 10., 12., 14., 16., 18., 20.)
 MITYA_MIN_BEACONS = (1, 2, 3, 4, 5)
 
@@ -799,8 +800,10 @@ def honor_descent(alloc, members, seed, scenario=BASELINE, quality='high'):
         return scores[point]
 
     n = len(HONOR_STEPS)
-    starts = ((nearest(plan.honor_pre), nearest(plan.honor_tail)),
-              (nearest(HONOR_START[0]), nearest(HONOR_START[1])))
+    starts = (
+        (nearest(plan.honor_pre), nearest(plan.honor_tail)),
+        *((nearest(pre), nearest(tail)) for pre, tail in HONOR_STARTS),
+    )
     for current in starts:
         while True:
             i, j = current

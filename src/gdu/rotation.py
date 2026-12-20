@@ -82,22 +82,22 @@ class Scenario:
     name: str = "baseline"
     base_bonus: str = "stack"
     lament: str = "plus_one"
-    toast: str = "on_trigger"
-    accolade: str = "triple_only"
+    toast: str = "on_stellar_hit"
+    accolade: str = "live"
     field_duration: float = 7.0  # meropide.cn measured ~7 s at 60 fps (was 6.0, Mobalytics)
     field_grace: float = 1.0  # Radiance buff lingers ~1 s after the Field (meropide.cn)
     timing_scale: float = 1.0
     odette_double_every: int = 1
     sweep_icd: Tuple[int, float] = (3, 2.5)
     crown_icd_free: bool = False
-    tsaritsa_particles: int = 4
-    danica_particles: int = 3
+    tsaritsa_particles: int = 5
+    danica_particles: int = 5
     danica_entry_particles: int = 2
     alyosha_particles: int = 5  # meropide.cn: the Skill hit gives 5 (was 3, assumed)
-    # Seconds by which Stellar damage shortens Tsaritsa's Love Seal each rotation. The tooltip confirms the mechanic but not the amount;
-    # 3.6 s reproduces The Genshin Scientist's 19 s KQM-invest Sandrone rotation (results/unified/replicate_gs/). Default since 2026-11-09.
+    # Seconds by which Stellar damage shortens Tsaritsa's Love Seal each rotation. Prydwen live 7.3 reports 0.2 s per
+    # ally Stellar Glimmer hit (15-18 s effective Seal); 3.6 s (16.4 s Seal) aligns with that and GS's 19 s rotation.
     seal_reduction: float = 3.6
-    danica_a4_stacks: int = 3
+    danica_a4_stacks: int = 1
     coda_dot_ticks: int = 3  # meropide.cn: three 172.51% hits before the Stellar finale (was 2)
     fight_seconds: float = 120.0
     enemy_res: float = 0.10
@@ -107,7 +107,7 @@ class Scenario:
     danica_cryo_res_scale: float = 1.0
     danica_flat_scale: float = 1.0
     elevation: str = 'additive'
-    tsaritsa_swirl_a4: str = 'reaction_only'
+    tsaritsa_swirl_a4: str = 'all_stellar'
     particle_factor: float = 1.0
     cryo_interval_factor: float = 1.0
     fav_mode: str = 'credit'
@@ -134,8 +134,8 @@ class Scenario:
     banned_weapons: Tuple[str,...] = ()
     # True lets the search choose Sandrone's C1+ beam plan instead of using LOCKED_C1_BEAMS.
     free_beams: bool = False
-    # Tsaritsa Honor. The Seal reduction per Normal Attack is unpublished, so this value is an assumption.
-    honor_seal_per_na: float = .5
+    # Tsaritsa Honor. Live 7.3 (Prydwen): N1-N5 shorten teammates' Seal by 2/4/4/6/6 s. A float applies uniformly per NA.
+    honor_seal_per_na: float | Tuple[float, ...] = (2.0, 4.0, 4.0, 6.0, 6.0)
     # True: the Seal's Accolade split gives all three allies' shares to Tsaritsa. False: she keeps only her own.
     honor_accolade_share: bool = True
     # 'replace' follows the talent text and the Crown's table. 'add' keeps the Cryo instance and adds the Stellar one.
@@ -157,6 +157,8 @@ class Scenario:
     def __post_init__(self):
         object.__setattr__(self, 'sweep_icd', tuple(self.sweep_icd))
         object.__setattr__(self, 'banned_weapons', tuple(self.banned_weapons))
+        if isinstance(self.honor_seal_per_na, (list, tuple)):
+            object.__setattr__(self, 'honor_seal_per_na', tuple(self.honor_seal_per_na))
         if not 0 < self.fight_seconds <= 600:
             raise ValueError('fight_seconds must be between 0 and 600 (Stygian fights are 120 s)')
 
@@ -483,6 +485,8 @@ class Simulator(
         self.danica_coord_last = -1e9
         self.danica_buff_until = -1e9
         self.danica_entry_count = 0
+        self.danica_in_maid = False
+        self.danica_c2_opener_used = False
         self.danica_c4_last = -1e9
         self.danica_c1_last = -1e9
         self.toast: Dict[str, int] = {n: 0 for n in self.names}
@@ -490,6 +494,9 @@ class Simulator(
         self.ts_accolade_until = -1e9
         self.ts_q_until = -1e9
         self.ts_c2_until = -1e9
+        self.ts_c6l_last = -1e9
+        self.ts_c6l_until = -1e9
+        self.ts_c6l_pending = False
         self.ts_seal_until = -1e9
         self.ts_sealed_from = 1e9
         self.ts_crown_token = 0
@@ -850,33 +857,65 @@ class Simulator(
                 base_cd = cfg["passives"]["a1_accolade_cd"]
                 base_atk = cfg["constellations"]["c1_cryo_atk"] * self.sc.tsaritsa_cons_scale if c >= 1 else 0.0
                 base_em = cfg["constellations"]["c1_other_em"] * self.sc.tsaritsa_cons_scale if c >= 1 else 0.0
-                sharing = sealed or t <= self.ts_share_until
-                factor = 1.0
-                if name == "Tsaritsa":
-                    factor = 0.0 if sealed else 1.0
-                elif sharing:
-                    mode = self.sc.accolade
-                    triple = c >= 1 and mode in ("triple_only", "share_plus_triple")
-                    if triple:
-                        factor = cfg["constellations"]["c1_sealed_mult"]
-                    if mode in ("share_only", "share_plus_triple") or c == 0:
-                        factor += 1.0 / 3.0
-                # Honor: three allies are Sealed, so Tsaritsa is the only one left to receive their Accolades.
-                # C0 dispels the Sealed allies' own copy and C1 lets them keep it. The split ends 8s after the Seal.
-                if self.sc.honor_accolade_share and self.ts_honor_from <= t <= self.ts_honor_until + cfg["passives"]["a1_share_after_seal_s"]:
-                    factor = 4.0 if name == "Tsaritsa" else 1.0 if c >= 1 else 0.0
-                cd += base_cd * mult * factor
-                if ELEMENT[name] == CRYO:
-                    atk += base_atk * mult * factor
+                honor_sealed = self.ts_honor_from <= t <= self.ts_honor_until
+                honor_sharing = self.ts_honor_from <= t <= self.ts_honor_until + cfg["passives"]["a1_share_after_seal_s"]
+                if self.sc.honor_accolade_share and honor_sharing:
+                    # Honor: Sealed allies' Accolades go to Tsaritsa with each donor's element stat (Cryo ATK / other EM).
+                    # C0 dispels the Sealed allies' own copy while Sealed; C1 lets them keep it.
+                    if name == "Tsaritsa":
+                        cryo_n = sum(1 for m in self.names if ELEMENT[m] == CRYO)
+                        other_n = len(self.names) - cryo_n
+                        cd += base_cd * mult * len(self.names)
+                        atk += base_atk * mult * cryo_n
+                        em += base_em * mult * other_n
+                    elif not honor_sealed or c >= 1:
+                        cd += base_cd * mult
+                        if ELEMENT[name] == CRYO:
+                            atk += base_atk * mult
+                        else:
+                            em += base_em * mult
                 else:
-                    em += base_em * mult * factor
+                    sharing = sealed or t <= self.ts_share_until
+                    mode = self.sc.accolade
+                    if mode == "live":
+                        if name == "Tsaritsa":
+                            if not sealed or c >= 1:
+                                cd += base_cd * mult
+                                atk += base_atk * mult
+                        else:
+                            cd += base_cd * mult
+                            if ELEMENT[name] == CRYO:
+                                atk += base_atk * mult
+                            else:
+                                em += base_em * mult
+                            if sharing:
+                                unsealed = max(1, len(self.names) - 1)
+                                share_mult = cfg["constellations"]["c1_sealed_mult"] if c >= 1 else 1.0
+                                share = share_mult / unsealed
+                                cd += base_cd * mult * share
+                                atk += base_atk * mult * share
+                    else:
+                        factor = 1.0
+                        if name == "Tsaritsa":
+                            factor = 0.0 if (sealed and c == 0) else 1.0
+                        elif sharing:
+                            triple = c >= 1 and mode in ("triple_only", "share_plus_triple")
+                            if triple:
+                                factor = cfg["constellations"]["c1_sealed_mult"]
+                            if mode in ("share_only", "share_plus_triple") or c == 0:
+                                factor += 1.0 / max(1, len(self.names) - 1)
+                        cd += base_cd * mult * factor
+                        if ELEMENT[name] == CRYO:
+                            atk += base_atk * mult * factor
+                        else:
+                            em += base_em * mult * factor
             if t <= self.ts_q_until:
                 stellar += cfg["burst_love_stellar_bonus"] * self.sc.tsaritsa_love_scale
             if c >= 2:
                 elev += cfg["constellations"]["c2_elevation"] * self.sc.tsaritsa_cons_scale
                 if t <= self.ts_c2_until:
                     sc_cd += cfg["constellations"]["c2_love_stellar_cd"] * self.sc.tsaritsa_cons_scale
-            if c >= 6 and t <= self.ts_c2_until:
+            if c >= 6 and t <= self.ts_c6l_until:
                 elev += cfg["constellations"]["c6_elevation"]
             if c >= 6 and name == "Tsaritsa" and self.ts_c6h_from <= t <= self.ts_c6h_until:
                 elev += cfg["constellations"]["c6_honor_self_elevation"]
@@ -889,23 +928,24 @@ class Simulator(
         if "Danica" in self.members and t <= self.danica_anchor_until:
             cfg = self.cfg["Danica"]
             c = cons["Danica"]
-            if name == 'Danica':
+            in_maid = self.danica_in_maid
+            if name == 'Danica' and in_maid and self.danica_entry_count > 0:
                 atk += cfg['passives']['a4_entry_atk'] * min(self.sc.danica_a4_stacks, self.danica_entry_count)
             res_e = cfg["passives"]["a1_electro_res"]
             res_c = 0.0
-            if in_field:
+            if ssc:
                 res_e += cfg["passives"]["a1_rad_electro_res"]
                 res_c += cfg["passives"]["a1_rad_cryo_res"] * self.sc.danica_cryo_res_scale
             if element == ELECTRO:
                 res += res_e
             elif element == CRYO:
                 res += res_c
-            if t <= self.danica_buff_until:
+            if in_maid and t <= self.danica_buff_until:
                 m = (cfg["constellations"]["c1_defense_mult"] if c >= 1 else 1.0) * self.sc.danica_flat_scale
                 dan_ratio = cfg["burst_atk_ratio"] * m
                 dan_cap = cfg["burst_atk_cap"] * m
-            if c >= 6:
-                stellar += cfg["constellations"]["c6_stellar_bonus"]
+            if c >= 6 and (element == ELECTRO or (not ssw and element != ANEMO)):
+                elev += cfg["constellations"]["c6_elevation"]
 
         # Mitya
         if "Mitya" in self.members and t <= self.mitya_core_until:
@@ -1568,9 +1608,23 @@ class Simulator(
         self.qiqi_glimpse_hit(t, name, row)
         if name == "Yae":
             self.yae_c1_until = t + self.cfg["Yae"]["constellations"]["c1_duration_s"]
-        if self.members.get("Danica") and self.members["Danica"].cons >= 2 and self.sc.toast == "on_stellar_hit" and self.toast.get(name, 0) > 0 and t <= self.danica_anchor_until:
+        if (
+            self.members.get("Danica")
+            and self.members["Danica"].cons >= 2
+            and self.sc.toast == "on_stellar_hit"
+            and row["reaction"] == 0.0
+            and self.toast.get(name, 0) > 0
+            and t <= self.danica_anchor_until
+        ):
             self.consume_toast(name, row)
-        if self.members.get("Danica") and self.members["Danica"].cons >= 4 and self.owner_on_field(name, t) and t <= self.danica_anchor_until:
+        if (
+            self.members.get("Danica")
+            and self.members["Danica"].cons >= 4
+            and self.danica_in_maid
+            and row["reaction"] == 0.0
+            and self.owner_on_field(name, t)
+            and t <= self.danica_anchor_until
+        ):
             if t - self.danica_c4_last >= self.cfg["Danica"]["constellations"]["c4_icd"]:
                 self.danica_c4_last = t
                 for n in self.names:
@@ -1594,7 +1648,13 @@ class Simulator(
         if 'Faruzan' in self.members and self.members['Faruzan'].cons >= 6 and t < self.far_until and self.owner_on_field(name, t) and t - self.far_c6_last >= 3. - 1e-8:
             self.far_c6_last = t
             self.push(t + .03, self.far_collapse, 'C6 Collapse')
-        if "Danica" in self.members and t <= self.danica_anchor_until and self.owner_on_field(name, t) and name != "Danica":
+        if (
+            "Danica" in self.members
+            and t <= self.danica_anchor_until
+            and element in (ELECTRO, CRYO)
+            and self.owner_on_field(name, t)
+            and name != "Danica"
+        ):
             if t - self.danica_coord_last >= frame("danica", "coord_icd_s"):
                 self.danica_coord_last = t
                 self.push(t + 0.1, self.hit_simple, "Danica", "Anchor coordinated attack", TALENT, ELECTRO, "skill", self.mv("Danica", "coord"), "danica_coord")
@@ -1639,6 +1699,9 @@ class Simulator(
                 # runs the simulation forward and needs to see who is on field.
                 self.onfield_segments.append((start, float("inf"), name))
                 self.tl.on_field.append((start, float("inf"), name))
+                if name != "Tsaritsa" and self.ts_c6l_pending and start <= self.ts_c6l_until:
+                    self.ts_c6l_pending = False
+                    self.push(start, self.ts_c6_triumph, start)
                 if name != 'Vesna':
                     self.chrysalis_stage = 0
                     self.vesna_a1 = 0
@@ -1723,7 +1786,7 @@ def honor_plan(members: Sequence[Member]) -> Plan:
     names = [m.name for m in members]
     rank = {**_BASE_RANK, "Tsaritsa": 9}
     q_every = {n: 0 if n == "Yae" else 2 if n == "Odette" else 1 for n in names}
-    return Plan(order=sorted(names, key=lambda n: rank.get(n, 5)), ca_beams=[], q_every=q_every, tsaritsa_mode="honor", honor_pre=2, honor_tail=5)
+    return Plan(order=sorted(names, key=lambda n: rank.get(n, 5)), ca_beams=[], q_every=q_every, tsaritsa_mode="honor", honor_pre=2, honor_tail=10)
 
 
 def mitya_plan(members: Sequence[Member]) -> Plan:
