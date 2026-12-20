@@ -286,7 +286,7 @@ def my_builds():
 
 
 def _ladder_builds():
-    """Saved teams from shipped generic_ladder.json (used as a fresh-checkout fallback when library.json is absent)."""
+    """Saved teams from the local generic_ladder.json, if built (a fallback when library.json is absent)."""
     out = {}
     ladder = generic_ladder() or {}
     for entries in ladder.get('carries', {}).values():
@@ -802,7 +802,7 @@ GENERIC_LADDER = DATA / 'generic_ladder.json'
 
 
 def generic_ladder():
-    """The shipped Generic ladder (scripts/generic_ladder.py): best team per carry at 1-12 gold, or None."""
+    """The local Generic ladder (scripts/generic_ladder.py, git-ignored): best team per carry at 1-12 gold, or None."""
     try:
         return json.loads(GENERIC_LADDER.read_text(encoding='utf-8'))
     except Exception:
@@ -812,7 +812,7 @@ def generic_ladder():
 def generic_saved():
     if 'rows' not in _GENERIC_CACHE:
         rows = _generic_saved()
-        # The shipped ladder too, so a fresh copy without results/ still finds those teams' builds.
+        # The local ladder too, if built, so a copy without results/ still finds those teams' builds.
         for carry in ((generic_ladder() or {}).get('carries') or {}).values():
             for r in carry.values():
                 k = key(r['members'])

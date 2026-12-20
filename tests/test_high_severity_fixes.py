@@ -347,7 +347,7 @@ def test_owned_weapon_copies_cached_traveler_key_and_invalidate_clears_timeline(
     assert 'dummy' not in _TEAMS
 
 
-def test_cheapest_clear_dedupes_count_filters_offfield_supports_and_falls_back_to_ladder(monkeypatch):
+def test_cheapest_clear_dedupes_count_filters_offfield_supports_and_falls_back_to_ladder(monkeypatch, tmp_path):
     import engine as E
     team = [['Odette', 2, False], ['Sandrone', 2, True], ['Tsaritsa', 2, False], ['Vody', 2, True]]
     plan_san = default_plan([Member(*m) for m in team]).__dict__
@@ -359,10 +359,17 @@ def test_cheapest_clear_dedupes_count_filters_offfield_supports_and_falls_back_t
     monkeypatch.setattr(E, 'library', lambda: {'teams': {k: dict(members=team, dps=400_000.)}})
     monkeypatch.setattr(E, 'my_builds', lambda: {k: dict(members=team, dps=410_000.)})
     assert E.saved_build_count() == 1
-    # Empty library and my_builds fall back to shipped generic_ladder.json.
+    # Empty library and my_builds fall back to a local generic_ladder.json, when one has been built.
     monkeypatch.setattr(E, 'library', lambda: {'teams': {}})
     monkeypatch.setattr(E, 'my_builds', lambda: {})
+    ladder = tmp_path / 'generic_ladder.json'
+    ladder.write_text(json.dumps({'carries': {'Sandrone': {'8': dict(dps=400_000., members=team, gear=[{}] * 4, plan=plan_san)}}}),
+                      encoding='utf-8')
+    monkeypatch.setattr(E, 'GENERIC_LADDER', ladder)
     assert E.saved_build_count() > 0
+    # Without a ladder file there is nothing to fall back on.
+    monkeypatch.setattr(E, 'GENERIC_LADDER', tmp_path / 'missing.json')
+    assert E.saved_build_count() == 0
 
 
 def test_start_gear_equips_bought_signature_without_saved_build(monkeypatch):

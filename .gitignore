@@ -11,12 +11,11 @@ results/
 # Personal studies of one account or pull plan (kept locally, next to scripts/)
 studies/
 
-# Personal account data: your GOOD exports, imported account, saved builds and plan notes.
-# Only the shipped samples are tracked.
+# Personal account data: your GOOD exports, imported account, saved builds and plan notes, plus the local Generic
+# ladder (scripts/generic_ladder.py). Only the shipped samples are tracked.
 data/account/
 app/data/*
 !app/data/*.sample.json
-!app/data/generic_ladder.json
 
 # Local backups and logs
 _local/

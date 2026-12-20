@@ -1,6 +1,7 @@
 """Generic ladder: the best team per carry (Sandrone, Vesna, on-field Tsaritsa, on-field Mitya, Mizuki) at every gold level from
 1 to 12, from scratch (Generic mode). Runs scripts/best_team_by_gold.py once per gold level, then collects the results
-into app/data/generic_ladder.json, which ships with the repository and feeds the app's Best Teams page.
+into app/data/generic_ladder.json. That file is local (git-ignored), a sanity check of the model across gold levels;
+the app's Best Teams page shows it only where it has been built.
 
 Each level reuses earlier results as seeds, so re-running is mostly re-refining. Levels whose result files already exist
 are skipped unless --redo. Writes results/unified/best_team_by_gold/targets_<carry>_ladder_<g>g.json and
