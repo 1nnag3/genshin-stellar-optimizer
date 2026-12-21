@@ -3,8 +3,8 @@ from collections import OrderedDict
 import copy
 from dataclasses import dataclass, replace, asdict
 from functools import lru_cache
-from itertools import permutations
-from math import inf, isfinite
+from itertools import combinations, permutations
+from math import floor, inf, isfinite
 from types import SimpleNamespace
 import numpy as np
 from .rotation import Member, Plan, Scenario, BASELINE, LOCKED_C1_BEAMS, default_plan, default_order, simulate, ENERGY_WEAPONS, WHEN_AVAILABLE
@@ -35,7 +35,7 @@ class Result:
 # Plan fields added after the original 18, stored in the key only when they differ from the default.
 PLAN_EXTRAS = (
     'carry_mode', 'carry_field_s', 'cyno_wait_endseer',
-    'cmc_q_end', 'cmc_combo', 'cmc_support_ca_s', 'cmc_freezing_ice',
+    'cmc_q_end', 'cmc_combo', 'cmc_support_ca_s', 'cmc_freezing_ice', 'catch_wait',
 )
 PLAN_DEFAULTS = {f: Plan.__dataclass_fields__[f].default for f in PLAN_EXTRAS}
 
@@ -629,6 +629,10 @@ def _weapon_pool(sc, member):
             if w not in sc.banned_weapons]
 
 
+# Shared team buffs and Viridescent Venerer's resistance reduction.
+HANDOFF_SETS = frozenset(('HotF', 'ToM', 'NO', 'INS', 'ES', 'VV'))
+
+
 def allowed_sets(name, scenario):
     """Artifact sets considered by both the theory and inventory searches."""
     sets = list(SETS_BY_ELEMENT[ELEMENT[name]]) + (['RW'] if scenario.account else [])
@@ -862,6 +866,122 @@ def search_gear(ctx, gear, sweeps=6, rolled=False, *, fixed_weapons=None, set_op
         if not changed:
             break
     return gear
+
+
+def keeps_opening(ctx, incumbent, proposal):
+    """A set transfer cannot waive a payable opening by lowering the wearer's ER ceiling."""
+    if not ctx.scenario.require_bursts:
+        return True
+    return not ctx.ev(proposal)._counted_misses(ctx.er_cap(incumbent))
+
+
+def theory_handoff(ctx, gear, set_options=None):
+    """Try moving a team buff and rebuilding both wearers on their new sets.
+
+    Screen all legal exchanges, then refit the best two (a search budget).
+    Weapons and the other members' sets stay fixed. Energy is paid team-wide.
+    """
+    if any(g.artifact_stats is not None for g in gear):
+        return gear
+    fields = [dict(_artifact_fields(ctx, n, set_options)) for n in ctx.names]
+    best = gear
+    top = _score_build(ctx, gear)
+    starts = []
+    for i, j in combinations(range(len(gear)), 2):
+        a, b = gear[i].artifact_set, gear[j].artifact_set
+        if a == b or not HANDOFF_SETS.intersection((a, b)):
+            continue
+        if b not in fields[i]['artifact_set'] or a not in fields[j]['artifact_set']:
+            continue
+        trial = list(gear)
+        trial[i] = replace(gear[i], artifact_set=b)
+        trial[j] = replace(gear[j], artifact_set=a)
+        trial = _rebalance(ctx, trial)
+        starts.append((_score_build(ctx, trial), i, j, trial))
+
+    for score, i, j, trial in sorted(starts, key=lambda item: item[0], reverse=True)[:2]:
+        for k in (i, j):
+            options = [(f, v) for f, v in fields[k].items() if f != 'artifact_set']
+            score, trial = _weapon_trial(ctx, trial, k, trial[k].weapon, options)
+        if score > top and keeps_opening(ctx, gear, trial):
+            top, best = score, trial
+    return best
+
+
+def energy_trials(plan, tl):
+    """Suggest short catches and funnels from observed off-field particle income.
+
+    Use the action end for wait length, including any overlap with the swap
+    cooldown. Target only packets arriving just after a handoff. The 45 frame
+    cap and six proposals are search limits, not assumed game mechanics.
+    """
+    if plan.catch_wait:
+        yield replace(plan, catch_wait=())
+    order = list(plan.order)
+    if len(order) != len(set(order)) or len(order) < 2:
+        return
+    wanted = {n for n in order if plan.q_every.get(n, 1)}
+    if not wanted:
+        return
+    weights = {}
+    index = 0
+    for event in tl.energy_events:
+        name = event['character']
+        if event['event'] != 'particle' or name not in wanted or event['wasted'] > 0:
+            continue
+        t = event['t']
+        while index + 1 < len(tl.on_field) and tl.on_field[index + 1][0] <= t:
+            index += 1
+        if not index or name == tl.on_field[index][2]:
+            continue
+        outgoing = tl.on_field[index - 1][2]
+        if outgoing not in order or t - tl.on_field[index][0] > .75:
+            continue
+        if name == outgoing:
+            end = tl.actions[index - 1]['end']
+            previous = plan.catch_wait[1] if plan.catch_wait and plan.catch_wait[0] == name else 0
+            # The replay adds the input delay after the catch wait. Do not pay it twice.
+            frames = previous + floor((t - end) * 60 + 1e-7) + 1 - tl.scenario.swap_delay_frames
+            if not 0 < frames <= 45:
+                continue
+            key = (tuple(order), (name, frames))
+        else:
+            # Keep the carry last and put the particle source just before
+            # the intended catcher. Only move actual battery packets.
+            if outgoing == order[-1] or event['source'] not in (outgoing, f'Favonius ({outgoing})'):
+                continue
+            moved = order.copy()
+            moved.remove(outgoing)
+            moved.insert(moved.index(name), outgoing)
+            if moved == order:
+                continue
+            key = (tuple(moved), plan.catch_wait)
+        weights[key] = weights.get(key, 0.) + event['amount']
+
+    for new_order, wait in sorted(weights, key=weights.get, reverse=True)[:6]:
+        yield replace(plan, order=list(new_order), catch_wait=wait)
+
+
+def _energy_pass(alloc, start, scenario, quality):
+    """Refit ER for each proposed catch and keep only a strict score improvement."""
+    best = start
+    members = alloc.as_members()
+    for plan in energy_trials(start.plan, start.tl):
+        ctx = FightContext(members, plan, scenario, quality)
+        trial = _result(alloc, ctx, _rebalance(ctx, start.gear), start.stage)
+        if trial.dps > best.dps:
+            best = trial
+    return best
+
+
+def _set_pass(alloc, start, scenario, quality, set_options):
+    """Compare coordinated sets under the same Burst policy as the main search."""
+    ctx = FightContext(alloc.as_members(), start.plan, scenario, quality)
+    gear = theory_handoff(ctx, start.gear, set_options)
+    if gear is start.gear:
+        return start
+    candidate = _result(alloc, ctx, gear, start.stage)
+    return candidate if candidate.dps > start.dps else start
 
 
 def policy_refit(alloc, best, scenario=BASELINE, quality='high'):
@@ -1187,12 +1307,14 @@ def _rotation_pass(alloc, start, scenario, quality, deep, *, screen_only=False):
 
 @search_cache()
 def refine(alloc, seed, scenario=replace(BASELINE, require_bursts=True), quality='high', deep=False, *,
-           fixed_weapons=None, set_options=None, max_rounds=6, sweeps=6):
+           fixed_weapons=None, set_options=None, max_rounds=6, sweeps=6,
+           energy_search=None, set_handoffs=None):
     """Alternate fixed-rotation gear sweeps and fixed-weapon rotation passes.
 
     Each block starts from the last accepted build. Bounds limit search time even
     for very small gains. fixed_weapons optionally pins selected character names.
     set_options maps selected names to nonempty sequences of permitted artifact set keys.
+    energy_search and set_handoffs add bounded final passes (default on deep searches).
     """
     members = alloc.as_members()
     plan = lock_beams(copy.deepcopy(seed.plan), members, scenario)
@@ -1221,6 +1343,10 @@ def refine(alloc, seed, scenario=replace(BASELINE, require_bursts=True), quality
         if rotated.dps <= best.dps + 1e-6:
             break
         best = rotated
+    if max_rounds and (deep if energy_search is None else energy_search):
+        best = _energy_pass(alloc, best, scenario, quality)
+    if max_rounds and sweeps and (deep if set_handoffs is None else set_handoffs):
+        best = _set_pass(alloc, best, scenario, quality, set_options)
     return best
 
 

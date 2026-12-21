@@ -106,6 +106,13 @@ Without an import, Account mode falls back to Generic weapons so a fresh checkou
 - Limited characters are capped at C2.
 - Two teams fighting at once share no characters and no single-copy weapons.
 
+### Checking optimized builds
+
+- **Swap timing.** In Team Calculator → Rotation, turn on **Check swap timing** for the displayed Stellar build. It replays the same gear and rotation on the dummy or a selected boss with 0, 2 and 4 extra frames per swap at 60 fps. These are illustrative delays after a legal swap becomes possible. The mean weights the three cases equally. Boss times use 120 seconds from zero Energy before calibration. The table flags missed Bursts and unreliable Favonius windows even if the boss dies before the failure. In Python use `gdu.robustness.verify_timing(ctx, gear)` on a finalist.
+- **Energy.** The deep theory search and Tune rotation use the recorded particle arrivals to try changing the support order or staying on one character a little longer. A saved `catch_wait` gives the character and frames to wait after their actions, overlapping any remaining swap cooldown. The search replays the whole fight before accepting a change. Use `energy_search=False` to disable this step.
+- **Shared artifact sets.** The joint inventory search and deep theory search can move a team buff to another wearer and rebuild both characters together. They refit the two most promising transfers with weapons and rotation fixed. Use `set_handoffs=False` to skip this. Translation still preserves the chosen sets.
+- **Dire Shellspinner.** The [December 7.3 listing](https://alioth.wiki/en/gi/stygian) gives 37,738,913 HP. The model assumes a 1 s windup and a 6 s spin. Radiance can interrupt throughout the spin. Cryo Stellar Swirl and Vortex damage are assumed to give 10 Rage like Cryo Stellar Conduct. For the previous, narrower interpretation use `Shellspinner(rage_reading='superconduct')`. The December 23 encounter still needs in-game verification.
+
 ## Translating theory builds into owned artifacts
 
 For one or more simultaneous teams, first finish theory optimization with `optimizer.refine`. Supply the scenario used to find each result. A boss scenario always enforces Burst funding. Use the same roll budget in both stages.

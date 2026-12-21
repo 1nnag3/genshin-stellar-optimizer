@@ -736,22 +736,26 @@ class TeamEval:
     def dps(self, gear):
         if not self.burst_factor():
             return 0.
-        key = self.scenario.boss
-        if not key:
+        if not self.scenario.boss:
             return float(self.damage(gear).sum() / self.tl.fight)
+        return self.boss_score_and_kill(gear)[0]
 
+    def boss_score_and_kill(self, gear):
+        """Raw fixed-gear boss score and kill time, before Burst reliability checks."""
         from . import bosses, stygian
 
+        key = self.scenario.boss
         if key in bosses.BOSSES:
             boss = bosses.BOSSES[key]
-            return float(bosses.score(bosses.evaluate(self, gear, boss), boss, limit=self.tl.fight))
+            result = bosses.evaluate(self, gear, boss)
+            return float(bosses.score(result, boss, limit=self.tl.fight)), result['kill']
 
         # Stygian models evaluate individual hits via damage(), bypassing this search objective.
         # As in bosses.score, compare clears by time and unfinished fights by HP removed.
         result = stygian.BOSSES[key](self, gear, limit=self.tl.fight)
         if result['kill'] is None:
-            return float(result['damage'] / self.tl.fight)
-        return float(stygian.HP[key] / max(result['kill'], 1e-9))
+            return float(result['damage'] / self.tl.fight), None
+        return float(stygian.HP[key] / max(result['kill'], 1e-9)), float(result['kill'])
 
     def burst_factor(self):
         """In strict mode, reject missed deadlines and unreliable Favonius funding."""

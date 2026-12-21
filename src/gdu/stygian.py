@@ -303,15 +303,17 @@ def guardian(ev, gear, b=Guardian(), limit=120.):
     return dict(kill=kill, damage=dealt)
 
 
-# ---- Chimeric Shellspinner: Eternal Chitin (7.3, leaked) -------------------------------------------------------------
+# ---- Chimeric Shellspinner: Immutable Chitin (7.3, pre-release) ------------------------------------------------------
 @dataclass(frozen=True)
 class Shellspinner:
-    """7.3 numbers from the Alioth.wiki Stygian card (user's screenshot, 2026-11-10), matching the earlier beta leaks.
-    Rage per hit: other DMG 1, Cryo DMG 3, "Cryo Stellar Superconduct" DMG 10; Burning doesn't count. rage_reading
-    'superconduct' (default) gives 10 only to Cryo Stellar hits in a Stellar-Conduct team; in a Stellar Swirl team they
-    count as Cryo DMG (3). 'all_cryo_stellar' gives 10 to every Cryo Stellar hit, the earlier reading."""
+    """Dire HP, Rage, RES and backlash from https://alioth.wiki/en/gi/stygian (2026-12-20).
+
+    The December card specifies Cryo Stellar Glimmer DMG. We interpret this as including
+    Stellar Swirl's Cryo hits and Vortex. Use rage_reading='superconduct' to reproduce the
+    narrower November reading. Still unverified in the Dec 23 season.
+    """
     name: str = 'Chimeric Shellspinner'
-    hp: float = 44_398_720.
+    hp: float = 37_738_913.
     rage_mid: int = 80
     rage_spin: int = 320
     rage_cryo_stellar: int = 10
@@ -326,62 +328,91 @@ class Shellspinner:
     spin_start_s: float = 1.  # assumed: the spin begins 1 s after 320 Rage
     spin_s: float = 6.  # assumed: unassisted spin length (not published)
     reset_after: bool = True  # assumed: Rage resets to 0 when it returns to its shell
-    rage_reading: str = 'superconduct'
+    rage_reading: str = 'all_cryo_stellar'
+
+
+def _spin_interrupt(ev, start, end):
+    """First Radiance overlap with the assumed spin interval [start, end), even between hits."""
+    tl = ev.tl
+    conduct = getattr(tl, 'conduct_triggers', ())
+    swirl = getattr(tl, 'swirl_events', ())
+    use_samples = len(conduct) == 0 and not swirl
+    first = end
+    # Mirror Polestar.active, including Mitya's refreshes and inclusive grace period.
+    for starts in (conduct, getattr(tl, 'conduct_refreshes', ())):
+        for t in starts:
+            if t + ev.scenario.field_duration + ev.scenario.field_grace >= start:
+                first = min(first, max(start, t))
+                break
+    # Each Stellar Swirl replaces the previous expiry, even when Vody's extension ends.
+    for event in reversed(swirl):
+        if event['event'] != 'trigger':
+            continue
+        if event['t'] <= start:
+            if 'radiance_until' not in event:
+                use_samples = True
+            elif start < event['radiance_until']:
+                first = start
+            break
+        first = min(first, event['t'])
+    if use_samples:
+        # Older and hit-only traces may lack exact expiries.
+        a = tl.arrays
+        hits = a['t'][(a['t'] >= start) & (a['in_field'] == 1)]
+        if len(hits):
+            first = min(first, hits[0])
+    return first if first < end else None
 
 
 def shellspinner(ev, gear, b=Shellspinner(), limit=120.):
+    limit = min(limit, getattr(ev.tl, 'fight', limit))
     a = ev.tl.arrays
     t = a['t']
     el = a['element']
-    st = _stellar(a)
     d_shell = damage_under(ev, gear, {'other': b.res_shell})
     d_mid = damage_under(ev, gear, {'other': b.res_mid})
     d_vul = damage_under(ev, gear, {CRYO: b.res_vuln_cryo, 'other': b.res_vuln_other})
-    # Only direct Cryo Stellar-Conduct hits (reaction == 0) count for the +10 Rage reading; Swirl teams keep +3 Rage.
-    big = ((a['kind'] == STELLAR) & (a['reaction'] == 0)) if b.rage_reading == 'superconduct' else st
+    big = ((a['kind'] == STELLAR) & (a['reaction'] == 0)) if b.rage_reading == 'superconduct' else _stellar(a)
     gain = np.where(el == CRYO, np.where(big, b.rage_cryo_stellar, b.rage_cryo), b.rage_other)
     hp = b.hp
     rage = 0
-    state = 'shell'
-    until = 0.
+    interrupt = None
+    exposed = 0.
+    recover = 0.
     kill = None
     dealt = 0.
     cycles = 0
-    for i, x in enumerate(t):
+    # Assume an interrupt resolves before damage at the same timestamp. Flush a pending
+    # backlash even when the rotation has no further hits before the cutoff.
+    for i in range(len(t) + 1):
+        x = t[i] if i < len(t) else limit
+        if interrupt is not None and interrupt <= x and interrupt < limit:
+            loss = b.interrupt_loss * b.hp
+            hp -= loss
+            dealt += loss
+            cycles += 1
+            if hp <= 0:
+                kill = interrupt
+                break
+            interrupt = None
         if x >= limit:
             break
-        if state == 'spin' and x >= until:
-            state = 'vuln'
-            until = until + b.vuln_s
-        if state == 'spin_wait' and x >= until:
-            # Interrupted if the boss is in Radiance when the spin starts; these teams almost always are.
-            if a['in_field'][i] == 1:
-                loss = b.interrupt_loss * b.hp
-                hp -= loss
-                dealt += loss
-                state = 'vuln'
-                until = x + b.vuln_s
-                cycles += 1
-                if hp <= 0:
-                    kill = x
-                    break
-            else:
-                state = 'spin'
-                until = x + b.spin_s
-        if state == 'vuln' and x >= until:
-            state = 'shell'
-            if b.reset_after:
-                rage = 0
-        if state == 'vuln':
-            v = d_vul[i]
-        elif state in ('spin', 'spin_wait'):
+        if x < exposed:
             v = d_mid[i]
+        elif x < recover:
+            v = d_vul[i]
         else:
             v = d_mid[i] if rage >= b.rage_mid else d_shell[i]
-            rage += int(gain[i])
+            if v > 0:
+                rage += int(gain[i])
             if rage >= b.rage_spin:
-                state = 'spin_wait'
-                until = x + b.spin_start_s
+                start = x + b.spin_start_s
+                end = start + b.spin_s
+                interrupt = _spin_interrupt(ev, start, end)
+                exposed = end if interrupt is None else interrupt
+                recover = exposed + b.vuln_s
+                if b.reset_after:
+                    rage = 0
         hp -= v
         dealt += v
         if hp <= 0:

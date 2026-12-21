@@ -156,6 +156,8 @@ class Scenario:
     require_bursts: bool = False
     # Minimum probability per Favonius-dependent Burst on the chosen timeline.
     min_fav_probability: float = .90
+    # Assumed extra input latency once a swap is legal. Timing checks use 60 frames per second.
+    swap_delay_frames: int = 0
 
     def __post_init__(self):
         object.__setattr__(self, 'sweep_icd', tuple(self.sweep_icd))
@@ -169,6 +171,8 @@ class Scenario:
             raise ValueError('min_fav_probability must be between 0 and 1')
         if not 0 < self.fight_seconds <= 600:
             raise ValueError('fight_seconds must be between 0 and 600 (Stygian fights are 120 s)')
+        if type(self.swap_delay_frames) is not int or self.swap_delay_frames < 0:
+            raise ValueError('swap_delay_frames must be a nonnegative integer')
 
 
 # The player's chosen C1+ rotation. Set to None to let the search choose beam plans again.
@@ -222,6 +226,14 @@ class Plan:
     cmc_support_ca_s: float = 0.
     # Extra Talent Foreign Permafrost: once per 15 s, the support Traveler spends 3 Ice-Condensed Blade stacks on Charged Attack: Freezing Ice.
     cmc_freezing_ice: bool = True
+    # Optional (character, frames) to stay for particles after that character's actions at 60 fps.
+    catch_wait: Tuple[str, int] | Tuple[()] = ()
+
+    def __post_init__(self):
+        self.catch_wait = tuple(self.catch_wait)
+        if self.catch_wait and (len(self.catch_wait) != 2 or not isinstance(self.catch_wait[0], str)
+                                or type(self.catch_wait[1]) is not int or self.catch_wait[1] < 0):
+            raise ValueError('catch_wait must specify a character and a nonnegative integer frame count')
 
     def has_sandrone_burst_slot(self):
         """Whether the selected Burst timing exists in Sandrone's attack sequence."""
@@ -247,6 +259,8 @@ class Timeline:
         self.on_field: List[Tuple[float, float, str]] = []
         self.triggers: Dict[str, List[float]] = {}
         self.conduct_triggers: List[float] = []
+        # Beacon refreshes extend Radiance without triggering another reaction.
+        self.conduct_refreshes: List[float] = []
         self.conduct_triggers_by_owner: Dict[str, List[float]] = {}
         self.particles: List[Tuple[float, str, float]] = []
         self.flat_energy: List[Tuple[float, str, float, str]] = []
@@ -1751,6 +1765,8 @@ class Simulator(
         order = list(self.plan.order)
         t = 0.0
         swap = frame("swap_cooldown_s")
+        swap_delay = self.sc.swap_delay_frames / 60.
+        wait_for, wait_frames = self.plan.catch_wait or (None, 0)
         last_swap = -1e9
         cycle = 0
         while t < self.sc.fight_seconds:
@@ -1762,14 +1778,16 @@ class Simulator(
                 start = max(t, last_swap + swap)
                 if name == "Tsaritsa":
                     start = max(start, self.ts_seal_plan if hasattr(self, "ts_seal_plan") else start)
+                if swap_delay and self.onfield_segments and self.onfield_segments[-1][2] != name:
+                    start += swap_delay
+                if start > t and self.onfield_segments:
+                    # The outgoing member still catches particles if the fight ends during the wait.
+                    a, _, who = self.onfield_segments[-1]
+                    self.onfield_segments[-1] = (a, min(start, self.tl.fight), who)
+                    self.tl.on_field[-1] = self.onfield_segments[-1]
                 if start >= self.tl.fight:
                     t = self.tl.fight
                     break
-                if start > t and self.onfield_segments:
-                    # Whoever is on field keeps the field while waiting for a swap or Seal.
-                    a, _, who = self.onfield_segments[-1]
-                    self.onfield_segments[-1] = (a, start, who)
-                    self.tl.on_field[-1] = (a, start, who)
                 self.drive(start - 1e-9)
                 # The turn stays open while it is planned, because a Burst decision mid-turn
                 # runs the simulation forward and needs to see who is on field.
@@ -1782,6 +1800,8 @@ class Simulator(
                     self.chrysalis_stage = 0
                     self.vesna_a1 = 0
                 end = self.plan_turn(name, start, cycle)
+                if name == wait_for:
+                    end += wait_frames / 60.
                 self.tl.actions.append(dict(character=name, start=start, end=min(end, self.tl.fight), cycle=cycle))
                 self.onfield_segments[-1] = (start, end, name)
                 self.tl.on_field[-1] = (start, end, name)

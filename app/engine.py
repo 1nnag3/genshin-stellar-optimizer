@@ -506,12 +506,23 @@ BOSS_LIST = [  # (version, name, short key)
     ('7.2', 'Wavebinder: Stormfang', 'Wavebinder'), ('7.2', 'Radiant Moongecko', 'Moongecko'),
     ('older', 'Pioneer', 'Pioneer'), ('older', 'Winged Lion', 'Lion'), ('older', 'Domovoy', 'Domovoy')]
 BOSS_NOTES = {
+    'Shellspinner': ('Pre-release 7.3. Assumes all Cryo Stellar hits grant 10 Rage, a 1 s windup '
+                     'and a 6 s spin that Radiance can interrupt.'),
     'Chizhang': ('Based on an unconfirmed 7.4 leak. Charge and shield timing are estimated. '
                  'Listed area attacks contribute 50% damage to the second ruler, using the same simulated reactions.'),
     'Ancient Tree': ('Based on an unconfirmed 7.4 leak. Geo ward depletion is estimated. '
                      'The model assumes the player stays close to suppress shield regeneration.'),
 }
 NOT_MODELLED = ['7.3 Glacial Wolf (only modelled for Flins and Mavuika)', '7.2 Emperor of Fire and Iron (a Hydro boss; only Neuvillette is modelled)']
+
+
+def timing_report(build, boss=''):
+    """Replay the displayed build at several swap delays, without refitting its gear."""
+    from gdu.robustness import verify_timing
+
+    members, plan, gear = _ctx_gear(build)
+    scenario = replace(boss_scenario_of(build), boss=boss) if boss else scenario_of(build)
+    return verify_timing(FightContext(members, plan, scenario), gear)
 
 
 def boss_times(b):

@@ -235,7 +235,8 @@ class ReactionEvents:
         self.tl.swirl_triggers.setdefault(name, []).append(t)
         self.diona_treasure(t)
         self.swirl_until = t + (12. if 'Vody' in self.members and t < self.vody_until else 8.)
-        self.tl.swirl_events.append(dict(t=t, event='trigger', owner=name, contributors=list(contributors)))
+        self.tl.swirl_events.append(dict(t=t, event='trigger', owner=name, contributors=list(contributors),
+                                         radiance_until=self.swirl_until))
         enhanced = 'Tsaritsa' in self.members and t - self.vortex_enhance_last >= 1.
         if enhanced:
             self.vortex_enhance_last = t

@@ -28,7 +28,8 @@ def _team(**cadences):
     return members, plan, replace(BASELINE, account=True, require_bursts=True)
 
 
-def test_mixed_er_bonuses_cannot_excuse_a_payable_opening():
+@pytest.mark.parametrize('handoffs', [False, True])
+def test_mixed_er_bonuses_cannot_excuse_a_payable_opening(handoffs):
     members, plan, sc = _team(Tsaritsa=1, Diona=WHEN_AVAILABLE)
     weapons = ['Favonius Lance', 'The Stringless', 'The Flute', 'Sacrificial Bow']
     pieces = _row('Alyosha', ['NO'] * 5) + _row('Diona', ['ToM'] * 5) + _row('Odette', ['HotF'] * 5)
@@ -47,7 +48,10 @@ def test_mixed_er_bonuses_cannot_excuse_a_payable_opening():
     explicit = dict(ctx.er_cap(gear), Tsaritsa=2.484)
     assert inv._InventoryContext(members, plan, sc, opening_caps=explicit).er_cap(gear) == explicit
 
-    result = inv.optimise_joint(members, plan, sc, export, weapons, fixed_rotation=True, fixed_weapons=True)
+    # A four-piece handoff can remove the two ER pairs. That lower ceiling
+    # must not turn the paid 6.15 s Burst into an exempt opening miss.
+    result = inv.optimise_joint(members, plan, sc, export, weapons, fixed_rotation=True, fixed_weapons=True,
+                                set_handoffs=handoffs)
     ev = ctx.ev(result['gear'])
     assert result['gear'][-1].sands == 'er'
     assert ev.tl.er_profile['Tsaritsa'] == pytest.approx(2.664)

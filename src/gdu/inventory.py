@@ -337,18 +337,18 @@ class _Refit:
         self.ctx = ctx
         self.proxy = replace(ctx.scenario, require_bursts=False, boss='')
 
-    def loadouts(self, i, gear, assigned, fav_cr=False):
+    def weights(self, i, gear):
         # Estimate continuous damage weights on the current hit list. A boss
         # kill frame or a missed Burst can otherwise make every weight zero.
         # All actual rows are replayed on their own Energy and Favonius profile.
-        name = self.ctx.names[i]
-        if fav_cr:
-            w = {'cr': 1.}
-        else:
-            proxy = TeamEval(self.ctx.ev(gear).tl, self.proxy)
-            w = stat_weights(self.ctx.members, self.ctx.plan, self.proxy, gear, i, proxy.dps(gear), proxy)
-            self.evaluations += len(w) + 1
-        return _loadouts(_free(self.pool, assigned, i), w, optimizer.allowed_sets(name, self.proxy))
+        proxy = TeamEval(self.ctx.ev(gear).tl, self.proxy)
+        w = stat_weights(self.ctx.members, self.ctx.plan, self.proxy, gear, i, proxy.dps(gear), proxy)
+        self.evaluations += len(w) + 1
+        return w
+
+    def loadouts(self, i, gear, assigned, fav_cr=False):
+        w = {'cr': 1.} if fav_cr else self.weights(i, gear)
+        return _loadouts(_free(self.pool, assigned, i), w, optimizer.allowed_sets(self.ctx.names[i], self.proxy))
 
     def select(self, i, gear, rows, target, table=None):
         """Prefer keeping the wearer's set. Rebuild if an earlier fit took a piece."""
@@ -436,6 +436,52 @@ class _Refit:
                     best = result
         return self.refund(ctx, best)
 
+    def handoffs(self):
+        """Move a shared buff and rebuild its old wearer in one trial.
+
+        Screen a transfer for each ordered pair using the same starting team
+        and no pieces on the displaced wearer. Rebuild the two most promising
+        starts (a runtime budget), fixing the weapons and rotation. Only full
+        assignments replayed after ER refits can replace the incumbent.
+        """
+        from .artifact_dp import fixed_set
+        ctx = self.ctx
+        best = self.build
+        targets = ctx.targets(best.gear)
+        weights = {}
+        starts = []
+        # Shared set bonuses include VV's resistance reduction. This screen
+        # can favor donors with little personal damage. The provisional team
+        # never competes against a fully equipped build.
+        for donor, source in enumerate(self.build.gear):
+            key = source.artifact_set
+            if key not in optimizer.HANDOFF_SETS:
+                continue
+            for receiver, current in enumerate(self.build.gear):
+                if key == current.artifact_set or key not in optimizer.allowed_sets(ctx.names[receiver], ctx.scenario):
+                    continue
+                rows = list(self.build.rows)
+                rows[donor] = ()
+                if receiver not in weights:
+                    weights[receiver] = self.weights(receiver, self.build.gear)
+                choices = fixed_set(_free(self.pool, rows, receiver), key, weights[receiver])
+                if not choices:
+                    continue
+                rows[receiver] = _at_er(choices, targets.get(receiver, 0.)) or choices[0][2]
+                gear = list(self.build.gear)
+                gear[receiver] = gear_for(current.weapon, rows[receiver])
+                gear[donor] = gear_for(source.weapon, ())
+                seed = _Build(gear, rows, optimizer._score_build(ctx, gear), _burst_failures(ctx.ev(gear)))
+                self.evaluations += 1
+                starts.append((seed, donor))
+        for seed, donor in sorted(starts, key=lambda pair: pair[0].score, reverse=True)[:2]:
+            search = _Refit(ctx, seed, self.pool)
+            trial = search.weapon(donor, seed.gear[donor].weapon)
+            self.evaluations += search.evaluations
+            if trial.improves(best) and optimizer.keeps_opening(ctx, self.build.gear, trial.gear):
+                best = trial
+        return best
+
 
 def _validate_rows(rows):
     """Reject incomplete or overlapping inventory assignments."""
@@ -448,7 +494,7 @@ def _validate_rows(rows):
 
 @search_cache()
 def optimise_joint(members, plan, scenario, export, weapons=None, passes=6, allow_others=True, progress=None, *,
-                   fixed_rotation=False, fixed_weapons=False, opening_caps=None):
+                   fixed_rotation=False, fixed_weapons=False, opening_caps=None, set_handoffs=True):
     """Optimize a GOOD snapshot. Return the exact pieces, gear, plan, start and final scores.
 
     Weapons follow the input member order. Set fixed_weapons=True to lock all
@@ -456,6 +502,7 @@ def optimise_joint(members, plan, scenario, export, weapons=None, passes=6, allo
     At each rotation, repeat whole-team gear sweeps until no improvement. Then
     re-fit Energy for rotation trials and repeat on an improvement. 'passes'
     bounds rotation rounds. A strict Burst plan must work with actual pieces.
+    set_handoffs tries a final coordinated transfer of a team-buffing set.
     """
     if not members or len({m.name for m in members}) != len(members):
         raise ValueError('Choose distinct team members for the inventory search.')
@@ -525,6 +572,11 @@ def optimise_joint(members, plan, scenario, export, weapons=None, passes=6, allo
             break
 
     _validate_rows(best.rows)
+    if set_handoffs and passes > 0:
+        search = _Refit(ctx, best, pool)
+        best = search.handoffs()
+        evaluations += search.evaluations
+        _validate_rows(best.rows)
     gear = [gear_for(g.weapon, row) for g, row in zip(best.gear, best.rows)]
     ev = _InventoryContext(members, ctx.plan, scenario, opening_caps=opening_caps).ev(gear)
     if ev.missed_bursts():
@@ -544,12 +596,20 @@ def optimise_joint(members, plan, scenario, export, weapons=None, passes=6, allo
 optimise = optimise_joint
 
 
-def rotation_only(members, plan, scenario, gear):
-    """Re-tune only the rotation for fixed gear (e.g. exactly what is equipped)."""
-    best, best_plan = _dps(members, plan, scenario, gear), plan
-    start = best
-    for p in rotation_trials(members, plan, openings=True, free_beams=scenario.free_beams):
-        d = _dps(members, p, scenario, gear)
-        if d > best * 1.0001:
-            best, best_plan = d, p
+def rotation_only(members, plan, scenario, gear, *, energy_search=True):
+    """Retune fixed gear, optionally following up with the winning plan's Energy trials."""
+    start = _dps(members, plan, scenario, gear)
+
+    def choose(best, best_plan, trials):
+        for p in trials:
+            d = _dps(members, p, scenario, gear)
+            if d > best * 1.0001:
+                best, best_plan = d, p
+        return best, best_plan
+
+    plans = rotation_trials(members, plan, openings=True, free_beams=scenario.free_beams)
+    best, best_plan = choose(start, plan, plans)
+    if energy_search:
+        tl = FightContext(members, best_plan, scenario).ev(gear).tl
+        best, best_plan = choose(best, best_plan, optimizer.energy_trials(best_plan, tl))
     return dict(start_dps=start, dps=best, plan=best_plan)
