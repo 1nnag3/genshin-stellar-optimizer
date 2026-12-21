@@ -25,6 +25,12 @@ def test_characters_and_signatures():
     assert 'Vesna' in missing and 'KamisatoAyaka' not in chars
 
 
+def test_tsaritsa_imports_from_her_good_key():
+    """Genshin Optimizer and Irminsul export Tsaritsa as 'Anastasya'."""
+    chars, _, missing = owned.from_good(dict(GOOD, characters=[{'key': 'Anastasya', 'constellation': 1, 'level': 90}]))
+    assert chars['Tsaritsa']['cons'] == 1 and 'Tsaritsa' not in missing
+
+
 def test_weapons_take_the_highest_refinement_and_skip_unknown():
     _, wpn, _ = owned.from_good(GOOD)
     assert wpn['Jade Vista'] == 3 and wpn['Skyward Pride'] == 2 and 'SomethingUnknown' not in wpn
