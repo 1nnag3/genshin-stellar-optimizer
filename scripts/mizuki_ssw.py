@@ -30,11 +30,9 @@ sys.path.insert(0, str(ROOT / 'src'))
 sys.path.insert(0, str(ROOT / 'scripts'))
 from gdu.account import allocations_at, compositions, has_protection
 from gdu.characters import Allocation
-from gdu.evaluate import Gear
-from gdu.optimizer import FightContext, _result, initial_gear, normalize_gear, refine
-from gdu.rotation import BASELINE, Plan, mizuki_plan
+from gdu.optimizer import FightContext, _result, can_equip_weapons, initial_gear, refine
+from gdu.rotation import BASELINE, mizuki_plan
 from gdu.unified_pipeline import lower_priority
-from gdu.weapons import account_weapons
 
 OUT = ROOT / 'results/unified/mizuki_ssw'
 GENERIC = replace(BASELINE, free_beams=True, name='mizuki_generic')
@@ -74,21 +72,8 @@ def account_teams(levels):
             continue
         for g in levels:
             for alloc in allocations_at('Mizuki', trio, g):
-                yield g, tuple(sorted(alloc.members))
-
-
-def start_gear(ctx, account):
-    """Starting gear; in Account mode every weapon is one the account owns (or a signature the plan buys), each used once."""
-    gear = initial_gear(ctx)
-    if not account:
-        return gear
-    used = []
-    for m, g in zip(ctx.members, gear):
-        pool = [w for w in account_weapons(m.name, m.signature, ctx.scenario) if w not in used] or account_weapons(m.name, m.signature, ctx.scenario)
-        if g.weapon not in pool:
-            g.weapon = pool[0]
-        used.append(g.weapon)
-    return [normalize_gear(g) for g in gear]
+                if can_equip_weapons(alloc.as_members(), ACCOUNT):
+                    yield g, tuple(sorted(alloc.members))
 
 
 def screen(job):
@@ -98,7 +83,7 @@ def screen(job):
     alloc = Allocation(members)
     mem = alloc.as_members()
     ctx = FightContext(mem, mizuki_plan(mem), sc)
-    return gold, members, ctx.dps(start_gear(ctx, mode == 'account'))
+    return gold, members, ctx.dps(initial_gear(ctx))
 
 
 def refine_job(job):
@@ -108,7 +93,7 @@ def refine_job(job):
     alloc = Allocation(members)
     mem = alloc.as_members()
     ctx = FightContext(mem, mizuki_plan(mem), sc)
-    seed = _result(alloc, ctx, start_gear(ctx, mode == 'account'), 'screen')
+    seed = _result(alloc, ctx, initial_gear(ctx), 'screen')
     r = refine(alloc, seed, sc, deep=False)
     if r.dps < seed.dps:
         r = seed

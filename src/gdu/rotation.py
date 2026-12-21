@@ -21,6 +21,7 @@ import numpy as np
 from .data import character, enlightenment, enlightenment_alignments, frame, frames, mechanics, talent, HOLDERS, talent_ratio
 from .reactions import Aura, ICD, Polestar, StellarVortex, ReactionEvents
 from .energy import EnergyLedger
+from .favonius import Opportunity
 from .constants import *
 from .new_characters import NewCharacterActions
 from .kits import (
@@ -147,18 +148,25 @@ class Scenario:
     val_shell_s: float = 1.
     # Scales Offensive Directive's flat bonus, for testing how much the unmeasured reading matters.
     val_flat_scale: float = 1.
-    # Stygian boss key from gdu.bosses.BOSSES. Empty: the standard 10% RES dummy with no mechanics.
+    # Search target from gdu.bosses.BOSSES or gdu.stygian.BOSSES. Empty selects the dummy.
     boss: str = ''
     # True: a Burst cadence (Plan.q_every) is part of the rotation. Once the rotation is fixed, its fight sets an ER threshold
     # per character (gdu.optimizer.fit_er raises gear to it); only builds meeting it count, and a rotation whose threshold
     # can't be met is unrealistic and scores 0 (gdu.evaluate.TeamEval.burst_factor). The player's rule, 2026-11-26.
     require_bursts: bool = False
+    # Minimum probability per Favonius-dependent Burst on the chosen timeline.
+    min_fav_probability: float = .90
 
     def __post_init__(self):
         object.__setattr__(self, 'sweep_icd', tuple(self.sweep_icd))
         object.__setattr__(self, 'banned_weapons', tuple(self.banned_weapons))
         if isinstance(self.honor_seal_per_na, (list, tuple)):
             object.__setattr__(self, 'honor_seal_per_na', tuple(self.honor_seal_per_na))
+        if self.boss:
+            # Boss searches must pay for planned Bursts. Fixed-gear replays call the boss model directly.
+            object.__setattr__(self, 'require_bursts', True)
+        if not 0. <= self.min_fav_probability <= 1.:
+            raise ValueError('min_fav_probability must be between 0 and 1')
         if not 0 < self.fight_seconds <= 600:
             raise ValueError('fight_seconds must be between 0 and 600 (Stygian fights are 120 s)')
 
@@ -215,6 +223,12 @@ class Plan:
     # Extra Talent Foreign Permafrost: once per 15 s, the support Traveler spends 3 Ice-Condensed Blade stacks on Charged Attack: Freezing Ice.
     cmc_freezing_ice: bool = True
 
+    def has_sandrone_burst_slot(self):
+        """Whether the selected Burst timing exists in Sandrone's attack sequence."""
+        return self.sandrone_q_mode == 'start' or (
+            self.sandrone_q_mode in ('ca', 'skill') and 0 <= self.sandrone_q_after < len(self.ca_beams)
+        )
+
 
 @dataclass
 class Member:
@@ -238,6 +252,7 @@ class Timeline:
         self.flat_energy: List[Tuple[float, str, float, str]] = []
         self.energy_requests: List[Tuple[float, str]] = []
         self.burst_missed: List[Tuple[float, str]] = []
+        self.burst_timing_misses: List[Tuple[float, str]] = []
         self.energy_by_source: Dict[Tuple[str, str], float] = {}
         self.energy_wasted: Dict[str, float] = {}
         self.fight: float = 120.0
@@ -254,6 +269,7 @@ class Timeline:
         self.labels: Optional[np.ndarray] = None
         self.notes: List[str] = []
         self.energy_events = []
+        self.favonius_hits: List[Opportunity] = []
         self.end_energy = {}
         self.resource_events = []
         self.swirl_events = []
@@ -404,9 +420,9 @@ class Simulator(
         members: Sequence[Member],
         plan: Plan,
         scenario: Scenario = BASELINE,
-        energy_profile: Optional[Dict[str, Tuple[float, Optional[str]]]] = None,
+        energy_profile: Optional[Dict[str, tuple]] = None,
     ):
-        """energy_profile maps each character to (Energy Recharge, weapon if it gives energy).
+        """Profiles contain ER and weapon, optionally Favonius CR, set and C6 Mizuki's EM.
 
         Without a profile, energy is unlimited. That is only for testing kit behaviour.
         """
@@ -428,6 +444,8 @@ class Simulator(
         self.crane_holders = tuple(n for n, weapon in self.weapon.items() if weapon == CRANE_ECHOING_CALL)
         self.cr_profile = {n: energy_profile[n][2] if len(energy_profile[n]) > 2 else .5 for n in self.names} if energy_profile else {}
         self.artifact_profile = {n: energy_profile[n][3] if len(energy_profile[n]) > 3 else '' for n in self.names} if energy_profile else {}
+        mizuki = (energy_profile or {}).get('Mizuki', ())
+        self.mizuki_base_em = mizuki[4] if len(mizuki) > 4 else 0.
         self.ledger = EnergyLedger({n: character(n)['energy_cost'] for n in self.names}, self.er, scenario.fight_seconds) if energy_profile is not None else None
         if self.ledger and scenario.start_full_energy:
             self.ledger.state.update(self.ledger.capacity)
@@ -435,6 +453,7 @@ class Simulator(
             self.energy = self.ledger.state
         self.rng = {n: np.random.default_rng(scenario.seed + sum((i + 1) * ord(x) for i, x in enumerate(n))) for n in self.names}
         self.fav_credit = {n: 0. for n in self.names}
+        self.fav_starspark_normals = {}
         self.weapon_stacks = {n: [] for n in self.names}
         self.chrysalis_stage = 0
         self.effects = {}
@@ -1315,7 +1334,7 @@ class Simulator(
         if kind == STELLAR and 'CMC' in self.members:
             self.cmc_blade_gain(t)
         self.after_hit(t, name, element, kind, group, triggered, row['attack_type'])
-        self.energy_hooks(t, name, kind, triggered, group)
+        self.energy_hooks(t, name, kind, triggered, group, hit=row)
         if 'Qingping' in self.members:
             self.qingping_on_hit(t, name, label, kind)
         if 'Yelan' in self.members:
@@ -1393,7 +1412,67 @@ class Simulator(
             if self.proc_ready(wearer, CRANE_ECHOING_CALL, e['plunge_energy_cd_s'] - 1e-9, t):
                 self.add_flat(t, wearer, e['plunge_energy'], CRANE_ECHOING_CALL)
 
-    def energy_hooks(self, t, name, kind, triggered, group='na'):
+    def _favonius_pickup(self, name, t, chance, cooldown):
+        """Record a possible drop at collection time without changing the live Energy store."""
+        active = self.active_char(self.now)
+        off = mechanics()['general']['off_field_particle_multiplier_4p']
+        # The same three neutral particles and recipient multipliers as receive_particle.
+        base = 3. * 2. * self.sc.particle_factor
+        amounts = {n: base * (1. if active == n else off) * (self.er[n] + self.er_bonus(n, self.now))
+                   for n in self.names}
+        self.tl.favonius_hits.append(Opportunity(name, t, chance, cooldown, len(self.ledger.events), amounts))
+
+    def _favonius_hit(self, t, name, hit):
+        """Use the hit's own buff snapshot for both live particles and reliability."""
+        from .artifacts import set_crit_bonus, starspark_normal
+
+        ref = self.weapon_refinements.get(self.weapon[name], 5)
+        cooldown = 12. - 1.5 * (ref - 1)
+        cr = self.cr_profile[name]
+        if hit is None:  # Direct hook calls outside the hit simulator.
+            cr += self.snapshot(name, t, ELEMENT[name], record_sources=False)['cr']
+        else:
+            # Applying the hit may already have changed the aura, field and kit buffs.
+            cr += hit['cr']
+            aset = self.artifact_profile[name]
+            if aset == 'Starspark' and starspark_normal(hit, hit['label']):
+                self.fav_starspark_normals.setdefault(name, []).append(t)
+            cr += set_crit_bonus(self.tl, name, aset, hit=hit, normals=self.fav_starspark_normals.get(name, ()))
+            if hit['kind'] == TALENT:
+                cr += hit.get('shenhe_c4_crit', 0.) + hit.get('xianyun_plunge_cr', 0.)
+                if name == 'Yanfei' and hit['attack_type'] == ATTACK_TYPE['charged']:
+                    # Blazing Eye requires a preceding CRIT. It is not another independent chance.
+                    if hit['label'] == 'Yanfei: Blazing Eye':
+                        return
+                    cr += hit.get('yanfei_c6_cr', 0.)
+                    if self.members[name].cons >= 2 and t >= self.tl.fight / 2.:
+                        cr += self.cfg[name]['constellations']['c2_ca_cr']
+            if 'Mizuki' in self.members and self.members['Mizuki'].cons >= 6:
+                c6 = self.cfg['Mizuki']['constellations']
+                if hit['miz_dd'] and hit['kind'] == STELLAR and hit['reaction'] == 1.:
+                    cr += c6['c6_party_stellar_cr']
+                if name == 'Mizuki':
+                    # Count EM visible at hit time. Later team EM conversions are excluded.
+                    over = max(0., self.mizuki_base_em + hit['em'] - 500.)
+                    cr += min(c6['c6_self_cr_cap'], c6['c6_self_cr_per_em_over_500'] * over)
+        chance = min(1., max(0., float(cr))) * min(1., .6 + .1 * (ref - 1))
+        # Hits on cooldown matter on paths where an earlier hit missed.
+        arrival = t + frame("particle_delay_s")
+        if arrival < self.tl.fight:
+            self.push(arrival, self._favonius_pickup, name, t, chance, cooldown)
+        if t - self.proc_last.get((name, 'favonius'), -1e9) < cooldown:
+            return
+        if self.sc.fav_mode == 'credit':
+            self.fav_credit[name] += chance
+            success = self.fav_credit[name] >= 1. - 1e-9
+        else:
+            success = self.rng[name].random() < chance
+        if success:
+            self.proc_last[(name, 'favonius')] = t
+            self.fav_credit[name] = 0.
+            self.emit_particle(t, f'Favonius ({name})', NEUTRAL, 3.)
+
+    def energy_hooks(self, t, name, kind, triggered, group='na', *, hit=None):
         """At R5, Favonius generates three neutral particles on an on-field CRIT hit, with a six-second cooldown."""
         if self.energy is None:
             return
@@ -1416,29 +1495,12 @@ class Simulator(
                     self.fav_credit[(name, 'sacrificial')] = 0.
                     self.cooldown_ready[(name, 'skill')] = t
         if e.get("favonius") and self.owner_on_field(name, t):
-            ref = self.weapon_refinements.get(weapon, 5)
-            fav_cd = 12. - 1.5 * (ref - 1)
-            if t - self.proc_last.get((name, 'favonius'), -1e9) >= fav_cd:
-                buff_cr = self.snapshot(name, t, ELEMENT[name], record_sources=False)['cr']
-                cr = float(np.clip(self.cr_profile[name] + buff_cr, 0, 1))
-                aset = self.artifact_profile[name]
-                if aset == 'Starspark' and ELEMENT[name] == CRYO:
-                    cr += .20 + (.20 if kind == STELLAR else 0.)
-                if aset == 'DDS' and self.pole.active(t):
-                    cr += .16
-                if aset == 'SP' and any(0 <= t - x <= 10. for x in self.tl.triggers.get(name, [])):
-                    cr += .16
-                cr = min(cr, 1.)
-                proc_chance = cr * min(1.0, 0.6 + 0.1 * (ref - 1))
-                if self.sc.fav_mode == 'credit':
-                    self.fav_credit[name] += proc_chance
-                    success = self.fav_credit[name] >= 1. - 1e-9
-                else:
-                    success = self.rng[name].random() < proc_chance
-                if success:
-                    self.proc_last[(name, 'favonius')] = t
-                    self.fav_credit[name] = 0.
-                    self.emit_particle(t, f'Favonius ({name})', NEUTRAL, 3.)
+            # The damage model includes HP changes at this timestamp. Wriothesley,
+            # for example, spends HP immediately after recording his attack.
+            if hit is not None and self.artifact_profile[name] == 'MH':
+                self.push(t, self._favonius_hit, t, name, hit)
+            else:
+                self._favonius_hit(t, name, hit)
         if weapon == 'Whitelake Frostfeather':
             hit = self.tl.rows[-1] if self.tl.rows else None
             stacks = [x for x in self.weapon_stacks[name] if t - x <= e['stack_duration_s']]
@@ -1467,31 +1529,45 @@ class Simulator(
                 if other != name:
                     self.add_flat(t, other, e["others_energy"], weapon)
 
+    def miss_burst_timing(self, name, t):
+        """Record an unreachable Burst time without creating an Energy deficit."""
+        if t < self.tl.fight:
+            self.tl.burst_timing_misses.append((t, name))
+            self.tl.burst_missed.append((t, name))
+
     def try_burst(self, name: str, t: float, max_wait: float = 2.5) -> Optional[float]:
         """Cast time if the Burst can happen now, else None.
 
         A character holds the field up to max_wait for a Burst coming off cooldown. If energy
         falls short, the rotation carries on without the Burst.
         """
+        if t >= self.tl.fight:
+            return None
         ready = self.cooldown_ready.get((name, "burst"), -1e9)
-        if ready > t + max_wait:
+        if ready > t + max_wait + 1e-9 or ready >= self.tl.fight:
+            self.miss_burst_timing(name, t)
             return None
         # Energy is checked before any waiting. A character without the energy moves on at once,
         # and the rotation never has to step back to a time already simulated.
         self.drive(t)
-        if ready > t and self.energy is not None and self.energy[name] < self.cfg[name]['energy_cost'] - 1e-9:
-            if t < self.tl.fight:
-                self.ledger.spend(t, name)
-                self.tl.burst_missed.append((t, name))
+        if ready > t and self.energy is not None and self.energy[name] + 1e-8 < self.cfg[name]['energy_cost']:
+            self.ledger.spend(t, name)
+            self.tl.burst_missed.append((t, name))
             return None
         when = max(t, ready)
-        if when >= self.tl.fight:
-            return None
+        if ready > t and self.ledger:
+            check_index = len(self.ledger.events)
+            # Hypothetical pickups can share a ledger index on both sides of the check.
+            pickup_count = len(self.tl.favonius_hits)
         self.drive(when)
         if self.energy is not None:
             if not self.ledger.spend(when, name):
                 self.tl.burst_missed.append((when, name))
                 return None
+            if ready > t:
+                # An earlier Energy check is binding even when the cast waits for cooldown.
+                self.ledger.events[-1]['check_index'] = check_index
+                self.ledger.events[-1]['pickup_count'] = pickup_count
         self.cast(name, "burst", when)
         self.set_cd(name, "burst", when, self.cfg[name]["burst_cd"])
         self.tl.energy_requests.append((when, name))
@@ -1763,7 +1839,8 @@ def default_order(names: Sequence[str]) -> List[str]:
 def default_plan(members: Sequence[Member]) -> Plan:
     names = [m.name for m in members]
     if 'Vesna' in names:
-        return Plan(order=default_order(names), ca_beams=[], q_every={n: (0 if n == 'Vody' else 2 if n == 'Odette' else 1) for n in names})
+        return Plan(order=default_order(names), ca_beams=[],
+                    q_every={n: (0 if n in ('Vody', 'Yae') else 2 if n == 'Odette' else 1) for n in names})
     san = next((m for m in members if m.name == 'Sandrone'), None)
     if san is None:
         for name in LIYUE_CARRIES:

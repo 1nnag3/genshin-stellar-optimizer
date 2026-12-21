@@ -4,16 +4,18 @@ import copy
 from dataclasses import dataclass, replace, asdict
 from functools import lru_cache
 from itertools import permutations
+from math import inf, isfinite
 from types import SimpleNamespace
 import numpy as np
 from .rotation import Member, Plan, Scenario, BASELINE, LOCKED_C1_BEAMS, default_plan, default_order, simulate, ENERGY_WEAPONS, WHEN_AVAILABLE
 from .characters import Allocation
 from .constants import *
 from .data import character
-from .evaluate import Gear, TeamEval, base_stats, optimize_rolls
-from .artifacts import budget
+from .evaluate import Gear, TeamEval, base_stats, optimize_char_rolls, optimize_rolls
+from .artifacts import budget, four_star_scales, roll_value
 from .weapons import weapons_for, account_weapons, signature_of
-from .energy import burst_summary
+from .energy import burst_income, burst_summary
+from .owned import search_cache
 
 
 @dataclass
@@ -101,7 +103,16 @@ def _timeline(cons, pkey, scenario, profile):
             _TEAMS.popitem(last=False)
     else:
         _TEAMS.move_to_end(tkey)
-    key = (pkey, scenario, profile)
+    # Two concurrent searches can have different snapshots of the same account.
+    # Refinements change energy grants, proc chance and cooldowns.
+    account_key = ()
+    if scenario.account:
+        from .owned import talents, weapons
+        refinements = weapons()
+        levels = talents() if scenario.owned_talents else {}
+        account_key = tuple((refinements.get(values[1]), tuple(sorted(levels.get(name, {}).items())))
+                            for name, values in profile)
+    key = (pkey, scenario, profile, account_key)
     if key in team:
         team.move_to_end(key)
         return team[key]
@@ -119,8 +130,13 @@ _timeline.cache_clear = _timeline_clear
 # === FightContext =============================================================
 
 
+def _copy_theory_gear(gear):
+    """Detach mutable theory rolls while retaining exact artifacts as supplied."""
+    return [replace(g, rolls=g.rolls.copy()) if g.artifact_stats is None else g for g in gear]
+
+
 class FightContext:
-    def __init__(self, members, plan, scenario=BASELINE, roll_budget='high'):
+    def __init__(self, members, plan, scenario=BASELINE, roll_budget='high', *, opening_caps=None):
         self.members = sorted(members, key=lambda m: m.name)
         self.names = [m.name for m in self.members]
         self.plan = plan
@@ -131,36 +147,70 @@ class FightContext:
         self.plan_key = plan_key(plan)
         self._ev_cache = {}
         self._er_cap_cache = {}
+        self._opening_caps = None if opening_caps is None else dict(opening_caps)
+        self._account_snapshot = None
+
+    def _refresh_account(self):
+        """Retire cached evaluators and ER caps when a long-lived context sees a new account."""
+        if not self.scenario.account:
+            return
+        from .owned import talents, weapons
+
+        levels = talents() if self.scenario.owned_talents else {}
+        # Include non-Energy weapons too. Their passives can change while the timeline stays identical.
+        refs = weapons()
+        talents_key = tuple(tuple(sorted(levels.get(n, {}).items())) for n in self.names)
+        if (refs, talents_key) != self._account_snapshot:
+            self._ev_cache.clear()
+            self._er_cap_cache.clear()
+            self._account_snapshot = (refs.copy(), talents_key)
 
     def uses_burst(self, name):
         return bool(self.plan.q_every.get(name, 0))
 
     def profile_key(self, gear):
         ans = []
-        for name, g in zip(self.names, gear):
+        for member, g in zip(self.members, gear):
+            name = member.name
             b = base_stats(name, g, self.holder, self.roll_budget)
             weapon = g.weapon if g.weapon in ENERGY_WEAPONS else None
             cr = round(b['cr'], 6) if weapon and weapon.startswith('Favonius') else 0.
             aset = g.artifact_set if (cr or g.artifact_set == 'Scroll') else ''
-            ans.append((name, (round(b['er'], 6), weapon, cr, aset)))
+            if 'Scroll' in g.mixed_pairs:
+                aset = 'Scroll'  # Only the 2pc refund affects the event queue.
+            values = (round(b['er'], 6), weapon, cr, aset)
+            if name == 'Mizuki' and cr and member.cons >= 6:
+                values += (b['em'],)
+            ans.append((name, values))
         return tuple(ans)
 
     def er_cap(self, gear):
-        """The most ER each character can reach on this weapon and set: an ER sands and every ER roll."""
+        """Return the supplied opening policy or maximum ER for these weapons and artifact sets."""
+        self._refresh_account()
+        if self._opening_caps is not None:
+            return self._opening_caps.copy()
         out = {}
         b = budget(self.roll_budget)
         for name, g in zip(self.names, gear):
-            if g.artifact_stats is not None:
-                out[name] = base_stats(name, g, self.holder, self.roll_budget)['er']
-                continue
+            # The selected pieces cannot set their own opening exemption.
+            # Use the same weapon and theory budget for exact and theory gear.
             key = (name, g.weapon, g.artifact_set)
             if key not in self._er_cap_cache:
-                top = replace(g, sands='er', rolls={'er': b['max_per_type']})
+                top = Gear(g.weapon, g.artifact_set or 'ATK2', sands='er', rolls={'er': b['max_per_type']})
                 self._er_cap_cache[key] = base_stats(name, top, self.holder, self.roll_budget)['er']
+                if len(self._er_cap_cache) > TEAM_CACHE:
+                    self._er_cap_cache.pop(next(iter(self._er_cap_cache)))
             out[name] = self._er_cap_cache[key]
+            if not g.artifact_set:
+                out[name] += g.mixed_set_er
         return out
 
     def ev(self, gear):
+        if self.scenario.require_bursts or self._opening_caps is not None:
+            caps = self.er_cap(gear)  # Also refreshes the account.
+        else:
+            self._refresh_account()
+            caps = None
         profile = self.profile_key(gear)
         if profile not in self._ev_cache:
             geometry = replace(self.scenario, base_bonus='highest', name='geometry')
@@ -168,14 +218,14 @@ class FightContext:
             self._ev_cache[profile] = TeamEval(tl, self.scenario, self.roll_budget)
             if len(self._ev_cache) > 8:
                 self._ev_cache.pop(next(iter(self._ev_cache)))
-        if self.scenario.require_bursts:
-            self._ev_cache[profile].er_cap = self.er_cap(gear)
+        if caps is not None:
+            self._ev_cache[profile].er_cap = caps
         return self._ev_cache[profile]
 
     def fitted_eval(self, gear):
         """Return the scored gear and its evaluator, fitting ER without changing the caller's gear."""
         if self.scenario.require_bursts:
-            gear = [replace(g, rolls=g.rolls.copy()) if g.artifact_stats is None else g for g in gear]
+            gear = _copy_theory_gear(gear)
             return gear, _fit_er(self, gear, self.roll_budget)
         return gear, self.ev(gear)
 
@@ -341,24 +391,12 @@ def quick_rolls(g, quality='high', name=None):
 
 def initial_gear(ctx):
     furnace = next((n for n in ('CMC', 'Danica', 'Alyosha', 'Odette', 'Tsaritsa', 'Diona', 'Valeriy', 'Mitya') if n in ctx.names), None)
+    options = [_weapon_pool(ctx.scenario, m) for m in ctx.members]
+    preferred = [signature_of(m.name) if m.name in GEAR_STARTS and m.signature else DEFAULT_WEAPONS[m.name]
+                 for m in ctx.members]
+    _, weapons = weapon_choices(ctx.members, ctx.scenario, options, preferred)
     ans = []
-    for m in ctx.members:
-        options = (
-            account_weapons(m.name, m.signature, ctx.scenario)
-            if ctx.scenario.account
-            else weapons_for(m.name, m.signature, ctx.scenario.allow_battle_pass)
-        )
-        if not options:
-            options = weapons_for(m.name, m.signature, ctx.scenario.allow_battle_pass)
-        preferred = DEFAULT_WEAPONS[m.name]
-        if m.name in GEAR_STARTS and m.signature:
-            preferred = signature_of(m.name)
-        # Respect copy counts across already-picked teammates; fall back to the first option only if none has room.
-        name = next(
-            (w for w in ([preferred] + [x for x in options if x != preferred])
-             if w in options and weapon_room(w, ans, len(ans), ctx.scenario)),
-            options[0],
-        )
+    for m, name in zip(ctx.members, weapons):
         aset = (
             'VV' if m.name == 'Sucrose' else
             'SP' if m.name in ('Vesna', 'Mizuki') else
@@ -407,7 +445,7 @@ def alt_gear_seeds(ctx):
                     or (n == 'Mitya' and not non_mitya_carry))
         if is_carry or not ctx.uses_burst(n):
             continue
-        pool = account_weapons(n, m.signature, ctx.scenario) if ctx.scenario.account else weapons_for(n, m.signature, ctx.scenario.allow_battle_pass)
+        pool = _weapon_pool(ctx.scenario, m)
         fav = next((w for w in pool if w.startswith('Favonius') and weapon_room(w, alt, i, ctx.scenario)), None)
         if fav and alt[i].weapon != fav:
             alt[i].weapon = fav
@@ -433,7 +471,10 @@ def screen(alloc, seeds=(), scenario=BASELINE, quality='high'):
     plan = default_plan(members)
     ctx = FightContext(members, plan, scenario, quality)
     candidates = [(plan, initial_gear(ctx))]
-    candidates.extend((p, [normalize_gear(g, quality) for g in gear]) for p, gear in seeds)
+    for p, gear in seeds:
+        trial = [normalize_gear(g, quality) for g in gear]
+        _legal_start(ctx, trial, None)
+        candidates.append((p, trial))
     san = next((m for m in members if m.name == 'Sandrone'), None)
     candidates = [(lock_beams(p, members, scenario), g) for p, g in candidates]
     if san is not None and san.cons >= 1 and (not LOCKED_C1_BEAMS or scenario.free_beams):
@@ -487,6 +528,8 @@ def rotation_trials(members, plan, openings=True, free_beams=False, *, honor_gri
     """Try each distinct rotation once. Fast refinement searches Honor timing separately."""
     seen = set()
     for trial in _rotation_trials(members, plan, openings, free_beams, honor_grid):
+        if 'Sandrone' in trial.order and trial.q_every.get('Sandrone', 1) and not trial.has_sandrone_burst_slot():
+            continue
         key = plan_key(trial)
         if key not in seen:
             seen.add(key)
@@ -579,82 +622,243 @@ def _rotation_trials(members, plan, openings, free_beams, honor_grid):
 # === Gear Search & Refinement Pipeline ========================================
 
 
-def search_gear(ctx, gear, sweeps=1, rolled=False):
-    best_score = ctx.dps(gear)
+def _weapon_pool(sc, member):
+    if sc.account:
+        return account_weapons(member.name, member.signature, sc)
+    return [w for w in weapons_for(member.name, member.signature, sc.allow_battle_pass)
+            if w not in sc.banned_weapons]
+
+
+def allowed_sets(name, scenario):
+    """Artifact sets considered by both the theory and inventory searches."""
+    sets = list(SETS_BY_ELEMENT[ELEMENT[name]]) + (['RW'] if scenario.account else [])
+    if character(name)['weapon_type'] not in ('bow', 'catalyst'):
+        sets = [s for s in sets if s != 'WT']
+    if name != 'Mavuika':
+        sets = [s for s in sets if s not in ('OC', 'Scroll')]
+    return sets
+
+
+def _artifact_fields(ctx, n, set_options=None):
+    sets = set_options[n] if set_options and n in set_options else allowed_sets(n, ctx.scenario)
+    zero_energy = character(n)['energy_cost'] == 0
+    sands = ['hp_pct' if n == 'Vody' else 'atk_pct', 'em']
+    if not zero_energy:
+        sands.append('er')
+    goblets = ['hp_pct' if n == 'Vody' else 'atk_pct', 'em', 'elemental']
+    circlets = ['hp_pct', 'cr', 'cd'] if n == 'Vody' else ['atk_pct', 'cr', 'cd', 'em']
+    if n in HP_DAMAGE_KITS:
+        for field in (sands, goblets, circlets):
+            field.append('hp_pct')
+    yield 'artifact_set', sets
+    yield 'sands', sands
+    yield 'goblet', goblets
+    yield 'circlet', circlets
+    # Flexible Bursts can benefit from more ER than the strict floor.
+    if not zero_energy and (not ctx.scenario.require_bursts or ctx.plan.q_every.get(n) == WHEN_AVAILABLE):
+        yield 'er_rolls', [x for x in (0, 4, 8, 10) if x <= budget(ctx.roll_budget)['max_per_type']]
+
+
+def _score_build(ctx, gear):
+    """Rank actual builds. On a tied boss kill frame, prefer higher sustained damage."""
+    ev = ctx.ev(gear)
+    score = ev.dps(gear)
+    if not score and ctx.scenario.require_bursts:
+        # If several characters cannot pay yet, let a partial repair lead to a feasible team.
+        return (0., -ev.missed_bursts() - len(ev.unreliable_favonius()))
+    return (score, float(ev.damage(gear).sum()) if score and ctx.scenario.boss else 0.)
+
+
+def _rebalance(ctx, gear):
+    """Repair deficits, then try returning excess ER rolls to damage across the team.
+
+    A changed cast, Favonius proc or funnel can change the ledger again. Compare the
+    replayed result with the original paid build so a local floor never invalidates it.
+    """
+    fitted, ev = ctx.fitted_eval(gear)
+    if not ctx.scenario.require_bursts or ev.counted_misses() or ev.unreliable_favonius():
+        return fitted
+    floors = energy_requirements(ctx, fitted)
+    trial = list(fitted)
+    for i, (n, g) in enumerate(zip(ctx.names, fitted)):
+        rolls = g.rolls.get('er', 0)
+        if not rolls or g.artifact_stats is not None or ctx.plan.q_every.get(n) == WHEN_AVAILABLE:
+            continue
+        step = roll_value('er') * four_star_scales(g.artifact_set)[2]
+        excess = ev.tl.er_profile[n] - floors.get(n, 1.)
+        if excess <= 0:
+            continue
+        refund = min(rolls, int((excess + 1e-7) / step))
+        if refund > 0:
+            piece = replace(g, rolls={**g.rolls, 'er': rolls - refund})
+            trial[i] = normalize_gear(piece, ctx.roll_budget, n)
+    if trial != fitted:
+        trial, _ = ctx.fitted_eval(trial)
+        if _score_build(ctx, trial) >= _score_build(ctx, fitted):
+            return trial
+    return fitted
+
+
+def _weapon_trial(ctx, gear, i, weapon, fields, *, deep=False):
+    """Optimize a complete artifact build for one weapon before comparing weapons."""
+    name = ctx.names[i]
+
+    def evaluate(team, piece):
+        trial = list(team)
+        trial[i] = piece
+        if ctx.scenario.require_bursts and ctx.profile_key(trial) != ctx.profile_key(team):
+            trial = _rebalance(ctx, trial)
+        return _score_build(ctx, trial), trial
+
+    def fit_rolls(team):
+        # Boss kills land on discrete frames. Propose rolls with continuous damage,
+        # then replay the actual objective with the new Favonius CR and ER profile.
+        proposal = list(team)
+        proposal[i] = replace(team[i], rolls=team[i].rolls.copy())
+        ev = ctx.ev(team)
+        if ctx.scenario.boss:
+            ev = copy.copy(ev)
+            ev.scenario = replace(ctx.scenario, boss='')
+        optimize_char_rolls(ev, proposal, i)
+        return evaluate(team, proposal[i])
+
+    start = replace(gear[i], weapon=weapon)
+    score, best = evaluate(gear, start)
+    if weapon.startswith('Favonius') and start.circlet != 'cr':
+        value, trial = evaluate(gear, replace(start, circlet='cr'))
+        if value > score:
+            score, best = value, trial
+    for sweep in range(2 if deep else 1):
+        previous = score
+        for field, options in fields:
+            base = best
+            original = base[i]
+            runner_up = None
+            for option in options:
+                if field == 'er_rolls':
+                    piece = replace(original, rolls={'er': option})
+                    quick_rolls(piece, ctx.roll_budget, name=name)
+                elif getattr(original, field) == option:
+                    continue
+                else:
+                    piece = replace(original, **{field: option})
+                variants = [piece]
+                if field == 'artifact_set' and option in ('BS', 'OC', 'MH', 'Starspark') and piece.circlet == 'cr':
+                    variants.append(replace(piece, circlet='cd'))
+                for variant in variants:
+                    value, trial = evaluate(base, variant)
+                    if value > score:
+                        runner_up = score, best
+                        score, best = value, trial
+                    elif runner_up is None or value > runner_up[0]:
+                        runner_up = value, trial
+            # A different main stat may need its own roll distribution to win.
+            # Bound the extra work to one alternative per slot on the first sweep.
+            if deep and sweep == 0 and field in ('sands', 'goblet', 'circlet') and runner_up and runner_up[0][0] > 0:
+                value, trial = fit_rolls(runner_up[1])
+                if value > score:
+                    score, best = value, trial
+
+        if score[0] > 0:
+            value, trial = fit_rolls(best)
+            if value > score:
+                score, best = value, trial
+        if score <= previous:
+            break
+    return score, best
+
+
+def weapon_choices(members, scenario, options, seed=None, fixed_weapons=None):
+    """Return legal pools and a complete assignment, preferring the current weapons."""
+    if fixed_weapons is True:
+        if seed is None:
+            raise ValueError('Fixed weapons require a weapon for each character.')
+        fixed_weapons = {m.name: w for m, w in zip(members, seed)}
+    fixed_weapons = fixed_weapons or {}
+    unknown = set(fixed_weapons) - {m.name for m in members}
+    if unknown:
+        raise ValueError(f'Unknown fixed weapon holders: {sorted(unknown)}')
+    pools = []
+    for i, (m, pool) in enumerate(zip(members, options)):
+        if m.name in fixed_weapons:
+            w = fixed_weapons[m.name]
+            if w not in pool:
+                raise ValueError(f'No legal weapon assignment. {w} is not available for {m.name}')
+            pool = [w]
+        if seed:
+            pool = sorted(pool, key=lambda w: w != seed[i])
+        pools.append(pool)
+
+    picked = []
+
+    def assign(i):
+        if i == len(members):
+            return True
+        for w in pools[i]:
+            if weapon_room(w, picked, i, scenario):
+                picked.append(Gear(w, ''))
+                if assign(i + 1):
+                    return True
+                picked.pop()
+        return False
+
+    if not assign(0):
+        raise ValueError('No legal weapon assignment for this team. Check owned weapons and copy counts.')
+    return pools, [g.weapon for g in picked]
+
+
+def can_equip_weapons(members, scenario):
+    """Check stock before submitting an allocation to a batch search."""
+    options = [_weapon_pool(scenario, m) for m in members]
+    try:
+        weapon_choices(members, scenario, options)
+    except ValueError:
+        return False
+    return True
+
+
+def _legal_start(ctx, gear, fixed_weapons, set_options=None):
+    """Start inside the permitted pools, including when a saved seed uses an excluded set."""
+    for name, choices in (set_options or {}).items():
+        if name not in ctx.names:
+            raise ValueError(f'Unknown artifact set holder: {name}')
+        legal = allowed_sets(name, ctx.scenario)
+        if isinstance(choices, str) or not choices or any(key not in legal for key in choices):
+            raise ValueError(f'Invalid artifact set options for {name}: {choices}')
+        i = ctx.names.index(name)
+        if gear[i].artifact_set not in choices:
+            if gear[i].artifact_stats is not None:
+                raise ValueError(f'Cannot replace a set on fixed artifacts for {name}')
+            gear[i] = replace(gear[i], artifact_set=choices[0])
+    options = [_weapon_pool(ctx.scenario, m) for m in ctx.members]
+    pools, picked = weapon_choices(ctx.members, ctx.scenario, options, [g.weapon for g in gear], fixed_weapons)
+    gear[:] = [replace(g, weapon=w) for g, w in zip(gear, picked)]
+    return pools
+
+
+@search_cache()
+def search_gear(ctx, gear, sweeps=6, rolled=False, *, fixed_weapons=None, set_options=None, deep=False):
+    """Fixed rotation coordinate ascent. Mutate gear only with a whole paid team."""
+    pools = _legal_start(ctx, gear, fixed_weapons, set_options)
+    fields = [list(_artifact_fields(ctx, n, set_options)) for n in ctx.names]
+    gear[:] = _rebalance(ctx, gear)
+    score = _score_build(ctx, gear)
     for _ in range(sweeps):
         changed = False
-        for i, m in enumerate(ctx.members):
-            b = budget(ctx.roll_budget)
-            n = m.name
-            weapon_pool = (
-                account_weapons(n, m.signature, ctx.scenario)
-                if ctx.scenario.account
-                else weapons_for(n, m.signature, ctx.scenario.allow_battle_pass)
-            )
-            set_pool = list(SETS_BY_ELEMENT[ELEMENT[n]]) + (['RW'] if ctx.scenario.account else [])
-            wtype = character(n)['weapon_type']
-            if wtype not in ('bow', 'catalyst') and 'WT' in set_pool:
-                set_pool.remove('WT')
-            if n != 'Mavuika':
-                if 'OC' in set_pool:
-                    set_pool.remove('OC')
-                if 'Scroll' in set_pool:
-                    set_pool.remove('Scroll')
-            zero_energy = character(n)['energy_cost'] == 0
-            sands = ['hp_pct', 'er', 'em'] if n == 'Vody' else (['atk_pct', 'em'] if zero_energy else ['atk_pct', 'em', 'er'])
-            goblets = ['hp_pct', 'em', 'elemental'] if n == 'Vody' else ['atk_pct', 'em', 'elemental']
-            circlets = ['hp_pct', 'cr', 'cd'] if n == 'Vody' else ['atk_pct', 'cr', 'cd', 'em']
-            if n in HP_DAMAGE_KITS:
-                sands.append('hp_pct')
-                goblets.append('hp_pct')
-                circlets.append('hp_pct')
-            fields = [
-                ('weapon', weapon_pool),
-                ('artifact_set', set_pool),
-                ('sands', sands),
-                ('goblet', goblets),
-                ('circlet', circlets),
-            ]
-            if not zero_energy:
-                fields.append(('er_rolls', [x for x in (0, 4, 8, 10) if x <= b['max_per_type']]))
-            for field, options in fields:
-                original = copy.deepcopy(gear[i])
-                best = copy.deepcopy(original)
-                field_best = best_score
-                if field == 'weapon' and (original.weapon not in weapon_pool or not weapon_room(original.weapon, gear, i, ctx.scenario)):
-                    # Evict an illegal starting weapon (unowned or over copy limit) in favour of the best legal option.
-                    field_best = -1.
-                for option in options:
-                    if field != 'er_rolls' and getattr(original, field) == option:
-                        continue
-                    if field == 'weapon' and not weapon_room(option, gear, i, ctx.scenario):
-                        continue
-                    candidates = [option]
-                    for cand in candidates:
-                        trial = copy.deepcopy(original)
-                        if field == 'er_rolls':
-                            trial.rolls['er'] = cand
-                            quick_rolls(trial, ctx.roll_budget, name=n)
-                        else:
-                            setattr(trial, field, cand)
-                        variants = [trial]
-                        if field == 'artifact_set' and cand in ('BS', 'OC', 'MH') and trial.circlet == 'cr':
-                            alt = copy.deepcopy(trial)
-                            alt.circlet = 'cd'
-                            variants.append(alt)
-                        if field == 'weapon' and cand.startswith('Favonius') and trial.circlet != 'cr':
-                            alt = copy.deepcopy(trial)
-                            alt.circlet = 'cr'
-                            variants.append(alt)
-                        for variant in variants:
-                            gear[i] = variant
-                            value = ctx.dps(gear)
-                            if value > field_best + 1e-5:
-                                field_best = value
-                                best_score = value
-                                best = copy.deepcopy(variant)
-                                changed = True
-                gear[i] = best
+        for i, pool in enumerate(pools):
+            legal = [w for w in pool if weapon_room(w, gear, i, ctx.scenario)]
+            if not legal:
+                raise ValueError(f'No legal weapon available for {ctx.names[i]}')
+            winner = gear
+            top = score if gear[i].weapon in legal else (-1., 0.)
+            for weapon in legal:
+                value, trial = _weapon_trial(ctx, gear, i, weapon, fields[i], deep=deep)
+                if value > top:
+                    top, winner = value, trial
+            if winner is not gear:
+                gear[:] = winner
+                score = top
+                changed = True
         if not changed:
             break
     return gear
@@ -689,90 +893,217 @@ def policy_refit(alloc, best, scenario=BASELINE, quality='high'):
     return best
 
 
-def rotation_er(tl, name, er_now, counted=None):
-    """The ER a character needs for every Burst the rotation asked for in this fight: for each failed request, the Energy
-    cost less flat refunds since the last Burst, over the particle Energy (before ER) received in that time. Largest over
-    the failed requests; None when there is none, or when no particles arrive (ER can't help)."""
+def energy_requirements(ctx, gear, caps=None):
+    """Total ER factors for strict Bursts on this exact timeline, including successful casts.
+
+    Inventory searches can supply achievable caps across candidate pieces. A new profile
+    (including a Favonius holder's CR) needs a new timeline before reusing these floors.
+    """
+    ev = ctx.ev(gear)
+    limits = ctx.er_cap(gear) if caps is None else caps
+    key = tuple(limits.get(n) for n in ctx.names)
+    if getattr(ev, '_floor_key', None) != key:
+        counted = ev._counted_misses(limits)
+        ev._floors = {
+            n: max(1., rotation_er(ev.tl, n, ev.tl.er_profile[n], counted, include_casts=True) or 1.)
+            for n in ctx.names if ctx.plan.q_every.get(n, 1) > 0
+        }
+        ev._floor_key = key
+    return ev._floors.copy()
+
+
+def rotation_er(tl, name, er_now, counted=None, *, include_casts=False):
+    """Largest static ER requirement between casts, excluding flat and temporary ER gains.
+
+    By default only failed requests drive the upward repair. Including successful casts
+    also tells us how much ER can be exchanged for other stats on a proposed build.
+    Each interval ends at the Energy check before any cooldown wait and
+    resets at the spend. Unreachable cast times also require infinite ER.
+    """
+    full = getattr(getattr(tl, 'scenario', None), 'start_full_energy', False)
     counted = set(counted or ())
+    if include_casts and any(n == name and (t, n) in counted
+                             for t, n in getattr(tl, 'burst_timing_misses', ())):
+        # No amount of ER can make the fixed schedule meet this deadline.
+        return inf
+    events = getattr(tl, 'energy_events', ())
+    start = 0
     cost = None
-    flat = 0.
-    raw = 0.
     need = None
-    for e in getattr(tl, 'energy_events', []):
+    unfunded_opening = False
+    for index, e in enumerate(events):
         if e['character'] != name or e['t'] >= tl.fight:
             continue
-        if e['event'] == 'particle':
-            bonus = e.get('er_bonus_energy', 0.)
-            raw += (e['amount'] - bonus) / max(er_now, 1e-9)
-            flat += bonus
-        elif e['event'] == 'refund':
-            flat += e['amount']
-        elif e['event'] == 'burst':
+        if e['event'] == 'burst':
+            if include_casts and (cost is not None or not full):
+                stop = e.get('check_index', index)
+                raw, flat = burst_income(events, name, start, stop, er_now)
+                if raw > 0:
+                    need = max(need or 0., (-e['amount'] - flat) / raw)
             cost = -e['amount']
-            flat = 0.
-            raw = 0.
+            start = index + 1
         elif e['event'] == 'missed_burst' and (e['t'], name) in counted:
-            from .data import character
+            raw, flat = burst_income(events, name, start, index, er_now)
             c = cost or character(name)['energy_cost']
             if raw <= 0:
+                if c > flat:
+                    if cost is not None:
+                        return inf
+                    # Before the first cast, a later request can be the first payable one.
+                    unfunded_opening = True
                 continue
             need = max(need or 0., (c - flat) / raw)
+    if unfunded_opening and need is None and cost is None:
+        return inf
     return need
 
 
-def add_er_roll(g, quality='high'):
-    """One more ER substat roll, taken from the most-stacked other substat, so the rest of the build's rolls are kept."""
-    others = {k: v for k, v in g.rolls.items() if k != 'er' and v > 0}
-    if others and sum(g.rolls.values()) >= budget(quality)['liquid']:
+def _add_roll(g, stat, quality):
+    """Spend a free roll or trade a damage roll. Keep existing ER when adding Favonius CR."""
+    others = {k: v for k, v in g.rolls.items() if k not in ('er', stat) and v > 0}
+    if sum(g.rolls.values()) >= budget(quality)['liquid']:
+        if not others:
+            return False
         k = max(others, key=others.get)
         g.rolls[k] -= 1
         if not g.rolls[k]:
             del g.rolls[k]
-    g.rolls['er'] = g.rolls.get('er', 0) + 1
+    g.rolls[stat] = g.rolls.get(stat, 0) + 1
+    return True
+
+
+def add_er_roll(g, quality='high'):
+    """One more ER substat roll, taken from the most-stacked other substat."""
+    return _add_roll(g, 'er', quality)
 
 
 def fit_er(ctx, gear, quality='high'):
-    """Scenario.require_bursts: the rotation sets the ER floor. Simulate, find each character whose planned Bursts fail,
-    raise their ER to what the fight's Energy record says the rotation needs (ER rolls first, then an ER sands), and repeat
-    (a Burst moved in time changes the fight) until none fail or nothing more can be done. ER is only ever raised, so the
-    search can still add ER where it pays. Changes gear in place and returns it."""
+    """Pay scheduled Bursts and repair unreliable Favonius windows in place on theory gear."""
     if not ctx.scenario.require_bursts:
         return gear
     _fit_er(ctx, gear, quality)
     return gear
 
 
-def _fit_er(ctx, gear, quality):
-    b = budget(quality)
+def _raise_er(ctx, name, g, quality, need):
+    """Raise ER with rolls first, then an ER sands. Leave exact artifacts untouched."""
+    if g.artifact_stats is not None or not isfinite(need):
+        return False
+    changed = False
+    limit = budget(quality)['max_per_type']
+    while base_stats(name, g, ctx.holder, quality)['er'] < need:
+        if g.rolls.get('er', 0) < limit:
+            if not add_er_roll(g, quality):
+                break
+        elif g.sands != 'er':
+            g.sands = 'er'
+            g.rolls['er'] = 0
+            quick_rolls(g, quality, name=name)
+        else:
+            break
+        changed = True
+    return changed
+
+
+def _fit_misses(ctx, gear, quality):
+    """Each repaired Burst can change the next interval, so replay after each pass."""
     for _ in range(5):
         ev = ctx.ev(gear)
-        tl = ev.tl
         counted = ev.counted_misses()
-        short = sorted({n for _, n in counted})
         changed = False
-        for n in short:
-            i = ctx.names.index(n)
-            g = gear[i]
-            if g.artifact_stats is not None:
-                continue
+        for n in sorted({n for _, n in counted}):
+            g = gear[ctx.names.index(n)]
             er_now = base_stats(n, g, ctx.holder, quality)['er']
-            need = rotation_er(tl, n, er_now, counted)
-            if need is None:
-                continue
-            need = max(need * 1.005, er_now + 1e-6)   # just over the requirement; at least one step up
-            while base_stats(n, g, ctx.holder, quality)['er'] < need:
-                if g.rolls.get('er', 0) < b['max_per_type']:
-                    add_er_roll(g, quality)
-                elif g.sands != 'er':
-                    g.sands = 'er'
-                    g.rolls['er'] = 0
-                    quick_rolls(g, quality, name=n)
-                else:
-                    break
-                changed = True
+            need = rotation_er(ev.tl, n, er_now, counted)
+            if need is not None:
+                need = max(need - 1e-8, er_now + 1e-6)
+                changed |= _raise_er(ctx, n, g, quality, need)
         if not changed:
             return ev
     return ctx.ev(gear)
+
+
+def _fit_favonius_cr(ctx, gear, quality, failed):
+    """Try one CR roll, then bisect toward a cheaper passing build if maximum CR works."""
+    holders = {n for w in failed for n in w.holders}
+    b = budget(quality)
+    room = {}
+    for i, (name, g) in enumerate(zip(ctx.names, gear)):
+        if name in holders and g.artifact_stats is None:
+            limit = min(b['max_per_type'], b['liquid'] - g.rolls.get('er', 0))
+            room[i] = limit - g.rolls.get('cr', 0)
+
+    def attempt(steps):
+        trial = _copy_theory_gear(gear)
+        for i, rolls in room.items():
+            g = trial[i]
+            for _ in range(min(rolls, steps)):
+                _add_roll(g, 'cr', quality)
+            if steps > rolls:
+                g.circlet = 'cr'
+        return trial, _fit_misses(ctx, trial, quality)
+
+    # The final step, if available, switches to a CR circlet. Keep each holder's ER.
+    high = max((rolls + int(gear[i].circlet != 'cr') for i, rolls in room.items()), default=0)
+    if not high:
+        return None
+    low = 1
+    candidate = attempt(low)
+    if candidate[1].burst_factor() or low == high:
+        return candidate
+    candidate = attempt(high)
+    if not candidate[1].burst_factor():
+        return candidate  # Can still combine higher CR with targeted ER below.
+    # Proc timings can change. Only accept replays, even if the true optimum
+    # lies outside this bounded search's sampled CR values.
+    while high - low > 1:
+        mid = (low + high) // 2
+        trial, replay = attempt(mid)
+        if replay.burst_factor():
+            high = mid
+            candidate = trial, replay
+        else:
+            low = mid
+    return candidate
+
+
+def _fit_er(ctx, gear, quality):
+    """Try holder CR and recipient ER on separate, fully replayed theory builds."""
+    ev = _fit_misses(ctx, gear, quality)
+    if not ctx.scenario.min_fav_probability or ev.counted_misses():
+        return ev
+    failed = ev.unreliable_favonius()
+    if not failed:
+        return ev
+
+    viable = []
+
+    def try_er(team, windows):
+        proposal = _copy_theory_gear(team)
+        floors = {}
+        for w in windows:
+            floors[w.character] = max(floors.get(w.character, 0.), w.er_without_fav)
+        for n, need in floors.items():
+            _raise_er(ctx, n, proposal[ctx.names.index(n)], quality, need - 1e-8)
+        if proposal != team:
+            replay = _fit_misses(ctx, proposal, quality)
+            if replay.burst_factor():
+                viable.append((proposal, replay))
+
+    # A refunded ER roll can expose a new dependency. Refit CR first, then
+    # compare with paying for those intervals without Favonius at all.
+    cr_trial = _fit_favonius_cr(ctx, gear, quality, failed)
+    if cr_trial:
+        trial, replay = cr_trial
+        if replay.burst_factor():
+            viable.append(cr_trial)
+        elif not replay.counted_misses():
+            try_er(trial, replay.unreliable_favonius())
+    try_er(gear, failed)
+    if viable:
+        best, ev = max(viable, key=lambda pair: _score_build(ctx, pair[0])) if len(viable) > 1 else viable[0]
+        gear[:] = best
+    return ev
 
 
 def _on_field_honor(plan):
@@ -796,7 +1127,9 @@ def honor_descent(alloc, members, seed, scenario=BASELINE, quality='high'):
     def score(point):
         if point not in scores:
             trial = timed_plan(*point)
-            scores[point] = FightContext(members, trial, scenario, quality).dps(seed.gear)
+            ctx = FightContext(members, trial, scenario, quality)
+            gear = _rebalance(ctx, seed.gear) if scenario.require_bursts else seed.gear
+            scores[point] = ctx.dps(gear)
         return scores[point]
 
     n = len(HONOR_STEPS)
@@ -818,7 +1151,8 @@ def honor_descent(alloc, members, seed, scenario=BASELINE, quality='high'):
     if scores[best] <= seed.dps:
         return seed
     ctx = FightContext(members, timed_plan(*best), scenario, quality)
-    return _result(alloc, ctx, seed.gear, seed.stage)
+    gear = _rebalance(ctx, seed.gear) if scenario.require_bursts else seed.gear
+    return _result(alloc, ctx, gear, seed.stage)
 
 
 def _refine_honor_timing(alloc, members, seed, best, scenario, quality):
@@ -831,57 +1165,62 @@ def _refine_honor_timing(alloc, members, seed, best, scenario, quality):
     return max((timed_seed, timed_best), key=lambda r: r.dps)
 
 
-def refine(alloc, seed, scenario=BASELINE, quality='high', deep=False):
+def _rotation_pass(alloc, start, scenario, quality, deep, *, screen_only=False):
+    """Compare rotations from one immutable gear snapshot, paying for the new ER requirements."""
+    members = alloc.as_members()
+    local_honor = not deep and _on_field_honor(start.plan)
+    best = start
+    for plan in rotation_trials(members, start.plan, openings=deep, free_beams=scenario.free_beams,
+                                honor_grid=not local_honor):
+        ctx = FightContext(members, plan, scenario, quality)
+        gear = _rebalance(ctx, start.gear)
+        trial = _result(alloc, ctx, gear, start.stage)
+        if trial.dps > best.dps:
+            best = trial
+    if local_honor:
+        best = _refine_honor_timing(alloc, members, start, best, scenario, quality)
+    if screen_only:
+        return best
+    best = policy_refit(alloc, best, scenario, quality)
+    return cadence_fit(alloc, best, scenario, quality)
+
+
+@search_cache()
+def refine(alloc, seed, scenario=replace(BASELINE, require_bursts=True), quality='high', deep=False, *,
+           fixed_weapons=None, set_options=None, max_rounds=6, sweeps=6):
+    """Alternate fixed-rotation gear sweeps and fixed-weapon rotation passes.
+
+    Each block starts from the last accepted build. Bounds limit search time even
+    for very small gains. fixed_weapons optionally pins selected character names.
+    set_options maps selected names to nonempty sequences of permitted artifact set keys.
+    """
     members = alloc.as_members()
     plan = lock_beams(copy.deepcopy(seed.plan), members, scenario)
-    local_honor = not deep and _on_field_honor(plan)
-    gear = [normalize_gear(g, quality) for g in seed.gear]
     ctx = FightContext(members, plan, scenario, quality)
-    start = best = _result(alloc, ctx, gear, 'B')
-    for p in rotation_trials(members, plan, openings=deep, free_beams=scenario.free_beams, honor_grid=not local_honor):
-        ctx = FightContext(members, p, scenario, quality)
-        r = _result(alloc, ctx, gear, 'B')
-        if r.dps > best.dps:
-            best = r
-    if local_honor:
-        best = _refine_honor_timing(alloc, members, start, best, scenario, quality)
-    ctx = FightContext(members, best.plan, scenario, quality)
-    gear = copy.deepcopy(best.gear)
-    search_gear(ctx, gear, sweeps=2 if deep else 1)
-    # Fit ER before optimizing remaining substats so require_bursts doesn't zero out every roll choice.
-    fit_er(ctx, gear, quality)
-    # Marginal stat rolls use one timeline; then the real CR/ER profile is replayed.
-    previous = copy.deepcopy(gear)
-    before = ctx.dps(gear)
-    optimize_rolls(ctx.ev(gear), gear, passes=1)
-    if ctx.dps(gear) < before:
-        gear = previous
-    result = _result(alloc, ctx, gear, 'B+' if deep else 'B')
-    if result.dps > best.dps:
-        best = result
-    if deep:
-        for alt in alt_gear_seeds(ctx):
-            search_gear(ctx, alt, sweeps=1)
-            fit_er(ctx, alt, quality)
-            prev_alt = copy.deepcopy(alt)
-            before_alt = ctx.dps(alt)
-            optimize_rolls(ctx.ev(alt), alt, passes=1)
-            if ctx.dps(alt) < before_alt:
-                alt = prev_alt
-            cand = _result(alloc, ctx, alt, 'B+')
-            if cand.dps > best.dps:
-                best = cand
-    start = best
-    for p in rotation_trials(members, start.plan, openings=deep, free_beams=scenario.free_beams,
-                             honor_grid=not local_honor):
-        ctx = FightContext(members, p, scenario, quality)
-        r = _result(alloc, ctx, best.gear, best.stage)
-        if r.dps > best.dps:
-            best = r
-    if local_honor:
-        best = _refine_honor_timing(alloc, members, start, best, scenario, quality)
-    best = policy_refit(alloc, best, scenario, quality)
-    best = cadence_fit(alloc, best, scenario, quality)
+    gear = [normalize_gear(g, quality, n) for n, g in zip(ctx.names, seed.gear)]
+    if fixed_weapons is True:
+        fixed_weapons = {n: g.weapon for n, g in zip(ctx.names, gear)}
+    _legal_start(ctx, gear, fixed_weapons, set_options)
+    best = _result(alloc, ctx, _rebalance(ctx, gear), 'B+' if deep else 'B')
+    # A paid rotation is already a usable starting point. Otherwise first establish
+    # a rotation, so a poor opening order doesn't lock in the first gear choices.
+    if not scenario.require_bursts or best.dps == 0.:
+        best = _rotation_pass(alloc, best, scenario, quality, deep, screen_only=True)
+    for round_no in range(max_rounds):
+        ctx = FightContext(members, best.plan, scenario, quality)
+        starts = [list(best.gear)]
+        if deep and round_no == 0:
+            starts.extend(alt_gear_seeds(ctx))
+        for trial in starts:
+            search_gear(ctx, trial, sweeps=sweeps, fixed_weapons=fixed_weapons, set_options=set_options, deep=deep)
+            candidate = _result(alloc, ctx, trial, best.stage)
+            if candidate.dps > best.dps or (candidate.dps == best.dps and trial != best.gear
+                    and _score_build(ctx, trial) > _score_build(ctx, best.gear)):
+                best = candidate
+        rotated = _rotation_pass(alloc, best, scenario, quality, deep)
+        if rotated.dps <= best.dps + 1e-6:
+            break
+        best = rotated
     return best
 
 

@@ -53,7 +53,8 @@ def test_copies_and_weapon_file():
     good = dict(GOOD, weapons=GOOD['weapons'] + [{'key': 'FavoniusSword', 'refinement': 5}, {'key': 'FavoniusSword', 'refinement': 2}])
     assert owned.copies_from_good(good)['Favonius Sword'] == 2 and owned.copies_from_good(good)['Jade Vista'] == 2
     f = owned.weapon_file(good)
-    assert f['Favonius Sword'] == {'refinement': 5, 'copies': 2} and f['Skyward Pride'] == {'refinement': 2, 'copies': 1}
+    assert f['Favonius Sword'] == {'refinement': 5, 'copies': 2, 'copies_at_refinement': 1}
+    assert f['Skyward Pride'] == {'refinement': 2, 'copies': 1}
 
 
 def test_two_teams_need_enough_copies(monkeypatch):
@@ -86,7 +87,7 @@ def test_breezeborne_party_bonus_uses_owned_refinement(monkeypatch):
     from gdu.rotation import Member, mitya_plan
 
     bow = 'Breezeborne Refrain'
-    inventory = {bow: 1}
+    inventory = {bow: 1, 'The Widsith': 5, 'Thrilling Tales of Dragon Slayers': 5, 'Favonius Sword': 5}
     monkeypatch.setattr(owned, 'weapons', lambda: inventory)
     scenario = replace(BASELINE, account=True, owned_talents=False)
     members = [Member('Diona', 6), Member('Mitya', 2), Member('Sucrose', 6), Member('Valeriy', 6)]

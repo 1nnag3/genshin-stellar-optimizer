@@ -10,6 +10,7 @@ from ..data import character, frame, frames, mechanics, talent
 class DanicaActions:
     def turn_danica(self, t, cycle):
         cfg = self.cfg["Danica"]
+        first_anchor = not hasattr(self, "dan_plan_anchor")
         anchor_live = getattr(self, "dan_plan_anchor", -1e9) > t
         # C2: on entering combat with no Storm Anchor out, Danica uses Will to Protect straight away (once per fight).
         # It has no anchor to reset, so she still summons one with her Skill right after.
@@ -28,6 +29,10 @@ class DanicaActions:
             self.dan_plan_anchor = t + cfg["anchor_duration_s"]
             t += frame("danica", "skill_s") * self.ts
             if not opener:
+                # C0/C1 set up on their first turn. Replacing an expired anchor
+                # later costs the planned Burst slot on that turn.
+                if not first_anchor and self.q_this_cycle("Danica", cycle):
+                    self.miss_burst_timing("Danica", t)
                 return t
         else:
             t = self.wait_ready("Danica", "entry", t)

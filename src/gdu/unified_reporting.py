@@ -7,7 +7,7 @@ import numpy as np
 from .constants import *
 from .data import ROOT, RESULTS, DATA, character, artifacts, weapons
 from .rotation import BASELINE
-from .optimizer import FightContext
+from .optimizer import FightContext, rotation_er
 from .unified_pipeline import load_primary, restore, fingerprint
 
 
@@ -26,33 +26,7 @@ def conditional_er(tl, name, actual):
     It does not promise to fulfill the originally missed requests or reproduce a
     new adaptive fight after changing the build.
     """
-    capacity = character(name)['energy_cost']
-    events = [e for e in tl.energy_events if e['character'] == name]
-    if not any(e['event'] == 'burst' for e in events):
-        return 1.
-    def feasible(er):
-        state = 0.
-        for e in events:
-            if e['event'] == 'burst':
-                if state + 1e-7 < capacity:
-                    return False
-                state -= capacity
-            elif e['amount'] > 0:
-                incoming = e['amount']
-                if e['event'] == 'particle':
-                    bonus = e.get('er_bonus_energy', 0.)
-                    incoming = (incoming - bonus) * er / actual + bonus
-                state = min(capacity, state + incoming)
-        return True
-    lo = 0.
-    hi = max(actual, 1.)
-    for _ in range(35):
-        mid = (lo + hi) / 2
-        if feasible(mid):
-            hi = mid
-        else:
-            lo = mid
-    return max(1., hi)
+    return max(1., rotation_er(tl, name, actual, include_casts=True) or 1.)
 
 
 def diagnostics(rec, rank):
@@ -106,10 +80,12 @@ def diagnostics(rec, rank):
             interpretation='Conditional ER holds this recorded inflow/cast schedule fixed; missed requests are not assumed affordable.'))
     for e in tl.energy_events:
         event = dict(target=rec['target'], rank=rank, **e)
+        event.setdefault('check_index', None)
+        event.setdefault('pickup_count', None)
         event.setdefault('er_bonus_energy', 0.)
         events.append(event)
         if e['event'] in ('burst', 'missed_burst'):
-            bursts.append(dict(target=rec['target'], rank=rank, **e))
+            bursts.append(event.copy())
     for e in tl.actions:
         timeline.append(dict(target=rec['target'], rank=rank, event='field_turn', character=e['character'], start=e['start'], end=e['end'], action='on field', cycle=e['cycle']))
     for n, tag, t in tl.casts:

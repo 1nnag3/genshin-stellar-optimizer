@@ -3,15 +3,8 @@
 The theorycrafted optimizer (gdu.optimizer) works with a standard substat budget. This one picks actual pieces from your
 Genshin Optimizer export, so results reflect your artifacts.
 
-How it searches (coordinate ascent, judged by team DPS):
-1. Start from what each character has equipped (or nothing).
-2. For one character at a time: estimate how much each stat of that character is worth to the team's DPS (finite
-   differences on the real simulation, so Energy Recharge is valued through the simulated Energy, not a rule of thumb).
-3. From those weights, build candidates: for every 4-piece set the model knows, the best four pieces of that set plus the
-   best off-piece, and the best piece per slot with no 4-piece set. Score each candidate exactly (4-piece effects and
-   Energy included) and keep the best.
-4. Try every owned weapon the character can hold (within copies owned).
-5. After a pass over the team, re-tune the rotation for the new gear. Repeat until nothing improves.
+Each weapon gets its own artifact search. Refit the team's ER from the particle ledger after each change, including
+Favonius CRIT Rate. Repeat gear sweeps to convergence, then compare rotations on re-fitted gear. Return results in memory.
 
 Limits: a piece can only be worn by one character; two-piece bonuses of sets the model doesn't know are not counted;
 character and weapon levels are taken as 90.
@@ -20,14 +13,18 @@ from __future__ import annotations
 
 import copy
 from collections import Counter
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
+from itertools import chain
+from math import isfinite
 
+from . import optimizer
 from .constants import ELEMENT, ELEMENT_NAMES
 from .data import artifacts
-from .equipped import SET_KEYS, STAT_KEYS, artifact_stats, norm
-from .evaluate import Gear
-from .optimizer import SETS_BY_ELEMENT, FightContext, rotation_trials, weapon_room
-from .owned import GOOD_KEY
+from .equipped import ATK_PAIR_SETS, SET_KEYS, STAT_KEYS, artifact_stats, gear_from_stats, norm
+from .evaluate import Gear, TeamEval, base_stats
+from .optimizer import FightContext, rotation_trials, weapon_room
+from .rotation import WHEN_AVAILABLE
+from .owned import GOOD_KEY, search_cache
 from .weapons import account_weapons
 
 SLOTS = ('flower', 'plume', 'sands', 'goblet', 'circlet')
@@ -78,16 +75,10 @@ def gear_for(weapon, pieces):
     stats = Counter()
     for p in pieces:
         stats.update(dict(p.stats))
-    sets = Counter(p.set_key for p in pieces if p.set_key)
-    full = ''
-    for key, count in sets.items():
-        if count >= 2:
-            stats.update(artifacts()['sets'][key].get('piece2', {}))
-        if count >= 4:
-            full = key
+    sets = Counter(p.set_key for p in pieces if p.set_key and p.set_key != 'ATK2')
     by_slot = {p.slot: p for p in pieces}
     main = {s: (by_slot[s].main if s in by_slot else 'atk_pct') for s in ('sands', 'goblet', 'circlet')}
-    return Gear(weapon, full, main['sands'], main['goblet'], main['circlet'], artifact_stats=dict(stats))
+    return gear_from_stats(weapon, stats, sets, **main)
 
 
 def _dps(members, plan, scenario, gear, ctx=None):
@@ -161,87 +152,396 @@ def candidates(pool, w, top_sets=None, sets=None):
     return out
 
 
-def optimise(members, plan, scenario, export, weapons=None, passes=3, allow_others=True, progress=None):
-    """Best gear from the inventory for this team, plus weapons and rotation. Returns a result dict.
+# Search limits. Stop earlier on a fixed point.
+MAX_GEAR_SWEEPS = 6
+MAX_ENERGY_REFITS = 6
 
-    members: gdu.rotation.Member list (sorted automatically by name to match FightContext); plan: the starting rotation;
-    weapons: starting weapon per member (defaults to each member's first owned option respecting copies); allow_others:
-    pieces worn by characters outside the team may be taken."""
-    if weapons is not None:
-        order = sorted(range(len(members)), key=lambda i: members[i].name)
-        members = [members[i] for i in order]
-        weapons = [weapons[i] for i in order]
-    else:
-        members = sorted(members, key=lambda m: m.name)
-    pool = inventory(export)
-    team_locs = {location_key(m.name) for m in members} | ({'traveler'} if any(m.name == 'CMC' for m in members) else set())
-    if not allow_others:
-        pool = [p for p in pool if not p.location or norm(p.location) in team_locs]
-    worn = {}
-    for i, m in enumerate(members):
-        locs = {location_key(m.name)} | ({'traveler'} if m.name == 'CMC' else set())
+
+def _frontier(rows):
+    """Keep each improvement in weighted damage as the ER constraint relaxes."""
+    best = {}
+    for er, score, row in rows:
+        er = round(er, 8)
+        if er not in best or score > best[er][0]:
+            best[er] = score, row
+    prev = float('-inf')
+    out = []
+    for er in sorted(best, reverse=True):
+        score, row = best[er]
+        if score > prev:
+            out.append((er, score, row))
+            prev = score
+    return out
+
+
+def _join(left, right, bonus=0.):
+    for er, score, row in left:
+        for extra, value, pieces in right:
+            yield er + extra + bonus, score + value, row + pieces
+
+
+def _mixed_frontier(slots, er_sets, restricted):
+    """Track ER pairs and four-piece restrictions before discarding dominated rows."""
+    states = {(): [(0., 0., ())]}
+    remaining = Counter(k for slot in slots for k in slot)
+    for slot in slots:
+        remaining.subtract(slot.keys())
+        groups = {k: _frontier(rows) for k, rows in slot.items() if k in er_sets or k in restricted}
+        groups[None] = _frontier(row for k, rows in slot.items() if k not in groups for row in rows)
+        following = {}
+        for state, options in states.items():
+            for key, group in groups.items():
+                if not group:
+                    continue
+                counts = dict(state)
+                count = counts.get(key, 0) + 1
+                if key in restricted and count >= 4:
+                    continue
+                bonus = er_sets.get(key, 0.) if count == 2 else 0.
+                if key:
+                    counts[key] = count
+                # Once four pieces are impossible, forget that restriction.
+                # Retain ER pairs to prevent awarding their bonus twice.
+                new = []
+                for k, n in counts.items():
+                    if k in restricted and n + remaining[k] >= 4:
+                        new.append((k, n))
+                    elif k in er_sets and remaining[k]:
+                        new.append((k, min(n, 2)))
+                following.setdefault(tuple(sorted(new)), []).extend(_join(options, group, bonus))
+        states = {state: _frontier(rows) for state, rows in following.items()}
+    return states.get((), [])
+
+
+def _mixed_loadouts(slots, er_sets, allowed):
+    """Only track disallowed sets that actually compete for the best rows."""
+    restricted = set()
+    while True:
+        rows = _mixed_frontier(slots, er_sets, restricted)
+        illegal = {k for _, _, row in rows for k, n in Counter(p.set_key for p in row).items()
+                   if k and k not in allowed and n >= 4}
+        if not illegal:
+            return rows
+        # Rebuild from the original pieces. Filtering the winning rows alone
+        # could discard weaker legal alternatives with the same ER.
+        restricted.update(illegal)
+
+
+def _loadouts(pool, weights, allowed):
+    """ER versus damage for each possible four-piece and a mixed set.
+
+    For a four-piece we may use exactly one unrestricted slot. For mixed
+    pieces we track progress towards each ER two-piece separately. The
+    damage estimate only proposes rows. The live evaluation decides.
+    """
+    pool = tuple(pool)
+    er_sets = {k: v['piece2']['er'] for k, v in artifacts()['sets'].items() if 'er' in v['piece2']}
+    slots = {s: {} for s in SLOTS}
+    for p in pool:
+        tier = dict(p.stats).get('er', 0.)
+        slots[p.slot].setdefault(p.set_key, []).append((tier, _score(p, weights), (p,)))
+    if not all(slots.values()):
+        return {}
+    slots = list(slots.values())
+    empty = [(0., 0., ())]
+    available = set().union(*slots)
+    unrestricted = [_frontier(row for rows in slot.values() for row in rows) for slot in slots]
+    out = {'': _mixed_loadouts(slots, er_sets, allowed)}
+    # ATK2 never appears on an individual piece. Keep its own frontier so
+    # the mixed search cannot prune both pairs before the 36% ATK is scored.
+    if 'ATK2' in allowed and sum(sum(k in slot for slot in slots) >= 2 for k in ATK_PAIR_SETS) >= 2:
+        from .artifact_dp import fixed_set
+        if pairs := fixed_set(pool, 'ATK2', weights):
+            out['ATK2'] = pairs
+    for key in sorted(available.intersection(allowed)):
+        if sum(key in s for s in slots) < 4:
+            continue
+        same, off = empty, []
+        for slot, any_piece in zip(slots, unrestricted):
+            matching = _frontier(slot.get(key, ()))
+            off = _frontier(chain(_join(off, matching), _join(same, any_piece)))
+            same = _frontier(_join(same, matching))
+        bonus = er_sets.get(key, 0.)
+        out[key] = [(er + bonus, score, row) for er, score, row in off]
+    return out
+
+
+def _at_er(rows, required):
+    """Best weighted real loadout meeting the artifact ER target."""
+    return next((row for er, _, row in reversed(rows) if er + 1e-8 >= required), None)
+
+
+def _free(pool, assigned, i):
+    used = {p.id for j, row in enumerate(assigned) if i != j for p in row}
+    return [p for p in pool if p.id not in used]
+
+
+def _favonius_error(ev):
+    """Identify the least reliable scheduled Burst and the two possible gear fixes."""
+    failed = ev.unreliable_favonius()
+    if not failed:
+        return None
+    window = min(failed, key=lambda w: w.probability)
+    holders = ', '.join(window.holders)
+    remedy = f'Raise CRIT Rate on {holders}'
+    if isfinite(window.er_without_fav):
+        remedy += f' or raise {window.character} to {window.er_without_fav:.2%} ER to pay without Favonius'
+    return (f'Unreliable Favonius energy for {window.character} at {window.time:.2f}s '
+            f'({window.probability:.2%} below {ev.scenario.min_fav_probability:.2%}). {remedy}.')
+
+
+def _burst_failures(ev):
+    return ev.missed_bursts() + len(ev.unreliable_favonius())
+
+
+class _InventoryContext(FightContext):
+    """Express the shared Burst requirements as ER targets for real artifacts."""
+
+    def targets(self, gear):
+        """Minimum ER from artifacts alone for each strict Burst plan."""
+        needs = optimizer.energy_requirements(self, gear)
+        # A deterministic proc may pay for a Burst too rarely. Try giving the
+        # recipient enough ER to forgo it. Higher CR is tried on the holder.
+        for window in self.ev(gear).unreliable_favonius():
+            n = window.character
+            if n in needs:
+                needs[n] = max(needs[n], window.er_without_fav)
+        return {i: needs[n] - base_stats(n, gear_for(g.weapon, ()), self.holder)['er']
+                for i, (n, g) in enumerate(zip(self.names, gear)) if n in needs}
+
+
+@dataclass
+class _Build:
+    gear: list
+    rows: list
+    score: tuple
+    misses: int
+
+    def improves(self, old):
+        # A partial seed can score higher than a full loadout (e.g. by
+        # missing a Burst). Fill empty slots before comparing scores.
+        def rank(build):
+            return sum(map(len, build.rows)), -build.misses, build.score
+
+        return rank(self) > rank(old)
+
+
+class _Refit:
+    """Reuse teammates' piece choices across weapon and rotation trials."""
+
+    def __init__(self, ctx, build, pool):
+        self.pool = pool
+        self.build = build
+        self.cache = {}
+        self.evaluations = 0
+        self.ctx = ctx
+        self.proxy = replace(ctx.scenario, require_bursts=False, boss='')
+
+    def loadouts(self, i, gear, assigned, fav_cr=False):
+        # Estimate continuous damage weights on the current hit list. A boss
+        # kill frame or a missed Burst can otherwise make every weight zero.
+        # All actual rows are replayed on their own Energy and Favonius profile.
+        name = self.ctx.names[i]
+        if fav_cr:
+            w = {'cr': 1.}
+        else:
+            proxy = TeamEval(self.ctx.ev(gear).tl, self.proxy)
+            w = stat_weights(self.ctx.members, self.ctx.plan, self.proxy, gear, i, proxy.dps(gear), proxy)
+            self.evaluations += len(w) + 1
+        return _loadouts(_free(self.pool, assigned, i), w, optimizer.allowed_sets(name, self.proxy))
+
+    def select(self, i, gear, rows, target, table=None):
+        """Prefer keeping the wearer's set. Rebuild if an earlier fit took a piece."""
+        if table is None:
+            if i not in self.cache:
+                self.cache[i] = self.loadouts(i, self.build.gear, self.build.rows)
+            table = self.cache[i]
+
+        def pick(options):
+            current = options.get(gear[i].artifact_set, ())
+            mixed = options.get('', ())
+            return _at_er(current, target) or _at_er(mixed, target) or (mixed[0][2] if mixed else None)
+
+        choice = pick(table)
+        used = {p.id for j, row in enumerate(rows) if j != i for p in row}
+        if choice and any(p.id in used for p in choice):
+            choice = pick(self.loadouts(i, gear, rows))
+        return choice
+
+    def fit(self, ctx, gear, rows, changing=None, options=None):
+        """Fit all strict requests, replaying after changes in particles, Favonius CR or timing."""
+        gear, rows = list(gear), list(rows)
+        for _ in range(MAX_ENERGY_REFITS):
+            changed = False
+            for i, target in ctx.targets(gear).items():
+                if target <= gear[i].artifact_stats.get('er', 0.) + 1e-8:
+                    continue
+                row = self.select(i, gear, rows, target, options if i == changing else None)
+                if row and row != rows[i]:
+                    rows[i] = row
+                    gear[i] = gear_for(gear[i].weapon, row)
+                    changed = True
+            if not changed:
+                break
+        self.evaluations += 1
+        return _Build(gear, rows, optimizer._score_build(ctx, gear), _burst_failures(ctx.ev(gear)))
+
+    def refund(self, ctx, build):
+        """A new weapon or rotation may also free ER on other characters."""
+        if build.misses:
+            return build
+        gear, rows = list(build.gear), list(build.rows)
+        for i, target in ctx.targets(gear).items():
+            current = gear[i].artifact_stats.get('er', 0.)
+            if current <= max(0., target) + 1e-8:
+                continue
+            row = self.select(i, gear, rows, target)
+            if row and row != rows[i]:
+                candidate = gear_for(gear[i].weapon, row)
+                if candidate.artifact_stats.get('er', 0.) < current:
+                    gear[i], rows[i] = candidate, row
+        if gear != build.gear:
+            trial = self.fit(ctx, gear, rows)
+            if trial.improves(build):
+                return trial
+        return build
+
+    def weapon(self, i, weapon):
+        """Consider the incumbent pieces, each feasible set and a high-CR Favonius alternative."""
+        ctx = self.ctx
+        gear = list(self.build.gear)
+        gear[i] = replace(gear[i], weapon=weapon)
+        rows = self.build.rows
+        target = ctx.targets(gear).get(i, 0.)
+        flexible = ctx.plan.q_every.get(ctx.names[i]) == WHEN_AVAILABLE
+        seen = set()
+        best = None
+        for favor_cr in ([False, True] if weapon.startswith('Favonius') else [False]):
+            table = self.loadouts(i, gear, rows, favor_cr)
+            proposals = [rows[i]]
+            for choices in table.values():
+                if choices:
+                    proposals.append(_at_er(choices, target) or choices[0][2])
+                    if flexible:
+                        proposals.append(choices[0][2])
+            for row in proposals:
+                if row in seen:
+                    continue
+                seen.add(row)
+                trial, assigned = list(gear), list(rows)
+                trial[i] = gear_for(weapon, row)
+                assigned[i] = row
+                result = self.fit(ctx, trial, assigned, i, table)
+                if best is None or result.improves(best):
+                    best = result
+        return self.refund(ctx, best)
+
+
+def _validate_rows(rows):
+    """Reject incomplete or overlapping inventory assignments."""
+    if not rows or any(len(row) != len(SLOTS) or {p.slot for p in row} != set(SLOTS) for row in rows):
+        raise ValueError('No complete inventory fit found. Each character needs one artifact in each slot.')
+    ids = [p.id for row in rows for p in row]
+    if not all(ids) or len(set(ids)) != len(ids):
+        raise ValueError('Each artifact must have a unique ID and can be equipped only once.')
+
+
+@search_cache()
+def optimise_joint(members, plan, scenario, export, weapons=None, passes=6, allow_others=True, progress=None, *,
+                   fixed_rotation=False, fixed_weapons=False, opening_caps=None):
+    """Optimize a GOOD snapshot. Return the exact pieces, gear, plan, start and final scores.
+
+    Weapons follow the input member order. Set fixed_weapons=True to lock all
+    seed weapons, or supply a mapping of names to required weapons.
+    At each rotation, repeat whole-team gear sweeps until no improvement. Then
+    re-fit Energy for rotation trials and repeat on an improvement. 'passes'
+    bounds rotation rounds. A strict Burst plan must work with actual pieces.
+    """
+    if not members or len({m.name for m in members}) != len(members):
+        raise ValueError('Choose distinct team members for the inventory search.')
+    if weapons is not None and len(weapons) != len(members):
+        raise ValueError('Provide one starting weapon per team member.')
+    order = sorted(range(len(members)), key=lambda i: members[i].name)
+    members = [members[i] for i in order]
+    scenario = replace(scenario, require_bursts=True)
+    options = [account_weapons(m.name, m.signature, scenario) for m in members]
+    seed = [weapons[i] for i in order] if weapons is not None else None
+    options, weapons = optimizer.weapon_choices(members, scenario, options, seed, fixed_weapons)
+    homes = [{location_key(m.name)} | ({'traveler'} if m.name == 'CMC' else set()) for m in members]
+    team = set().union(*homes)
+    pool = [p for p in inventory(export) if allow_others or not p.location or norm(p.location) in team]
+    if len({p.id for p in pool}) != len(pool):
+        raise ValueError('Duplicate artifact IDs in the GOOD export.')
+    counts = Counter(p.slot for p in pool)
+    if any(counts[slot] < len(members) for slot in SLOTS):
+        raise ValueError('Not enough artifacts to equip every character with one piece in each slot.')
+    worn = []
+    for locations in homes:
         by_slot = {}
-        for p in pool:
-            if norm(p.location) in locs and p.slot not in by_slot:
-                by_slot[p.slot] = p
-        worn[i] = list(by_slot.values())
-    if weapons is None:
-        weapons = []
-        picked_gear = []
-        for m in members:
-            options = account_weapons(m.name, m.signature, scenario)
-            wname = next((w for w in options if weapon_room(w, picked_gear, len(picked_gear), scenario)), options[0])
-            weapons.append(wname)
-            picked_gear.append(Gear(wname, ''))
-    gear = [gear_for(weapons[i], worn[i]) for i in range(len(members))]
-    ctx = FightContext(members, plan, scenario)
-    start = ctx.dps(gear)
-    best = start
-    assigned = dict(worn)
+        for piece in pool:
+            if norm(piece.location) in locations:
+                by_slot.setdefault(piece.slot, piece)
+        worn.append(tuple(by_slot.values()))
+    gear = [gear_for(w, row) for w, row in zip(weapons, worn)]
+    start = _dps(members, plan, replace(scenario, require_bursts=False), gear)
+    # A worn set outside the search pool can be used to report the start
+    # score, but must not be accepted as the winning loadout.
+    for i, g in enumerate(gear):
+        if g.artifact_set and g.artifact_set not in optimizer.allowed_sets(members[i].name, scenario):
+            worn[i] = ()
+            gear[i] = gear_for(g.weapon, ())
+    ctx = _InventoryContext(members, plan, scenario, opening_caps=opening_caps)
+    ev = ctx.ev(gear)
+    best = _Build(gear, worn, optimizer._score_build(ctx, gear), _burst_failures(ev))
     evaluations = 0
     for step in range(passes):
-        improved = False
-        shares = ctx.ev(gear).character_damage(gear).sum(axis=1)
-        for i in sorted(range(len(members)), key=lambda j: -shares[j]):
-            used = {p.id for j, ps in assigned.items() if j != i for p in ps}
-            free = [p for p in pool if p.id not in used]
-            w = stat_weights(members, plan, scenario, gear, i, best, ctx=ctx)
-            evaluations += len(w)
-            allowed = SETS_BY_ELEMENT[ELEMENT[members[i].name]] + (['RW'] if scenario.account else [])
-            for pieces in candidates(free, w, sets=allowed):
-                trial = list(gear)
-                trial[i] = gear_for(gear[i].weapon, pieces)
-                d = ctx.dps(trial)
-                evaluations += 1
-                if d > best * 1.0001:
-                    best, gear, assigned[i], improved = d, trial, pieces, True
-            for weapon in account_weapons(members[i].name, members[i].signature, scenario):
-                if weapon == gear[i].weapon or not weapon_room(weapon, gear, i, scenario):
-                    continue
-                trial = list(gear)
-                trial[i] = copy.deepcopy(gear[i])
-                trial[i].weapon = weapon
-                d = ctx.dps(trial)
-                evaluations += 1
-                if d > best * 1.0001:
-                    best, gear, improved = d, trial, True
-            if progress:
-                progress(step, i, best)
-        for p in rotation_trials(members, plan, openings=True, free_beams=scenario.free_beams):
-            tctx = FightContext(members, p, scenario)
-            d = tctx.dps(gear)
-            evaluations += 1
-            if d > best * 1.0001:
-                best, plan, ctx, improved = d, p, tctx, True
-        if not improved:
+        for _ in range(MAX_GEAR_SWEEPS):
+            before = best
+            shares = ctx.ev(best.gear).character_damage(best.gear).sum(axis=1)
+            for i in sorted(range(len(members)), key=lambda j: -shares[j]):
+                search = _Refit(ctx, best, pool)
+                for weapon in options[i]:
+                    if not weapon_room(weapon, search.build.gear, i, scenario):
+                        continue
+                    trial = search.weapon(i, weapon)
+                    if trial.improves(best):
+                        best = trial
+                evaluations += search.evaluations
+                if progress:
+                    progress(step, i, best.score[0])
+            if best is before:
+                break
+        if fixed_rotation:
             break
+        search = _Refit(ctx, best, pool)
+        for trial_plan in rotation_trials(members, ctx.plan, openings=True, free_beams=scenario.free_beams):
+            trial_ctx = _InventoryContext(members, trial_plan, scenario, opening_caps=opening_caps)
+            trial = search.fit(trial_ctx, search.build.gear, search.build.rows)
+            trial = search.refund(trial_ctx, trial)
+            if trial.improves(best):
+                best, ctx = trial, trial_ctx
+        evaluations += search.evaluations
+        if best is search.build:
+            break
+
+    _validate_rows(best.rows)
+    gear = [gear_for(g.weapon, row) for g, row in zip(best.gear, best.rows)]
+    ev = _InventoryContext(members, ctx.plan, scenario, opening_caps=opening_caps).ev(gear)
+    if ev.missed_bursts():
+        raise ValueError('No inventory fit found for the requested Bursts. Try a less frequent Burst plan or more ER.')
+    if error := _favonius_error(ev):
+        raise ValueError(f'No inventory fit found. {error}')
     moves = []
     for i, m in enumerate(members):
-        home = {location_key(m.name)} | ({'traveler'} if m.name == 'CMC' else set())
-        for p in sorted(assigned[i], key=lambda p: SLOTS.index(p.slot)):
+        for p in sorted(best.rows[i], key=lambda p: SLOTS.index(p.slot)):
             moves.append(dict(character=m.name, slot=p.slot, set=p.set_good, main=p.main, level=p.level, id=p.id,
-                              from_=p.location or '(unequipped)', move=norm(p.location) not in home))
-    return dict(start_dps=start, dps=best, gear=gear, plan=plan, pieces=moves, evaluations=evaluations)
+                              from_=p.location or '(unequipped)', move=norm(p.location) not in homes[i]))
+    return dict(start_dps=start, dps=ev.dps(gear), gear=gear, plan=ctx.plan, pieces=moves, evaluations=evaluations)
+
+
+# Compatibility for callers that search weapons, artifacts and rotation jointly.
+# New callers translating a theory build should use gdu.translation.translate_artifacts.
+optimise = optimise_joint
 
 
 def rotation_only(members, plan, scenario, gear):

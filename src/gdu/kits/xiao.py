@@ -31,6 +31,8 @@ class XiaoActions:
         cons = self.members[n].cons
         self.xiao_skill_returns[:] = [ready for ready in self.xiao_skill_returns if ready > t]
         carry = not self.plan.carry_mode or self.plan.carry_mode == n
+        if not carry and self.plan.q_every.get(n, 0) > 0 and self.q_this_cycle(n, cycle):
+            self.miss_burst_timing(n, t)
         wants_q = carry and self.q_this_cycle(n, cycle)
         available = 2 + (cons >= 1) - len(self.xiao_skill_returns)
         # Prefunnel up to 2 Skills before Burst (avoiding 3-Skill particle waste and Feather overcap at C1+).
