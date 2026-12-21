@@ -6,6 +6,7 @@ import pytest
 
 from gdu import inventory as inv
 from gdu.optimizer import FightContext
+from gdu.owned import GOOD_KEY
 from gdu.rotation import BASELINE, Member, Plan
 
 
@@ -19,7 +20,7 @@ def account(monkeypatch):
                 tsaritsa_mode='honor', honor_pre=2)
     mains = ['hp', 'atk', 'atk_', 'atk_', 'critRate_']
     items = [dict(id=m.name + slot, slotKey=slot, mainStatKey=main, rarity=5, level=20,
-                  location=m.name, setKey='DisenchantmentInDeepShadow', substats=[])
+                  location=GOOD_KEY.get(m.name, m.name), setKey='DisenchantmentInDeepShadow', substats=[])
              for m in members for slot, main in zip(inv.SLOTS, mains)]
     return members, plan, replace(BASELINE, account=True), {'artifacts': items}, weapons
 
@@ -63,7 +64,7 @@ def test_inventory_shortage_cannot_excuse_an_affordable_strict_opening(account):
     members, plan, scenario, export, weapons = account
     plan = replace(plan, q_every={**plan.q_every, 'Tsaritsa': 2})
     pieces = inv.inventory(export)
-    gear = [inv.gear_for(w, [p for p in pieces if p.location == m.name]) for m, w in zip(members, weapons)]
+    gear = [inv.gear_for(w, [p for p in pieces if p.location == GOOD_KEY.get(m.name, m.name)]) for m, w in zip(members, weapons)]
     ctx = inv._InventoryContext(members, plan, replace(scenario, require_bursts=True))
     theory = [replace(g, artifact_stats=None) for g in gear]
     assert ctx.er_cap(gear) == FightContext(members, plan, scenario).er_cap(theory)

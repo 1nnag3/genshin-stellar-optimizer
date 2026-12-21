@@ -5,6 +5,7 @@ import pytest
 
 from gdu import inventory as inv
 from gdu.optimizer import FightContext
+from gdu.owned import GOOD_KEY
 from gdu.rotation import BASELINE, WHEN_AVAILABLE, Member, Plan
 
 
@@ -28,7 +29,7 @@ def _piece(name, slot, main, er=0, cr=14):
     subs = [{'key': 'critRate_', 'value': cr}] if slot != 'circlet' else []
     if er:
         subs.append({'key': 'enerRech_', 'value': er})
-    return dict(id=name + slot, slotKey=slot, location=name, mainStatKey=main, substats=subs,
+    return dict(id=name + slot, slotKey=slot, location=GOOD_KEY.get(name, name), mainStatKey=main, substats=subs,
                 setKey='DisenchantmentInDeepShadow', rarity=5, level=20)
 
 
@@ -54,7 +55,7 @@ def test_losing_favonius_refits_the_carry_during_the_sword_trial(team):
     pieces = {p.id: p for p in inv.inventory(export)}
     # Without the extra ER, switching only Odette's weapon loses Tsaritsa's opening Burst.
     ctx = FightContext(members, plan, scenario)
-    seed = [inv.gear_for(w, [p for p in pieces.values() if p.location == m.name]) for m, w in zip(members, weapons)]
+    seed = [inv.gear_for(w, [p for p in pieces.values() if p.location == GOOD_KEY.get(m.name, m.name)]) for m, w in zip(members, weapons)]
     assert not ctx.ev(seed).tl.burst_missed
     seed[2] = replace(seed[2], weapon='Primordial Jade Cutter')
     assert ctx.ev(seed).tl.burst_missed

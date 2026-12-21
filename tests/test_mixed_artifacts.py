@@ -9,12 +9,13 @@ import pytest
 from gdu import artifact_dp, inventory as inv, optimizer as opt, translation as tr
 from gdu.data import artifacts
 from gdu.evaluate import Gear
+from gdu.owned import GOOD_KEY
 from gdu.rotation import BASELINE, WHEN_AVAILABLE, Member, Plan
 
 
 def _row(name, keys):
     mains = ['hp', 'atk', 'atk_', 'atk_', 'critDMG_']
-    return [dict(id=name + slot, location=name, slotKey=slot, mainStatKey=main,
+    return [dict(id=name + slot, location=GOOD_KEY.get(name, name), slotKey=slot, mainStatKey=main,
                  setKey=artifacts()['sets'][key]['name'].split(' (ID')[0], rarity=5, level=20,
                  substats=[dict(key='enerRech_', value=11.)] if slot == 'plume' else [])
             for slot, main, key in zip(inv.SLOTS, mains, keys)]
@@ -38,7 +39,7 @@ def test_mixed_er_bonuses_cannot_excuse_a_payable_opening():
     spare = dict(tsaritsa[2], id='spare', location='', mainStatKey='enerRech_')
     export = dict(artifacts=pieces + tsaritsa + [spare])
     stock = inv.inventory(export)
-    gear = [inv.gear_for(w, [p for p in stock if p.location == m.name]) for m, w in zip(members, weapons)]
+    gear = [inv.gear_for(w, [p for p in stock if p.location == GOOD_KEY.get(m.name, m.name)]) for m, w in zip(members, weapons)]
     ctx = inv._InventoryContext(members, plan, sc)
     assert ctx.er_cap(gear)['Tsaritsa'] == pytest.approx(2.884)
     assert ctx.ev(gear).tl.er_profile['Tsaritsa'] == pytest.approx(2.146)
