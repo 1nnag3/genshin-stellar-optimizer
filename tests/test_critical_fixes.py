@@ -85,12 +85,16 @@ def test_require_bursts_fits_er_before_roll_optimization():
         g.rolls['er'] = 0
         if g.sands == 'er':
             g.sands = 'atk_pct'
+    # Let this team meet the new reliability rule before comparing damage rolls.
+    # The default claymore leaves a single, unreliable Favonius hit as the only way to pay.
+    gear[ctx.names.index('Sandrone')].weapon = 'Skyward Pride'
     # Before fit_er, shortfall > 0 makes raw ev.dps(gear) == 0.
     assert ctx.ev(gear).burst_shortfall() > 0
     fit_er(ctx, gear)
     ev = ctx.ev(gear)
     assert ev.burst_shortfall() == 0
     before = ctx.dps(gear)
+    assert before > 0 and not ev.unreliable_favonius()
     optimize_rolls(ev, gear, passes=1)
     assert ctx.dps(gear) >= before
     sandrone = gear[ctx.names.index('Sandrone')]

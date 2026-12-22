@@ -24,8 +24,12 @@ def low_er_gear(ctx):
 def test_fit_er_meets_every_burst_the_rotation_asks_for():
     ctx = FightContext(TEAM, default_plan(TEAM), SC)
     gear = low_er_gear(ctx)
+    # The default claymore cannot make this opener reliably with one Favonius hit.
+    # Use a legal ER weapon so raising ER alone still has a feasible solution.
+    gear[ctx.names.index('Sandrone')].weapon = 'Skyward Pride'
     fitted = fit_er(ctx, copy.deepcopy(gear))
     assert ctx.ev(fitted).burst_shortfall() == 0
+    assert not ctx.ev(fitted).unreliable_favonius()
     assert ctx.dps(gear) > 0   # scored as the build raised to the floor
     assert gear[0].rolls.get('er', 0) == 0   # dps() fits a copy; the caller's gear is unchanged
 

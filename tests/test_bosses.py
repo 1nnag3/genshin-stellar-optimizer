@@ -116,8 +116,13 @@ def test_zero_length_valiant_matches_plain_resistance_rescore():
 def test_boss_scenario_routes_dps_through_the_boss():
     FightContext, ms, plan, sc, gear = _vesna()
     key = register('test_wb', replace(WAVEBINDER_N6, valiant_s=10.))
+    # This team's shorter turns put Faruzan's every-cycle Burst on cooldown.
+    plan = replace(plan, q_every={**plan.q_every, 'Faruzan': 2})
     ctx = FightContext(ms, plan, replace(sc, boss=key))
-    ev = ctx.ev(gear)
-    r = evaluate(ev, gear)
-    assert ctx.dps(gear) == pytest.approx(r['damage'] / 120 if r['kill'] is None else WAVEBINDER_N6.hp / r['kill'])
+    fitted, ev = ctx.fitted_eval(gear)
+    r = evaluate(ev, fitted)
+    assert ev.burst_shortfall() == 0
+    expected = r['damage'] / 120 if r['kill'] is None else WAVEBINDER_N6.hp / r['kill']
+    assert expected > 0.
+    assert ctx.dps(gear) == pytest.approx(expected)
     assert r['windows'] and all((s - 11.) % 16. == 0 for s, _ in r['windows'])

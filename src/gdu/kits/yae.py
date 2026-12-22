@@ -8,6 +8,9 @@ from ..data import character, frame, frames, mechanics, talent
 
 class YaeActions:
     def turn_yae(self, t, cycle):
+        # Yae's modeled kit uses Skill only. An explicit Burst cannot be scheduled.
+        if self.plan.q_every.get("Yae", 0) > 0 and self.q_this_cycle("Yae", cycle):
+            self.miss_burst_timing("Yae", t)
         dur = frame("yae", "skill_s") * self.ts
         for i in range(3):
             self.push(t, self.yae_cast, t)

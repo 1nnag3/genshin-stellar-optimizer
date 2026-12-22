@@ -41,20 +41,20 @@ class VesnaActions:
             t += 1.9 * self.ts
             # meropide.cn: each wind pinion restores 1/6 Sword Essence; N1, N2, N3 (2) and the Charged Attack (2) make 6.
             essence = min(3., essence + 1.)
-        q_done = False
+        q_attempted = False
         def burst():
-            nonlocal t, essence, q_done
-            if not self.q_this_cycle(n, cycle) or q_done:
+            nonlocal t, essence, q_attempted
+            if not self.q_this_cycle(n, cycle) or q_attempted:
                 return
             if t + .9 * self.ts - start > 15. + 1e-8:
                 return
+            q_attempted = True
             when = self.try_burst(n, t, max_wait=0.)
             if when is not None:
                 t = when
                 self.push(t, self.vesna_burst)
                 t += .9 * self.ts
                 essence = min(3., essence + 1.)
-                q_done = True
         sword(1)
         sword(2)
         if self.plan.vesna_q_early:
@@ -85,6 +85,9 @@ class VesnaActions:
                 self.push(t + .1, self.hit_simple, n, 'C6 Transpose', TALENT, ANEMO, 'na', 1.5, 'free')
                 self.push(t + .25, self.vesna_spirit, 2., 'C6 Transpose spirit', 'skill')
                 t += .65 * self.ts
+        if not q_attempted and self.q_this_cycle(n, cycle):
+            # At slower timings the stance can end before the late Burst slot.
+            self.miss_burst_timing(n, t)
         if t - start > 15. + 1e-8:
             raise ValueError('Vesna exceeds 15s stance')
         return t

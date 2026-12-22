@@ -43,5 +43,6 @@ def example_account(monkeypatch):
     weapons = example_weapons()
     monkeypatch.setattr(owned, 'weapons', lambda: dict(weapons))
     monkeypatch.setattr(owned, 'weapon_copies', lambda: {w: EXAMPLE_COPIES.get(w, 1) for w in weapons})
+    monkeypatch.setattr(owned, 'copies_at_refinement', lambda: owned.weapon_copies())
     monkeypatch.setattr(owned, 'talents', lambda: {})   # every character at talent level 10 unless a test sets levels
     yield

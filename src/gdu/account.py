@@ -224,11 +224,11 @@ def disjoint(a: Tuple[str,...], b: Tuple[str,...]) -> bool:
 def weapon_copies_available(weapon: str) -> int:
     """How many copies of a weapon two teams fighting at once can draw on.
 
-    With an imported account: the copies owned (a signature bought in the plan counts as one). Without one: five-stars,
+    With an imported account, count copies at the simulated refinement (a planned signature counts as one). Without one, five-stars,
     weapon-banner four-stars, battle-pass and story weapons are single copies, everything else is plentiful."""
-    from .weapons import owned_copies, owned_weapons, weapon_data
+    from .weapons import owned_weapons, weapon_data
     if owned_weapons():
-        return owned_copies().get(weapon, 1)
+        return owned.copies_at_refinement().get(weapon, 1)
     try:
         d = weapon_data(weapon)
     except KeyError:

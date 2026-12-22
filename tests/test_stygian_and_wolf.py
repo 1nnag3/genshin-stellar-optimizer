@@ -123,7 +123,7 @@ def test_shellspinner_rage_cycles_and_swirl_reading():
     base = [100_000.0] * len(t)
     ev_sc = _FakeEval(t, kind, elem, base, reaction=np.zeros(len(t)))
     ev_sw = _FakeEval(t, kind, elem, base, reaction=np.ones(len(t)))
-    boss = stygian.Shellspinner(hp=50_000_000.0)
+    boss = stygian.Shellspinner(hp=50_000_000.0, rage_reading='superconduct')
     r_sc = stygian.shellspinner(ev_sc, None, boss, limit=30.0)
     r_sw = stygian.shellspinner(ev_sw, None, boss, limit=30.0)
     assert r_sc['cycles'] >= 1

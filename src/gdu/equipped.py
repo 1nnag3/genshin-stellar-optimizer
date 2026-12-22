@@ -15,6 +15,9 @@ from .weapons import owned_weapons, refinement, weapon_data
 
 INVENTORY = ROOT / 'app/data/equipped_good.json'
 SET_KEYS = {norm(v['name'].split(' (ID')[0]): k for k, v in artifacts()['sets'].items()}
+# ATK2 is a theory shorthand for two different sets with the same two-piece bonus.
+_ATK_PAIR_BONUS = {'atk_pct': artifacts()['sets']['ATK2']['piece2']['atk_pct'] / 2}
+ATK_PAIR_SETS = tuple(k for k, v in artifacts()['sets'].items() if v['piece2'] == _ATK_PAIR_BONUS)
 STAT_KEYS = {'hp': 'hp_flat', 'atk': 'flat', 'def': 'def_flat', 'hp_': 'hp_pct',
              'atk_': 'atk_pct', 'def_': 'def_pct', 'eleMas': 'em', 'enerRech_': 'er',
              'critRate_': 'cr', 'critDMG_': 'cd', 'heal_': 'healing', 'physical_dmg_': 'phys'}
@@ -144,16 +147,34 @@ def stellar_gear(loadout, weapon_names):
                          f'The Stellar model uses R{expected}.')
     if weapon['type'] != character(name)['weapon_type']:
         raise ValueError(f'{name} cannot use {weapon_name}.')
-    equipped_stats = loadout.stats.copy()
-    full_set = ''
+    sets = Counter()
     for set_name, count in loadout.sets.items():
         if count < 2:
             continue
         set_key = SET_KEYS.get(norm(set_name))
-        if not set_key:
+        if not set_key or set_key == 'ATK2':
             raise ValueError(f'{name} equips {count} pieces of {set_name}, whose active bonus is unsupported.')
-        equipped_stats.update(artifacts()['sets'][set_key]['piece2'])
+        sets[set_key] += count
+    return gear_from_stats(weapon_name, loadout.stats, sets, loadout.main('sands'), loadout.main('goblet'),
+                           loadout.main('circlet'))
+
+
+def gear_from_stats(weapon, base, sets, sands, goblet, circlet):
+    """Apply the same set bonuses to equipped and newly selected GOOD pieces."""
+    stats = base.copy()
+    active_set = ''
+    set_er = 0.
+    for key, count in sets.items():
+        if count >= 2:
+            bonus = artifacts()['sets'][key]['piece2']
+            stats.update(bonus)
+            set_er += bonus.get('er', 0.)
         if count >= 4:
-            full_set = set_key
-    return Gear(weapon_name, full_set, loadout.main('sands'), loadout.main('goblet'),
-                loadout.main('circlet'), artifact_stats=dict(equipped_stats))
+            active_set = key
+    if sum(sets[key] >= 2 for key in ATK_PAIR_SETS) == 2:
+        active_set = 'ATK2'
+    # These bonuses depend on the hit or the timeline, so they cannot be
+    # included in the static totals. Four-piece sets already apply them.
+    pairs = tuple(k for k in ('GT', 'MH', 'OC', 'Scroll') if 2 <= sets[k] < 4)
+    return Gear(weapon, active_set, sands, goblet, circlet, artifact_stats=dict(stats),
+                mixed_set_er=0. if active_set else set_er, mixed_pairs=pairs)

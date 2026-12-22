@@ -91,10 +91,13 @@ Without an import, Account mode falls back to Generic weapons so a fresh checkou
 ## How the model works
 
 - **The fight.** Each team is simulated hit by hit against a level-100 dummy with 10% RES (`src/gdu/rotation.py`). The default is a Stygian fight, 120 seconds from zero Energy; `Scenario.fight_seconds` and `start_full_energy` change it, and DPS is damage over the fight's length. The simulation covers Energy and particles, cooldowns, field time, auras, the Stellar reactions (`reactions.py`), buffs and damage (`evaluate.py`, `damage.py`).
-- **The search.** The optimizer (`optimizer.py`) searches weapons, artifact sets and main stats, a KQM-style substat budget, rotations and Burst timing, judged by team DPS.
-- **Your real artifacts.** `inventory.py` picks actual pieces from your GOOD export for a whole team (each stat valued by its effect on team DPS, Energy simulated), plus weapons and rotation.
+- **The search.** For a fixed rotation, `optimizer.py` tries each legal weapon with its own artifact sets, main stats and KQM-style substat allocation. It updates one character at a time and repeats until a full pass finds no improvement. It then tries rotations with weapons fixed, refits ER and repeats the gear search if the rotation improves. Both loops default to six passes at most. This is a local search, so starting builds can affect the result.
+- **Your real artifacts.** Use `gdu.translation` to translate a theory build that meets its Burst requirements into GOOD pieces. This fixes the team, weapons, artifact set bonuses, ER floors and rotation. The older joint search in `inventory.optimise_joint` remains available to callers that explicitly want to change weapons and rotations. The app still uses that search via its existing `inventory.optimise` alias.
+- **Energy.** `refine` defaults to paying for planned Bursts. An explicit dummy scenario follows its `require_bursts` flag. Boss searches and inventory optimization always enforce planned Bursts. Changes to particle generation, refunds or Favonius CRIT Rate can change ER requirements for the whole team. The search checks Energy before waiting for cooldown and starts the next interval when the Burst spends Energy. A required Burst that misses its deadline or has no valid cast slot fails the rotation. A later retry cannot rescue that deadline. Bursts used when available have no fixed ER floor. A zero-Energy opening request that no build can meet is exempt if the character later Bursts.
+- **Favonius reliability.** With Burst funding enforced, each cast relying on Favonius needs at least a 90% chance of receiving enough Energy in its window. The search compares raising the holder’s CRIT Rate with raising the recipient’s ER. It tries giving surplus ER rolls back to damage and verifies each change by replay. The check uses the CRIT Rate of each on-field hit, weapon refinement, cooldowns, particle arrivals and who catches them. Eligible hits roll independently. Three eligible R5 hits with the same CRIT Rate need about 53.6% CRIT Rate for one drop. Several casts can depend on the same drop. This is a per-window target, so the full fight can have a lower success probability. Two conservative assumptions apply to unusual builds. Yanfei’s Blazing Eye depends on a preceding CRIT and gets no extra roll. Mizuki C6 uses her base and live hit EM before any additional EM transfers calculated during damage scoring.
+- **Replaying a build.** For a boss search, pass a scenario such as `replace(BASELINE, account=True, free_beams=True, boss="Shellspinner")` to `refine`. With a `FightContext` for the returned plan, `energy_requirements(ctx, result.gear)` gives total static ER factors for scheduled Bursts (2.0 means 200%). `ctx.ev(result.gear).counted_misses()` checks the returned gear without automatically adding ER. The search ranks clears by kill time and unfinished fights by damage dealt. Check `ctx.ev(result.gear).favonius_windows()` for dependent casts, their probabilities and the ER each would require without Favonius. The deterministic ER floor alone cannot certify reliability. Use `Scenario.min_fav_probability` to change the target, or set it to zero to reproduce searches without the reliability check.
 - **Talents.** Multipliers are level-10 values scaled by the game's standard talent table; Account mode uses your imported levels (C3/C5 add 3).
-- **Your account.** Account mode uses only the characters and weapons you own (`src/gdu/owned.py`); see the two modes above.
+- **Your account.** Account searches use the highest imported refinement of each weapon. Only copies at that refinement can be equipped together. For older imports with several copies and a highest refinement above R1, the optimizer checks the saved GOOD snapshot. If the weapon’s rank or total count cannot be verified, only one copy is available until you reimport. Batch searches skip teams that cannot be equipped.
 - **Bosses and other teams.** Boss mechanics sit on top of the hit list (`stygian.py`, `bosses.py`, `moongecko.py`, `wolf.py`). The Team Calculator's specialized rotations use `src/gdu/teams/`. The Flins, Mavuika, and Neuvillette research scripts use `lunar.py`, `mavuika.py`, and `hydro.py`.
 - **Calibration** against community calcs is in `src/gdu/calibration.py`. Your own real-play factor (real clear time ÷ modelled kill time, per team type) goes in `app/data/calibration.json`; copy `calibration.sample.json` and fill in one measured clear. Without it, estimated times are the modelled times.
 
@@ -102,6 +105,42 @@ Without an import, Account mode falls back to Generic weapons so a fresh checkou
 - Every team needs a healer or shielder.
 - Limited characters are capped at C2.
 - Two teams fighting at once share no characters and no single-copy weapons.
+
+### Checking optimized builds
+
+- **Swap timing.** In Team Calculator → Rotation, turn on **Check swap timing** for the displayed Stellar build. It replays the same gear and rotation on the dummy or a selected boss with 0, 2 and 4 extra frames per swap at 60 fps. These are illustrative delays after a legal swap becomes possible. The mean weights the three cases equally. Boss times use 120 seconds from zero Energy before calibration. The table flags missed Bursts and unreliable Favonius windows even if the boss dies before the failure. In Python use `gdu.robustness.verify_timing(ctx, gear)` on a finalist.
+- **Energy.** The deep theory search and Tune rotation use the recorded particle arrivals to try changing the support order or staying on one character a little longer. A saved `catch_wait` gives the character and frames to wait after their actions, overlapping any remaining swap cooldown. The search replays the whole fight before accepting a change. Use `energy_search=False` to disable this step.
+- **Shared artifact sets.** The joint inventory search and deep theory search can move a team buff to another wearer and rebuild both characters together. They refit the two most promising transfers with weapons and rotation fixed. Use `set_handoffs=False` to skip this. Translation still preserves the chosen sets.
+- **Dire Shellspinner.** The [December 7.3 listing](https://alioth.wiki/en/gi/stygian) gives 37,738,913 HP. The model assumes a 1 s windup and a 6 s spin. Radiance can interrupt throughout the spin. Cryo Stellar Swirl and Vortex damage are assumed to give 10 Rage like Cryo Stellar Conduct. For the previous, narrower interpretation use `Shellspinner(rage_reading='superconduct')`. The December 23 encounter still needs in-game verification.
+
+## Translating theory builds into owned artifacts
+
+For one or more simultaneous teams, first finish theory optimization with `optimizer.refine`. Supply the scenario used to find each result. A boss scenario always enforces Burst funding. Use the same roll budget in both stages.
+
+```python
+from gdu.optimizer import FightContext
+from gdu.translation import ArtifactInventory, freeze_theory, translate_artifacts
+
+# theory_results contains (result, scenario) pairs. good is a parsed GOOD export.
+targets = []
+for result, scenario in theory_results:
+    ctx = FightContext(result.allocation.as_members(), result.plan, scenario)
+    targets.append(freeze_theory(ctx, result.gear))
+
+stock = ArtifactInventory(good, leveled_only=True, min_weapon_level=90)
+problems = stock.check(targets)
+if problems:
+    raise ValueError(problems)
+translated = translate_artifacts(targets, stock)
+for team in translated.teams:
+    print(team.score, team.er, team.ids)
+```
+
+- The example limits eligible pieces to +20 five-stars and +16 supported four-stars. By default all usable pieces retain their imported levels. When the export includes weapons, Account mode checks copies at the simulated refinement. Newly planned signatures are allowed. Put reserved weapons in the theory scenario’s `banned_weapons`.
+- If stock is short, rerun theory with eligible sets, for example `set_options={"Tsaritsa": ("DDS",)}` in `refine`. The stock check catches individual ER ceilings and shared set shortages. It cannot guarantee that all floors can be met simultaneously.
+- For each wearer, a bounded dynamic program combines five slots with up to one off-piece. The `ATK2` option requires two different supported sets that each grant 18% ATK for two pieces. It tracks ER, CRIT Rate, CRIT DMG, ATK% and estimated damage. By default it retains up to 16 states per stage and proposes six leading builds plus special ER and Favonius options. Main stats and substats can change. Each piece can appear only once across all teams.
+- During translation every required Burst must be paid. Each candidate must reproduce the theory fight’s actual Burst times and field turns, including the timing of flexible Bursts. The theory opening policy stays fixed. A changed Favonius proc can invalidate an otherwise adequate ER total. `replay_artifacts(targets, stock, ids)` verifies saved pieces by ID, where `ids` maps every character across the teams to five IDs.
+- The search repeats character passes and tries same-slot exchanges within and across teams. It prioritizes the slower boss clear using score divided by boss HP. Six sweeps are allowed by default. A bounded search can miss a feasible assignment or a stronger build.
 
 ## Folder map
 

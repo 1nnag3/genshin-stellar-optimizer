@@ -52,6 +52,27 @@ class EnergyLedger:
         return success
 
 
+def burst_income(events, name, start, stop, er, *, exclude_favonius=False):
+    """Return base particle income and ER-independent Energy up to the binding check.
+
+    The interval starts just after the previous spend. Any income between a
+    successful early check and the actual cast is lost to the Energy cap.
+    """
+    raw = flat = 0.
+    for event in events[start:stop]:
+        if event['character'] != name:
+            continue
+        if event['event'] == 'refund':
+            flat += event['amount']
+        elif event['event'] == 'particle':
+            if exclude_favonius and event['source'].startswith('Favonius ('):
+                continue
+            bonus = event.get('er_bonus_energy', 0.)
+            raw += (event['amount'] - bonus) / max(er, 1e-9)
+            flat += bonus
+    return raw, flat
+
+
 def burst_summary(tl: Timeline) -> Dict[str, dict]:
     """Bursts cast and missed inside the fight window, per character."""
     out = {}

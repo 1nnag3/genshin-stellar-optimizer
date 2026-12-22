@@ -20,6 +20,10 @@ Studies of one particular account or pull plan don't belong here. Keep them in `
 
 | Script | What it does |
 | --- | --- |
+| `benchmark_shellspinner.py` | Replays three fixed Generic builds. Pass `--before path/to/old_stygian.py` to compare a trusted local copy of the earlier boss model |
+| `benchmark_timing.py` | Times nominal and delayed swaps on four fixed Generic fights and reports missed Bursts and Favonius reliability |
+| `benchmark_search_moves.py` | Compares eight Generic teams with fixed weapons before and after particle timing changes and artifact set exchanges. Use `--deep --rounds 6 --sweeps 6` for the larger search |
+| `benchmark_set_handoffs.py` | Tests coordinated artifact transfers on synthetic Account teams. Optionally pass `--good path/to/export.json` to use only the artifact inventory from an export |
 | `rank_carry_weapons.py` | Ranks each carry's non-signature weapons, artifact sets and main stats on the Generic ladder's builds and writes `data/unified/mechanics/carry_start_gear.json`, the starting gear the team search screen gives the carry. Rerun after weapon or kit changes |
 | `rescore_data_change.py` | After a kit-data change, re-scores only the saved builds it can affect (before/after on the same gear) instead of re-searching. `--retune-honor` also re-tunes on-field Honor timing; re-running `apply` starts from the pre-apply backups, so nothing is applied twice |
 | `extract_unified_kits.py`, `unify_setup.py` | Build `data/unified/` from the source data |

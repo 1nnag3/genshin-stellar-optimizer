@@ -25,7 +25,8 @@ from gdu.characters import Allocation,char_gold
 from gdu.constants import ELEMENT
 from gdu.data import write_json_atomic
 from gdu.evaluate import Gear
-from gdu.optimizer import FightContext,SETS_BY_ELEMENT,_result,initial_gear,normalize_gear,quick_rolls,refine,rotation_trials,weapon_room
+from gdu.optimizer import (FightContext, SETS_BY_ELEMENT, _result, initial_gear, normalize_gear, quick_rolls,
+                           refine, rotation_trials, weapon_choices, weapon_room)
 from gdu.rotation import BASELINE,Plan,carry_plan,default_plan,honor_plan,mitya_plan,mizuki_plan
 from gdu.unified_pipeline import lower_priority,record
 from gdu.weapons import account_weapons,signature_of,weapons_for
@@ -110,9 +111,12 @@ def start_gear(carry,members,ranked=True):
     gear = initial_gear(FightContext(members,PLANS[carry](members),SC))
     out = [None]*len(members)
     B = builds()
-    for k in sorted(range(len(members)),key=lambda k:not members[k].signature):
+    order = sorted(range(len(members)), key=lambda k: not members[k].signature)
+    pools = []
+    for k in order:
         m,g = members[k],gear[k]
         pool = account_weapons(m.name,m.signature,SC) if SC.account else weapons_for(m.name,m.signature,SC.allow_battle_pass)
+        pools.append(pool)
         if m.name in B and B[m.name]['artifact_set'] in SETS_BY_ELEMENT[ELEMENT[m.name]]:
             b = copy.deepcopy(B[m.name])
             b['weapon'] = signature_of(m.name) if m.signature else b['weapon'] if b['weapon'] in pool else g.weapon
@@ -121,10 +125,11 @@ def start_gear(carry,members,ranked=True):
         # scores the signature gold as wasted and drops those teams (2026-12-05: Tsaritsa C6R1 screened like C6R0).
         if m.signature and signature_of(m.name) in pool:
             g.weapon = signature_of(m.name)
-        held = [x for x in out if x is not None]
-        if g.weapon not in pool or not weapon_room(g.weapon,held,-1,SC):
-            g.weapon = next((w for w in pool if weapon_room(w,held,-1,SC)),pool[0])
         out[k] = normalize_gear(g)
+    # A saved weapon may be another member's only option. Backtrack across preferences.
+    _, picked = weapon_choices([members[k] for k in order], SC, pools, [out[k].weapon for k in order])
+    for k, weapon in zip(order, picked):
+        out[k].weapon = weapon
     if ranked:
         carry_start(carry,members,out)
     return out

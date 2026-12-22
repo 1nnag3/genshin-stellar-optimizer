@@ -49,6 +49,42 @@ def gear_table(rows):
     })
 
 
+def timing_check(build):
+    if not build or not st.toggle('Check swap timing'):
+        return
+    from gdu.stygian import BOSSES
+
+    options = {'': 'Dummy', **{k: name for _, name, k in E.BOSS_LIST if k in BOSSES}}
+    boss = st.selectbox('Timing test target', list(options), format_func=options.get)
+    report = E.timing_report(build, boss)
+    st.caption('Same gear and rotation with an extra 0, 2 or 4 frames per swap at 60 fps. '
+               'The average weights each replay equally.')
+    if boss:
+        st.caption('Boss times use 120 seconds from zero Energy, before calibration. '
+                   'A clear also requires reliable Bursts across the full fight.')
+        kills = [s.kill for s in report.samples if s.reliable and s.kill is not None]
+        st.write(f'**{len(kills)} of {len(report.samples)} reliable clears**')
+        if len(kills) == len(report.samples):
+            st.write(f'Nominal {report.nominal.kill:.2f} s · Average {sum(kills) / len(kills):.2f} s · '
+                     f'Slowest {max(kills):.2f} s')
+    else:
+        st.write(f'**Dummy DPS** · Nominal {report.nominal.score:,.0f} · Average {report.mean_score:,.0f} · '
+                 f'Worst {report.worst_score:,.0f}')
+    rows = []
+    for sample in report.samples:
+        issues = [f'{E.display(n)} missed Burst at {t:.1f} s' for t, n in sample.misses]
+        issues.extend(f'{E.display(w.character)} at {w.time:.1f} s ({w.probability:.1%} with Favonius)'
+                      for w in sample.unreliable_favonius)
+        row = {'Extra frames': sample.delay_frames}
+        if boss:
+            row['Model kill'] = 'No kill' if sample.kill is None else f'{sample.kill:.2f} s'
+        else:
+            row['Dummy DPS'] = f'{sample.score:,.0f}'
+        row['Burst funding'] = ', '.join(issues) or 'Reliable'
+        rows.append(row)
+    st.dataframe(rows, hide_index=True, width='stretch', height='content')
+
+
 def rotation_details(plan, diag=None):
     if plan.get('order'):
         st.write(' → '.join(E.display(name) for name in plan['order']))
@@ -68,6 +104,9 @@ def rotation_details(plan, diag=None):
                 st.caption(f'{label}: {", ".join(groups[freq])}')
 
         notes = []
+        if plan.get('catch_wait'):
+            name, frames = plan['catch_wait']
+            notes.append(f'Stay on {E.display(name)} for {frames} frames ({frames / 60:.2f} s) after actions to catch particles')
         active = set(plan['order'])
         for field, title in _MODE_FIELDS:
             val = plan.get(field)
@@ -305,6 +344,7 @@ def equipped_view():
         } for row in active_result['builds']])
     with rotation:
         rotation_details(active_result['plan'], C.diagnostics(active_result['build']) if active_result.get('build') else None)
+        timing_check(active_result.get('build'))
 
 
 def build_search_view(fight, generic=False):
@@ -368,6 +408,7 @@ def build_search_view(fight, generic=False):
         } for row in C.breakdown(build)])
     with rotation:
         rotation_details(build['plan'], C.diagnostics(build))
+        timing_check(build)
 
     problems = E.rule_problems(members)
     if problems:

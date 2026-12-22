@@ -161,8 +161,10 @@ class MityaActions:
             self.beacon_last = t
             self.mitya_cr_times.append(t)
             self.pole._roll(t)
-            if self.pole.active(t) and self.pole.window_start is not None:
-                self.pole.expiry = max(self.pole.expiry, t + self.sc.field_duration)
+            expiry = t + self.sc.field_duration
+            if self.pole.active(t) and self.pole.window_start is not None and expiry > self.pole.expiry:
+                self.pole.expiry = expiry
+                self.tl.conduct_refreshes.append(t)
             if self.beacons < self.mitya_cap():
                 self.beacons += 1
             else:

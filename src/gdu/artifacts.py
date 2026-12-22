@@ -5,7 +5,7 @@ from typing import Dict, List
 
 import numpy as np
 
-from .constants import ATTACK_TYPE, ELEMENT_NAMES, GROUP, NEUTRAL, TALENT
+from .constants import ATTACK_TYPE, ELEMENT_NAMES, GROUP, NEUTRAL, SWIRL_REACTION, TALENT, VORTEX
 from .data import artifacts as _artifacts, character
 from .rotation import CRYO, ELEMENT, STELLAR, Timeline
 from .weapons import _ca_mask, casts, stellar_times, window_mask, zero_effects
@@ -70,8 +70,67 @@ def _marechaussee_stacks(tl: Timeline, name: str, times: np.ndarray, duration: f
     return stacks
 
 
-def set_effects(tl: Timeline, owner_idx: int, name: str, set_key: str, full_self=False) -> Dict[str, np.ndarray]:
-    """Time-dependent 4-piece effects, excluding shared team buffs handled in team_set_effects."""
+def _set_window(tl, name, key, p4, a):
+    """Window for one live hit or the finalized damage arrays, including the triggering hit."""
+    t = a['t']
+    duration = p4['frozen_duration_s'] if key == 'BS' else p4['duration_s']
+    if key == 'SP':
+        starts = [e['t'] for e in tl.swirl_events if e['event'] == 'trigger' and e['owner'] == name]
+    elif key == 'OC':
+        starts = getattr(tl, 'nightsoul_consume', {}).get(name, ())
+    elif key == 'BS':
+        starts = getattr(tl, 'freeze_times', ())
+    else:  # Rising Winds is triggered only by the wearer's own attacks.
+        owner = tl.names.index(name)
+        groups = (GROUP['na'], GROUP['skill'], GROUP['burst'])
+        if np.isscalar(t):
+            return any(r['owner'] == owner and r['group'] in groups and 0. <= t - r['t'] <= duration
+                       for r in reversed(tl.rows))
+        starts = t[(a['owner'] == owner) & np.isin(a['group'], groups)]
+    if np.isscalar(t):
+        return any(0. <= t - x <= duration for x in reversed(starts))
+    return window_mask(t, starts, duration)
+
+
+def set_crit_bonus(tl: Timeline, name: str, key: str, *, hit=None, normals=()):
+    """Apply the same set conditions to a live Favonius hit and to damage after the fight."""
+    if key not in ('DDS', 'Starspark', 'SP', 'RW', 'MH', 'BS', 'OC'):
+        return 0.
+    p4 = _artifacts()['sets'][key]['piece4']
+    a = tl.arrays if hit is None else hit
+    if key == 'DDS':
+        return p4['cr_vs_affected'] * ((a['in_field'] == 1.) & (a['reaction'] == 0.))
+    if key == 'Starspark' and ELEMENT[name] == CRYO:
+        stellar = (STELLAR, SWIRL_REACTION, VORTEX)
+        if hit is None:
+            active = starspark_mask(tl, name, p4)
+            is_stellar = np.isin(a['kind'], stellar)
+        else:
+            active = _starspark_active(tl, name, p4, normals, a['t'])
+            is_stellar = a['kind'] in stellar
+        if p4.get('on_field_only'):
+            active &= a['onfield'] == 1.
+        return (active & (a['element'] == CRYO)) * (p4['cryo_cr'] + p4['cryo_stellar_cr'] * is_stellar)
+    if key == 'MH':
+        stacks = _marechaussee_stacks(tl, name, np.atleast_1d(a['t']), p4['duration_s'], p4['max_stacks'])
+        return p4['cr_per_stack'] * (stacks if hit is None else stacks[0])
+    if key == 'BS':
+        bonus = p4['cryo_cr'] * (a.get('cryo_aura', 0.) == 1.)
+        if getattr(getattr(tl, 'scenario', None), 'freezeable', False):
+            bonus += p4['frozen_cr'] * _set_window(tl, name, key, p4, a)
+        return bonus
+    if key == 'SP':
+        return p4['cr_on_trigger'] * _set_window(tl, name, key, p4, a)
+    if key == 'RW' and name in p4['witch_characters']:
+        return p4['witch_cr'] * _set_window(tl, name, key, p4, a)
+    if key == 'OC':
+        return p4['cr'] * _set_window(tl, name, key, p4, a)
+    return 0.
+
+
+def set_effects(tl: Timeline, owner_idx: int, name: str, set_key: str, full_self=False, *,
+                mixed_pairs=()) -> Dict[str, np.ndarray]:
+    """Conditional wearer effects. Shared team buffs are handled in team_set_effects."""
     a = tl.arrays
     n = len(a["t"])
     out = zero_effects(n)
@@ -79,24 +138,37 @@ def set_effects(tl: Timeline, owner_idx: int, name: str, set_key: str, full_self
     own = a["owner"] == owner_idx
     if full_self:
         own = np.ones(n, dtype=bool)
+    # The data stores conditional two-piece bonuses beside the four-piece
+    # effects. Apply each once on both mixed and complete sets.
+    sets = _artifacts()['sets']
+    if set_key == 'MH' or 'MH' in mixed_pairs:
+        na_ca = (a['group'] == GROUP['na']) & (a.get('attack_type', 0.) != ATTACK_TYPE['plunge'])
+        out['talent'][own & (a['kind'] == TALENT) & na_ca] += sets['MH']['piece4']['na_ca_bonus']
+    if set_key == 'GT' or 'GT' in mixed_pairs:
+        p4 = sets['GT']['piece4']
+        skill = own & (a['kind'] == TALENT) & (a['group'] == GROUP['skill'])
+        out['talent'][skill] += p4['skill_dmg_2pc']
+        if set_key == 'GT':
+            out['talent'][skill] += p4['skill_dmg_4pc']
+            offfield = (a['active_owner'] != owner_idx) if 'active_owner' in a else (a.get('onfield', np.ones(n)) == 0.)
+            out['talent'][skill & offfield] += p4['offfield_skill_dmg']
+    if set_key == 'OC' or 'OC' in mixed_pairs:
+        segs = getattr(tl, 'nightsoul_windows', {}).get(name, ())
+        if segs:
+            in_ns = np.zeros(n, dtype=bool)
+            for s0, s1 in segs:
+                in_ns |= (t >= s0) & (t < s1)
+            onfield = (a['active_owner'] == owner_idx) if 'active_owner' in a else (a.get('onfield', np.zeros(n)) == 1.)
+            out['common'][own & in_ns & onfield] += sets['OC']['piece4']['nightsoul_onfield_dmg']
     if not set_key:
         return out
-    p4 = _artifacts()["sets"][set_key]["piece4"]
+    p4 = sets[set_key]['piece4']
+    out['cr'] += own * set_crit_bonus(tl, name, set_key)
     if set_key == "DDS":
         out["sc_only_stellar"][own] += p4["sc_bonus"]
-        out["cr"][own & (a["in_field"] == 1.0) & (a["reaction"] == 0.0)] += p4["cr_vs_affected"]
     elif set_key == "HotF":
         starts = stellar_times(tl, owner_idx) + tl.triggers.get(name, [])
         out["atk"][own & window_mask(t, starts, p4["self_duration_s"])] += p4["self_atk_pct"]
-    elif set_key == "Starspark":
-        if ELEMENT[name] == CRYO:
-            mask = starspark_mask(tl, name, p4) & own
-            # on_field_only (off by default since 2026-11-12): only hits dealt while the holder is the active character get the CRIT Rate.
-            if p4.get("on_field_only"):
-                mask &= a["onfield"] == 1.0
-            cryo_hit = a['element'] == CRYO
-            out["cr"][mask & cryo_hit] += p4["cryo_cr"]
-            out["cr"][mask & cryo_hit & np.isin(a["kind"], [1, 2, 3])] += p4["cryo_stellar_cr"]
     elif set_key == "TF":
         out["sc_only_stellar"][own] += p4["sc_bonus"]
     elif set_key == "GD":
@@ -109,75 +181,52 @@ def set_effects(tl: Timeline, owner_idx: int, name: str, set_key: str, full_self
         out["atk"][mask] += p4["atk_per_same"] * same
         out["em"][mask] += p4["em_per_other"] * other
     elif set_key == 'SP':
-        starts = [event['t'] for event in tl.swirl_events if event['event'] == 'trigger' and event['owner'] == name]
-        mask = own & window_mask(t, starts, p4['duration_s'])
-        out['cr'][mask] += p4['cr_on_trigger']
+        mask = own & _set_window(tl, name, set_key, p4, a)
         out['sw_only_stellar'][mask] += p4['swirl_bonus']
     elif set_key == 'VV':
         out['sw_only_stellar'][own] += .20
-    elif set_key == 'MH':
-        na_ca = (a['group'] == GROUP['na']) & (a.get('attack_type', 0.) != ATTACK_TYPE['plunge'])
-        out['talent'][own & (a['kind'] == TALENT) & na_ca] += p4['na_ca_bonus']
-        stacks = _marechaussee_stacks(tl, name, t, p4['duration_s'], p4['max_stacks'])
-        out['cr'][own] += p4['cr_per_stack'] * stacks[own]
     elif set_key == 'RW':
-        attacks = np.isin(a['group'], (GROUP['na'], GROUP['skill'], GROUP['burst']))
-        hits = t[(a['owner'] == owner_idx) & attacks]
-        mask = own & window_mask(t, hits, p4['duration_s'])
+        mask = own & _set_window(tl, name, set_key, p4, a)
         out['atk'][mask] += p4['atk_pct']
-        if name in p4['witch_characters']:
-            out['cr'][mask] += p4['witch_cr']
     elif set_key == 'ES':
         out['talent'][own & (a['kind'] == TALENT) & np.isin(a['group'], (GROUP['skill'], GROUP['burst']))] += p4['skill_burst_dmg']
     elif set_key == 'WT':
         if character(name)['weapon_type'] in p4['weapon_types']:
             ca = (a['group'] == GROUP['na']) & ((a.get('attack_type', 0.) == ATTACK_TYPE['charged']) | _ca_mask(tl.labels))
             out['talent'][own & (a['kind'] == TALENT) & ca] += p4['ca_dmg']
-    elif set_key == 'BS':
-        if 'cryo_aura' in a:
-            out['cr'][own & (a['cryo_aura'] == 1.0)] += p4['cryo_cr']
-        sc = getattr(tl, 'scenario', None)
-        if sc is not None and getattr(sc, 'freezeable', False):
-            frozen = window_mask(t, getattr(tl, 'freeze_times', []), p4['frozen_duration_s'])
-            out['cr'][own & frozen] += p4['frozen_cr']
-    elif set_key == 'GT':
-        skill = own & (a['kind'] == TALENT) & (a['group'] == GROUP['skill'])
-        out['talent'][skill] += p4['skill_dmg_2pc'] + p4['skill_dmg_4pc']
-        offfield = (a['active_owner'] != owner_idx) if 'active_owner' in a else (a.get('onfield', np.ones(n)) == 0.)
-        out['talent'][skill & offfield] += p4['offfield_skill_dmg']
-    elif set_key == 'OC':
-        segs = getattr(tl, 'nightsoul_windows', {}).get(name, ())
-        if segs:
-            in_ns = np.zeros(n, dtype=bool)
-            for s0, s1 in segs:
-                in_ns |= (t >= s0) & (t < s1)
-            onfield = (a['active_owner'] == owner_idx) if 'active_owner' in a else (a.get('onfield', np.zeros(n)) == 1.)
-            out['common'][own & in_ns & onfield] += p4['nightsoul_onfield_dmg']
-        consumes = getattr(tl, 'nightsoul_consume', {}).get(name, ())
-        if consumes:
-            out['cr'][own & window_mask(t, consumes, p4['duration_s'])] += p4['cr']
     return out
+
+
+def starspark_normal(a, labels):
+    """On-field Normal Attacks only. Sandrone's C6 clusters come from Charged Attacks."""
+    charged = _ca_mask([labels])[0] if isinstance(labels, str) else _ca_mask(labels)
+    return ((a['group'] == GROUP['na']) & (a['onfield'] == 1.)
+            & (a.get('attack_type', 0.) == ATTACK_TYPE['normal'])
+            & ~charged & (labels != 'Sandrone: C6 cluster'))
 
 
 def starspark_mask(tl: Timeline, name: str, p4: dict) -> np.ndarray:
     """Starspark uptime. Sparks come from skill and burst casts and drain only while on field."""
     t = tl.arrays["t"]
-    gains = sorted(casts(tl, name, "skill", "burst", "coda", "triumph", "doom", "entry"))
+    normals = []
     if p4.get("spark_on_normal_attack"):
-        # A Normal Attack also gives a Starspark (v7.2.51). Each of the holder's on-field Normal Attack hits counts, but not
-        # Charged Attacks, which share the Normal Attack group in the timeline: the set text says "perform a Normal Attack"
-        # (Gachabase v7.2.54). Sandrone's C6 clusters come from her Charged Attack beams, so they don't count either.
-        idx = tl.names.index(name)
-        a = tl.arrays
-        normal = (a.get('attack_type', 0.) == ATTACK_TYPE['normal']) & ~_ca_mask(tl.labels)
-        normal &= tl.labels != 'Sandrone: C6 cluster'
-        gains = sorted(gains + t[(a['owner'] == idx) & (a['group'] == GROUP['na']) & (a['onfield'] == 1.) & normal].tolist())
+        own = tl.arrays['owner'] == tl.names.index(name)
+        normals = t[own & starspark_normal(tl.arrays, tl.labels)].tolist()
+    return _starspark_active(tl, name, p4, normals, t)
+
+
+def _starspark_active(tl, name, p4, normals, t):
+    gains = casts(tl, name, "skill", "burst", "coda", "triumph", "doom", "entry")
+    if p4.get("spark_on_normal_attack"):
+        gains.extend(normals)
+    # A live turn has an open-ended on-field segment. Only drain up to the hit in progress.
+    until = t if np.isscalar(t) else np.max(t, initial=0.)
     segments = sorted((a, b) for a, b, who in tl.on_field if who == name)
     events = [(g, "gain") for g in gains]
     drain = p4["lose_per_s_on_field"]
     for a, b in segments:
         x = a + drain
-        while x < b:
+        while x < b and x <= until:
             events.append((x, "drain"))
             x += drain
     events.sort()

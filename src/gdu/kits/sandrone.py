@@ -15,6 +15,10 @@ class SandroneActions:
         ca_time_per_beam = frame("sandrone", "ca_duration_s") / frame("sandrone", "ca_beams_c0") * self.ts
         q_done = False
         mode, after = self.plan.sandrone_q_mode, self.plan.sandrone_q_after
+        if use_q and not self.plan.has_sandrone_burst_slot():
+            # A saved plan can reference a third attack after switching to two attacks.
+            self.miss_burst_timing("Sandrone", t)
+            use_q = False
         if use_q and mode == "start":
             when = self.try_burst("Sandrone", t, max_wait=0.0)
             if when is not None:

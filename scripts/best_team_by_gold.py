@@ -54,6 +54,7 @@ import gdu.characters
 import gdu.owned
 from gdu.account import compositions,has_protection,with_partner_cons
 from gdu.data import write_json_atomic
+from gdu.optimizer import can_equip_weapons
 from gdu.rotation import BASELINE
 from gdu.unified_pipeline import lower_priority
 from gdu.weapons import account_weapons,signature_of
@@ -75,7 +76,10 @@ def ok(m, carry=None):
             return False
     if os.environ.get('BTBG_BUY') and any((n,c,s) not in account_options(carry or '',n) for n,c,s in m):
         return False   # --buy: a seed that spends gold outside the list
-    return has_protection(m) and not any(s and n in NO_SIG for n,_,s in m) and not names&BANNED
+    if not has_protection(m) or any(s and n in NO_SIG for n, _, s in m) or names & BANNED:
+        return False
+    # Skip unsupported teams before dispatching a batch, including saved seeds and upgrades.
+    return not MODE['account'] or can_equip_weapons(L.team_of(m), L.SC)
 
 
 def account_cost(name,cons,sig):

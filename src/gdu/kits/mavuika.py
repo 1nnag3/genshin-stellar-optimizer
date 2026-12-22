@@ -51,16 +51,24 @@ class MavuikaActions:
         if self.proc_ready(NAME, 'spirit_na', sk['spirit_na_icd_s'] - 1e-9, t):
             self.mavuika_add_spirit(sk['spirit_per_na'], t)
 
+    def mavuika_can_burst(self, t):
+        """Fighting Spirit replaces Energy, so the regular try_burst check does not apply."""
+        if t >= self.tl.fight:
+            return False
+        self.drive(t)
+        minimum = self.cfg[NAME]['burst']['min_spirit']
+        if self.mavuika_spirit >= minimum - 1e-9 and t >= self.mavuika_burst_ready - 1e-9:
+            return True
+        self.miss_burst_timing(NAME, t)
+        return False
+
     def turn_mavuika(self, t, cycle):
-        cfg = self.cfg[NAME]
-        tm = cfg['timings']
-        b = cfg['burst']
         carrier = self.plan.carry_mode == NAME
         want_q = self.q_this_cycle(NAME, cycle)
         if not carrier:
             # Support / off-field Pyro enabler: cast Q first if Fighting Spirit >= 100 (for Sunfell Slice + Kiongozi),
             # then Tap E to activate Ring of Searing Radiance (12s-15s of off-field 1U Pyro every 2s + Scroll + C2 DEF shred).
-            if want_q and self.mavuika_spirit >= b['min_spirit'] - 1e-9 and t >= self.mavuika_burst_ready - 1e-9:
+            if want_q and self.mavuika_can_burst(t):
                 t = self.mavuika_cast_burst(t)
             if t >= self.mavuika_skill_ready - 1e-9:
                 t = self.mavuika_cast_ring(t)
@@ -70,7 +78,7 @@ class MavuikaActions:
         if t >= self.mavuika_skill_ready - 1e-9:
             t = self.mavuika_cast_ring(t)
         spirit_spent = 0.0
-        if want_q and self.mavuika_spirit >= b['min_spirit'] - 1e-9 and t >= self.mavuika_burst_ready - 1e-9:
+        if want_q and self.mavuika_can_burst(t):
             spirit_spent = self.mavuika_spirit
             t = self.mavuika_cast_burst(t)
             self.mavuika_cancel_ring(t)

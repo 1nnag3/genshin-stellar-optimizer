@@ -21,6 +21,7 @@ from .weapons import (
     weapon_static,
     window_mask,
 )
+from . import favonius
 from .damage import stellar_hit, talent_hit, crit_multiplier, res_multiplier, def_multiplier
 from .kits.yelan import yelan_hp_bonuses
 
@@ -36,6 +37,8 @@ class Gear:
     circlet: str = 'cr'
     rolls: dict = field(default_factory=dict)
     artifact_stats: dict | None = None  # Exact GOOD totals, including active two-piece stats.
+    mixed_set_er: float = 0.  # Two-piece ER bonuses already included in mixed artifact_stats, for opening caps.
+    mixed_pairs: tuple[str, ...] = ()  # Conditional two-piece effects on mixed GOOD builds.
 
 
 def fixed_rolls(name_budget='high'):
@@ -165,10 +168,10 @@ class TeamEval:
             self._yanfei_eye = tl.labels == 'Yanfei: Blazing Eye'
 
     def _effects(self, i, g):
-        key = (i, g.weapon, g.artifact_set)
+        key = (i, g.weapon, g.artifact_set, tuple(g.mixed_pairs))
         if key not in self._char_cache:
             w = weapon_effects(self.tl, i, self.tl.names[i], g.weapon, True)
-            s = set_effects(self.tl, i, self.tl.names[i], g.artifact_set, True)
+            s = set_effects(self.tl, i, self.tl.names[i], g.artifact_set, True, mixed_pairs=g.mixed_pairs)
             self._char_cache[key] = {k: w[k] + s[k] for k in w}
         return self._char_cache[key]
 
@@ -653,7 +656,7 @@ class TeamEval:
         return self.character_damage(gear).sum(axis=0)
 
     def burst_shortfall(self, name=None):
-        """Planned Burst requests that failed for lack of Energy inside the fight window, for one character or the team.
+        """Planned Burst requests that failed for Energy or cooldown inside the fight window.
         (A reference fight with unlimited Energy was tried as the target instead, but the rotation adapts to Burst timing, so
         it can cast fewer Bursts than the real fight; a failed request is the direct test of "enough ER to Burst when the
         rotation calls for it".)"""
@@ -709,7 +712,23 @@ class TeamEval:
         # A character asked to Burst who never manages one isn't in an opening: all their failed requests count.
         never = {n for t, n in self.tl.burst_missed if t < self.tl.fight} - cast - flexible
         out += [(t, n) for t, n in self.tl.burst_missed if t < self.tl.fight and n in never and (t, n) not in out]
+        # Impossible timings cannot be repaired by ER or waived as a zero-Energy opening.
+        for t, n in getattr(self.tl, 'burst_timing_misses', ()):
+            if t < self.tl.fight and n not in flexible and (t, n) not in out:
+                out.append((t, n))
+        out.sort()
         return out
+
+    def favonius_windows(self):
+        """Reliability of each realized cast that needs Favonius particles."""
+        if not hasattr(self.tl, '_favonius_windows'):
+            self.tl._favonius_windows = favonius.windows(self.tl)
+        return self.tl._favonius_windows
+
+    def unreliable_favonius(self):
+        """Paid casts whose probability falls below the configured per-window minimum."""
+        threshold = self.scenario.min_fav_probability
+        return tuple(w for w in self.favonius_windows() if w.probability + 1e-12 < threshold)
 
     def missed_bursts(self):
         return self.burst_shortfall()
@@ -717,21 +736,32 @@ class TeamEval:
     def dps(self, gear):
         if not self.burst_factor():
             return 0.
-        if self.scenario.boss:
-            from .bosses import BOSSES, evaluate, score
-            b = BOSSES[self.scenario.boss]
-            value = float(score(evaluate(self, gear, b), b))
-        else:
-            value = float(self.damage(gear).sum() / self.tl.fight)
-        return value
+        if not self.scenario.boss:
+            return float(self.damage(gear).sum() / self.tl.fight)
+        return self.boss_score_and_kill(gear)[0]
+
+    def boss_score_and_kill(self, gear):
+        """Raw fixed-gear boss score and kill time, before Burst reliability checks."""
+        from . import bosses, stygian
+
+        key = self.scenario.boss
+        if key in bosses.BOSSES:
+            boss = bosses.BOSSES[key]
+            result = bosses.evaluate(self, gear, boss)
+            return float(bosses.score(result, boss, limit=self.tl.fight)), result['kill']
+
+        # Stygian models evaluate individual hits via damage(), bypassing this search objective.
+        # As in bosses.score, compare clears by time and unfinished fights by HP removed.
+        result = stygian.BOSSES[key](self, gear, limit=self.tl.fight)
+        if result['kill'] is None:
+            return float(result['damage'] / self.tl.fight), None
+        return float(stygian.HP[key] / max(result['kill'], 1e-9)), float(result['kill'])
 
     def burst_factor(self):
-        """Scenario.require_bursts: 1 when every Burst the rotation calls for has the Energy for it, else 0. gdu.optimizer.fit_er
-        first raises each character's ER to the threshold the rotation needs; a rotation whose threshold can't be met (ER
-        rolls and sands at most) is unrealistic and is not considered."""
+        """In strict mode, reject missed deadlines and unreliable Favonius funding."""
         if not self.scenario.require_bursts:
             return 1.
-        return 0. if self.burst_shortfall() else 1.
+        return 0. if self.burst_shortfall() or self.unreliable_favonius() else 1.
 
     def total_er(self, name, gear_one):
         return base_stats(name, gear_one, self.tl, self.roll_budget)['er']
