@@ -1,6 +1,7 @@
 """Weapon policy and passives. Passives become per-hit arrays computed from the Timeline."""
 from __future__ import annotations
 
+from functools import lru_cache
 from typing import Dict, List, Optional
 
 import numpy as np
@@ -28,7 +29,7 @@ SCALING_KEYS = {
     'atk_per_stack', 'team_stellar', 'skill_atk_pct', 'skill_em', 'skill_em_stack', 'skill_burst_dmg', 'ca_em',
     'zero_energy_atk_pct', 'zero_energy_cd', 'cast_atk_pct', 'swirl_atk_pct', 'offfield_atk_pct', 'onfield_atk_pct',
     'self_reaction_atk_pct', 'self_reaction_em', 'self_reaction_energy', 'self_stellar_atk_pct', 'self_stellar_bonus',
-    'cycle_atk_pct', 'cycle_em', 'cycle_stellar', 'healed_atk_pct', 'heal_atk_pct', 'team_atk_pct', 'hp_to_atk', 'talent_dmg_vs_electro', 'em_to_atk', 'others_energy',
+    'cycle_atk_pct', 'cycle_em', 'cycle_stellar', 'healed_atk_pct', 'heal_atk_pct', 'team_atk_pct', 'hp_to_atk', 'em_to_atk', 'others_energy',
     'cast_stellar_cd', 'skill_atk_stack', 'stellar_cd_at_max', 'decree_stellar_active', 'complete_stellar_active',
     'complete_atk_pct', 'ca_stellar_bonus_stack', 'stack_em', 'stack_sc_cd',
     'na_ca_dmg', 'flight_dmg_per_stack', 'dmg_per_1000_hp', 'dmg_cap',
@@ -140,6 +141,11 @@ def signature_of(name: str) -> Optional[str]:
     return character(name).get("signature")
 
 
+@lru_cache(maxsize=None)
+def _alternatives() -> Dict[str, dict]:
+    return {weapon["name"]: weapon for weapon in _weapons()["alternatives"]}
+
+
 def weapon_data(name: str) -> dict:
     data = _weapons()
     if name in data["signature_weapons"]:
@@ -147,20 +153,19 @@ def weapon_data(name: str) -> dict:
         out["name"] = name
         out["class"] = "signature"
         return out
-    for weapon in data["alternatives"]:
-        if weapon["name"] == name:
-            return weapon
+    if name in _alternatives():
+        return _alternatives()[name]
     raise KeyError(f"Unknown weapon {name}")
 
 
 def refinement(weapon: dict) -> int:
-    """Refinement the data values describe: 4-stars R5 and 5-stars R1, unless the weapon states its own
+    """Refinement the data values describe: 4-stars and below R5 and 5-stars R1, unless the weapon states its own
     (weapon-banner four-stars R1, Exaiphanes Blade R5)."""
     if "refinement" in weapon and weapon.get("class") in ("story_reward", "weapon_banner_4star"):
         return weapon["refinement"]
     if weapon.get("class") == "weapon_banner_4star":
         return 1
-    return 5 if weapon["star"] in (3, 4) else 1
+    return 5 if weapon["star"] < 5 else 1
 
 
 def refinement_in(weapon_name: str, scenario) -> int:
@@ -521,9 +526,6 @@ def weapon_effects(tl: Timeline, owner_idx: int, name: str, weapon_name: str, fu
     elif weapon_name == "Frostbreath":
         mask = window_mask(t, triggers, e["duration_s"]) & own
         out["atk"][mask] += e["self_reaction_atk_pct"]
-    elif weapon_name == "Lion's Roar":
-        if any(ELEMENT[x] in (ELECTRO, PYRO) for x in tl.names):
-            out["talent"][own & (a["kind"] == TALENT)] += e["talent_dmg_vs_electro"] * 0.5
     elif weapon_name == "The Stringless":
         out["talent"][own & (a["kind"] == TALENT) & np.isin(a["group"], [1, 2])] += e["skill_burst_dmg"]
     elif weapon_name == 'Beyond the Chrysalis':
@@ -708,6 +710,10 @@ def weapon_effects(tl: Timeline, owner_idx: int, name: str, weapon_name: str, fu
         out['talent'][match_elem] += vals[stacks][match_elem]
     if "elemental" in e and weapon_name not in ("The Widsith", 'Lost Prayer to the Sacred Winds'):
         out["talent"][own & (a["kind"] == TALENT)] += e["elemental"]
+    if "rules" in weapon:
+        ruled = passives.rule_effects(tl, owner_idx, weapon["rules"], refinement_in(weapon_name, sc))
+        for key, bonus in ruled.items():
+            out[key][own] += bonus[own]
     return out
 
 

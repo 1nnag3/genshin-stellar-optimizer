@@ -67,6 +67,14 @@ def expected_swirl_contributions(noncrit, crit_rate, crit_damage):
     return expected
 
 
+def converted_stats(s, gear, scenario):
+    """Stats the weapon converts from other sheet stats (Xiphos' Moonlight: ER from EM), then the Emblem bonus."""
+    for rule in passives.weapon_rules(gear.weapon):
+        if rule.get('special') == 'em_to_er':
+            s['er'] += passives.at_refinement(rule['value'], refinement_in(gear.weapon, scenario)) * s['em']
+    return emblem_bonus(s, gear)
+
+
 def emblem_bonus(s, gear):
     """Emblem of Severed Fate 4pc: Burst DMG +25% of total Energy Recharge, at most +75% (meropide.cn). Uses the wearer's
     static ER (gear and passives), which is what the stats here hold."""
@@ -90,7 +98,7 @@ def base_stats(name, gear, tl, roll_budget='high'):
     if gear.artifact_stats is not None:
         for k, v in gear.artifact_stats.items():
             s[k] = s.get(k, 0.) + v
-        return emblem_bonus(s, gear)
+        return converted_stats(s, gear, getattr(tl, 'scenario', None))
     a = artifacts()
     b = budget(roll_budget)
     if sum(gear.rolls.values()) > b['liquid'] or any(v < 0 or v > b['max_per_type'] for v in gear.rolls.values()):
@@ -111,7 +119,7 @@ def base_stats(name, gear, tl, roll_budget='high'):
         s[stat] = s.get(stat, 0.) + sum(tiers) / len(tiers) * b['fixed_per_type'] * fixed_k
     for k, count in gear.rolls.items():
         s['flat' if k == 'atk_flat' else k] += count * roll_value(k) * liquid_k
-    return emblem_bonus(s, gear)
+    return converted_stats(s, gear, getattr(tl, 'scenario', None))
 
 
 def mizuki_buffs(tl, out):

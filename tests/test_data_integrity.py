@@ -43,11 +43,13 @@ def test_weapons_json_valid_and_handled():
     combined = weapons_src + '\n' + eval_src
 
     entries = [(name, w) for name, w in data['signature_weapons'].items()]
-    entries += [(w['name'], w) for w in data['alternatives']]
+    extra = [w for file in ('four_stars.json', 'low_stars.json')
+             for w in json.loads((ROOT / 'data/unified/weapons' / file).read_text(encoding='utf-8'))['alternatives']]
+    entries += [(w['name'], w) for w in (*data['alternatives'], *extra)]
     assert entries
     for name, w in entries:
         assert w.get('type') in VALID_WEAPONS, name
-        assert w.get('star') in (3, 4, 5), name
+        assert w.get('star') in (1, 2, 3, 4, 5), name
         assert w.get('base', 0) > 0, name
         assert isinstance(w.get('sub'), list) and len(w['sub']) == 2, name
         assert w.get('source') or w.get('confidence'), f'{name} missing source/confidence provenance'

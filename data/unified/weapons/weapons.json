@@ -480,6 +480,23 @@
   },
   {
    "name": "Prototype Archaic",
+   "rules": [
+    {
+     "proc": [
+      2.4,
+      3.0,
+      3.6,
+      4.2,
+      4.8
+     ],
+     "on": [
+      "normal_hit",
+      "charged_hit"
+     ],
+     "icd": 15,
+     "chance": 0.5
+    }
+   ],
    "type": "claymore",
    "star": 4,
    "base": 565,
@@ -625,6 +642,23 @@
   },
   {
    "name": "The Flute",
+   "rules": [
+    {
+     "proc": [
+      1.0,
+      1.25,
+      1.5,
+      1.75,
+      2.0
+     ],
+     "on": [
+      "normal_hit",
+      "charged_hit"
+     ],
+     "icd": 0.5,
+     "every_hits": 5
+    }
+   ],
    "type": "sword",
    "star": 4,
    "base": 510,
@@ -639,6 +673,22 @@
   },
   {
    "name": "Lion's Roar",
+   "rules": [
+    {
+     "stat": "talent",
+     "value": [
+      0.2,
+      0.24,
+      0.28,
+      0.32,
+      0.36
+     ],
+     "aura": [
+      "pyro",
+      "electro"
+     ]
+    }
+   ],
    "type": "sword",
    "star": 4,
    "base": 510,
@@ -647,9 +697,7 @@
     0.413
    ],
    "class": "standard",
-   "effect": {
-    "talent_dmg_vs_electro": 0.4
-   },
+   "effect": {},
    "source": "gachabase_beta weapon pages, retrieved 2026-11-05",
    "confidence": "verified_live"
   },
@@ -879,6 +927,29 @@
   },
   {
    "name": "Eye of Perception",
+   "rules": [
+    {
+     "proc": [
+      2.4,
+      2.7,
+      3.0,
+      3.3,
+      3.6
+     ],
+     "on": [
+      "normal_hit",
+      "charged_hit"
+     ],
+     "icd": [
+      12,
+      11,
+      10,
+      9,
+      8
+     ],
+     "chance": 0.5
+    }
+   ],
    "type": "catalyst",
    "star": 4,
    "base": 454,
@@ -1129,6 +1200,25 @@
   },
   {
    "name": "Prototype Starglitter",
+   "rules": [
+    {
+     "stat": "talent",
+     "value": [
+      0.08,
+      0.1,
+      0.12,
+      0.14,
+      0.16
+     ],
+     "hits": [
+      "normal",
+      "charged"
+     ],
+     "on": "skill_cast",
+     "duration": 12,
+     "stacks": 2
+    }
+   ],
    "type": "polearm",
    "star": 4,
    "base": 510,
@@ -1192,6 +1282,25 @@
   },
   {
    "name": "Prospector's Drill",
+   "rules": [
+    {
+     "special": "symbols",
+     "atk": [
+      0.03,
+      0.04,
+      0.05,
+      0.06,
+      0.07
+     ],
+     "talent": [
+      0.07,
+      0.085,
+      0.1,
+      0.115,
+      0.13
+     ]
+    }
+   ],
    "type": "polearm",
    "star": 4,
    "base": 565,
@@ -1542,6 +1651,19 @@
   },
   {
    "name": "Blazing Lionfang",
+   "rules": [
+    {
+     "proc": [
+      2.8,
+      3.5,
+      4.2,
+      4.9,
+      5.6
+     ],
+     "on": "swap_in",
+     "icd": 14
+    }
+   ],
    "type": "claymore",
    "star": 4,
    "base": 510,
@@ -1735,7 +1857,23 @@
    "effect": {},
    "source": "KQM TCL, https://library.keqingmains.com/equipment/weapons/swords#sapwood-blade",
    "confidence": "verified_live",
-   "confidence_note": "craftable 4-star sword (565 Base ATK, 30.6% ER); Dendro-reaction Leaf of Consciousness EM passive has no trigger outside Dendro."
+   "confidence_note": "Craftable 4-star sword (565 Base ATK, 30.6% ER). The leaf is assumed to be picked up at once by the wielder.",
+   "rules": [
+    {
+     "stat": "em",
+     "value": [
+      60,
+      75.0,
+      90.0,
+      105.0,
+      120
+     ],
+     "on": "reaction:dendro",
+     "duration": 12,
+     "icd": 20,
+     "when": "on_field"
+    }
+   ]
   },
   {
    "name": "Fleuve Cendre Ferryman",

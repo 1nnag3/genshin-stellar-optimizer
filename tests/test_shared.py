@@ -88,8 +88,8 @@ def test_single_weapon_policy(name):
         d = weapon_data(weapon)
         # Generic mode (user, 2026-11-23): four-stars at R5, weapon-banner-only four-stars at R1, no limited five-stars.
         assert d['class'] not in ('limited_5star','signature')
-        # Exaiphanes Blade is a free story reward at R5; every other five-star is R1.
-        expected = 5 if d['name']=='Exaiphanes Blade' else 1 if d['star']==5 or d['class']=='weapon_banner_4star' else 5
+        # Exaiphanes Blade is a free story reward at R5; every other five-star is R1. Kagotsurube Isshin can't be refined.
+        expected = 5 if d['name']=='Exaiphanes Blade' else 1 if d['name']=='Kagotsurube Isshin' else 1 if d['star']==5 or d['class']=='weapon_banner_4star' else 5
         assert refinement(d)==expected
 
 @pytest.mark.parametrize('team',[S,V])

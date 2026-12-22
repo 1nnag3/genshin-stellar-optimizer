@@ -71,13 +71,15 @@ def test_weapons_ca_normal_pjws_cq_lions_roar_amos_pingmo_sig():
     cq = weapons.weapon_effects(cq_tl, 0, 'Shenhe', 'Calamity Queller', True)['atk']
     np.testing.assert_allclose(cq, np.array([0., 1., 5., 6.]) * 0.032 * 2.)
 
-    # 4. Lion's Roar works on Pyro teams without Electro.
+    # 4. Lion's Roar needs an enemy already affected by Pyro or Electro (aura column: element code plus one).
     lr_tl = SimpleNamespace(names=['Keqing', 'Hu Tao'], casts=[], triggers={}, labels=np.array(['Keqing: N1']), arrays={
         't': np.array([0.]), 'owner': np.array([0]), 'active_owner': np.array([0]),
         'kind': np.array([TALENT]), 'group': np.array([0]), 'element': np.array([PYRO]),
     })
     lr_pyro = SimpleNamespace(names=['Hu Tao', 'Yanfei'], casts=[], triggers={}, labels=np.array(['Hu Tao: N1']), arrays=lr_tl.arrays)
-    assert weapons.weapon_effects(lr_pyro, 0, 'Hu Tao', "Lion's Roar", True)['talent'][0] == pytest.approx(0.20)
+    for aura, bonus in ((0., 0.), (PYRO + 1., .36), (HYDRO + 1., 0.)):
+        lr_pyro.arrays['aura'] = np.array([aura])
+        assert weapons.weapon_effects(lr_pyro, 0, 'Hu Tao', "Lion's Roar", True)['talent'][0] == pytest.approx(bonus)
 
     # 5. pingmo_sig does not stack with two holders; Melody requires Skill/Burst while Cadence triggers on party NA/CA/Plunge.
     p_t = np.array([0., 1., 2.])

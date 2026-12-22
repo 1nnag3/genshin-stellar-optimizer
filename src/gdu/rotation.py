@@ -19,7 +19,7 @@ from typing import Dict, List, Optional, Sequence, Tuple
 import numpy as np
 
 from . import passives
-from .data import character, enlightenment, enlightenment_alignments, frame, frames, mechanics, talent, HOLDERS, talent_ratio
+from .data import character, enlightenment, enlightenment_alignments, frame, frames, mechanics, talent, HOLDERS, talent_ratio, weapons
 from .reactions import Aura, ICD, Polestar, StellarVortex, ReactionEvents
 from .energy import EnergyLedger
 from .favonius import Opportunity
@@ -43,6 +43,8 @@ ENERGY_WEAPONS = {
 # Cashflow Supervision is here because its ATK SPD changes Wriothesley's timeline.
 ENERGY_WEAPONS |= {'Cashflow Supervision', 'Beyond the Chrysalis', 'Exaiphanes Blade', 'Amenoma Kageuchi', 'Prototype Amber', 'Sacrificial Greatsword', 'Fleuve Cendre Ferryman'}
 
+# Weapons and sets whose data rules change Energy or ER, so the event queue has to know about them.
+ENERGY_WEAPONS |= {w['name'] for w in weapons()['alternatives'] if passives.simulated(w.get('rules', ()))}
 PASSIVE_SETS = passives.simulated_sets()
 # Which attack hit a passive hears about. Anything else in the Normal Attack group counts as a Normal Attack.
 ATTACK_HIT = {ATTACK_TYPE['charged']: 'charged_hit', ATTACK_TYPE['plunge']: 'plunge_hit'}

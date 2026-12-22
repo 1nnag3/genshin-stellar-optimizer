@@ -83,7 +83,10 @@ def has_nightsoul(name: str) -> bool:
 
 @lru_cache(maxsize=None)
 def weapons() -> dict:
-    return _load(DATA / "weapons" / "weapons.json")
+    data = _load(DATA / "weapons" / "weapons.json")
+    for extra in ("four_stars.json", "low_stars.json"):
+        data["alternatives"] += _load(DATA / "weapons" / extra)["alternatives"]
+    return data
 
 
 @lru_cache(maxsize=None)

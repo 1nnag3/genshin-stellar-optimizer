@@ -504,13 +504,76 @@ def _spaced(tl, i, rule):
 
 
 def late_effects(tl, i, rules, r, x) -> None:
-    """Bonuses that read the holder's Max HP, applied once those are known."""
+    """Bonuses that read the holder's Max HP or CRIT Rate, applied once those are known."""
     for rule in rules:
-        if 'per_1000_hp' in rule:
+        if rule.get('special') == 'royal':
+            x['cr'] = x['cr'] + royal_crit(x['cr'], at_refinement(rule['value'], r))
+        elif rule.get('special') == 'bond':
+            t = tl.arrays['t']
+            cleared = rule['hp_share'] * x['hp'] / 1000.
+            bonus = np.minimum(at_refinement(rule['cap'], r), at_refinement(rule['value'], r) * cleared)
+            events = [(s, 1) for s in bond_clears(tl, i, rule['icd'])]
+            live = stack_counts(events, t, rule['duration'], 1, inclusive=True)
+            x['talent'] = x['talent'] + bonus * live * hit_mask(tl, ['elemental'])
+        elif 'per_1000_hp' in rule:
             bonus = at_refinement(rule['value'], r) * x['hp'] / 1000.
             if 'cap' in rule:
                 bonus = np.minimum(at_refinement(rule['cap'], r), bonus)
             x[rule['stat']] = x[rule['stat']] + bonus * rule_stacks(tl, i, rule, r) * _filtered(tl, rule)
+
+
+def royal_crit(base, per_stack, cap=5):
+    """Average CRIT Rate from the Royal weapons: a stack per hit, all lost on a CRIT.
+
+    The stack count is a Markov chain. This is its long-run average, given the CRIT Rate from everything else.
+    """
+    base = np.clip(base, 0., 1.)
+    chances = [np.minimum(1., base + k * per_stack) for k in range(cap + 1)]
+    weight = np.ones_like(base)
+    total = np.zeros_like(base)
+    bonus = np.zeros_like(base)
+    for k, chance in enumerate(chances):
+        share = weight / np.maximum(chance, 1e-9) if k == cap else weight
+        total = total + share
+        bonus = bonus + share * k * per_stack
+        weight = weight * (1. - chance)
+    return bonus / total
+
+
+def bond_clears(tl, i, icd):
+    """When a Bond of Life from the holder's Skill is healed away."""
+    heals = heal_times(tl, tl.names[i])
+    out = []
+    for cast in accepted(trigger_times(tl, i, 'skill_cast'), icd):
+        heal = next((h for h in heals if h >= cast), None)
+        if heal is not None:
+            out.append(heal)
+    return out
+
+
+def symbol_windows(tl, i, limit=3, lifetime=30., icd=15.):
+    """(time, symbols spent) for the healing weapons: a symbol per heal given or taken, spent by a Skill or Burst."""
+    heals = np.unique(np.concatenate([trigger_times(tl, i, 'healed'), trigger_times(tl, i, 'heals')]))
+    uses = np.sort(np.concatenate([trigger_times(tl, i, 'skill_cast'), trigger_times(tl, i, 'burst_cast')]))
+    out = []
+    spent = -np.inf
+    for use in uses:
+        if out and use - out[-1][0] < icd - 1e-9:
+            continue
+        held = np.sum((heals > spent) & (heals <= use) & (heals >= use - lifetime))
+        if held:
+            out.append((use, min(limit, int(held))))
+            spent = use
+    return out
+
+
+def _symbols(tl, i, rule, r, out):
+    stacks = stack_counts(symbol_windows(tl, i), tl.arrays['t'], 10., 3, inclusive=True)
+    for stat in ('em', 'atk'):
+        if stat in rule:
+            out[stat] += at_refinement(rule[stat], r) * stacks
+    if 'talent' in rule:
+        out['talent'] += at_refinement(rule['talent'], r) * stacks * hit_mask(tl, ['elemental'])
 
 
 def _echoes(tl, i, rule, r, out):
@@ -523,6 +586,35 @@ def _echoes(tl, i, rule, r, out):
         reach *= 1. - min(1., chance)
         chance += rule['chance_step']
     out['add_atk'] += rule['value'] / expected * _filtered(tl, rule)
+
+
+def _alley_hunter(tl, i, rule, r, out):
+    """DMG builds up each second off field, and fades each second after four on field."""
+    t = tl.arrays['t']
+    rise = at_refinement(rule['value'], r)
+    cap = at_refinement(rule['cap'], r)
+    fall = 2. * rise
+    level = 0.
+    previous = 0.
+    for start, end, who in sorted(tl.on_field):
+        if who != tl.names[i]:
+            continue
+        away = (t >= previous) & (t < start)
+        out['talent'][away] += np.minimum(cap, level + rise * np.floor(t[away] - previous))
+        level = min(cap, level + rise * np.floor(start - previous))
+        here = (t >= start) & (t < end)
+        out['talent'][here] += np.maximum(0., level - fall * np.ceil(np.maximum(0., t[here] - start - 4.)))
+        level = max(0., level - fall * np.ceil(max(0., min(end, tl.fight) - start - 4.)))
+        previous = end
+    away = t >= previous
+    out['talent'][away] += np.minimum(cap, level + rise * np.floor(t[away] - previous))
+
+
+def _fading_twilight(tl, i, rule, r, out):
+    """Three states in turn, moving on when a hit lands, at most every seven seconds."""
+    switches = accepted(trigger_times(tl, i, 'hit'), rule['icd'])
+    state = np.searchsorted(switches, tl.arrays['t'], side='left') % 3
+    out['talent'] += np.array([at_refinement(v, r) for v in rule['states']])[state]
 
 
 def _nymph(tl, i, rule, r, out):
@@ -576,13 +668,16 @@ def _deep_galleries(tl, i, rule, r, out):
 
 
 _SPECIAL = {
+    'symbols': _symbols,
     'echoes': _echoes,
+    'alley_hunter': _alley_hunter,
+    'fading_twilight': _fading_twilight,
     'nymph': _nymph,
     'husk': _husk,
     'reverie': _reverie,
     'deep_galleries': _deep_galleries,
 }
-SPECIAL_RULES = frozenset(_SPECIAL)
+SPECIAL_RULES = frozenset(_SPECIAL) | {'royal', 'bond', 'em_to_er'}
 
 
 def apply_party_rules(tl, holders, stats) -> None:
