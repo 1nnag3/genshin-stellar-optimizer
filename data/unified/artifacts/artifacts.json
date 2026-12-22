@@ -7,10 +7,12 @@
   "em": 186.5,
   "er": 0.518,
   "elemental": 0.466,
+  "phys": 0.583,
   "cr": 0.311,
   "cd": 0.622,
   "confidence": "verified_live",
-  "hp_pct": 0.466
+  "hp_pct": 0.466,
+  "def_pct": 0.583
  },
  "substat_rolls": {
   "tiers": {
@@ -164,6 +166,13 @@
    "piece4": {
     "sc_bonus": 0.2
    },
+   "rules": [
+    {"stat": "overload_dmg", "value": 0.4},
+    {"stat": "superconduct_dmg", "value": 0.4},
+    {"stat": "reaction_dmg", "value": 0.4, "reactions": ["electro_charged", "hyperbloom"]},
+    {"stat": "reaction_dmg", "value": 0.2, "reactions": ["aggravate", "lunar_charged"]}
+   ],
+   "not_modelled": "The shorter Skill cooldown after reactions is left out.",
    "confidence": "verified_live"
   },
   "GD": {
@@ -352,6 +361,467 @@
    "source": "KQM TCL, https://library.keqingmains.com/equipment/artifacts#obsidian-codex",
    "confidence": "verified_live",
    "confidence_note": "2pc DMG +15% on-field in Nightsoul's Blessing; 4pc CRIT Rate +40% for 6s after consuming Nightsoul points on-field."
+  },
+  "Glad": {
+   "name": "Gladiator's Finale",
+   "piece2": {"atk_pct": 0.18},
+   "piece4": {},
+   "rules": [
+    {"stat": "talent", "value": 0.35, "hits": ["normal"], "weapons": ["sword", "claymore", "polearm"]}
+   ],
+   "source": "Gachabase artifact page, retrieved 2026-12-21",
+   "confidence": "verified_live"
+  },
+  "SR": {
+   "name": "Shimenawa's Reminiscence",
+   "piece2": {"atk_pct": 0.18},
+   "piece4": {},
+   "rules": [
+    {"stat": "talent", "value": 0.5, "hits": ["normal", "charged", "plunge"], "on": "paid", "duration": 10},
+    {"on": "skill_cast", "energy": 0, "cost": 15, "needs": 15, "icd": 10, "log": "Shimenawa"}
+   ],
+   "source": "Gachabase artifact page, retrieved 2026-12-21",
+   "confidence": "verified_live"
+  },
+  "RoS": {
+   "name": "Resolution of Sojourner",
+   "rarity": 4,
+   "piece2": {"atk_pct": 0.18},
+   "piece4": {},
+   "rules": [
+    {"stat": "cr", "value": 0.3, "hits": ["charged"]}
+   ],
+   "source": "Gachabase artifact page, retrieved 2026-12-21",
+   "confidence": "verified_live"
+  },
+  "BH": {
+   "name": "Brave Heart",
+   "rarity": 4,
+   "piece2": {"atk_pct": 0.18},
+   "piece4": {},
+   "rules": [
+    {"stat": "talent", "value": 0.3, "when": "first_half"}
+   ],
+   "not_modelled": "Assumed: the enemy is above half HP for the first half of the fight.",
+   "source": "Gachabase artifact page, retrieved 2026-12-21",
+   "confidence": "assumed"
+  },
+  "DW": {
+   "name": "Defender's Will",
+   "rarity": 4,
+   "piece2": {"def_pct": 0.3},
+   "piece4": {},
+   "not_modelled": "Elemental RES of the wearer is not tracked.",
+   "source": "Gachabase artifact page, retrieved 2026-12-21",
+   "confidence": "verified_live"
+  },
+  "TMi": {
+   "name": "Tiny Miracle",
+   "rarity": 4,
+   "piece2": {},
+   "piece4": {},
+   "not_modelled": "Elemental RES of the wearer is not tracked.",
+   "source": "Gachabase artifact page, retrieved 2026-12-21",
+   "confidence": "verified_live"
+  },
+  "Bers": {
+   "name": "Berserker",
+   "rarity": 4,
+   "piece2": {"cr": 0.12},
+   "piece4": {},
+   "not_modelled": "The bonus below 70% HP is left out.",
+   "source": "Gachabase artifact page, retrieved 2026-12-21",
+   "confidence": "verified_live"
+  },
+  "MA": {
+   "name": "Martial Artist",
+   "rarity": 4,
+   "piece2": {},
+   "piece4": {},
+   "rules_2pc": [
+    {"stat": "talent", "value": 0.15, "hits": ["normal", "charged"]}
+   ],
+   "rules": [
+    {"stat": "talent", "value": 0.25, "hits": ["normal", "charged"], "on": "skill_cast", "duration": 8}
+   ],
+   "source": "Gachabase artifact page, retrieved 2026-12-21",
+   "confidence": "verified_live"
+  },
+  "Gamb": {
+   "name": "Gambler",
+   "rarity": 4,
+   "piece2": {},
+   "piece4": {},
+   "rules_2pc": [
+    {"stat": "talent", "value": 0.2, "hits": ["skill"]}
+   ],
+   "not_modelled": "The four-piece bonus needs a kill.",
+   "source": "Gachabase artifact page, retrieved 2026-12-21",
+   "confidence": "verified_live"
+  },
+  "Exile": {
+   "name": "The Exile",
+   "rarity": 4,
+   "piece2": {"er": 0.2},
+   "piece4": {},
+   "rules": [
+    {"on": "burst_cast", "energy": 2, "delays": [2, 4, 6], "to": "others"}
+   ],
+   "source": "Gachabase artifact page, retrieved 2026-12-21",
+   "confidence": "verified_live"
+  },
+  "Schol": {
+   "name": "Scholar",
+   "rarity": 4,
+   "piece2": {"er": 0.2},
+   "piece4": {},
+   "rules": [
+    {"on": "particle_gain", "energy": 3, "icd": 3, "to": "bow_catalyst"}
+   ],
+   "source": "Gachabase artifact page, retrieved 2026-12-21",
+   "confidence": "verified_live"
+  },
+  "Adv": {
+   "name": "Adventurer",
+   "rarity": 3,
+   "piece2": {"hp_flat": 1000},
+   "piece4": {},
+   "not_modelled": "The four-piece bonus only works outside combat.",
+   "source": "Gachabase artifact page, retrieved 2026-12-21",
+   "confidence": "verified_live"
+  },
+  "LD": {
+   "name": "Lucky Dog",
+   "rarity": 3,
+   "piece2": {"def_flat": 100},
+   "piece4": {},
+   "not_modelled": "The four-piece bonus only works outside combat.",
+   "source": "Gachabase artifact page, retrieved 2026-12-21",
+   "confidence": "verified_live"
+  },
+  "TD": {
+   "name": "Traveling Doctor",
+   "rarity": 3,
+   "piece2": {},
+   "piece4": {},
+   "not_modelled": "Healing amounts are not tracked, so this bonus is left out.",
+   "source": "Gachabase artifact page, retrieved 2026-12-21",
+   "confidence": "verified_live"
+  },
+  "PIll": {
+   "name": "Prayers for Illumination",
+   "rarity": 4,
+   "piece2": {},
+   "piece4": {},
+   "not_modelled": "One-piece set. It only shortens an element on the wearer.",
+   "source": "Gachabase artifact page, retrieved 2026-12-21",
+   "confidence": "verified_live"
+  },
+  "PDes": {
+   "name": "Prayers for Destiny",
+   "rarity": 4,
+   "piece2": {},
+   "piece4": {},
+   "not_modelled": "One-piece set. It only shortens an element on the wearer.",
+   "source": "Gachabase artifact page, retrieved 2026-12-21",
+   "confidence": "verified_live"
+  },
+  "PWis": {
+   "name": "Prayers for Wisdom",
+   "rarity": 4,
+   "piece2": {},
+   "piece4": {},
+   "not_modelled": "One-piece set. It only shortens an element on the wearer.",
+   "source": "Gachabase artifact page, retrieved 2026-12-21",
+   "confidence": "verified_live"
+  },
+  "PSpr": {
+   "name": "Prayers to Springtime",
+   "rarity": 4,
+   "piece2": {},
+   "piece4": {},
+   "not_modelled": "One-piece set. It only shortens an element on the wearer.",
+   "source": "Gachabase artifact page, retrieved 2026-12-21",
+   "confidence": "verified_live"
+  },
+  "TS": {
+   "name": "Thundersoother",
+   "piece2": {},
+   "piece4": {},
+   "rules": [
+    {"stat": "talent", "value": 0.35, "aura": ["electro"]}
+   ],
+   "source": "Gachabase artifact page, retrieved 2026-12-21",
+   "confidence": "verified_live"
+  },
+  "LW": {
+   "name": "Lavawalker",
+   "piece2": {},
+   "piece4": {},
+   "rules": [
+    {"stat": "talent", "value": 0.35, "aura": ["pyro"]}
+   ],
+   "source": "Gachabase artifact page, retrieved 2026-12-21",
+   "confidence": "verified_live"
+  },
+  "MB": {
+   "name": "Maiden Beloved",
+   "piece2": {"healing": 0.15},
+   "piece4": {},
+   "not_modelled": "Healing amounts are not tracked, so this bonus is left out.",
+   "source": "Gachabase artifact page, retrieved 2026-12-21",
+   "confidence": "verified_live"
+  },
+  "CW": {
+   "name": "Crimson Witch of Flames",
+   "piece2": {"pyro": 0.15},
+   "piece4": {},
+   "rules": [
+    {"stat": "overload_dmg", "value": 0.4},
+    {"stat": "reaction_dmg", "value": 0.4, "reactions": ["burning", "burgeon"]},
+    {"stat": "amp_dmg", "value": 0.15},
+    {"stat": "talent", "value": 0.075, "element": "pyro", "on": "skill_cast", "duration": 10, "stacks": 3}
+   ],
+   "source": "Gachabase artifact page, retrieved 2026-12-21",
+   "confidence": "verified_live"
+  },
+  "BC": {
+   "name": "Bloodstained Chivalry",
+   "piece2": {"phys": 0.25},
+   "piece4": {},
+   "not_modelled": "The four-piece bonus needs a kill.",
+   "source": "Gachabase artifact page, retrieved 2026-12-21",
+   "confidence": "verified_live"
+  },
+  "AP": {
+   "name": "Archaic Petra",
+   "piece2": {"geo": 0.15},
+   "piece4": {},
+   "rules": [
+    {"stat": "talent", "value": 0.35, "on": "crystallize_pickup", "duration": 10, "to": "party", "source": "Archaic Petra"}
+   ],
+   "not_modelled": "Assumed: a shard is picked up at once when Crystallize happens while the wearer is on field.",
+   "source": "Gachabase artifact page, retrieved 2026-12-21",
+   "confidence": "assumed"
+  },
+  "RB": {
+   "name": "Retracing Bolide",
+   "piece2": {},
+   "piece4": {},
+   "rules": [
+    {"stat": "talent", "value": 0.4, "hits": ["normal", "charged"], "when": "shielded"}
+   ],
+   "source": "Gachabase artifact page, retrieved 2026-12-21",
+   "confidence": "verified_live"
+  },
+  "HoD": {
+   "name": "Heart of Depth",
+   "piece2": {"hydro": 0.15},
+   "piece4": {},
+   "rules": [
+    {"stat": "talent", "value": 0.3, "hits": ["normal", "charged"], "on": "skill_cast", "duration": 15}
+   ],
+   "source": "Gachabase artifact page, retrieved 2026-12-21",
+   "confidence": "verified_live"
+  },
+  "PF": {
+   "name": "Pale Flame",
+   "piece2": {"phys": 0.25},
+   "piece4": {},
+   "rules": [
+    {"stat": "atk", "value": 0.09, "on": "skill_hit", "duration": 7, "stacks": 2, "icd": 0.3},
+    {"stat": "talent", "value": 0.25, "element": "neutral", "on": "skill_hit", "duration": 7, "stacks": 2, "icd": 0.3, "full_only": true}
+   ],
+   "source": "Gachabase artifact page, retrieved 2026-12-21",
+   "confidence": "verified_live"
+  },
+  "HOD": {
+   "name": "Husk of Opulent Dreams",
+   "piece2": {"def_pct": 0.3},
+   "piece4": {},
+   "rules": [
+    {"special": "husk", "value": 0.06, "stacks": 4, "duration": 6}
+   ],
+   "not_modelled": "The DEF bonus is left out because no kit here scales with DEF.",
+   "source": "Gachabase artifact page, retrieved 2026-12-21",
+   "confidence": "verified_live"
+  },
+  "OHC": {
+   "name": "Ocean-Hued Clam",
+   "piece2": {"healing": 0.15},
+   "piece4": {},
+   "not_modelled": "Healing amounts are not tracked, so this bonus is left out.",
+   "source": "Gachabase artifact page, retrieved 2026-12-21",
+   "confidence": "verified_live"
+  },
+  "Verm": {
+   "name": "Vermillion Hereafter",
+   "piece2": {"atk_pct": 0.18},
+   "piece4": {},
+   "rules": [
+    {"stat": "atk", "value": 0.08, "within": {"on": "burst_cast", "duration": 16, "leaves": true}},
+    {"stat": "atk", "value": 0.1, "on": "hp_loss", "stacks": 4, "icd": 0.8, "within": {"on": "burst_cast", "duration": 16, "leaves": true}}
+   ],
+   "source": "Gachabase artifact page, retrieved 2026-12-21",
+   "confidence": "verified_live"
+  },
+  "EoO": {
+   "name": "Echoes of an Offering",
+   "piece2": {"atk_pct": 0.18},
+   "piece4": {},
+   "rules": [
+    {"special": "echoes", "value": 0.7, "chance": 0.36, "chance_step": 0.2, "hits": ["normal"]}
+   ],
+   "source": "Gachabase artifact page, retrieved 2026-12-21",
+   "confidence": "verified_live"
+  },
+  "DM": {
+   "name": "Deepwood Memories",
+   "piece2": {"dendro": 0.15},
+   "piece4": {},
+   "source": "Gachabase artifact page, retrieved 2026-12-21",
+   "confidence": "verified_live"
+  },
+  "DPC": {
+   "name": "Desert Pavilion Chronicle",
+   "piece2": {"anemo": 0.15},
+   "piece4": {},
+   "rules": [
+    {"stat": "talent", "value": 0.4, "hits": ["normal", "charged", "plunge"], "on": "charged_hit", "duration": 15}
+   ],
+   "not_modelled": "The Normal ATK SPD bonus is left out.",
+   "source": "Gachabase artifact page, retrieved 2026-12-21",
+   "confidence": "verified_live"
+  },
+  "FoPL": {
+   "name": "Flower of Paradise Lost",
+   "piece2": {"em": 80},
+   "piece4": {},
+   "rules": [
+    {"stat": "reaction_dmg", "value": 0.4, "reactions": ["bloom", "hyperbloom", "burgeon"]},
+    {"stat": "reaction_dmg", "value": 0.1, "reactions": ["lunar_bloom"]},
+    {"stat": "reaction_dmg", "value": 0.1, "reactions": ["bloom", "hyperbloom", "burgeon"], "on": "reaction:bloom,hyperbloom,burgeon,lunar_bloom", "duration": 10, "stacks": 4, "icd": 1, "timer": "independent"},
+    {"stat": "reaction_dmg", "value": 0.025, "reactions": ["lunar_bloom"], "on": "reaction:bloom,hyperbloom,burgeon,lunar_bloom", "duration": 10, "stacks": 4, "icd": 1, "timer": "independent"}
+   ],
+   "source": "Gachabase artifact page, retrieved 2026-12-21",
+   "confidence": "verified_live"
+  },
+  "ND": {
+   "name": "Nymph's Dream",
+   "piece2": {"hydro": 0.15},
+   "piece4": {},
+   "rules": [
+    {"special": "nymph", "duration": 8, "atk_by_stack": [0.07, 0.16, 0.25], "hydro_by_stack": [0.04, 0.09, 0.15]}
+   ],
+   "source": "Gachabase artifact page, retrieved 2026-12-21",
+   "confidence": "verified_live"
+  },
+  "VG": {
+   "name": "Vourukasha's Glow",
+   "piece2": {"hp_pct": 0.2},
+   "piece4": {},
+   "rules": [
+    {"stat": "talent", "value": 0.1, "hits": ["skill", "burst"]}
+   ],
+   "not_modelled": "The larger bonus needs damage taken, which is not assumed.",
+   "source": "Gachabase artifact page, retrieved 2026-12-21",
+   "confidence": "verified_live"
+  },
+  "SDP": {
+   "name": "Song of Days Past",
+   "piece2": {"healing": 0.15},
+   "piece4": {},
+   "not_modelled": "Healing amounts are not tracked, so this bonus is left out.",
+   "source": "Gachabase artifact page, retrieved 2026-12-21",
+   "confidence": "verified_live"
+  },
+  "NW": {
+   "name": "Nighttime Whispers in the Echoing Woods",
+   "piece2": {"atk_pct": 0.18},
+   "piece4": {},
+   "rules": [
+    {"stat": "talent", "value": 0.2, "element": "geo", "on": "skill_cast", "duration": 10}
+   ],
+   "not_modelled": "The larger bonus behind a Crystallize shield is left out.",
+   "source": "Gachabase artifact page, retrieved 2026-12-21",
+   "confidence": "verified_live"
+  },
+  "FHW": {
+   "name": "Fragment of Harmonic Whimsy",
+   "piece2": {"atk_pct": 0.18},
+   "piece4": {},
+   "rules": [{"stat": "talent", "value": 0.18, "on": "bond_change", "duration": 6, "stacks": 3}], "not_modelled": "A Bond of Life from a weapon is not counted.",
+   "source": "Gachabase artifact page, retrieved 2026-12-21",
+   "confidence": "verified_live"
+  },
+  "UR": {
+   "name": "Unfinished Reverie",
+   "piece2": {"atk_pct": 0.18},
+   "piece4": {},
+   "rules": [
+    {"special": "reverie", "value": 0.5, "hold_s": 6, "fade_per_s": 0.1}
+   ],
+   "source": "Gachabase artifact page, retrieved 2026-12-21",
+   "confidence": "verified_live"
+  },
+  "LNO": {
+   "name": "Long Night's Oath",
+   "piece2": {},
+   "piece4": {},
+   "rules_2pc": [
+    {"stat": "talent", "value": 0.25, "hits": ["plunge"]}
+   ],
+   "rules": [
+    {"stat": "talent", "value": 0.15, "hits": ["plunge"], "on": ["plunge_hit", "charged_hit", "skill_hit"], "gain": [1, 2, 2], "each": true, "icd": 1, "duration": 6, "stacks": 5, "timer": "independent"}
+   ],
+   "source": "Gachabase artifact page, retrieved 2026-12-21",
+   "confidence": "verified_live"
+  },
+  "FDG": {
+   "name": "Finale of the Deep Galleries",
+   "piece2": {"cryo": 0.15},
+   "piece4": {},
+   "rules": [
+    {"special": "deep_galleries", "value": 0.6, "block_s": 6}
+   ],
+   "source": "Gachabase artifact page, retrieved 2026-12-21",
+   "confidence": "verified_live"
+  },
+  "NotSU": {
+   "name": "Night of the Sky's Unveiling",
+   "piece2": {"em": 80},
+   "piece4": {},
+   "source": "Gachabase artifact page, retrieved 2026-12-21",
+   "confidence": "verified_live"
+  },
+  "SMS": {
+   "name": "Silken Moon's Serenade",
+   "piece2": {"er": 0.2},
+   "piece4": {},
+   "source": "Gachabase artifact page, retrieved 2026-12-21",
+   "confidence": "verified_live"
+  },
+  "AMM": {
+   "name": "Aubade of Morningstar and Moon",
+   "piece2": {"em": 80},
+   "piece4": {},
+   "rules": [
+    {"stat": "reaction_dmg", "value": 0.2, "reactions": ["lunar"], "when": "off_field_3s"},
+    {"stat": "reaction_dmg", "value": 0.4, "reactions": ["lunar"], "when": ["off_field_3s", "ascendant"]}
+   ],
+   "source": "Gachabase artifact page, retrieved 2026-12-21",
+   "confidence": "verified_live"
+  },
+  "CG": {
+   "name": "Celestial Gift",
+   "piece2": {"er": 0.2},
+   "piece4": {},
+   "rules": [
+    {"stat": "talent", "value": 0.2, "on": "skill_cast", "duration": 20, "to": "party", "source": "Celestial Gift", "characters": ["Sucrose"]}
+   ],
+   "not_modelled": "Only characters who finished Witch's Homework get the four-piece bonus, the same list as A Day Carved From Rising Winds. The Hexerei upgrade is left out.",
+   "source": "Gachabase artifact page, retrieved 2026-12-21",
+   "confidence": "verified_live"
   }
  },
  "not_modeled": {},

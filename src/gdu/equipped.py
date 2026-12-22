@@ -19,6 +19,8 @@ SET_KEYS = {norm(v['name'].split(' (ID')[0]): k for k, v in artifacts()['sets'].
 # ATK2 is a theory shorthand for two different sets with the same two-piece bonus.
 _ATK_PAIR_BONUS = {'atk_pct': artifacts()['sets']['ATK2']['piece2']['atk_pct'] / 2}
 ATK_PAIR_SETS = tuple(k for k, v in artifacts()['sets'].items() if v['piece2'] == _ATK_PAIR_BONUS)
+# Sets whose two-piece bonus depends on the hit or the timeline.
+CONDITIONAL_PAIRS = ('GT', 'MH', 'OC', 'Scroll', *(k for k, v in artifacts()['sets'].items() if 'rules_2pc' in v))
 STAT_KEYS = {'hp': 'hp_flat', 'atk': 'flat', 'def': 'def_flat', 'hp_': 'hp_pct',
              'atk_': 'atk_pct', 'def_': 'def_pct', 'eleMas': 'em', 'enerRech_': 'er',
              'critRate_': 'cr', 'critDMG_': 'cd', 'heal_': 'healing', 'physical_dmg_': 'phys'}
@@ -181,6 +183,6 @@ def gear_from_stats(weapon, base, sets, sands, goblet, circlet):
         active_set = 'ATK2'
     # These bonuses depend on the hit or the timeline, so they cannot be
     # included in the static totals. Four-piece sets already apply them.
-    pairs = tuple(k for k in ('GT', 'MH', 'OC', 'Scroll') if 2 <= sets[k] < 4)
+    pairs = tuple(k for k in CONDITIONAL_PAIRS if 2 <= sets[k] < 4)
     return Gear(weapon, active_set, sands, goblet, circlet, artifact_stats=dict(stats),
                 mixed_set_er=0. if active_set else set_er, mixed_pairs=pairs)

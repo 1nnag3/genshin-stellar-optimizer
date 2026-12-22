@@ -7,10 +7,10 @@ from itertools import combinations, permutations
 from math import floor, inf, isfinite
 from types import SimpleNamespace
 import numpy as np
-from .rotation import Member, Plan, Scenario, BASELINE, LOCKED_C1_BEAMS, default_plan, default_order, simulate, ENERGY_WEAPONS, WHEN_AVAILABLE
+from .rotation import Member, Plan, Scenario, BASELINE, LOCKED_C1_BEAMS, default_plan, default_order, simulate, ENERGY_WEAPONS, PASSIVE_SETS, WHEN_AVAILABLE
 from .characters import Allocation
 from .constants import *
-from .data import character
+from .data import artifacts, character
 from .evaluate import Gear, TeamEval, base_stats, optimize_char_rolls, optimize_rolls
 from .artifacts import CRIT_SETS, budget, four_star_scales, roll_value
 from .weapons import weapons_for, account_weapons, signature_of
@@ -218,7 +218,7 @@ class FightContext:
             b = base_stats(name, g, self.holder, self.roll_budget)
             weapon = g.weapon if g.weapon in ENERGY_WEAPONS else None
             cr = round(b['cr'], 6) if weapon and weapon.startswith('Favonius') else 0.
-            matters = (cr and g.artifact_set in CRIT_SETS) or g.artifact_set == 'Scroll'
+            matters = (cr and g.artifact_set in CRIT_SETS) or g.artifact_set == 'Scroll' or g.artifact_set in PASSIVE_SETS
             aset = g.artifact_set if matters else ''
             if 'Scroll' in g.mixed_pairs:
                 aset = 'Scroll'  # Only the 2pc refund affects the event queue.
@@ -369,6 +369,14 @@ SETS_BY_ELEMENT = {
     HYDRO: ['HotF', 'ES', 'GT', 'WT', 'MH', 'Scroll', 'ToM', 'NO', 'ATK2', 'GD', 'INS', 'EoSF'],
     PYRO: ['HotF', 'ES', 'WT', 'GT', 'Scroll', 'OC', 'ATK2', 'NO', 'ToM', 'GD', 'MH', 'INS', 'EoSF'],
     GEO: ['ES', 'GT', 'Scroll', 'ToM', 'NO', 'HotF', 'ATK2', 'GD', 'INS', 'EoSF'],
+    DENDRO: ['ES', 'GT', 'Scroll', 'ToM', 'NO', 'HotF', 'ATK2', 'GD', 'INS', 'EoSF'],
+}
+# Sets that suit only some kits: attackers, plungers, shielded or HP-losing characters. None means any element. The search ranks
+# all of them once per character and keeps the best few (_set_shortlist). Left out: four-star sets, whose lower stats cost more
+# than their bonuses bring, and sets whose bonus does nothing in this engine.
+EXTRA_SETS = {
+    'Glad': None, 'SR': None, 'EoO': None, 'RB': None, 'TS': None, 'LW': None, 'Verm': None, 'VG': None, 'LNO': None, 'AP': None,
+    'HoD': HYDRO, 'ND': HYDRO, 'CW': PYRO, 'DPC': ANEMO, 'FDG': CRYO, 'NW': GEO, 'HOD': GEO,
 }
 # Starting points for these kits. The search can change the set and all three main stats.
 GEAR_STARTS = {
@@ -699,6 +707,11 @@ HANDOFF_SETS = frozenset(('HotF', 'ToM', 'NO', 'INS', 'ES', 'VV'))
 def allowed_sets(name, scenario):
     """Artifact sets considered by both the theory and inventory searches."""
     sets = list(SETS_BY_ELEMENT[ELEMENT[name]]) + (['RW'] if scenario.account else [])
+    wtype = character(name)['weapon_type']
+    for key, element in EXTRA_SETS.items():
+        rules = artifacts()['sets'][key].get('rules', ())
+        if element in (None, ELEMENT[name]) and all(wtype in rule.get('weapons', (wtype,)) for rule in rules):
+            sets.append(key)
     if character(name)['weapon_type'] not in ('bow', 'catalyst'):
         sets = [s for s in sets if s != 'WT']
     if name != 'Mavuika':

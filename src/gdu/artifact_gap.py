@@ -28,7 +28,7 @@ from .artifacts import budget
 from .constants import ELEMENT, ELEMENT_NAMES
 from .data import artifacts
 from .evaluate import Gear, base_stats
-from .optimizer import HP_DAMAGE_KITS, SETS_BY_ELEMENT, FightContext, initial_gear, normalize_gear
+from .optimizer import HP_DAMAGE_KITS, FightContext, allowed_sets, initial_gear, normalize_gear
 from .unified_pipeline import lower_priority
 
 SANDS = ('atk_pct', 'em', 'er')
@@ -114,9 +114,7 @@ def _allocate_rolls(ctx, gear, i, candidate, memo):
 def _fields(ctx, i):
     name = ctx.names[i]
     b = budget(ctx.roll_budget)
-    sets = list(SETS_BY_ELEMENT.get(ELEMENT[name], SETS_BY_ELEMENT[ELEMENT['Sandrone']]))
-    if ctx.scenario.account:
-        sets.append('RW')
+    sets = allowed_sets(name, ctx.scenario)
     if name == 'Vody':
         sands, goblets, circlets = VODY_SLOTS
     elif name in HP_DAMAGE_KITS:

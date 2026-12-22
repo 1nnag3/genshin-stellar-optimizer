@@ -5,6 +5,7 @@ from typing import Dict, List
 
 import numpy as np
 
+from . import passives
 from .constants import ATTACK_TYPE, ELEMENT_NAMES, GROUP, NEUTRAL, SWIRL_REACTION, TALENT, VORTEX
 from .data import artifacts as _artifacts, character
 from .rotation import CRYO, ELEMENT, STELLAR, Timeline
@@ -31,6 +32,8 @@ def budget(name: str = "high") -> dict:
 def four_star_scales(set_key: str):
     """(main stat, fixed substat, liquid substat) multipliers for a 4-star set such as Instructor; (1, 1, 1) for 5-star sets."""
     s = _artifacts()["sets"].get(set_key) or {}
+    if s.get("rarity", 5) == 3:
+        raise ValueError(f"{s['name']} has no five-star or four-star pieces, so there are no theory stats for it")
     if s.get("rarity", 5) != 4:
         return 1., 1., 1.
     f = _artifacts()["four_star"]
@@ -164,6 +167,10 @@ def set_effects(tl: Timeline, owner_idx: int, name: str, set_key: str, full_self
                 in_ns |= (t >= s0) & (t < s1)
             onfield = (a['active_owner'] == owner_idx) if 'active_owner' in a else (a.get('onfield', np.zeros(n)) == 1.)
             out['common'][own & in_ns & onfield] += sets['OC']['piece4']['nightsoul_onfield_dmg']
+    rules = passives.set_rules(set_key, mixed_pairs)
+    if rules:
+        for key, bonus in passives.rule_effects(tl, owner_idx, rules).items():
+            out[key][own] += bonus[own]
     if not set_key:
         return out
     p4 = sets[set_key]['piece4']

@@ -47,6 +47,7 @@ python -m pytest -n 8 -q                 # full suite including slow optimizatio
 | `src/gdu/weapons.py`, `artifacts.py`, `constants.py`, `data.py` | Weapon/artifact passives, refinement scaling, data loaders, and `write_json_atomic` |
 | `src/gdu/kits/` | One module per character's actions plus `registry.py` (`register_kit`, `KIT_BY_NAME`, `bind_kits`, `init_kits`, `turn_method`, `base_ranks`) |
 | `src/gdu/owned.py`, `account.py`, `equipped.py` | Account roster/weapons/refinement-aware copy counts (`import_good`, `override`, `search_cache`, `copies_from_good`), gold costs & team rules, GOOD loadout parsing |
+| `src/gdu/passives.py` | Weapon and set passives written as data `rules` (its docstring lists every key). Add new passives as data, not code |
 | `src/gdu/mixed_reactions.py` | Several elements on one enemy, Dendro and Lunar reactions, Moonsign. Used only for teams that need it (`needs_mixed_aura`); Stellar teams keep the simple aura, without Electro-Charged damage |
 | `src/gdu/replay.py` | Exact shortcuts that keep gear searches fast: `with_er` redoes only the Energy when ER changes, `FightMemory` reuses hit buffs. `tests/test_replay.py` compares both with full simulations |
 | `src/gdu/translation.py`, `artifact_dp.py` | **Preferred real-artifact fitter:** freeze paid theory targets (`freeze_theory`), check stock (`ArtifactInventory`), and allocate distinct GOOD pieces across one or more simultaneous teams (`translate_artifacts`, `replay_artifacts`, `optimise_from_theory(..., fixed_weapons=...)`) |

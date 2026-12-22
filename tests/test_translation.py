@@ -290,7 +290,7 @@ def test_theory_first_shares_pieces_between_teams_and_keeps_good_worn_sets(monke
     # A mixed worn loadout has no four-piece set to freeze.
     for piece in export['artifacts']:
         if piece['id'] in ('Odetteflower', 'Odetteplume'):
-            piece['setKey'] = 'GladiatorsFinale'
+            piece['setKey'] = 'TenacityOfTheMillelith'
     stock = tr.ArtifactInventory(export)
     fresh = opt.FightContext(ctx.members, burst_when_ready(ctx.plan), replace(ctx.scenario, boss=''))
     assert tr._worn_target(fresh, stock, [held[n] for n in ctx.names]) is None
