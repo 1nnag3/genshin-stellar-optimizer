@@ -13,7 +13,7 @@ from __future__ import annotations
 import heapq
 import itertools
 import operator
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
@@ -1878,6 +1878,16 @@ def default_plan(members: Sequence[Member]) -> Plan:
     return Plan(order=default_order(names), ca_beams=beams, q_every={n: q_every.get(n, 1) for n in names})
 
 
+def burst_when_ready(plan: Plan) -> Plan:
+    """The same rotation with every scheduled Burst cast as soon as it is ready. Skipped Bursts stay skipped.
+
+    This includes characters whose kit normally asks for a paid Burst every rotation (character data 'burst_cadence'):
+    a gear search on this plan buys their ER only when the extra Bursts are worth it.
+    """
+    cadence = {n: plan.q_every.get(n, 1) for n in (*plan.order, *plan.q_every)}
+    return replace(plan, q_every={n: WHEN_AVAILABLE if every else 0 for n, every in cadence.items()})
+
+
 def honor_plan(members: Sequence[Member]) -> Plan:
     """Supports set up, then Tsaritsa holds the field in Blessing of Honor. Odette Bursts every second rotation at first."""
     names = [m.name for m in members]
@@ -1914,6 +1924,27 @@ def carry_plan(members: Sequence[Member], carry: str) -> Plan:
 def mizuki_plan(members: Sequence[Member]) -> Plan:
     """Supports set up, then Mizuki floats in Dreamdrifter (Skill, Burst inside it) until it ends (kits/mizuki.py)."""
     return carry_plan(members, 'Mizuki')
+
+
+def standard_plan(members: Sequence[Member]) -> Plan:
+    """One simple rotation per team: the default turn order and combos, with each Burst cast when it is ready.
+
+    Use it to compare gear, teams and pulls without tuning a rotation to each of them.
+    """
+    names = {m.name for m in members}
+    if names & {'Sandrone', 'Vesna'}:
+        plan = default_plan(members)
+    elif 'Mizuki' in names:
+        plan = mizuki_plan(members)
+    elif 'Mitya' in names:
+        plan = mitya_plan(members)
+    elif 'Tsaritsa' in names and not names & {'Wriothesley', 'Cyno', 'Ayaka'}:
+        plan = honor_plan(members)
+    else:
+        carries = ('Wriothesley', 'Cyno', 'Ayaka', *LIYUE_CARRIES, 'Mavuika', 'CMC', 'Yelan')
+        carry = next((n for n in carries if n in names), None)
+        plan = carry_plan(members, carry) if carry else default_plan(members)
+    return burst_when_ready(plan)
 
 
 def simulate(members: Sequence[Member], plan: Optional[Plan] = None, scenario: Scenario = BASELINE, energy_profile: Optional[Dict] = None) -> Timeline:
