@@ -23,7 +23,7 @@ def test_particle_catch_wait_survives_cache_and_saved_plan():
     old_key = opt.plan_key(ctx.plan)
     held = replace(ctx.plan, catch_wait=('Alyosha', 25))
     loaded = Plan(**json.loads(json.dumps(asdict(held))))
-    assert len(old_key) == 18
+    assert dict(old_key)['catch_wait'] == ()
     assert opt.plan_key(loaded) != old_key
     assert opt.plan_from_key(opt.plan_key(loaded)).catch_wait == held.catch_wait
     first = ctx.ev(gear).tl

@@ -12,9 +12,13 @@ from __future__ import annotations
 from dataclasses import dataclass, replace
 import numpy as np
 from .bosses import WAVEBINDER_N6_72
-from .constants import ANEMO, ATTACK_TYPE, CRYO, ELECTRO, ELEMENT_NAMES, GEO, HYDRO, ORDINARY_SWIRL, STELLAR, SWIRL_REACTION, VORTEX
+from .constants import ANEMO, ATTACK_TYPE, CRYO, ELECTRO, ELEMENT_NAMES, GEO, HYDRO, ORDINARY_SWIRL, PYRO, STELLAR, SWIRL_REACTION, VORTEX
 from .data import character
-from .stygian_74 import AncientTree, Chizhang, ancient_tree_outcome, chizhang_outcome
+from .stygian_74 import (
+    AncientTree, Chizhang, Devourer, UndyingDerivative,
+    ancient_tree_outcome, chizhang_outcome, derivative_outcome, devourer_outcome, glacial_wolf_outcome,
+)
+from .wolf import Wolf
 
 
 def damage_under(ev, gear, res):
@@ -554,11 +558,59 @@ def ancient_tree(ev, gear, b=AncientTree(), limit=120., *, near=True):
                                _tree_ward_units(ev.tl), near=near, boss=b, limit=limit)
 
 
-BOSSES = {'Pioneer': pioneer, 'Lion': lion, 'Domovoy': domovoy, 'Guardian': guardian, 'Wavebinder': wavebinder,
-          'Shellspinner': shellspinner, 'Chizhang': chizhang, 'Ancient Tree': ancient_tree}
-HP = {'Pioneer': Pioneer.hp, 'Lion': Lion.hp, 'Domovoy': Domovoy.hp, 'Guardian': Guardian.hp,
-      'Wavebinder': WAVEBINDER_N6_72.hp, 'Shellspinner': Shellspinner.hp, 'Chizhang': Chizhang().hp,
-      'Ancient Tree': AncientTree.hp}
+def derivative(ev, gear, b=UndyingDerivative(), limit=120., *, hits_taken=0):
+    """Score the 7.4 V1 beta Undying Derivative on a Stellar timeline."""
+    a = ev.tl.arrays
+    return derivative_outcome(a['t'], lambda res: _damage_at_res(ev, gear, res), a['in_field'] > 0,
+                              hits_taken=hits_taken, boss=b, limit=limit)
+
+
+def devourer(ev, gear, b=Devourer(), limit=120., *, paralyze_s=15.):
+    """Score the 7.5 leaked Devourer on a Stellar timeline."""
+    return devourer_outcome(ev.tl.arrays['t'], lambda res: _damage_at_res(ev, gear, res),
+                            paralyze_s=paralyze_s, boss=b, limit=limit)
+
+
+def glacial_wolf(ev, gear, b=Wolf(), limit=120.):
+    """Score the 7.3 Glacial Wolf on a Stellar timeline using Pyro/Electro Swirl events."""
+    a = ev.tl.arrays
+    elements = [ELEMENT_NAMES[code].lower() for code in a['element']]
+    swirls = []
+    for t, kind, elem in zip(a['t'], a['kind'], a['element']):
+        if kind == ORDINARY_SWIRL and elem in (PYRO, ELECTRO):
+            swirls.append((float(t), 'pyro' if elem == PYRO else 'electro'))
+    return glacial_wolf_outcome(a['t'], elements, lambda res: _damage_at_res(ev, gear, res),
+                                swirls, boss=b, limit=limit)
+
+
+DOMOVOY_75 = replace(Domovoy(), hp=32_706_489.)
+
+BOSSES = {
+    'Pioneer': pioneer,
+    'Lion': lion,
+    'Domovoy': domovoy,
+    'Guardian': guardian,
+    'Wavebinder': wavebinder,
+    'Shellspinner': shellspinner,
+    'Glacial Wolf': glacial_wolf,
+    'Chizhang': chizhang,
+    'Ancient Tree': ancient_tree,
+    'Derivative': derivative,
+    'Devourer': devourer,
+}
+HP = {
+    'Pioneer': Pioneer.hp,
+    'Lion': Lion.hp,
+    'Domovoy': Domovoy.hp,
+    'Guardian': Guardian.hp,
+    'Wavebinder': WAVEBINDER_N6_72.hp,
+    'Shellspinner': Shellspinner.hp,
+    'Glacial Wolf': Wolf.hp,
+    'Chizhang': Chizhang().hp,
+    'Ancient Tree': AncientTree.hp,
+    'Derivative': UndyingDerivative.hp,
+    'Devourer': Devourer.hp,
+}
 
 
 def kill_times(ev, gear, limit=120.):

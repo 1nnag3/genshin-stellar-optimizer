@@ -1,7 +1,7 @@
 """Shared bounded search: live 120-second scoring, legal gear, ER and openings."""
 from collections import OrderedDict
 import copy
-from dataclasses import dataclass, replace, asdict
+from dataclasses import asdict, dataclass, fields, replace
 from functools import lru_cache
 from itertools import combinations, permutations
 from math import floor, inf, isfinite
@@ -32,13 +32,9 @@ class Result:
 
 # === Plan Key & Timeline Cache ================================================
 
-# Plan fields added after the original 18, stored in the key only when they differ from the default.
-PLAN_EXTRAS = (
-    'carry_mode', 'carry_field_s', 'cyno_wait_endseer',
-    'cmc_q_end', 'cmc_combo', 'cmc_support_ca_s', 'cmc_freezing_ice', 'catch_wait',
-)
-PLAN_DEFAULTS = {f: Plan.__dataclass_fields__[f].default for f in PLAN_EXTRAS}
-
+_PLAN_FIELDS = tuple(fields(Plan))
+_PLAN_SEQ_FIELDS = frozenset(('order', 'ca_beams', 'opening_order', 'catch_wait'))
+_PLAN_LIST_FIELDS = frozenset(('order', 'ca_beams', 'opening_order'))
 
 # Burst cadences the rotation search tries: never, every rotation, every other, whenever the Energy is there.
 CADENCES = (0, 1, 2, WHEN_AVAILABLE)
@@ -62,27 +58,30 @@ def cadences_for(name):
     return CADENCES
 
 
+def _freeze_plan_value(name, value):
+    if name == 'q_every':
+        return tuple(sorted(value.items()))
+    if name in _PLAN_SEQ_FIELDS:
+        return tuple(value)
+    return value
+
+
+def _thaw_plan_value(name, value):
+    if name == 'q_every':
+        return dict(value)
+    if name in _PLAN_LIST_FIELDS:
+        return list(value)
+    return value
+
+
 def plan_key(p):
-    return (
-        tuple(p.order), tuple(p.ca_beams), tuple(sorted(p.q_every.items())),
-        p.sandrone_q_after, p.vesna_q_early, p.vesna_extra_normals,
-        tuple(p.opening_order), p.opening_prime, p.sandrone_q_mode,
-        p.tsaritsa_mode, p.honor_pre, p.honor_tail,
-        p.mitya_mode, p.mitya_field_s, p.mitya_min_beacons,
-        p.danica_mode, p.danica_field_s, p.danica_q_after_e2,
-    ) + tuple((f, getattr(p, f)) for f in PLAN_EXTRAS if getattr(p, f) != PLAN_DEFAULTS[f])
+    """Canonical hashable key covering every dataclass field of Plan."""
+    return tuple((f.name, _freeze_plan_value(f.name, getattr(p, f.name))) for f in _PLAN_FIELDS)
 
 
 def plan_from_key(key):
-    (
-        order, beams, q, after, early, extra, opening, prime, qmode,
-        mode, pre, tail, mmode, mfield, mmin, dmode, dfield, dafter,
-    ) = key[:18]
-    carry = dict(key[18:])
-    return Plan(
-        list(order), list(beams), dict(q), after, early, extra, list(opening), prime, qmode,
-        mode, pre, tail, mmode, mfield, mmin, dmode, dfield, dafter, **carry,
-    )
+    """Reconstruct a Plan from plan_key()."""
+    return Plan(**{name: _thaw_plan_value(name, value) for name, value in key})
 
 
 # A search revisits the same fights many times: a profiled refine ran 213 simulations of only 65 distinct fights, and a

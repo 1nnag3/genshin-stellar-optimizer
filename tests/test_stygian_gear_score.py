@@ -5,13 +5,19 @@ import pytest
 
 from gdu import stygian
 from gdu.optimizer import FightContext, initial_gear
-from gdu.rotation import BASELINE, WHEN_AVAILABLE, Member, default_plan
+from gdu.rotation import BASELINE, WHEN_AVAILABLE, Member, carry_plan, default_plan
 
 
-def fight(scenario, sandrone_cons=0, cadence=WHEN_AVAILABLE):
-    members = [Member('Alyosha', 6), Member('Odette', 2), Member('Sandrone', sandrone_cons, True), Member('Yae', 1)]
-    plan = default_plan(members)
-    plan.q_every = dict(Alyosha=WHEN_AVAILABLE, Odette=0, Sandrone=cadence, Yae=0)
+def fight(scenario, sandrone_cons=0, cadence=WHEN_AVAILABLE, include_swirl=False):
+    if include_swirl:
+        members = sorted([Member('Bennett', 6), Member('Mavuika', 0, True), Member('Sucrose', 6), Member('Xiangling', 6)],
+                         key=lambda m: m.name)
+        plan = carry_plan(members, 'Mavuika')
+        plan.q_every = {m.name: WHEN_AVAILABLE for m in members}
+    else:
+        members = [Member('Alyosha', 6), Member('Odette', 2), Member('Sandrone', sandrone_cons, True), Member('Yae', 1)]
+        plan = default_plan(members)
+        plan.q_every = dict(Alyosha=WHEN_AVAILABLE, Odette=0, Sandrone=cadence, Yae=0)
     ctx = FightContext(members, plan, scenario)
     return ctx, initial_gear(ctx)
 
@@ -20,7 +26,7 @@ def fight(scenario, sandrone_cons=0, cadence=WHEN_AVAILABLE):
 def test_search_matches_direct_stygian_replay(key):
     scenario = replace(BASELINE, boss=key)
     assert scenario.require_bursts
-    ctx, gear = fight(scenario)
+    ctx, gear = fight(scenario, include_swirl=(key == 'Glacial Wolf'))
     ev = ctx.ev(gear)
     outcome = stygian.BOSSES[key](ev, gear)
     expected = stygian.HP[key] / outcome['kill'] if outcome['kill'] is not None else outcome['damage'] / ev.tl.fight

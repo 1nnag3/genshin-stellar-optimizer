@@ -22,6 +22,8 @@ python -m pytest -n 8 -q                 # full suite including slow optimizatio
   - `gdu import <export.json> [--keep-existing] [--no-equipped] [--json]`
   - `gdu check <Char1,Char2,Char3,Char4> [--mode account|generic|equipped] [--fight stygian|full120|full60] [--standard] [--timing] [--boss KEY] [--json]`
   - `gdu fit <export.json> <Team1> [Team2 ...] [--reserve ...] [--lock Char=Weapon] [--full] [--out FILE]`
+  - `gdu upgrades <Team1> [Team2 ...] [--export PATH] [--elixirs N] [--talents] [--top K] [--json]`
+  - `gdu split <Team1=Boss1> [Team2=Boss2 ...] [--export PATH] [--fit] [--lock Char=Weapon] [--json]`
   - `gdu best ...` (`scripts/best_team_by_gold.py`), `gdu team ...` (`scripts/team_check.py`), `gdu test [--all]`
 
 **The user's account.** Ask for their Genshin Optimizer export (GOOD format, `.json`) and import it with `gdu import export.json` or in Python via `gdu.owned.import_good('export.json')`.
@@ -36,19 +38,20 @@ python -m pytest -n 8 -q                 # full suite including slow optimizatio
 
 | Path | What |
 | --- | --- |
-| `src/gdu/__init__.py` | Top-level package re-exporting core modules (`owned`, `rotation`, `optimizer`, `planner`, `diagnostics`, `equipped_score`, `translation`, `inventory`, `artifact_gap`, `robustness`, `stygian`, `teams`, `calibration`) |
-| `src/gdu/rotation.py` | 120 s event-queue simulator (`Simulator`, `Timeline`, `Scenario`, `Plan`, `Member`, `BASELINE`, `WHEN_AVAILABLE`, `default_plan`, `standard_plan`, `burst_when_ready`, `simulate`) |
+| `src/gdu/__init__.py` | Top-level package re-exporting core modules (`owned`, `rotation`, `optimizer`, `planner`, `diagnostics`, `equipped_score`, `translation`, `inventory`, `artifact_gap`, `upgrades`, `splits`, `robustness`, `stygian`, `teams`, `calibration`) |
+| `src/gdu/rotation.py` | 120 s event-queue simulator (`Simulator`, `Timeline`, `Scenario`, `Plan`, `Member`, `BASELINE`, `WHEN_AVAILABLE`, `default_plan`, `standard_plan`, `burst_when_ready`, `simulate`). Kits are attached via `gdu.kits.bind_kits` (no manual 31-class inheritance list) |
 | `src/gdu/evaluate.py`, `damage.py`, `reactions.py`, `energy.py`, `favonius.py` | Stat evaluation (`Gear`, `TeamEval`, `base_stats`), damage math, Stellar reactions, Energy ledger, and Favonius CRIT-rate proc reliability |
 | `src/gdu/optimizer.py` | Bounded theorycrafted gear & rotation search (`FightContext`, `screen`, `refine`, `search_gear`, `fit_er`, `energy_requirements`), particle-catch timing (`catch_wait`, `energy_search`), and coordinated set transfers (`set_handoffs`) |
 | `src/gdu/planner.py`, `diagnostics.py`, `equipped_score.py` | High-level facade: saved build lookup/rescoring, gold costs, team rules, boss clear tables, rotation/buff/energy diagnostics (`rotation_diagnostics`), and GOOD equipped-loadout scoring (`score`, `score_engine_build`, `artifact_gap_rows`) |
 | `src/gdu/weapons.py`, `artifacts.py`, `constants.py`, `data.py` | Weapon/artifact passives, refinement scaling, data loaders, and `write_json_atomic` |
-| `src/gdu/kits/` | One module per character's actions (mixed into `Simulator`) |
+| `src/gdu/kits/` | One module per character's actions plus `registry.py` (`register_kit`, `KIT_BY_NAME`, `bind_kits`, `init_kits`, `turn_method`, `base_ranks`) |
 | `src/gdu/owned.py`, `account.py`, `equipped.py` | Account roster/weapons/refinement-aware copy counts (`import_good`, `override`, `search_cache`, `copies_from_good`), gold costs & team rules, GOOD loadout parsing |
 | `src/gdu/translation.py`, `artifact_dp.py` | **Preferred real-artifact fitter:** freeze paid theory targets (`freeze_theory`), check stock (`ArtifactInventory`), and allocate distinct GOOD pieces across one or more simultaneous teams (`translate_artifacts`, `replay_artifacts`, `optimise_from_theory(..., fixed_weapons=...)`) |
-| `src/gdu/inventory.py`, `artifact_gap.py` | Single-team joint real-artifact search (`optimise_joint` / `optimise`, `rotation_only`), and per-character real vs. theory-optimal artifact gap (`artifact_gap.compare`) |
+| `src/gdu/inventory.py`, `artifact_gap.py`, `upgrades.py` | Single-team joint real-artifact search (`optimise_joint` / `optimise`, `rotation_only`), real vs. theory-optimal artifact gap (`artifact_gap.compare`), and upgrade advisor (`project_piece`, `rank_leveling_candidates`, `rank_talent_upgrades`, `rank_elixir_crafts`, `optimal_level_policy`) |
+| `src/gdu/splits.py` | Disjoint multi-team Stygian Dire split evaluator & fitter (`TeamSpec`, `parse_team_spec`, `evaluate_split`) combining Stellar (`gdu.rotation`) and specialized (`gdu.teams`) teams with zero shared characters, pieces, or over-allocated weapons |
 | `src/gdu/robustness.py` | Swap-latency verification (`verify_timing(ctx, gear, delays=(0, 2, 4))`), flagging missed Bursts and unreliable Favonius windows |
-| `src/gdu/stygian.py`, `stygian_74.py`, `bosses.py`, `moongecko.py`, `wolf.py` | Stygian Dire boss models (`stygian.BOSSES`: Shellspinner, Guardian, Pioneer, Lion, Domovoy, Wavebinder, Chizhang, Ancient Tree; plus Moongecko and Glacial Wolf). `stygian_74.py` uses an engine-agnostic hit adapter shared with `gdu.teams` |
-| `src/gdu/teams/` | Unified specialized simulators for Flins, Nefer, Zibai, Mavuika, Skirk, and Neuvillette (`simulate`, `optimize`, `build_from_good`, `stygian.dire_estimates`) |
+| `src/gdu/stygian.py`, `stygian_74.py`, `bosses.py`, `moongecko.py`, `wolf.py` | Stygian Dire boss models (`stygian.BOSSES`: Devourer, Derivative, Chizhang, Ancient Tree, Shellspinner, Guardian, Glacial Wolf, Wavebinder, Pioneer, Lion, Domovoy, plus Moongecko and `DOMOVOY_75`). Engine-agnostic adapters in `stygian_74.py` are shared with `gdu.teams` |
+| `src/gdu/teams/` | Unified specialized simulators for Flins, Nefer, Zibai, Mavuika, Skirk, and Neuvillette (`simulate`, `optimize`, `optimize_good`, `build_from_good`, `stygian.dire_estimates`) |
 | `src/gdu/lunar.py`, `mavuika.py`, `hydro.py` | Legacy standalone simulators kept for older research scripts and 7.2 calibration |
 | `src/gdu/calibration.py` | Community benchmarks and personal real-play overhead (`data/account/calibration.json`, 1.0× default) |
 | `src/gdo/` | Original Sandrone-only engine, kept only for legacy cross-checks |

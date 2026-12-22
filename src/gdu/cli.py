@@ -163,6 +163,71 @@ def _cmd_check(ns):
         print(f"Swap timing ({t['target']}): reliable={t['reliable']}, mean={t['mean_score']:,.0f}, worst={t['worst_score']:,.0f}")
 
 
+def _cmd_upgrades(ns):
+    from . import equipped as EQ, upgrades as U
+
+    snapshot = Path(ns.export) if ns.export else EQ.available_export()
+    if snapshot is None:
+        raise SystemExit('No GOOD export found. Pass an export path or run `gdu import <export.json>`.')
+    export = json.loads(snapshot.read_text(encoding='utf-8-sig'))
+    team_names = [[n.strip() for n in team.split(',') if n.strip()] for team in ns.teams]
+    states = U.team_states_from_equipped(team_names, export, standard=not ns.default_plan)
+    level_rows = U.rank_leveling_candidates(states, export, top=ns.top, min_gain=ns.min_gain)
+    payload = {
+        'export': str(snapshot),
+        'teams': [s.names for s in states],
+        'leveling': level_rows,
+    }
+    if ns.talents:
+        payload['talents'] = U.rank_talent_upgrades(states)
+    if ns.elixirs > 0:
+        payload['elixirs'] = U.rank_elixir_crafts(states, count=ns.elixirs)
+    if ns.json:
+        print(json.dumps(payload, indent=2))
+        return
+    print(f'Leveling candidates (top {len(level_rows)}):')
+    for row in level_rows:
+        print(f"  +{row['gain'] * 100:5.2f}%  {row['character']:10s} {row['description']}")
+    if payload.get('talents'):
+        print('Talent upgrades to 10/10/10:')
+        for row in payload['talents']:
+            print(f"  +{row['gain'] * 100:5.2f}%  {row['character']:10s} now={row['current_talents']}")
+    if payload.get('elixirs'):
+        print('Sanctifying Elixir priority:')
+        for rnd in payload['elixirs']['rounds']:
+            print(f"  Elixir {rnd['round']}: +{rnd['gain'] * 100:5.2f}%  {rnd['character']:10s} {rnd['description']}")
+
+
+def _cmd_split(ns):
+    from . import equipped as EQ, splits as SP
+
+    snapshot = Path(ns.export) if ns.export else EQ.available_export()
+    if snapshot is None:
+        raise SystemExit('No GOOD export found. Pass --export or run `gdu import <export.json>`.')
+    export = json.loads(snapshot.read_text(encoding='utf-8-sig'))
+    specs = [SP.parse_team_spec(item) for item in ns.slots]
+    locks = {}
+    for spec in ns.lock:
+        if '=' not in spec:
+            raise SystemExit(f'Expected --lock Character=Weapon, got {spec!r}.')
+        char, weapon = (part.strip() for part in spec.split('=', 1))
+        locks[char] = weapon
+    report = SP.evaluate_split(specs, export, fit=ns.fit, fixed_weapons=locks or None)
+    if ns.json:
+        print(json.dumps(report, indent=2))
+        return
+    status = 'ALL CLEAR' if report['all_clear'] else 'SHORT'
+    bottleneck = '-' if report['bottleneck_est_s'] is None else f"{report['bottleneck_est_s']:.1f}s"
+    print(f"Stygian split [{status}] bottleneck={bottleneck}:")
+    for row in report['teams']:
+        model = '-' if row['model_s'] is None else f"{row['model_s']:.1f}s"
+        est = '-' if row['est_s'] is None else f"{row['est_s']:.1f}s"
+        print(f"  {row['boss']:18s} {row['verdict']:7s} model={model:7s} est={est:7s} "
+              f"hp={row['hp_share'] * 100:3.0f}%  {row['dps']:,.0f} DPS  [{row['team']}]")
+        for move in row['moves']:
+            print(f"      move {move['character']} {move['slot']}: {move['set']} {move['main']} +{move['level']} from {move['from_']}")
+
+
 def main(argv=None):
     raw = list(sys.argv[1:] if argv is None else argv)
     ap = argparse.ArgumentParser(prog='gdu', description='Genshin Stellar-team simulator and optimizer CLI')
@@ -189,6 +254,23 @@ def main(argv=None):
     chk.add_argument('--timing', action='store_true', help='Also run gdu.robustness.verify_timing (0, 2, 4 frame swap delays)')
     chk.add_argument('--boss', default='', help='Boss key for --timing (default: dummy)')
     chk.add_argument('--json', action='store_true', help='Print structured JSON output')
+
+    upg = sub.add_parser('upgrades', help='Rank unlevelled artifacts, talents, and Sanctifying Elixir crafts')
+    upg.add_argument('teams', nargs='+', help='One or more teams as Char1,Char2,Char3,Char4')
+    upg.add_argument('--export', type=Path, help='GOOD export path (defaults to data/account/equipped_good.json)')
+    upg.add_argument('--elixirs', type=int, default=0, help='Number of greedy Sanctifying Elixir crafts to evaluate')
+    upg.add_argument('--talents', action='store_true', help='Also score raising each character to 10/10/10')
+    upg.add_argument('--top', type=int, default=20, help='Maximum leveling candidates to report')
+    upg.add_argument('--min-gain', type=float, default=0.0005, help='Minimum fractional team DPS gain to include')
+    upg.add_argument('--default-plan', action='store_true', help='Use default_plan instead of standard_plan')
+    upg.add_argument('--json', action='store_true', help='Print structured JSON output')
+
+    spl = sub.add_parser('split', help='Evaluate or fit a disjoint multi-team Stygian Dire split (Stellar + gdu.teams)')
+    spl.add_argument('slots', nargs='+', help='Team=Boss entries, e.g. Odette,Tsaritsa,Vesna,Vody=Shellspinner flins="Glacial Wolf"')
+    spl.add_argument('--export', type=Path, help='GOOD export path (defaults to data/account/equipped_good.json)')
+    spl.add_argument('--fit', action='store_true', help='Fit real GOOD pieces across all teams without sharing pieces')
+    spl.add_argument('--lock', action='append', default=[], help='Pin a Stellar weapon as Character=Weapon (repeatable)')
+    spl.add_argument('--json', action='store_true', help='Print structured JSON output')
 
     passthrough = {'best': 'best_team_by_gold.py', 'team': 'team_check.py', 'fit': 'fit_artifacts.py'}
     if raw and raw[0] in passthrough:
@@ -217,6 +299,10 @@ def main(argv=None):
         _cmd_import(ns)
     elif ns.cmd == 'check':
         _cmd_check(ns)
+    elif ns.cmd == 'upgrades':
+        _cmd_upgrades(ns)
+    elif ns.cmd == 'split':
+        _cmd_split(ns)
 
 
 if __name__ == '__main__':

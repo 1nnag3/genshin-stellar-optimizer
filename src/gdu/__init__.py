@@ -6,7 +6,9 @@ Primary entry points for Python and coding agents:
 - Theorycrafted search & evaluation: gdu.optimizer (FightContext, screen, refine, fit_er, energy_requirements)
 - Real GOOD artifact fitting: gdu.translation (optimise_from_theory, freeze_theory, translate_artifacts)
 - High-level build lookup, boss times & diagnostics: gdu.planner, gdu.diagnostics, gdu.equipped_score, gdu.robustness
-- Specialized non-Stellar archetypes: gdu.teams (TEAMS, simulate, optimize, build_from_good)
+- Artifact leveling, Elixir crafting & stop policy: gdu.upgrades
+- Mixed multi-team Stygian Dire splits: gdu.splits
+- Specialized non-Stellar archetypes: gdu.teams (TEAMS, simulate, optimize, optimize_good, build_from_good)
 """
 from . import (
     account,
@@ -22,9 +24,11 @@ from . import (
     planner,
     robustness,
     rotation,
+    splits,
     stygian,
     teams,
     translation,
+    upgrades,
 )
 
 __all__ = [
@@ -41,7 +45,9 @@ __all__ = [
     'planner',
     'robustness',
     'rotation',
+    'splits',
     'stygian',
     'teams',
     'translation',
+    'upgrades',
 ]

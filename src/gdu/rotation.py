@@ -23,39 +23,7 @@ from .reactions import Aura, ICD, Polestar, StellarVortex, ReactionEvents
 from .energy import EnergyLedger
 from .favonius import Opportunity
 from .constants import *
-from .new_characters import NewCharacterActions
-from .kits import (
-    PyroLiyueActions,
-    AlyoshaActions,
-    BeidouActions,
-    CarryActions,
-    ChongyunActions,
-    DanicaActions,
-    GanyuActions,
-    MityaActions,
-    OdetteActions,
-    PingmoActions,
-    KeqingActions,
-    YelanActions,
-    SandroneActions,
-    MizukiActions,
-    QingpingActions,
-    XianyunActions,
-    XiaoActions,
-    EscoffierActions,
-    ShenheActions,
-    SucroseActions,
-    TsaritsaActions,
-    ValeriyActions,
-    VodyActions,
-    YaeActions,
-    ZhongliActions,
-    BennettActions,
-    XianglingActions,
-    FurinaActions,
-    MavuikaActions,
-    AyakaActions,
-)
+from .kits import base_ranks, bind_kits, init_kits, turn_method
 
 # === Scenario & Plan ==========================================================
 
@@ -396,39 +364,7 @@ class Timeline:
 _MARK_KEYS = {tag: (f's_{tag}', f'a_{tag}') for tag in ('odette', 'tsaritsa', 'danica', 'yae', 'alyosha', 'sandrone')}
 
 
-class Simulator(
-    ReactionEvents,
-    NewCharacterActions,
-    PyroLiyueActions,
-    YaeActions,
-    OdetteActions,
-    TsaritsaActions,
-    DanicaActions,
-    MityaActions,
-    AlyoshaActions,
-    SandroneActions,
-    ValeriyActions,
-    BeidouActions,
-    CarryActions,
-    SucroseActions,
-    MizukiActions,
-    QingpingActions,
-    XianyunActions,
-    XiaoActions,
-    EscoffierActions,
-    ShenheActions,
-    GanyuActions,
-    ChongyunActions,
-    PingmoActions,
-    KeqingActions,
-    YelanActions,
-    ZhongliActions,
-    BennettActions,
-    XianglingActions,
-    FurinaActions,
-    MavuikaActions,
-    AyakaActions,
-):
+class Simulator(ReactionEvents):
     def __init__(
         self,
         members: Sequence[Member],
@@ -588,8 +524,6 @@ class Simulator(
         self.far_shred_until = -1e9
         self.far_c6_last = -1e9
         self.far_particle_last = -1e9
-        self.suc_init()
-        self.miz_init()
         self.cmc_star_until = -1e9
         self.cmc_frost = 0
         self.cmc_em_until = -1e9
@@ -605,14 +539,6 @@ class Simulator(
         self.esc_c2_until = -1e9
         self.esc_parfait_token = 0
         self.esc_parfait_end = -1e9
-        if 'Shenhe' in self.members:
-            self.shenhe_init()
-        if 'Xiao' in self.members:
-            self.xiao_init()
-        if 'Ganyu' in self.members:
-            self.ganyu_init()
-        if 'Chongyun' in self.members:
-            self.chongyun_init()
         self.vody_quill_until = -1e9
         self.vody_anemo_until = -1e9
         self.lead = 0
@@ -631,11 +557,6 @@ class Simulator(
         self.qiqi_glimpse_until = -1e9
         self.diona_treasure_until = -1e9
         self.diona_field_until = -1e9
-        if 'Qingping' in self.members:
-            self.qingping_init()
-        if 'Xianyun' in self.members:
-            self.xianyun_init()
-        self.init_carries()
         self.enlightenment_alignments = {n: enlightenment_alignments(n) for n in self.names}
         self.enlightenment_partners = {
             name: tuple(other for other, alignment in self.enlightenment_alignments.items()
@@ -647,28 +568,10 @@ class Simulator(
         self.grand_accord_until = -float('inf')
         self.grand_accord_ready = -float('inf')
         self.enlightenment_casts = {}
-        self.pingmo_init()
-        if 'Hu Tao' in self.members or 'Yanfei' in self.members:
-            self.init_pyro_liyue()
-        if 'Keqing' in self.members:
-            self.keqing_init()
-        if 'Yelan' in self.members:
-            self.yelan_init()
-        if 'Zhongli' in self.members:
-            self.zhongli_init()
         self.party_hp = {n: 1.0 for n in self.names}
         self.natlan_count = sum(n == 'Mavuika' for n in self.names)
         self.fleuve_er_until = {}
-        if 'Bennett' in self.members:
-            self.bennett_init()
-        if 'Xiangling' in self.members:
-            self.xiangling_init()
-        if 'Furina' in self.members:
-            self.furina_init()
-        if 'Mavuika' in self.members:
-            self.mavuika_init()
-        if 'Ayaka' in self.members:
-            self.ayaka_init()
+        init_kits(self)
 
     # ---- helpers -------------------------------------------------------------
     def push(self, t: float, fn, *args):
@@ -1834,21 +1737,12 @@ class Simulator(
         return cycle % every == 0
 
     def plan_turn(self, name, t, cycle):
-        if name == 'CMC' and self.plan.carry_mode == 'CMC':
-            return self.turn_cmc_field(t, cycle)
-        return getattr(self, f"turn_{name.lower().replace(' ', '_')}")(t, cycle)
-
-    # Yae ------------------------------------------------------------------------
+        return getattr(self, turn_method(name, self.plan))(t, cycle)
 
 
-_BASE_RANK = {
-    "Qingping": 1,
-    "Xianyun": 4,
-    "Yae": 0, "Odette": 1, "Alyosha": 2, "Diona": 2, "Escoffier": 2, "Shenhe": 2, "Zhongli": 2, "Furina": 2,
-    "Danica": 3, "CMC": 3, "Beidou": 3, "Tsaritsa": 4, "Faruzan": 4, "Bennett": 4,
-    "Mitya": 5, "Valeriy": 5, "Pingmo": 5, "Xiangling": 5, "Mavuika": 5, "Vody": 6, "Sucrose": 6, "Qiqi": 7,
-    "Sandrone": 9, "Vesna": 9, "Wriothesley": 9, "Cyno": 9, "Mizuki": 9, "Xiao": 9, "Ayaka": 9,
-}
+bind_kits(Simulator)
+
+_BASE_RANK = base_ranks()
 
 
 def default_order(names: Sequence[str]) -> List[str]:

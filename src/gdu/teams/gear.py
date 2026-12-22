@@ -1,12 +1,13 @@
 """Build inputs for the Lunar, Melt, Freeze, and Hydro team calculators."""
 from __future__ import annotations
 
+from collections import Counter
 from dataclasses import dataclass, replace
 import json
 
 from ..artifacts import budget, roll_value
 from ..data import ROOT, artifacts, talent_ratio
-from ..equipped import loadout, validate_good
+from ..equipped import STAT_KEYS, artifact_stats, loadout, validate_good
 from ..owned import GOOD_KEY, norm
 from ..weapons import weapon_data
 
@@ -106,6 +107,24 @@ def build_from_good(export, name):
     return Build(name, weapon, equipment.weapon['refinement'], equipment.constellation,
                  tuple(int(talents.get(k, 10)) for k in ('auto', 'skill', 'burst')), sets,
                  tuple(equipment.main(s) for s in ('sands', 'goblet', 'circlet')), exact=dict(equipment.stats))
+
+
+def build_from_pieces(base_build: Build, pieces) -> Build:
+    """Rebuild a specialized Build with exact stats, sets, and mains from GOOD artifact dicts."""
+    stats = Counter()
+    set_counts = Counter()
+    by_slot = {}
+    for piece in pieces:
+        stats.update(artifact_stats(piece))
+        set_key = piece.get('setKey', '')
+        if set_key:
+            set_counts[SET_KEYS.get(norm(set_key), set_key)] += 1
+        by_slot[piece['slotKey']] = piece
+    mains = tuple(
+        STAT_KEYS[by_slot[slot]['mainStatKey']] if slot in by_slot else '—'
+        for slot in ('sands', 'goblet', 'circlet')
+    )
+    return replace(base_build, sets=tuple(set_counts.items()), mains=mains, exact=dict(stats))
 
 
 def validate_build(build):

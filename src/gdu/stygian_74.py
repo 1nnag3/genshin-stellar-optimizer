@@ -167,3 +167,173 @@ def ancient_tree_outcome(times, damage_at_res, shield_units, *, near=True, boss=
             root_at = scheduled_root
     return dict(kill=kill, damage=boss.hp - hp, initial_break=initial_break,
                 root_at=root_at, root_break=root_break)
+
+
+@dataclass(frozen=True)
+class UndyingDerivative:
+    """7.4 V1 beta Stellar Dire boss (Bahamut screenshot 2026-12-19, assumed overflow/layer rules)."""
+    name: str = 'Undying Derivative'
+    hp: float = 38_414_388.
+    pyro_res: float = .50
+    other_res: float = .10
+    shield_res_bonus: float = .50
+    stun_res_drop: float = .50
+    first_shield_s: float = 9.
+    shield_windup_s: float = 2.
+    shield_pay_hp: float = .09
+    layers: int = 9
+    layer_hp: float = .04
+    stellar_drop_layers: int = 2
+    stellar_drop_hp: float = .02
+    layer_break_hp: float = .01
+    hit_heal_hp: float = .02
+    stun_s: float = 15.
+    rearm_after_stun_s: float = 25.
+    max_shields: int = 2
+    fail_after_s: float = 43.
+    fail_heal_hp: float = .15
+
+
+def derivative_outcome(times, damage_at_res, in_stellar_field, *, hits_taken=0,
+                       boss=UndyingDerivative(), limit=120.):
+    """Score Undying Derivative on any simulator's timeline.
+
+    Assumed: shield damage never reaches HP, breaking a layer passes no overflow to HP,
+    and the 2 Stellar-dropped layers do not also trigger the 1% per-layer break damage.
+    """
+    normal = damage_at_res({'pyro': boss.pyro_res, 'other': boss.other_res})
+    shielded = damage_at_res({'pyro': boss.pyro_res + boss.shield_res_bonus,
+                              'other': boss.other_res + boss.shield_res_bonus})
+    stunned = damage_at_res({'pyro': boss.pyro_res - boss.stun_res_drop,
+                             'other': boss.other_res - boss.stun_res_drop})
+    hp = boss.hp
+    phase = 'normal'
+    until = boss.first_shield_s
+    shields = 0
+    layers = 0
+    layer = 0.
+    before = boss.hp
+    opened = 0.
+    dropped = False
+    log = []
+    for i, t in enumerate(times):
+        if t >= limit:
+            break
+        if phase == 'normal' and shields < boss.max_shields and t >= until:
+            before = hp
+            hp = max(1., hp - boss.shield_pay_hp * boss.hp)
+            layers = boss.layers
+            layer = boss.layer_hp * boss.hp
+            shields += 1
+            opened = until
+            dropped = False
+            phase = 'shield'
+        if phase == 'shield' and not dropped and t >= opened + boss.shield_windup_s and in_stellar_field[i]:
+            layers -= boss.stellar_drop_layers
+            hp -= boss.stellar_drop_hp * boss.hp
+            dropped = True
+        if phase == 'stun' and t >= until:
+            phase = 'normal'
+            until = until + boss.rearm_after_stun_s
+        if phase == 'shield' and t >= opened + boss.fail_after_s:
+            hp = min(boss.hp, hp + boss.fail_heal_hp * boss.hp)
+            phase = 'normal'
+            until = t + boss.rearm_after_stun_s
+            log.append(f'shield_timeout@{t:.1f}')
+        if phase == 'shield':
+            layer -= shielded[i]
+            while layer <= 0. and layers > 0:
+                layers -= 1
+                hp -= boss.layer_break_hp * boss.hp
+                layer += boss.layer_hp * boss.hp
+            if layers <= 0:
+                heal = hits_taken * boss.hit_heal_hp * boss.hp
+                if heal:
+                    hp = min(before, hp + heal)
+                phase = 'stun'
+                until = t + boss.stun_s
+                log.append(f'break@{opened:.1f}-{t:.1f}')
+        else:
+            hp -= stunned[i] if phase == 'stun' else normal[i]
+        if hp <= 0.:
+            return dict(kill=float(t), damage=boss.hp, log=tuple(log))
+    return dict(kill=None, damage=max(0., boss.hp - hp), log=tuple(log))
+
+
+@dataclass(frozen=True)
+class Devourer:
+    """7.5 Stygian Dire leak (2026-12-16): rough parameterized model; reaction count and cycle gap are assumed."""
+    name: str = 'Devourer'
+    hp: float = 45_308_172.
+    hydro_res_offset: float = -.20
+    normal_res: float = .10
+    enraged_res: float = .30
+    stunned_res: float = -.40
+    first_summon_s: float = 10.
+    summon_window_s: float = 25.
+    stun_s: float = 15.
+    stun_hp_loss: float = .10
+    fail_heal_hp: float = .15
+    cycle_gap_s: float = 5.
+
+
+def devourer_outcome(times, damage_at_res, *, paralyze_s=15., boss=Devourer(), limit=120.):
+    """Score the 7.5 Devourer under a chosen reaction-paralyze time (None = never paralysed)."""
+    t = np.asarray(times)
+    levels = {
+        r: np.asarray(damage_at_res({'hydro': r + boss.hydro_res_offset, 'other': r}), dtype=float)
+        for r in (boss.normal_res, boss.enraged_res, boss.stunned_res)
+    }
+    hp = boss.hp
+    x = boss.first_summon_s
+    segments = []
+    cur = boss.normal_res
+    start = 0.
+    while x < limit:
+        if paralyze_s is None:
+            end = x + boss.summon_window_s
+            segments.append((start, end, cur, 0.))
+            start = end
+            cur = boss.enraged_res
+            segments.append((end, end, cur, boss.fail_heal_hp))
+            x = end + boss.cycle_gap_s
+            segments.append((start, x, cur, 0.))
+            start = x
+            cur = boss.normal_res
+        else:
+            hit = x + paralyze_s
+            segments.append((start, hit, boss.normal_res, 0.))
+            segments.append((hit, hit, boss.normal_res, -boss.stun_hp_loss))
+            segments.append((hit, hit + boss.stun_s, boss.stunned_res, 0.))
+            start = hit + boss.stun_s
+            x = start + boss.cycle_gap_s
+    segments.append((start, limit, cur, 0.))
+    for a, b, res_val, jump in segments:
+        if a >= limit:
+            break
+        if jump:
+            hp = min(boss.hp, hp + jump * boss.hp)
+            if hp <= 0.:
+                return dict(kill=float(a), damage=boss.hp)
+            continue
+        mask = (t >= a) & (t < min(b, limit))
+        dealt = np.cumsum(levels[res_val][mask])
+        hit_idx = np.nonzero(dealt >= hp)[0]
+        if len(hit_idx):
+            return dict(kill=float(t[mask][hit_idx[0]]), damage=boss.hp)
+        if len(dealt):
+            hp -= float(dealt[-1])
+    return dict(kill=None, damage=max(0., boss.hp - hp))
+
+
+def glacial_wolf_outcome(times, elements, damage_at_res, swirls, *, boss=None, limit=120.):
+    """Engine-agnostic adapter over gdu.wolf.evaluate for both Stellar and specialized timelines."""
+    from . import wolf as W
+
+    b = boss or W.Wolf()
+    res_n, res_b = W.res_tables(b)
+    d_n = damage_at_res(res_n)
+    d_b = damage_at_res(res_b)
+    pyro_anemo = np.isin(elements, ('pyro', 'anemo'))
+    out = W.evaluate(times, d_n, d_b, pyro_anemo, swirls, b=b, limit=limit)
+    return dict(kill=out['kill'], damage=out['share'] * b.hp, break_s=out['break_s'], converted=out['converted'])

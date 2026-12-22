@@ -497,20 +497,31 @@ STAT_SHORT = {'atk_pct': 'ATK%', 'hp_pct': 'HP%', 'em': 'EM', 'er': 'ER%',
 # ---------------------------------------------------------------- bosses
 
 BOSS_LIST = [  # (version, name, short key)
+    ('7.5', 'Devourer', 'Devourer'),
+    ('7.4', 'Undying Derivative', 'Derivative'),
     ('7.4', 'Rulers of the Chizhang Mountains', 'Chizhang'),
     ('7.4', 'Calamity-Spawned Ancient Tree', 'Ancient Tree'),
-    ('7.3', 'Chimeric Shellspinner', 'Shellspinner'), ('7.3', 'Guardian Blade', 'Guardian'),
-    ('7.2', 'Wavebinder: Stormfang', 'Wavebinder'), ('7.2', 'Radiant Moongecko', 'Moongecko'),
-    ('older', 'Pioneer', 'Pioneer'), ('older', 'Winged Lion', 'Lion'), ('older', 'Domovoy', 'Domovoy')]
+    ('7.3', 'Chimeric Shellspinner', 'Shellspinner'),
+    ('7.3', 'Guardian Blade', 'Guardian'),
+    ('7.3', 'Glacial Wolf', 'Glacial Wolf'),
+    ('7.2', 'Wavebinder: Stormfang', 'Wavebinder'),
+    ('7.2', 'Radiant Moongecko', 'Moongecko'),
+    ('older', 'Pioneer', 'Pioneer'),
+    ('older', 'Winged Lion', 'Lion'),
+    ('older', 'Domovoy', 'Domovoy'),
+]
 BOSS_NOTES = {
+    'Devourer': ('Unconfirmed 7.5 leak (predicted 45.3M HP). Assumes 15 s reaction paralyze per summon cycle.'),
+    'Derivative': ('7.4 V1 beta leak (38.4M HP). Assumes 0 hits taken per shield and no overflow across layers.'),
     'Shellspinner': ('Pre-release 7.3. Assumes all Cryo Stellar hits grant 10 Rage, a 1 s windup '
                      'and a 6 s spin that Radiance can interrupt.'),
+    'Glacial Wolf': ('7.3 Dire (20.2M HP). Shield break calibrated to Electro/Pyro Swirl guide (~40 s).'),
     'Chizhang': ('Based on an unconfirmed 7.4 leak. Charge and shield timing are estimated. '
                  'Listed area attacks contribute 50% damage to the second ruler, using the same simulated reactions.'),
     'Ancient Tree': ('Based on an unconfirmed 7.4 leak. Geo ward depletion is estimated. '
                      'The model assumes the player stays close to suppress shield regeneration.'),
 }
-NOT_MODELLED = ['7.3 Glacial Wolf (only modelled for Flins and Mavuika)', '7.2 Emperor of Fire and Iron (a Hydro boss; only Neuvillette is modelled)']
+NOT_MODELLED = ['7.2 Emperor of Fire and Iron (a Hydro boss; only Neuvillette is modelled)']
 
 
 def timing_report(build, boss=''):

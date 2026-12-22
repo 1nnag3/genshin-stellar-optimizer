@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, replace
 
-from .gear import Build, build_from_good, default_build, gear_variants, validate_build
+from .gear import Build, build_from_good, build_from_pieces, default_build, gear_variants, validate_build
 from .lunar import LunarCombat
 from .lunar_carries import LunarCarries
 from .standard import SKIRK_COMBOS, StandardCombat
@@ -120,4 +120,114 @@ def optimize(model, builds=None, *, combo=None, seconds=120., full_energy=False,
     return builds, current, best
 
 
-__all__ = ['Build', 'TEAMS', 'build_from_good', 'default_builds', 'lineup', 'optimize', 'simulate']
+def optimize_good(model, export, *, supports=None, combo=None, banned_ids=None,
+                  seconds=120., full_energy=False, freezeable=False, resistance=.10, max_sweeps=4):
+    """Optimize real GOOD artifact pieces for any specialized gdu.teams archetype.
+
+    Keeps each member's equipped weapon and active 4-piece set bonus (when wearing >= 4 pieces
+    of a set) and runs single-piece slot swaps across eligible leveled pieces not in banned_ids.
+    """
+    from ..equipped import norm as _norm, validate_good
+    from ..owned import GOOD_KEY
+    from ..upgrades import ensure_artifact_ids
+
+    clean = ensure_artifact_ids(validate_good(export))
+    banned = {str(x) for x in (banned_ids or ())}
+    names = lineup(model, supports)
+    base_builds = tuple(build_from_good(clean, name) for name in names)
+    slots = ('flower', 'plume', 'sands', 'goblet', 'circlet')
+    arts = clean['artifacts']
+    by_id = {p['id']: p for p in arts}
+
+    def eligible(piece):
+        if piece['id'] in banned or piece.get('slotKey') not in slots:
+            return False
+        rarity = int(piece.get('rarity', 0))
+        level = int(piece.get('level', 0))
+        if rarity == 5 and level == 20:
+            return True
+        if rarity == 4 and level == 16 and _norm(piece.get('setKey', '')) == 'instructor':
+            return True
+        return False
+
+    free_pool = [p for p in arts if eligible(p)]
+    worn = {}
+    required_set = {}
+    for name in names:
+        loc_key = _norm(GOOD_KEY.get(name, name))
+        mine = [p for p in arts if _norm(p.get('location', '')) == loc_key and p.get('slotKey') in slots and p['id'] not in banned]
+        worn[name] = list(mine)
+        counts = {}
+        for p in mine:
+            sk = p.get('setKey', '')
+            if sk:
+                counts[sk] = counts.get(sk, 0) + 1
+        req = next((sk for sk, c in counts.items() if c >= 4), None)
+        required_set[name] = req
+
+    def legal(name, rows):
+        if len({p['slotKey'] for p in rows}) != len(rows):
+            return False
+        req = required_set[name]
+        if req is None:
+            return True
+        return sum(p.get('setKey') == req for p in rows) >= 4
+
+    builds = list(build_from_pieces(b, worn[b.name]) for b in base_builds)
+    settings = dict(seconds=seconds, full_energy=full_energy, freezeable=freezeable, resistance=resistance)
+    selected_combo = combo or TEAMS[model].combos[0]
+    best_res = simulate(model, tuple(builds), combo=selected_combo, **settings)
+    start_dps = best_res.dps
+
+    for _ in range(max_sweeps):
+        before = best_res.dps
+        for idx, name in enumerate(names):
+            used_other = {p['id'] for other in names if other != name for p in worn[other]}
+            for slot in slots:
+                cur_other_slots = [p for p in worn[name] if p['slotKey'] != slot]
+                cur_ids = {p['id'] for p in worn[name]}
+                for cand in free_pool:
+                    if cand['slotKey'] != slot or cand['id'] in used_other or cand['id'] in cur_ids:
+                        continue
+                    trial_rows = cur_other_slots + [cand]
+                    if not legal(name, trial_rows):
+                        continue
+                    trial_builds = list(builds)
+                    trial_builds[idx] = build_from_pieces(base_builds[idx], trial_rows)
+                    res = simulate(model, tuple(trial_builds), combo=selected_combo, **settings)
+                    if res.dps > best_res.dps * 1.00005:
+                        best_res = res
+                        builds = trial_builds
+                        worn[name] = trial_rows
+                        cur_other_slots = [p for p in trial_rows if p['slotKey'] != slot]
+                        cur_ids = {p['id'] for p in trial_rows}
+        if best_res.dps <= before * 1.0001:
+            break
+
+    pieces_out = []
+    for name in names:
+        loc_key = _norm(GOOD_KEY.get(name, name))
+        for p in sorted(worn[name], key=lambda row: slots.index(row['slotKey'])):
+            pieces_out.append({
+                'character': name,
+                'slot': p['slotKey'],
+                'set': p.get('setKey', ''),
+                'main': p.get('mainStatKey', ''),
+                'level': int(p.get('level', 0)),
+                'id': p['id'],
+                'from_': p.get('location') or '(unequipped)',
+                'move': _norm(p.get('location', '')) != loc_key,
+            })
+    return {
+        'model': model,
+        'combo': selected_combo,
+        'start_dps': start_dps,
+        'dps': best_res.dps,
+        'builds': tuple(builds),
+        'pieces': pieces_out,
+        'used_ids': {p['id'] for rows in worn.values() for p in rows if p['id'] in by_id},
+        'result': best_res,
+    }
+
+
+__all__ = ['Build', 'TEAMS', 'build_from_good', 'build_from_pieces', 'default_builds', 'lineup', 'optimize', 'optimize_good', 'simulate']
