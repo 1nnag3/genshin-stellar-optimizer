@@ -1,0 +1,109 @@
+{
+ "name": "Ningguang",
+ "element": "geo",
+ "weapon_type": "catalyst",
+ "rarity": 4,
+ "region": "Liyue",
+ "source": "Stats, multipliers and passives: in-game text on https://gi.gachabase.net/characters/10000027 (read 2026-12-21). Frames, gauges, application sequences and particles: gcsim measurements, https://github.com/genshinsim/gcsim/tree/main/internal/characters/ningguang",
+ "confidence": "community",
+ "confidence_note": "Repeats two Normals into a Charged Attack with two Star Jades. The time between two Normals is assumed to equal the measured Normal to Charged time. The Burst breaks the Jade Screen for the six extra gems. Normal Attack timing is assumed (0.4 s per hit): no measurement was found in a readable form.",
+ "base": {
+  "hp": 9787,
+  "atk": 212,
+  "def": 573
+ },
+ "ascension": {
+  "stat": "elemental",
+  "value": 0.24
+ },
+ "energy_cost": 40,
+ "burst_cd": 12.0,
+ "gear": {
+  "weapon": "Favonius Codex",
+  "set": "AP",
+  "sands": "atk_pct",
+  "goblet": "elemental",
+  "circlet": "cr",
+  "scales": "atk"
+ },
+ "talents_lv10": {
+  "normal_attack_dmg": 0.504,
+  "ca": 3.13344,
+  "dmg_per_star_jade": 0.8928,
+  "e_skill_dmg": 4.1472,
+  "q_dmg_per_gem": 1.56528
+ },
+ "talent_group": {
+  "normal_attack_dmg": "na",
+  "ca": "na",
+  "dmg_per_star_jade": "na",
+  "e_skill_dmg": "skill",
+  "q_dmg_per_gem": "burst"
+ },
+ "labels": {
+  "normal_attack_dmg": "Normal attack",
+  "ca": "Charged Attack",
+  "dmg_per_star_jade": "Dmg per star jade",
+  "e_skill_dmg": "Skill",
+  "q_dmg_per_gem": "Burst: dmg per gem"
+ },
+ "constellations": {
+  "c3_target": "burst",
+  "c5_target": "skill"
+ },
+ "passives": {},
+ "script": {
+  "free_cons": 6,
+  "role": "driver",
+  "rank": 5,
+  "field_s": 7.0,
+  "turn": ["skill", "burst", {"do": "jades", "cons": 6}],
+  "loop": ["combo"],
+  "actions": {
+   "normal": {"s": 0.667, "do": [{"hit": "normal_attack_dmg", "at": 0.483, "icd": "na", "n": 2}]},
+   "combo": {
+    "s": 2.467,
+    "do": [
+     {"hit": "normal_attack_dmg", "at": 0.483, "icd": "na", "n": 2},
+     {"hit": "normal_attack_dmg", "at": 1.15, "icd": "na", "n": 2},
+     {"hit": "ca", "at": 2.3, "icd": "na", "type": "charged"},
+     {"hit": "dmg_per_star_jade", "at": 2.433, "n": 2, "icd": "jade", "type": "charged"}
+    ]
+   },
+   "jades": {
+    "s": 1.267,
+    "do": [{"hit": "ca", "at": 0.967, "icd": "na", "type": "charged"}, {"hit": "dmg_per_star_jade", "at": 1.1, "n": 7, "icd": "jade", "type": "charged"}]
+   },
+   "skill": {
+    "ability": "skill",
+    "s": 1.033,
+    "cd": 12,
+    "do": [
+     {"hit": "e_skill_dmg", "at": 0.283, "u": 1},
+     {"particles": 3.5, "at": 0.283},
+     {"open": "screen", "s": 30, "at": 0.283},
+     {"open": "construct", "s": 30, "at": 0.283},
+     {"open": "a4", "s": 10, "at": 0.833}
+    ]
+   },
+   "burst": {
+    "ability": "burst",
+    "s": 2.117,
+    "do": [
+     {"hit": "q_dmg_per_gem", "at": 1.033, "icd": "q", "snap": true},
+     {"hit": "q_dmg_per_gem", "at": 1.617, "icd": "q", "snap": true},
+     {"hit": "q_dmg_per_gem", "at": 1.767, "icd": "q", "snap": true},
+     {"hit": "q_dmg_per_gem", "at": 1.833, "icd": "q", "snap": true},
+     {"hit": "q_dmg_per_gem", "at": 1.933, "icd": "q", "snap": true},
+     {"hit": "q_dmg_per_gem", "at": 2.067, "icd": "q", "snap": true},
+     {"hit": "q_dmg_per_gem", "at": 2.567, "n": 6, "icd": "q", "if": "screen", "snap": true},
+     {"close": "screen", "at": 2.6},
+     {"close": "construct", "at": 2.6},
+     {"hasten": "skill", "at": 2.6, "cons": 2}
+    ]
+   }
+  },
+  "buffs": [{"stat": "dmg", "value": 0.12, "to": "active", "el": "geo", "while": "a4"}],
+  "carry_turn": ["skill", "burst", {"do": "jades", "cons": 6}]
+ }
+}

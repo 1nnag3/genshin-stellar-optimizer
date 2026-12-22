@@ -1,0 +1,111 @@
+{
+ "name": "Noelle",
+ "element": "geo",
+ "weapon_type": "claymore",
+ "rarity": 4,
+ "region": "Mondstadt",
+ "source": "Stats, multipliers and passives: in-game text on https://gi.gachabase.net/characters/10000034 (read 2026-12-21). Frames, gauges, application sequences and particles: gcsim measurements, https://github.com/genshinsim/gcsim/tree/main/internal/characters/noelle",
+ "confidence": "community",
+ "confidence_note": "Full Normal strings for the whole Burst. The shield makes every string count towards its shorter cooldown.",
+ "base": {
+  "hp": 12071,
+  "atk": 191,
+  "def": 799
+ },
+ "ascension": {
+  "stat": "def_pct",
+  "value": 0.3
+ },
+ "energy_cost": 60,
+ "burst_cd": 15.0,
+ "signature": "Redhorn Stonethresher",
+ "gear": {
+  "weapon": "Favonius Greatsword",
+  "set": "HOD",
+  "sands": "def_pct",
+  "goblet": "elemental",
+  "circlet": "cr",
+  "scales": "def"
+ },
+ "talents_lv10": {
+  "na_1": 1.564,
+  "na_2": 1.4501,
+  "na_3": 1.7051,
+  "na_4": 2.2423,
+  "e_skill_dmg": 2.16,
+  "q_burst_dmg": 1.2096,
+  "q_skill_dmg": 1.6704,
+  "c4_blast": 4.0
+ },
+ "talent_group": {
+  "na_1": "na",
+  "na_2": "na",
+  "na_3": "na",
+  "na_4": "na",
+  "e_skill_dmg": "skill",
+  "q_burst_dmg": "burst",
+  "q_skill_dmg": "burst",
+  "c4_blast": "none"
+ },
+ "talent_stat": {
+  "e_skill_dmg": "def"
+ },
+ "labels": {
+  "na_1": "Normal 1",
+  "na_2": "Normal 2",
+  "na_3": "Normal 3",
+  "na_4": "Normal 4",
+  "e_skill_dmg": "Skill",
+  "q_burst_dmg": "Burst: burst",
+  "q_skill_dmg": "Burst",
+  "c4_blast": "C4 blast"
+ },
+ "constellations": {
+  "c5_target": "burst",
+  "c3_target": "skill"
+ },
+ "passives": {},
+ "script": {
+  "protects": true,
+  "free_cons": 6,
+  "role": "carry",
+  "rank": 3,
+  "field_s": 15.0,
+  "heals": "party",
+  "carry_turn": ["skill", "burst"],
+  "turn": ["skill"],
+  "loop": ["skill", "normal"],
+  "actions": {
+   "normal": {
+    "s": 3.683,
+    "do": [
+     {"hit": "na_1", "at": 0.45, "el": "phys", "infuse": [{"if": "sweep", "el": "geo"}], "icd": "na"},
+     {"hit": "na_2", "at": 1.033, "el": "phys", "infuse": [{"if": "sweep", "el": "geo"}], "icd": "na"},
+     {"hit": "na_3", "at": 1.717, "el": "phys", "infuse": [{"if": "sweep", "el": "geo"}], "icd": "na"},
+     {"hit": "na_4", "at": 2.6, "el": "phys", "infuse": [{"if": "sweep", "el": "geo"}], "icd": "na"}
+    ]
+   },
+   "skill": {
+    "ability": "skill",
+    "s": 0.233,
+    "cd": 24,
+    "do": [{"hit": "e_skill_dmg", "at": 0.233, "u": 2}, {"open": "shield", "s": 12, "at": 0.167}, {"hit": "c4_blast", "at": 12.167, "u": 2, "cons": 4}]
+   },
+   "burst": {
+    "ability": "burst",
+    "s": 1.383,
+    "do": [
+     {"open": "sweep", "s": 16.4, "at": 0.333},
+     {"hit": "q_burst_dmg", "at": 0.4, "u": 1, "icd": "q"},
+     {"hit": "q_skill_dmg", "at": 1.083, "u": 1, "icd": "q"}
+    ]
+   }
+  },
+  "on": [{"on": "na", "by": "self", "icd": 0.1, "do": [{"hasten": "skill", "by": 0.25}, {"heal": 1, "at": 0.017, "if": "shield"}]}],
+  "buffs": [
+   {"stat": "flat", "value": {"of": "def", "x": 0.72}, "to": "self", "while": "sweep", "group": "burst"},
+   {"stat": "flat", "value": {"of": "def", "x": 0.5}, "to": "self", "while": "sweep", "cons": 6},
+   {"stat": "dmg", "value": 0.15, "to": "self", "hits": ["charged"], "cons": 2}
+  ]
+ }
+}

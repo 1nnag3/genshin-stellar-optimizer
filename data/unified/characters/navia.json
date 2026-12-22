@@ -1,0 +1,157 @@
+{
+ "name": "Navia",
+ "element": "geo",
+ "weapon_type": "claymore",
+ "rarity": 5,
+ "region": "Fontaine",
+ "source": "Stats, multipliers and passives: in-game text on https://gi.gachabase.net/characters/10000091 (read 2026-12-21). Frames, gauges, application sequences and particles: gcsim measurements, https://github.com/genshinsim/gcsim/tree/main/internal/characters/navia",
+ "confidence": "community",
+ "confidence_note": "Every shot of the Skill is assumed to land on the boss. Crystallize shards are assumed to be picked up, at most one per second. Skill, Burst, then Skill and three Normals while the Geo infusion lasts.",
+ "base": {
+  "hp": 12650,
+  "atk": 352,
+  "def": 793
+ },
+ "ascension": {
+  "stat": "cd",
+  "value": 0.384
+ },
+ "energy_cost": 60,
+ "burst_cd": 15.0,
+ "signature": "Verdict",
+ "gear": {
+  "weapon": "Favonius Greatsword",
+  "set": "NW",
+  "sands": "atk_pct",
+  "goblet": "elemental",
+  "circlet": "cr",
+  "scales": "atk"
+ },
+ "talents_lv10": {
+  "na_1": 1.848631,
+  "na_2": 1.710013,
+  "na_3": 0.689605,
+  "e_rosula_shardshot_base_dmg": 7.1064,
+  "e_surging_blade_dmg": 0.648,
+  "q_skill_dmg": 1.3536,
+  "q_cannon_fire_support_dmg": 0.7767
+ },
+ "talent_group": {
+  "na_1": "na",
+  "na_2": "na",
+  "na_3": "na",
+  "e_rosula_shardshot_base_dmg": "skill",
+  "e_surging_blade_dmg": "skill",
+  "q_skill_dmg": "burst",
+  "q_cannon_fire_support_dmg": "burst"
+ },
+ "labels": {
+  "na_1": "Normal 1",
+  "na_2": "Normal 2",
+  "na_3": "Normal 3",
+  "e_rosula_shardshot_base_dmg": "Skill: rosula shardshot base",
+  "e_surging_blade_dmg": "Skill: surging blade",
+  "q_skill_dmg": "Burst",
+  "q_cannon_fire_support_dmg": "Burst: cannon fire support"
+ },
+ "constellations": {
+  "c5_target": "burst",
+  "c3_target": "skill"
+ },
+ "passives": {},
+ "script": {
+  "role": "carry",
+  "rank": 2,
+  "field_s": 9.0,
+  "carry_turn": ["skill", "burst"],
+  "turn": ["burst"],
+  "loop": ["skill", "normal"],
+  "actions": {
+   "normal": {
+    "s": 1.967,
+    "do": [
+     {"hit": "na_1", "at": 0.383, "el": "phys", "infuse": [{"if": "a1", "el": "geo"}], "icd": "na"},
+     {"hit": "na_2", "at": 0.833, "el": "phys", "infuse": [{"if": "a1", "el": "geo"}], "icd": "na"},
+     {"hit": "na_3", "at": 1.683, "el": "phys", "infuse": [{"if": "a1", "el": "geo"}], "icd": "na"},
+     {"hit": "na_3", "at": 1.817, "el": "phys", "infuse": [{"if": "a1", "el": "geo"}], "icd": "na"},
+     {"hit": "na_3", "at": 1.967, "el": "phys", "infuse": [{"if": "a1", "el": "geo"}], "icd": "na"}
+    ]
+   },
+   "skill": {
+    "ability": "skill",
+    "s": 0.633,
+    "cd": 9,
+    "charges": 2,
+    "do": [
+     {"hit": "e_rosula_shardshot_base_dmg", "at": 0.35, "x": 1.2, "if": ["shard<1"]},
+     {"hit": "e_rosula_shardshot_base_dmg", "at": 0.35, "x": 1.4, "if": ["shard>=1", "shard<2"]},
+     {"energy": 3, "at": 0.35, "cons": 1, "if": ["shard>=1", "shard<2"]},
+     {"hasten": "burst", "by": 1.0, "at": 0.35, "cons": 1, "if": ["shard>=1", "shard<2"]},
+     {"open": "c2", "s": 0.02, "at": 0.345, "cons": 2, "if": ["shard>=1", "shard<2"]},
+     {"hit": "e_rosula_shardshot_base_dmg", "at": 0.35, "x": 1.666, "if": ["shard>=2", "shard<3"]},
+     {"energy": 6, "at": 0.35, "cons": 1, "if": ["shard>=2", "shard<3"]},
+     {"hasten": "burst", "by": 2.0, "at": 0.35, "cons": 1, "if": ["shard>=2", "shard<3"]},
+     {"open": "c2", "s": 0.02, "at": 0.345, "cons": 2, "if": ["shard>=2", "shard<3"]},
+     {"open": "c2", "s": 0.02, "at": 0.347, "cons": 2, "if": ["shard>=2", "shard<3"]},
+     {"hit": "e_rosula_shardshot_base_dmg", "at": 0.35, "x": 2.0, "if": ["shard>=3", "shard<4"]},
+     {"energy": 9, "at": 0.35, "cons": 1, "if": ["shard>=3", "shard<4"]},
+     {"hasten": "burst", "by": 3.0, "at": 0.35, "cons": 1, "if": ["shard>=3", "shard<4"]},
+     {"open": "c2", "s": 0.02, "at": 0.345, "cons": 2, "if": ["shard>=3", "shard<4"]},
+     {"open": "c2", "s": 0.02, "at": 0.347, "cons": 2, "if": ["shard>=3", "shard<4"]},
+     {"open": "c2", "s": 0.02, "at": 0.348, "cons": 2, "if": ["shard>=3", "shard<4"]},
+     {"hit": "e_rosula_shardshot_base_dmg", "at": 0.35, "x": 2.0, "if": ["shard>=4", "shard<5"], "dmg": 0.15},
+     {"energy": 9, "at": 0.35, "cons": 1, "if": ["shard>=4", "shard<5"]},
+     {"hasten": "burst", "by": 3.0, "at": 0.35, "cons": 1, "if": ["shard>=4", "shard<5"]},
+     {"open": "c2", "s": 0.02, "at": 0.345, "cons": 2, "if": ["shard>=4", "shard<5"]},
+     {"open": "c2", "s": 0.02, "at": 0.347, "cons": 2, "if": ["shard>=4", "shard<5"]},
+     {"open": "c2", "s": 0.02, "at": 0.348, "cons": 2, "if": ["shard>=4", "shard<5"]},
+     {"open": "c6", "s": 0.02, "at": 0.345, "cons": 6, "if": ["shard>=4", "shard<5"]},
+     {"hit": "e_rosula_shardshot_base_dmg", "at": 0.35, "x": 2.0, "if": ["shard>=5", "shard<6"], "dmg": 0.3},
+     {"energy": 9, "at": 0.35, "cons": 1, "if": ["shard>=5", "shard<6"]},
+     {"hasten": "burst", "by": 3.0, "at": 0.35, "cons": 1, "if": ["shard>=5", "shard<6"]},
+     {"open": "c2", "s": 0.02, "at": 0.345, "cons": 2, "if": ["shard>=5", "shard<6"]},
+     {"open": "c2", "s": 0.02, "at": 0.347, "cons": 2, "if": ["shard>=5", "shard<6"]},
+     {"open": "c2", "s": 0.02, "at": 0.348, "cons": 2, "if": ["shard>=5", "shard<6"]},
+     {"open": "c6", "s": 0.02, "at": 0.345, "cons": 6, "if": ["shard>=5", "shard<6"]},
+     {"open": "c6", "s": 0.02, "at": 0.347, "cons": 6, "if": ["shard>=5", "shard<6"]},
+     {"hit": "e_rosula_shardshot_base_dmg", "at": 0.35, "x": 2.0, "if": ["shard>=6"], "dmg": 0.45},
+     {"energy": 9, "at": 0.35, "cons": 1, "if": ["shard>=6"]},
+     {"hasten": "burst", "by": 3.0, "at": 0.35, "cons": 1, "if": ["shard>=6"]},
+     {"open": "c2", "s": 0.02, "at": 0.345, "cons": 2, "if": ["shard>=6"]},
+     {"open": "c2", "s": 0.02, "at": 0.347, "cons": 2, "if": ["shard>=6"]},
+     {"open": "c2", "s": 0.02, "at": 0.348, "cons": 2, "if": ["shard>=6"]},
+     {"open": "c6", "s": 0.02, "at": 0.345, "cons": 6, "if": ["shard>=6"]},
+     {"open": "c6", "s": 0.02, "at": 0.347, "cons": 6, "if": ["shard>=6"]},
+     {"open": "c6", "s": 0.02, "at": 0.348, "cons": 6, "if": ["shard>=6"]},
+     {"particles": 3.5, "at": 0.35},
+     {"open": "a1", "s": 4, "at": 0.35},
+     {"clear": "shard", "at": 0.36, "below": 6},
+     {"hit": "e_surging_blade_dmg", "at": 0.95, "u": 0, "if": "!arkhe"},
+     {"open": "arkhe", "s": 7, "at": 0.967, "if": "!arkhe"},
+     {"hit": "q_cannon_fire_support_dmg", "at": 0.85, "icd": "q", "cons": 2},
+     {"clear": "shard", "at": 0.36, "cons": 6, "if": "shard<3"},
+     {"count": "shard", "add": -3, "at": 0.361, "cons": 6, "if": "shard>=3"}
+    ]
+   },
+   "burst": {
+    "ability": "burst",
+    "s": 1.7,
+    "do": [
+     {"hit": "q_skill_dmg", "at": 1.733, "u": 2},
+     {"hit": "q_cannon_fire_support_dmg", "at": 2.567, "every": 0.75, "times": 17, "icd": "q"},
+     {"count": "shard", "at": 1.733, "max": 6},
+     {"count": "shard", "at": 2.567, "every": 2.4, "times": 5, "max": 6},
+     {"open": "c4", "s": 19, "at": 2.567, "cons": 4}
+    ]
+   }
+  },
+  "on": [{"on": "reaction", "by": "party", "reactions": ["crystallize"], "icd": 1.0, "do": [{"count": "shard", "at": 0.333, "max": 6}]}],
+  "buffs": [
+   {"stat": "dmg", "value": 0.4, "to": "self", "hits": ["normal", "charged", "plunge"], "while": "a1"},
+   {"stat": "atk_pct", "value": 0.2, "to": "self", "count": ["pyro", "hydro", "electro", "cryo"], "max_count": 2},
+   {"stat": "cr", "value": 0.12, "to": "self", "labels": ["Skill: rosula shardshot base"], "while": "c2", "stacks": 3, "cons": 2},
+   {"stat": "cd", "value": 0.45, "to": "self", "labels": ["Skill: rosula shardshot base"], "while": "c6", "stacks": 3, "cons": 6},
+   {"stat": "res", "value": 0.2, "to": "self", "el": "geo", "while": "c4", "cons": 4}
+  ]
+ }
+}

@@ -1,0 +1,169 @@
+{
+ "name": "Xilonen",
+ "element": "geo",
+ "weapon_type": "sword",
+ "rarity": 5,
+ "region": "Natlan",
+ "source": "Stats, multipliers and passives: in-game text on https://gi.gachabase.net/characters/10000103 (read 2026-12-21). Frames, gauges, application sequences and particles: gcsim measurements, https://github.com/genshinsim/gcsim/tree/main/internal/characters/xilonen",
+ "confidence": "community",
+ "confidence_note": "Two Blade Roller hits fill her Nightsoul points and start the 15 s RES loss when the team has two Pyro, Hydro, Cryo or Electro members. C2 keeps the Geo effects at all times. Its Burst cooldown cut for Electro teammates is left out. C4 ends after six Normal, Charged or Plunging hits by anyone, though each member really has their own six.",
+ "base": {
+  "hp": 12405,
+  "atk": 275,
+  "def": 930
+ },
+ "ascension": {
+  "stat": "def_pct",
+  "value": 0.36
+ },
+ "energy_cost": 60,
+ "burst_cd": 15.0,
+ "signature": "Peak Patrol Song",
+ "gear": {
+  "weapon": "Favonius Sword",
+  "set": "Scroll",
+  "sands": "er",
+  "goblet": "def_pct",
+  "circlet": "def_pct",
+  "scales": "def"
+ },
+ "talents_lv10": {
+  "na_1": 1.023791,
+  "na_2a": 0.54111,
+  "na_2b": 0.54111,
+  "na_3": 1.442025,
+  "blade_roller_1_hit_dmg": 1.107414,
+  "blade_roller_2_hit_dmg": 1.088153,
+  "blade_roller_3_hit_dmg": 1.30101,
+  "blade_roller_4_hit_dmg": 1.700544,
+  "e_rush_dmg": 3.2256,
+  "q_skill_dmg": 5.06304,
+  "q_follow_up_beat_dmg": 5.06304,
+  "c6_add": 3.0
+ },
+ "talent_group": {
+  "na_1": "na",
+  "na_2a": "na",
+  "na_2b": "na",
+  "na_3": "na",
+  "blade_roller_1_hit_dmg": "na",
+  "blade_roller_2_hit_dmg": "na",
+  "blade_roller_3_hit_dmg": "na",
+  "blade_roller_4_hit_dmg": "na",
+  "e_rush_dmg": "skill",
+  "q_skill_dmg": "burst",
+  "q_follow_up_beat_dmg": "burst",
+  "c6_add": "none"
+ },
+ "talent_stat": {
+  "blade_roller_1_hit_dmg": "def",
+  "blade_roller_2_hit_dmg": "def",
+  "blade_roller_3_hit_dmg": "def",
+  "blade_roller_4_hit_dmg": "def",
+  "e_rush_dmg": "def",
+  "q_skill_dmg": "def",
+  "q_follow_up_beat_dmg": "def",
+  "c6_add": "def"
+ },
+ "labels": {
+  "na_1": "Normal 1",
+  "na_2a": "Normal 2 (a)",
+  "na_2b": "Normal 2 (b)",
+  "na_3": "Normal 3",
+  "blade_roller_1_hit_dmg": "Blade roller 1 hit",
+  "blade_roller_2_hit_dmg": "Blade roller 2 hit",
+  "blade_roller_3_hit_dmg": "Blade roller 3 hit",
+  "blade_roller_4_hit_dmg": "Blade roller 4 hit",
+  "e_rush_dmg": "Skill: rush",
+  "q_skill_dmg": "Burst",
+  "q_follow_up_beat_dmg": "Burst: follow up beat",
+  "c6_add": "C6 add"
+ },
+ "constellations": {
+  "c5_target": "burst",
+  "c3_target": "skill"
+ },
+ "passives": {},
+ "script": {
+  "role": "support",
+  "rank": 2,
+  "nightsoul": true,
+  "protects": true,
+  "turn": ["skill", "rollers", "burst"],
+  "loop": ["skill", "long"],
+  "actions": {
+   "skill": {
+    "ability": "skill",
+    "s": 0.317,
+    "cd": 7,
+    "do": [
+     {"hit": "e_rush_dmg", "at": 0.1},
+     {"particles": 4, "at": 0.1},
+     {"open": "nightsoul", "s": 9, "at": 0.1},
+     {"open": "c4", "s": 15, "at": 0.1, "cons": 4},
+     {"clear": "c4_used", "at": 0.1},
+     {"clear": "c6", "at": 0.1},
+     {"count": "c6", "at": 0.117, "cons": 6}
+    ]
+   },
+   "rollers": {
+    "s": 0.8,
+    "do": [
+     {"hit": "blade_roller_1_hit_dmg", "at": 0.283, "el": "geo", "icd": "na", "plus": [["c6_add", "c6", 6]]},
+     {"hit": "blade_roller_2_hit_dmg", "at": 0.617, "el": "geo", "icd": "na", "plus": [["c6_add", "c6", 6]]},
+     {"open": "samples", "s": 15, "at": 0.633, "if": "phec>=2"},
+     {"close": "nightsoul", "at": 0.65, "if": "phec>=2"},
+     {"open": "geo", "s": 15, "at": 0.633, "if": "phec>=2"}
+    ]
+   },
+   "long": {
+    "s": 2.433,
+    "do": [
+     {"hit": "blade_roller_1_hit_dmg", "at": 0.283, "el": "geo", "icd": "na", "plus": [["c6_add", "c6", 6]]},
+     {"hit": "blade_roller_2_hit_dmg", "at": 0.617, "el": "geo", "icd": "na", "plus": [["c6_add", "c6", 6]]},
+     {"hit": "blade_roller_3_hit_dmg", "at": 1.167, "el": "geo", "icd": "na", "plus": [["c6_add", "c6", 6]]},
+     {"hit": "blade_roller_4_hit_dmg", "at": 1.833, "el": "geo", "icd": "na", "plus": [["c6_add", "c6", 6]]}
+    ]
+   },
+   "burst": {
+    "ability": "burst",
+    "s": 1.583,
+    "do": [
+     {"hit": "q_skill_dmg", "at": 1.6},
+     {"heal": 1, "at": 3.083, "every": 1.475, "times": 8, "if": "phec>=2"},
+     {"hit": "q_follow_up_beat_dmg", "at": 2.133, "if": "phec<2"},
+     {"hit": "q_follow_up_beat_dmg", "at": 2.733, "if": "phec<2"}
+    ]
+   },
+   "normal": {
+    "s": 2.05,
+    "do": [
+     {"hit": "na_1", "at": 0.3, "el": "phys"},
+     {"hit": "na_2a", "at": 0.6, "el": "phys"},
+     {"hit": "na_2b", "at": 0.867, "el": "phys"},
+     {"hit": "na_3", "at": 1.467, "el": "phys"}
+    ]
+   }
+  },
+  "on": [
+   {"on": "nightsoul_burst", "by": "party", "do": [{"open": "a4", "s": 15, "at": 0.0}]},
+   {"on": "na", "by": "party", "if": ["c4"], "cons": 4, "do": [{"count": "c4_used", "at": 0.0}, {"close": "c4", "at": 0.01, "if": "c4_used>=6"}]},
+   {"on": "skill_cast", "by": "self", "cons": 2, "do": [{"energy": 25, "at": 0.5, "to": ["electro"], "if": "phec>=2"}]}
+  ],
+  "buffs": [
+   {"stat": "res", "value": 0.36, "to": "self", "el": "geo", "while": ["nightsoul"], "group": "skill", "below": 2},
+   {"stat": "res", "value": 0.36, "to": "self", "el": "geo", "while": ["geo", "!nightsoul"], "group": "skill", "below": 2},
+   {"stat": "res", "value": 0.36, "to": "self", "el": "geo", "while": "!never", "group": "skill", "cons": 2},
+   {"stat": "res", "value": 0.36, "to": "self", "el": "pyro", "while": "samples", "group": "skill", "count": "pyro", "at_least": 1},
+   {"stat": "res", "value": 0.36, "to": "self", "el": "hydro", "while": "samples", "group": "skill", "count": "hydro", "at_least": 1},
+   {"stat": "res", "value": 0.36, "to": "self", "el": "cryo", "while": "samples", "group": "skill", "count": "cryo", "at_least": 1},
+   {"stat": "res", "value": 0.36, "to": "self", "el": "electro", "while": "samples", "group": "skill", "count": "electro", "at_least": 1},
+   {"stat": "def_pct", "value": 0.2, "to": "self", "while": "a4"},
+   {"stat": "dmg", "value": 0.5, "to": ["geo"], "cons": 2},
+   {"stat": "atk_pct", "value": 0.45, "to": ["pyro"], "while": "samples", "cons": 2},
+   {"stat": "hp_pct", "value": 0.45, "to": ["hydro"], "while": "samples", "cons": 2},
+   {"stat": "cd", "value": 0.6, "to": ["cryo"], "while": "samples", "cons": 2},
+   {"stat": "add", "value": {"of": "def", "x": 0.65}, "to": "party", "hits": ["normal", "charged", "plunge"], "while": "c4", "cons": 4}
+  ]
+ }
+}

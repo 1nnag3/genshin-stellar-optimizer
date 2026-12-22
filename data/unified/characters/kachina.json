@@ -1,0 +1,118 @@
+{
+ "name": "Kachina",
+ "element": "geo",
+ "weapon_type": "polearm",
+ "rarity": 4,
+ "region": "Natlan",
+ "source": "Stats, multipliers and passives: in-game text on https://gi.gachabase.net/characters/10000100 (read 2026-12-21). No measured timings published.",
+ "confidence": "assumed",
+ "confidence_note": "Her drill is assumed to strike every 3 s for 18 s (10 of its 60 Nightsoul points per strike), making one particle each time. Normal Attack timing is assumed (0.4 s per hit): no measurement was found in a readable form.",
+ "base": {
+  "hp": 11799,
+  "atk": 217,
+  "def": 792
+ },
+ "ascension": {
+  "stat": "elemental",
+  "value": 0.24
+ },
+ "energy_cost": 70,
+ "burst_cd": 18.0,
+ "gear": {
+  "weapon": "Favonius Lance",
+  "set": "Scroll",
+  "sands": "def_pct",
+  "goblet": "elemental",
+  "circlet": "cr",
+  "scales": "def"
+ },
+ "talents_lv10": {
+  "na_1": 0.97648,
+  "na_2a": 0.544969,
+  "na_2b": 0.605523,
+  "na_3": 1.392164,
+  "na_4": 1.530714,
+  "e_turbo_twirly_independent_dmg": 1.14768,
+  "q_skill_dmg": 6.9264,
+  "a4_top": 0.2,
+  "c6_blast": 2.0
+ },
+ "talent_group": {
+  "na_1": "na",
+  "na_2a": "na",
+  "na_2b": "na",
+  "na_3": "na",
+  "na_4": "na",
+  "e_turbo_twirly_independent_dmg": "skill",
+  "q_skill_dmg": "burst",
+  "a4_top": "none",
+  "c6_blast": "none"
+ },
+ "talent_stat": {
+  "e_turbo_twirly_independent_dmg": "def",
+  "q_skill_dmg": "def",
+  "a4_top": "def",
+  "c6_blast": "def"
+ },
+ "labels": {
+  "na_1": "Normal 1",
+  "na_2a": "Normal 2 (a)",
+  "na_2b": "Normal 2 (b)",
+  "na_3": "Normal 3",
+  "na_4": "Normal 4",
+  "e_turbo_twirly_independent_dmg": "Skill: turbo twirly independent",
+  "q_skill_dmg": "Burst",
+  "a4_top": "A4 top",
+  "c6_blast": "C6 blast"
+ },
+ "constellations": {},
+ "passives": {},
+ "script": {
+  "free_cons": 6,
+  "role": "support",
+  "rank": 4,
+  "nightsoul": true,
+  "turn": ["skill", "burst"],
+  "actions": {
+   "skill": {
+    "ability": "skill",
+    "s": 0.667,
+    "cd": 20,
+    "do": [
+     {"open": "nightsoul", "s": 18, "at": 0.333},
+     {"open": "construct", "s": 18, "at": 0.333},
+     {"hit": ["e_turbo_twirly_independent_dmg", "a4_top"], "at": 1.5, "every": 3.0, "times": 6, "icd": "e"},
+     {"particles": 1, "at": 1.5, "every": 3.0, "times": 6}
+    ]
+   },
+   "burst": {
+    "ability": "burst",
+    "s": 1.0,
+    "do": [
+     {"hit": "q_skill_dmg", "at": 0.667, "u": 2},
+     {"hit": ["e_turbo_twirly_independent_dmg", "a4_top"], "at": 19.333, "every": 3.0, "times": 2, "icd": "e", "cons": 2, "renew": true},
+     {"open": "field", "s": 12, "at": 0.667}
+    ]
+   },
+   "normal": {
+    "s": 1.6,
+    "do": [
+     {"hit": "na_1", "at": 0.233, "el": "phys"},
+     {"hit": "na_2a", "at": 0.633, "el": "phys"},
+     {"hit": "na_2b", "at": 0.667, "el": "phys"},
+     {"hit": "na_3", "at": 1.033, "el": "phys"},
+     {"hit": "na_4", "at": 1.433, "el": "phys"}
+    ]
+   }
+  },
+  "on": [
+   {"on": "nightsoul_burst", "by": "party", "do": [{"open": "a1", "s": 12, "at": 0.0}]},
+   {"on": "reaction", "by": "party", "reactions": ["crystallize"], "icd": 5.0, "cons": 1, "do": [{"energy": 3, "at": 0.333}]},
+   {"on": "reaction", "by": "party", "reactions": ["crystallize"], "icd": 5.0, "cons": 6, "do": [{"hit": "c6_blast", "at": 0.083}]}
+  ],
+  "buffs": [
+   {"stat": "dmg", "value": 0.2, "to": "self", "el": "geo", "while": "a1"},
+   {"stat": "def_pct", "value": 0.08, "to": "active", "while": "field", "cons": 4}
+  ]
+ }
+}

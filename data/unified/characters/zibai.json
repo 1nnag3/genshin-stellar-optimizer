@@ -1,0 +1,234 @@
+{
+ "name": "Zibai",
+ "element": "geo",
+ "weapon_type": "sword",
+ "rarity": 5,
+ "region": "Liyue",
+ "source": "Stats, multipliers and passives: in-game text on https://gi.gachabase.net/characters/10000126 (read 2026-12-21). Frames, gauges, application sequences and particles: gcsim measurements, https://github.com/genshinsim/gcsim/tree/main/internal/characters/zibai",
+ "confidence": "community",
+ "confidence_note": "C6 is counted at 85 Phase Shift Radiance per Stride. The Burst keeps her state going until the end of the visit.",
+ "base": {
+  "hp": 12919,
+  "atk": 225,
+  "def": 957
+ },
+ "ascension": {
+  "stat": "cd",
+  "value": 0.384
+ },
+ "energy_cost": 60,
+ "burst_cd": 15.0,
+ "signature": "Lightbearing Moonshard",
+ "gear": {
+  "weapon": "Favonius Sword",
+  "set": "NotSU",
+  "sands": "def_pct",
+  "goblet": "elemental",
+  "circlet": "cr",
+  "scales": "def"
+ },
+ "talents_lv10": {
+  "na_1": 0.999328,
+  "na_2": 0.920227,
+  "na_3a": 0.61058,
+  "na_3b": 0.61058,
+  "na_4": 1.539792,
+  "e_lunar_phase_shift_1_hit_dmg": 1.018426,
+  "e_lunar_phase_shift_2_hit_dmg": 0.937813,
+  "e_lunar_phase_shift_3_hit_dmga": 0.622248,
+  "e_lunar_phase_shift_3_hit_dmgb": 0.622248,
+  "e_lunar_phase_shift_4_hit_dmg": 1.569218,
+  "e_spirit_steed_s_stride_1_hit_dmg": 3.105504,
+  "e_spirit_steed_s_stride_2_hit_dmg": 2.537424,
+  "e_lunar_phase_shift_4_hit_additional_dmg": 0.530208,
+  "q_skill_1_hit_dmg": 2.28528,
+  "q_skill_2_hit_dmg": 3.199392
+ },
+ "talent_group": {
+  "na_1": "na",
+  "na_2": "na",
+  "na_3a": "na",
+  "na_3b": "na",
+  "na_4": "na",
+  "e_lunar_phase_shift_1_hit_dmg": "skill",
+  "e_lunar_phase_shift_2_hit_dmg": "skill",
+  "e_lunar_phase_shift_3_hit_dmga": "skill",
+  "e_lunar_phase_shift_3_hit_dmgb": "skill",
+  "e_lunar_phase_shift_4_hit_dmg": "skill",
+  "e_spirit_steed_s_stride_1_hit_dmg": "skill",
+  "e_spirit_steed_s_stride_2_hit_dmg": "skill",
+  "e_lunar_phase_shift_4_hit_additional_dmg": "skill",
+  "q_skill_1_hit_dmg": "burst",
+  "q_skill_2_hit_dmg": "burst"
+ },
+ "talent_stat": {
+  "e_lunar_phase_shift_1_hit_dmg": "def",
+  "e_lunar_phase_shift_2_hit_dmg": "def",
+  "e_lunar_phase_shift_3_hit_dmgb": "def",
+  "e_lunar_phase_shift_4_hit_dmg": "def",
+  "e_spirit_steed_s_stride_1_hit_dmg": "def",
+  "e_spirit_steed_s_stride_2_hit_dmg": "def",
+  "e_lunar_phase_shift_4_hit_additional_dmg": "def",
+  "q_skill_1_hit_dmg": "def",
+  "q_skill_2_hit_dmg": "def"
+ },
+ "labels": {
+  "na_1": "Normal 1",
+  "na_2": "Normal 2",
+  "na_3a": "Normal 3 (a)",
+  "na_3b": "Normal 3 (b)",
+  "na_4": "Normal 4",
+  "e_lunar_phase_shift_1_hit_dmg": "Skill: lunar phase shift 1 hit",
+  "e_lunar_phase_shift_2_hit_dmg": "Skill: lunar phase shift 2 hit",
+  "e_lunar_phase_shift_3_hit_dmga": "Skill: lunar phase shift 3 hit (a)",
+  "e_lunar_phase_shift_3_hit_dmgb": "Skill: lunar phase shift 3 hit (b)",
+  "e_lunar_phase_shift_4_hit_dmg": "Skill: lunar phase shift 4 hit",
+  "e_spirit_steed_s_stride_1_hit_dmg": "Skill: spirit steed s stride 1 hit",
+  "e_spirit_steed_s_stride_2_hit_dmg": "Skill: spirit steed s stride 2 hit",
+  "e_lunar_phase_shift_4_hit_additional_dmg": "Skill: lunar phase shift 4 hit additional",
+  "q_skill_1_hit_dmg": "Burst: skill 1 hit",
+  "q_skill_2_hit_dmg": "Burst: skill 2 hit"
+ },
+ "constellations": {
+  "c5_target": "burst",
+  "c3_target": "skill"
+ },
+ "passives": {},
+ "script": {
+  "role": "carry",
+  "rank": 2,
+  "lunar": ["crystallize"],
+  "moonsign": true,
+  "field_s": 16.5,
+  "stay": "phase",
+  "carry_turn": ["skill"],
+  "turn": ["skill", "stride", "burst"],
+  "loop": [
+   {"do": "stride", "if": ["rad>=70", "used<4"], "below": 1},
+   {"do": "stride", "if": ["rad>=70", "used<5"], "cons": 1},
+   {"do": "burst", "if": "used>=1"},
+   "n4"
+  ],
+  "actions": {
+   "n4": {
+    "s": 2.217,
+    "do": [
+     {"hit": "e_lunar_phase_shift_1_hit_dmg", "at": 0.183, "el": "geo", "icd": "na", "group": "na"},
+     {"hit": "e_lunar_phase_shift_2_hit_dmg", "at": 0.5, "el": "geo", "icd": "na", "group": "na"},
+     {"hit": "e_lunar_phase_shift_3_hit_dmga", "at": 0.883, "el": "geo", "icd": "na", "group": "na"},
+     {"hit": "e_lunar_phase_shift_3_hit_dmgb", "at": 1.05, "el": "geo", "icd": "na", "group": "na"},
+     {"hit": "e_lunar_phase_shift_4_hit_dmg", "at": 1.717, "el": "geo", "icd": "na", "group": "na"},
+     {
+      "hit": "e_lunar_phase_shift_4_hit_additional_dmg",
+      "at": 1.767,
+      "lunar": "crystallize",
+      "type": "normal",
+      "group": "na",
+      "if": ["ascendant", "!scatter"]
+     },
+     {
+      "hit": "e_lunar_phase_shift_4_hit_additional_dmg",
+      "at": 1.767,
+      "x": 2.5,
+      "lunar": "crystallize",
+      "type": "normal",
+      "group": "na",
+      "if": ["ascendant", "scatter"]
+     },
+     {"close": "scatter", "at": 1.8}
+    ]
+   },
+   "skill": {
+    "ability": "skill",
+    "s": 0.467,
+    "cd": 18,
+    "do": [
+     {"open": "phase", "s": 15, "at": 0.3},
+     {"clear": "rad", "at": 0.2},
+     {"clear": "used", "at": 0.2},
+     {"open": "a1", "s": 4, "at": 0.3},
+     {"count": "rad", "at": 0.317, "add": 100, "max": 100, "cons": 1},
+     {"open": "first", "s": 15, "at": 0.317, "cons": 1},
+     {"count": "rad", "at": 0.8, "add": 5, "max": 100, "below": 6, "every": 0.5, "times": 33, "if": "phase"},
+     {"count": "rad", "at": 0.8, "add": 7.5, "max": 100, "cons": 6, "every": 0.5, "times": 33, "if": "phase"}
+    ]
+   },
+   "stride": {
+    "s": 0.75,
+    "do": [
+     {"count": "rad", "at": 0.0, "add": -70, "below": 6},
+     {"clear": "rad", "at": 0.0, "cons": 6},
+     {"count": "used", "at": 0.0},
+     {"hit": "e_spirit_steed_s_stride_1_hit_dmg", "at": 0.5},
+     {"hit": "e_spirit_steed_s_stride_2_hit_dmg", "at": 0.567, "lunar": "crystallize", "group": "skill"},
+     {"particles": 0.67, "at": 0.5},
+     {"close": "first", "at": 0.6},
+     {"open": "scatter", "s": 30, "at": 0.583, "cons": 4},
+     {"open": "c6", "s": 3, "at": 0.017, "cons": 6}
+    ]
+   },
+   "burst": {
+    "ability": "burst",
+    "s": 1.617,
+    "do": [
+     {"hit": "q_skill_1_hit_dmg", "at": 1.583},
+     {"hit": "q_skill_2_hit_dmg", "at": 1.583, "lunar": "crystallize", "group": "burst"},
+     {"open": "phase", "s": 5, "at": 1.5, "if": "phase"}
+    ]
+   },
+   "normal": {
+    "s": 2.217,
+    "do": [
+     {"hit": "na_1", "at": 0.183, "el": "phys"},
+     {"hit": "na_2", "at": 0.5, "el": "phys"},
+     {"hit": "na_3a", "at": 0.883, "el": "phys"},
+     {"hit": "na_3b", "at": 1.05, "el": "phys"},
+     {"hit": "na_4", "at": 1.717, "el": "phys"}
+    ]
+   }
+  },
+  "on": [
+   {
+    "on": "normal",
+    "by": "self",
+    "if": "phase",
+    "icd": 0.5,
+    "do": [{"count": "rad", "at": 0.0, "add": 5, "max": 100, "below": 6}, {"count": "rad", "at": 0.0, "add": 7.5, "max": 100, "cons": 6}]
+   },
+   {
+    "on": "reaction",
+    "by": "party",
+    "reactions": ["lunar_crystallize"],
+    "if": "phase",
+    "icd": 4.0,
+    "do": [{"count": "rad", "at": 0.0, "add": 35, "max": 100, "below": 6}, {"count": "rad", "at": 0.0, "add": 52.5, "max": 100, "cons": 6}]
+   },
+   {"on": "harmony", "by": "party", "do": [{"open": "a1", "s": 4, "at": 0.0}]}
+  ],
+  "buffs": [
+   {"stat": "lunar_base", "value": {"of": "def", "x": 7e-05, "cap": 0.14}, "to": "party", "reactions": ["lunar_crystallize"]},
+   {"stat": "def_pct", "value": 0.15, "to": "self", "count": "geo", "others": true},
+   {"stat": "em", "value": 60, "to": "self", "count": "hydro", "others": true},
+   {"stat": "reaction_add", "value": {"of": "def", "x": 0.6}, "to": "self", "labels": ["Skill: spirit steed s stride 2 hit"], "while": "a1", "below": 2},
+   {
+    "stat": "reaction_add",
+    "value": {"of": "def", "x": 5.5},
+    "to": "self",
+    "labels": ["Skill: spirit steed s stride 2 hit"],
+    "while": ["a1", "ascendant"],
+    "cons": 2
+   },
+   {
+    "stat": "reaction_dmg",
+    "value": 2.2,
+    "to": "self",
+    "labels": ["Skill: spirit steed s stride 2 hit"],
+    "while": "first",
+    "cons": 1,
+    "reactions": ["lunar_crystallize"]
+   },
+   {"stat": "reaction_dmg", "value": 0.3, "to": "party", "reactions": ["lunar_crystallize"], "while": "phase", "cons": 2},
+   {"stat": "lunar_elev", "value": 0.24, "to": "self", "reactions": ["lunar_crystallize"], "while": "c6", "cons": 6}
+  ]
+ }
+}

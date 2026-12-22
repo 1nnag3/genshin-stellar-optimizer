@@ -1,0 +1,183 @@
+{
+ "name": "Itto",
+ "element": "geo",
+ "weapon_type": "claymore",
+ "rarity": 5,
+ "region": "Inazuma",
+ "good_key": "AratakiItto",
+ "source": "Stats, multipliers and passives: in-game text on https://gi.gachabase.net/characters/10000057 (read 2026-12-21). Frames, gauges, application sequences and particles: gcsim measurements, https://github.com/genshinsim/gcsim/tree/main/internal/characters/itto",
+ "confidence": "community",
+ "confidence_note": "Skill and Burst, then four Normals into a full run of Charged slashes. His Attack Speed bonuses are left out and Ushi is assumed not to be hit. C6 slashes cost half a stack on average. Normal Attack timing is assumed (0.4 s per hit): no measurement was found in a readable form.",
+ "base": {
+  "hp": 12858,
+  "atk": 227,
+  "def": 959
+ },
+ "ascension": {
+  "stat": "cr",
+  "value": 0.192
+ },
+ "energy_cost": 70,
+ "burst_cd": 18.0,
+ "signature": "Redhorn Stonethresher",
+ "gear": {
+  "weapon": "Favonius Greatsword",
+  "set": "HOD",
+  "sands": "def_pct",
+  "goblet": "elemental",
+  "circlet": "cr",
+  "scales": "def"
+ },
+ "talents_lv10": {
+  "na_1": 1.56621,
+  "na_2": 1.5096,
+  "na_3": 1.81152,
+  "na_4": 2.317236,
+  "arataki_kesagiri_combo_slash_dmg": 1.802,
+  "arataki_kesagiri_final_slash_dmg": 3.774,
+  "e_skill_dmg": 5.5296,
+  "a4_kesagiri": 0.35
+ },
+ "talent_group": {
+  "na_1": "na",
+  "na_2": "na",
+  "na_3": "na",
+  "na_4": "na",
+  "arataki_kesagiri_combo_slash_dmg": "na",
+  "arataki_kesagiri_final_slash_dmg": "na",
+  "e_skill_dmg": "skill",
+  "a4_kesagiri": "none"
+ },
+ "talent_stat": {
+  "a4_kesagiri": "def"
+ },
+ "labels": {
+  "na_1": "Normal 1",
+  "na_2": "Normal 2",
+  "na_3": "Normal 3",
+  "na_4": "Normal 4",
+  "arataki_kesagiri_combo_slash_dmg": "Arataki kesagiri combo slash",
+  "arataki_kesagiri_final_slash_dmg": "Arataki kesagiri final slash",
+  "e_skill_dmg": "Skill",
+  "a4_kesagiri": "A4 kesagiri"
+ },
+ "constellations": {
+  "c5_target": "burst",
+  "c3_target": "skill"
+ },
+ "passives": {},
+ "script": {
+  "role": "carry",
+  "rank": 1,
+  "field_s": 12.5,
+  "carry_turn": ["skill", "burst"],
+  "turn": ["skill"],
+  "loop": [
+   {"do": "normal", "if": "stack<4"},
+   {"do": "left", "if": "stack>=2"},
+   {"do": "right", "if": "stack>=2"},
+   {"do": "left", "if": "stack>=2"},
+   {"do": "right", "if": "stack>=2"},
+   {"do": "left", "if": "stack>=2"},
+   {"do": "right", "if": "stack>=2"},
+   {"do": "left", "if": "stack>=2"},
+   {"do": "right", "if": "stack>=2"},
+   {"do": "left", "if": "stack>=2"},
+   {"do": "right", "if": "stack>=2"},
+   {"do": "final", "if": "stack>=1"}
+  ],
+  "actions": {
+   "normal": {
+    "s": 2.733,
+    "do": [
+     {"hit": "na_1", "at": 0.383, "el": "phys", "infuse": [{"if": "oni", "el": "geo"}], "icd": "na"},
+     {"hit": "na_2", "at": 0.967, "el": "phys", "infuse": [{"if": "oni", "el": "geo"}], "icd": "na"},
+     {"hit": "na_3", "at": 1.417, "el": "phys", "infuse": [{"if": "oni", "el": "geo"}], "icd": "na"},
+     {"hit": "na_4", "at": 2.667, "el": "phys", "infuse": [{"if": "oni", "el": "geo"}], "icd": "na"},
+     {"count": "stack", "at": 0.983, "max": 5},
+     {"count": "stack", "at": 2.683, "add": 2, "max": 5},
+     {"count": "stack", "at": 0.4, "max": 5, "if": "oni"},
+     {"count": "stack", "at": 1.433, "max": 5, "if": "oni"}
+    ]
+   },
+   "left": {
+    "s": 0.95,
+    "do": [
+     {
+      "hit": ["arataki_kesagiri_combo_slash_dmg", "a4_kesagiri"],
+      "at": 0.85,
+      "el": "phys",
+      "icd": "na",
+      "infuse": [{"if": "oni", "el": "geo"}],
+      "type": "charged"
+     },
+     {"count": "stack", "at": 0.017, "add": -1, "below": 6},
+     {"count": "stack", "at": 0.017, "add": -0.5, "cons": 6}
+    ]
+   },
+   "right": {
+    "s": 0.483,
+    "do": [
+     {
+      "hit": ["arataki_kesagiri_combo_slash_dmg", "a4_kesagiri"],
+      "at": 0.4,
+      "el": "phys",
+      "icd": "na",
+      "infuse": [{"if": "oni", "el": "geo"}],
+      "type": "charged"
+     },
+     {"count": "stack", "at": 0.017, "add": -1, "below": 6},
+     {"count": "stack", "at": 0.017, "add": -0.5, "cons": 6}
+    ]
+   },
+   "final": {
+    "s": 1.817,
+    "do": [
+     {
+      "hit": ["arataki_kesagiri_final_slash_dmg", "a4_kesagiri"],
+      "at": 1.183,
+      "el": "phys",
+      "icd": "na",
+      "infuse": [{"if": "oni", "el": "geo"}],
+      "type": "charged"
+     },
+     {"clear": "stack", "at": 0.02}
+    ]
+   },
+   "skill": {
+    "ability": "skill",
+    "s": 0.467,
+    "cd": 10,
+    "do": [
+     {"hit": "e_skill_dmg", "at": 0.4, "u": 1},
+     {"particles": 3.5, "at": 0.4},
+     {"count": "stack", "at": 0.417, "max": 5},
+     {"open": "construct", "s": 6, "at": 0.4},
+     {"count": "stack", "at": 6.417, "max": 5}
+    ]
+   },
+   "burst": {
+    "ability": "burst",
+    "s": 1.517,
+    "do": [
+     {"open": "oni", "s": 11, "at": 1.25},
+     {"count": "stack", "at": 1.25, "add": 2, "max": 5, "cons": 1},
+     {"count": "stack", "at": 2.25, "every": 0.5, "times": 3, "max": 5, "cons": 1},
+     {"open": "c4", "s": 10, "at": 12.25, "cons": 4},
+     {"energy": 6, "at": 1.333, "cons": 2, "if": "geo>=1"},
+     {"energy": 6, "at": 1.333, "cons": 2, "if": "geo>=2"},
+     {"energy": 6, "at": 1.333, "cons": 2, "if": "geo>=3"},
+     {"hasten": "burst", "by": 1.5, "at": 1.4, "cons": 2, "if": "geo>=1"},
+     {"hasten": "burst", "by": 1.5, "at": 1.4, "cons": 2, "if": "geo>=2"},
+     {"hasten": "burst", "by": 1.5, "at": 1.4, "cons": 2, "if": "geo>=3"}
+    ]
+   }
+  },
+  "buffs": [
+   {"stat": "flat", "value": {"of": "def", "x": 1.0368}, "to": "self", "while": "oni", "group": "burst"},
+   {"stat": "def_pct", "value": 0.2, "to": "party", "while": "c4", "cons": 4},
+   {"stat": "atk_pct", "value": 0.2, "to": "party", "while": "c4", "cons": 4},
+   {"stat": "cd", "value": 0.7, "to": "self", "hits": ["charged"], "cons": 6}
+  ]
+ }
+}

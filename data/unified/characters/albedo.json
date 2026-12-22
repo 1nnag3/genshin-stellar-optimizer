@@ -1,0 +1,150 @@
+{
+ "name": "Albedo",
+ "element": "geo",
+ "weapon_type": "sword",
+ "rarity": 5,
+ "region": "Mondstadt",
+ "source": "Stats, multipliers and passives: in-game text on https://gi.gachabase.net/characters/10000038 (read 2026-12-21). Frames, gauges, application sequences and particles: gcsim measurements, https://github.com/genshinsim/gcsim/tree/main/internal/characters/albedo",
+ "confidence": "community",
+ "confidence_note": "The party is assumed to stay inside the Solar Isotoma. C2 spends its four stacks off-field for 300% DEF, so few are left for the Burst. C6 assumes the Crystallize shield is picked up. Of his Hexerei bonuses only the Solar Isotoma one is counted: he places one Isotoma per visit, so no Silver Isotoma appears.",
+ "base": {
+  "hp": 13226,
+  "atk": 251,
+  "def": 876
+ },
+ "ascension": {
+  "stat": "elemental",
+  "value": 0.288
+ },
+ "energy_cost": 40,
+ "burst_cd": 12.0,
+ "signature": "Cinnabar Spindle",
+ "gear": {
+  "weapon": "Favonius Sword",
+  "set": "HOD",
+  "sands": "def_pct",
+  "goblet": "elemental",
+  "circlet": "cr",
+  "scales": "def"
+ },
+ "talents_lv10": {
+  "na_1": 0.72624,
+  "na_2": 0.72624,
+  "na_3": 0.93806,
+  "na_4": 0.98345,
+  "na_5": 1.227043,
+  "e_skill_dmg": 2.3472,
+  "e_transient_blossom_dmg": 2.4048,
+  "q_burst_dmg": 6.6096,
+  "q_fatal_blossom_dmg": 1.296,
+  "c2_burst": 0.3,
+  "c2_blossoms": 3.0
+ },
+ "talent_group": {
+  "na_1": "na",
+  "na_2": "na",
+  "na_3": "na",
+  "na_4": "na",
+  "na_5": "na",
+  "e_skill_dmg": "skill",
+  "e_transient_blossom_dmg": "skill",
+  "q_burst_dmg": "burst",
+  "q_fatal_blossom_dmg": "burst",
+  "c2_burst": "burst",
+  "c2_blossoms": "burst"
+ },
+ "talent_stat": {
+  "e_transient_blossom_dmg": "def",
+  "c2_burst": "def",
+  "c2_blossoms": "def"
+ },
+ "labels": {
+  "na_1": "Normal 1",
+  "na_2": "Normal 2",
+  "na_3": "Normal 3",
+  "na_4": "Normal 4",
+  "na_5": "Normal 5",
+  "e_skill_dmg": "Skill",
+  "e_transient_blossom_dmg": "Skill: transient blossom",
+  "q_burst_dmg": "Burst: burst",
+  "q_fatal_blossom_dmg": "Burst: fatal blossom",
+  "c2_burst": "C2 burst",
+  "c2_blossoms": "C2 blossoms"
+ },
+ "constellations": {
+  "c5_target": "burst",
+  "c3_target": "skill"
+ },
+ "passives": {},
+ "script": {
+  "role": "support",
+  "rank": 4,
+  "turn": ["burst", "skill"],
+  "actions": {
+   "skill": {
+    "ability": "skill",
+    "s": 0.55,
+    "cd": 4,
+    "do": [
+     {"hit": "e_skill_dmg", "at": 0.417},
+     {"open": "field", "s": 30, "at": 0.417},
+     {"open": "construct", "s": 30, "at": 0.417},
+     {"open": "c1", "s": 20, "at": 0.417, "cons": 1},
+     {"open": "solar", "s": 20, "at": 0.417}
+    ]
+   },
+   "burst": {
+    "ability": "burst",
+    "s": 1.6,
+    "do": [
+     {"hit": "q_burst_dmg", "at": 1.25, "u": 1, "plus": [["c2_burst", "stack", 2]]},
+     {"hit": "q_fatal_blossom_dmg", "at": 2.417, "every": 0.083, "times": 7, "icd": "q", "plus": [["c2_burst", "stack", 2]], "if": "field"},
+     {"open": "a4", "s": 10, "at": 1.25},
+     {"clear": "stack", "at": 3.2}
+    ]
+   },
+   "normal": {
+    "s": 2.733,
+    "do": [
+     {"hit": "na_1", "at": 0.2, "el": "phys"},
+     {"hit": "na_2", "at": 0.417, "el": "phys"},
+     {"hit": "na_3", "at": 0.883, "el": "phys"},
+     {"hit": "na_4", "at": 1.417, "el": "phys"},
+     {"hit": "na_5", "at": 2.15, "el": "phys"}
+    ]
+   }
+  },
+  "on": [
+   {
+    "on": "hit",
+    "by": "party",
+    "if": "field",
+    "icd": 2.0,
+    "do": [
+     {"hit": "e_transient_blossom_dmg", "at": 0.033, "icd": "e", "u": 1},
+     {"particles": 1, "at": 0.033, "if": "!pcd"},
+     {"open": "pcd", "s": 0.99, "at": 0.05},
+     {"energy": 1.2, "at": 0.033, "cons": 1},
+     {"count": "stack", "at": 0.033, "max": 4, "cons": 2}
+    ]
+   },
+   {
+    "on": "hit",
+    "by": "others",
+    "if": ["stack>=4", "offfield"],
+    "icd": 2.0,
+    "cons": 2,
+    "do": [{"hit": "c2_blossoms", "at": 0.083}, {"clear": "stack", "at": 0.1}]
+   },
+   {"on": "reaction", "by": "party", "reactions": ["crystallize"], "cons": 6, "do": [{"open": "shard", "s": 15, "at": 0.0}]}
+  ],
+  "buffs": [
+   {"stat": "dmg", "value": {"of": "def", "x": 4e-05, "cap": 0.12}, "to": "party", "while": ["solar", "hexerei"]},
+   {"stat": "dmg", "value": 0.25, "to": "self", "labels": ["Skill: transient blossom"], "when": "second_half"},
+   {"stat": "em", "value": 125, "to": "party", "while": "a4"},
+   {"stat": "def_pct", "value": 0.5, "to": "self", "while": "c1", "cons": 1},
+   {"stat": "dmg", "value": 0.3, "to": "active", "hits": ["plunge"], "while": "field", "cons": 4},
+   {"stat": "dmg", "value": 0.17, "to": "active", "while": ["field", "shard"], "cons": 6}
+  ]
+ }
+}

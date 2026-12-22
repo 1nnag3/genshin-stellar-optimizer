@@ -1,0 +1,102 @@
+{
+ "name": "Traveler Geo",
+ "element": "geo",
+ "weapon_type": "sword",
+ "rarity": 5,
+ "region": "Traveler",
+ "good_key": "TravelerGeo",
+ "source": "Stats, multipliers and passives: in-game text on https://gi.gachabase.net/characters/10000007 (read 2026-12-21). Frames, gauges, application sequences and particles: gcsim measurements, https://github.com/genshinsim/gcsim/tree/main/internal/characters/traveler_common_geo",
+ "confidence": "community",
+ "confidence_note": "All four shockwaves are assumed to hit. C2 explodes the old meteorite when the next one lands. Normal Attack timing is assumed (0.4 s per hit): no measurement was found in a readable form.",
+ "base": {
+  "hp": 10875,
+  "atk": 212,
+  "def": 683
+ },
+ "ascension": {
+  "stat": "atk_pct",
+  "value": 0.24
+ },
+ "energy_cost": 60,
+ "burst_cd": 15.0,
+ "gear": {
+  "weapon": "Favonius Sword",
+  "set": "NO",
+  "sands": "atk_pct",
+  "goblet": "elemental",
+  "circlet": "cr",
+  "scales": "atk"
+ },
+ "talents_lv10": {
+  "na_1": 0.8789,
+  "na_2": 0.8585,
+  "na_3": 1.0472,
+  "na_4": 1.1526,
+  "na_5": 1.3991,
+  "e_skill_dmg": 4.464,
+  "q_dmg_per_shockwave": 2.664
+ },
+ "talent_group": {
+  "na_1": "na",
+  "na_2": "na",
+  "na_3": "na",
+  "na_4": "na",
+  "na_5": "na",
+  "e_skill_dmg": "skill",
+  "q_dmg_per_shockwave": "burst"
+ },
+ "labels": {
+  "na_1": "Normal 1",
+  "na_2": "Normal 2",
+  "na_3": "Normal 3",
+  "na_4": "Normal 4",
+  "na_5": "Normal 5",
+  "e_skill_dmg": "Skill",
+  "q_dmg_per_shockwave": "Burst: dmg per shockwave"
+ },
+ "constellations": {
+  "c3_target": "burst",
+  "c5_target": "skill"
+ },
+ "passives": {},
+ "script": {
+  "free_cons": 6,
+  "role": "support",
+  "rank": 5,
+  "turn": ["burst", "skill"],
+  "actions": {
+   "skill": {
+    "ability": "skill",
+    "s": 0.9,
+    "cd": 6,
+    "do": [
+     {"hit": "e_skill_dmg", "at": 0.483, "u": 2},
+     {"particles": 3.33, "at": 0.483},
+     {"hit": "e_skill_dmg", "at": 0.583, "u": 2, "cons": 2, "if": "construct", "label": "Rockcore Meltdown"},
+     {"open": "construct", "s": 30, "at": 0.483}
+    ]
+   },
+   "burst": {
+    "ability": "burst",
+    "s": 1.067,
+    "do": [
+     {"hit": "q_dmg_per_shockwave", "at": 1.1, "every": 0.25, "times": 4, "u": 1, "icd": "q", "snap": true},
+     {"energy": 5, "at": 1.1, "every": 0.25, "times": 4, "cons": 4},
+     {"open": "wall", "s": 15, "at": 1.1, "cons": 1, "below": 6},
+     {"open": "wall", "s": 20, "at": 1.1, "cons": 6}
+    ]
+   },
+   "normal": {
+    "s": 2.0,
+    "do": [
+     {"hit": "na_1", "at": 0.233, "el": "phys"},
+     {"hit": "na_2", "at": 0.633, "el": "phys"},
+     {"hit": "na_3", "at": 1.033, "el": "phys"},
+     {"hit": "na_4", "at": 1.433, "el": "phys"},
+     {"hit": "na_5", "at": 1.833, "el": "phys"}
+    ]
+   }
+  },
+  "buffs": [{"stat": "cr", "value": 0.1, "to": "active", "while": "wall", "cons": 1}]
+ }
+}

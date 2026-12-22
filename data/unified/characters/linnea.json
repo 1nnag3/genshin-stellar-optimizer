@@ -1,0 +1,136 @@
+{
+ "name": "Linnea",
+ "element": "geo",
+ "weapon_type": "bow",
+ "rarity": 5,
+ "region": "Nod-Krai",
+ "source": "Stats, multipliers and passives: in-game text on https://gi.gachabase.net/characters/10000130 (read 2026-12-21). Frames, gauges, application sequences and particles: gcsim measurements, https://github.com/genshinsim/gcsim/tree/main/internal/characters/linnea",
+ "confidence": "community",
+ "confidence_note": "Taps the Skill once, so Lumi stays in Super Power Form: two Pummelers, then the Hammer if there is a Moondrift. The Ultimate form is left out. Her Elemental Mastery bonus is given to whoever is on field.",
+ "base": {
+  "hp": 9895,
+  "atk": 144,
+  "def": 907
+ },
+ "ascension": {
+  "stat": "cr",
+  "value": 0.192
+ },
+ "energy_cost": 60,
+ "burst_cd": 15.0,
+ "signature": "Golden Frostbound Oath",
+ "gear": {
+  "weapon": "Favonius Warbow",
+  "set": "SMS",
+  "sands": "def_pct",
+  "goblet": "elemental",
+  "circlet": "cr",
+  "scales": "def"
+ },
+ "talents_lv10": {
+  "na_1": 1.166217,
+  "na_2": 1.011143,
+  "na_3": 1.61364,
+  "e_lumi_pound_pound_pummeler_dmg": 1.728,
+  "e_lumi_heavy_overdrive_hammer_dmg": 1.8
+ },
+ "talent_group": {
+  "na_1": "na",
+  "na_2": "na",
+  "na_3": "na",
+  "e_lumi_pound_pound_pummeler_dmg": "skill",
+  "e_lumi_heavy_overdrive_hammer_dmg": "skill"
+ },
+ "talent_stat": {
+  "e_lumi_pound_pound_pummeler_dmg": "def",
+  "e_lumi_heavy_overdrive_hammer_dmg": "def"
+ },
+ "labels": {
+  "na_1": "Normal 1",
+  "na_2": "Normal 2",
+  "na_3": "Normal 3",
+  "e_lumi_pound_pound_pummeler_dmg": "Skill: lumi pound pound pummeler",
+  "e_lumi_heavy_overdrive_hammer_dmg": "Skill: lumi heavy overdrive hammer"
+ },
+ "constellations": {
+  "c5_target": "burst",
+  "c3_target": "skill"
+ },
+ "passives": {},
+ "script": {
+  "protects": true,
+  "role": "support",
+  "rank": 3,
+  "lunar": ["crystallize"],
+  "moonsign": true,
+  "turn": ["skill", "burst"],
+  "actions": {
+   "skill": {
+    "ability": "skill",
+    "s": 0.25,
+    "cd": 18,
+    "do": [
+     {"hit": "e_lumi_pound_pound_pummeler_dmg", "at": 2.833, "every": 4.566666666666666, "times": 5, "icd": "e", "renew": true},
+     {"hit": "e_lumi_pound_pound_pummeler_dmg", "at": 3.183, "every": 4.566666666666666, "times": 5, "icd": "e", "renew": true},
+     {"hit": "e_lumi_pound_pound_pummeler_dmg", "at": 3.867, "every": 4.566666666666666, "times": 5, "icd": "e", "renew": true},
+     {"hit": "e_lumi_pound_pound_pummeler_dmg", "at": 4.217, "every": 4.566666666666666, "times": 5, "icd": "e", "renew": true},
+     {
+      "hit": "e_lumi_heavy_overdrive_hammer_dmg",
+      "at": 5.9,
+      "every": 4.566666666666666,
+      "times": 5,
+      "lunar": "crystallize",
+      "group": "skill",
+      "if": "team:moondrift",
+      "renew": true
+     },
+     {"harmony": 1, "at": 5.917, "every": 4.566666666666666, "times": 5, "if": ["team:moondrift", "ascendant"], "cons": 2, "renew": true},
+     {
+      "hit": "e_lumi_pound_pound_pummeler_dmg",
+      "at": 5.9,
+      "every": 4.566666666666666,
+      "times": 5,
+      "icd": "e",
+      "n": 2,
+      "gap": 0.35,
+      "if": "!team:moondrift",
+      "renew": true
+     },
+     {"particles": 3, "at": 2.833, "every": 9.13, "times": 3, "renew": true},
+     {"open": "lumi", "s": 25, "at": 0.8},
+     {"open": "cat", "s": 10, "at": 0.5, "cons": 1}
+    ]
+   },
+   "burst": {"ability": "burst", "s": 2.45, "do": [{"heal": 1, "at": 1.533}, {"heal": 1, "at": 2.533, "every": 0.983, "times": 12}]},
+   "normal": {"s": 1.567, "do": [{"hit": "na_1", "at": 0.25, "el": "phys"}, {"hit": "na_2", "at": 0.55, "el": "phys"}, {"hit": "na_3", "at": 1.567, "el": "phys"}]}
+  },
+  "on": [
+   {
+    "on": "harmony",
+    "by": "party",
+    "do": [{"open": "cat", "s": 10, "at": 0.0, "cons": 1}, {"open": "c2", "s": 8, "at": 0.0, "cons": 2}, {"open": "c4", "s": 5, "at": 0.0, "cons": 4}]
+   }
+  ],
+  "buffs": [
+   {"stat": "lunar_base", "value": {"of": "def", "x": 7e-05, "cap": 0.14}, "to": "party", "reactions": ["lunar_crystallize"]},
+   {"stat": "res", "value": 0.15, "to": "self", "el": "geo", "while": "lumi"},
+   {"stat": "res", "value": 0.15, "to": "self", "el": "geo", "while": ["lumi", "ascendant"]},
+   {"stat": "em", "value": {"of": "def", "x": 0.05}, "to": "active", "while": "lumi"},
+   {
+    "stat": "reaction_add",
+    "value": {"of": "def", "x": 0.75},
+    "to": "party",
+    "reactions": ["lunar_crystallize"],
+    "while": "cat",
+    "uses": 6,
+    "cons": 1,
+    "below": 6
+   },
+   {"stat": "reaction_add", "value": {"of": "def", "x": 1.125}, "to": "party", "reactions": ["lunar_crystallize"], "while": "cat", "uses": 9, "cons": 6},
+   {"stat": "cd", "value": 0.4, "to": ["hydro", "geo"], "while": "c2", "cons": 2},
+   {"stat": "def_pct", "value": 0.25, "to": "self", "while": "c4", "cons": 4},
+   {"stat": "def_pct", "value": 0.25, "to": "active", "while": ["c4", "offfield"], "cons": 4},
+   {"stat": "lunar_elev", "value": 0.25, "to": "party", "reactions": ["lunar_crystallize"], "while": "ascendant", "cons": 6}
+  ]
+ }
+}

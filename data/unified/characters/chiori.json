@@ -1,0 +1,152 @@
+{
+ "name": "Chiori",
+ "element": "geo",
+ "weapon_type": "sword",
+ "rarity": 5,
+ "region": "Inazuma",
+ "source": "Stats, multipliers and passives: in-game text on https://gi.gachabase.net/characters/10000094 (read 2026-12-21). Frames, gauges, application sequences and particles: gcsim measurements, https://github.com/genshinsim/gcsim/tree/main/internal/characters/chiori",
+ "confidence": "community",
+ "confidence_note": "She taps the Skill twice and leaves. The second doll needs a Geo Construct from a teammate, or another Geo member at C1. Particles per doll hit are assumed to be one.",
+ "base": {
+  "hp": 11438,
+  "atk": 323,
+  "def": 953
+ },
+ "ascension": {
+  "stat": "cr",
+  "value": 0.192
+ },
+ "energy_cost": 50,
+ "burst_cd": 13.5,
+ "signature": "Uraku Misugiri",
+ "gear": {
+  "weapon": "Favonius Sword",
+  "set": "HOD",
+  "sands": "def_pct",
+  "goblet": "elemental",
+  "circlet": "cr",
+  "scales": "def"
+ },
+ "talents_lv10": {
+  "na_1": 0.976718,
+  "na_2": 0.925786,
+  "na_3a": 0.601256,
+  "na_3b": 0.601256,
+  "na_4": 1.484984,
+  "e_tamoto_dmga": 1.47744,
+  "e_tamoto_dmgb": 1.8468,
+  "e_upward_sweep_attack_dmga": 2.68704,
+  "e_upward_sweep_attack_dmgb": 3.3588,
+  "q_skill_dmga": 4.61376,
+  "q_skill_dmgb": 5.7672
+ },
+ "talent_group": {
+  "na_1": "na",
+  "na_2": "na",
+  "na_3a": "na",
+  "na_3b": "na",
+  "na_4": "na",
+  "e_tamoto_dmga": "skill",
+  "e_tamoto_dmgb": "skill",
+  "e_upward_sweep_attack_dmga": "skill",
+  "e_upward_sweep_attack_dmgb": "skill",
+  "q_skill_dmga": "burst",
+  "q_skill_dmgb": "burst"
+ },
+ "talent_stat": {
+  "e_tamoto_dmgb": "def",
+  "e_upward_sweep_attack_dmgb": "def",
+  "q_skill_dmgb": "def"
+ },
+ "labels": {
+  "na_1": "Normal 1",
+  "na_2": "Normal 2",
+  "na_3a": "Normal 3 (a)",
+  "na_3b": "Normal 3 (b)",
+  "na_4": "Normal 4",
+  "e_tamoto_dmga": "Skill: tamoto (a)",
+  "e_tamoto_dmgb": "Skill: tamoto (b)",
+  "e_upward_sweep_attack_dmga": "Skill: upward sweep attack (a)",
+  "e_upward_sweep_attack_dmgb": "Skill: upward sweep attack (b)",
+  "q_skill_dmga": "Burst (a)",
+  "q_skill_dmgb": "Burst (b)"
+ },
+ "constellations": {
+  "c5_target": "burst",
+  "c3_target": "skill"
+ },
+ "passives": {},
+ "script": {
+  "role": "support",
+  "rank": 5,
+  "turn": ["burst", "skill"],
+  "actions": {
+   "skill": {
+    "ability": "skill",
+    "s": 0.633,
+    "cd": 16,
+    "cd_cons": [{"cons": 6, "cd": 4}],
+    "do": [
+     {"hit": ["e_upward_sweep_attack_dmga", "e_upward_sweep_attack_dmgb"], "at": 0.35, "icd": "e"},
+     {"hit": ["e_tamoto_dmga", "e_tamoto_dmgb"], "at": 1.033, "every": 3.6, "times": 5, "icd": "e"},
+     {"hit": ["e_tamoto_dmga", "e_tamoto_dmgb"], "at": 1.633, "every": 3.6, "times": 5, "icd": "e", "if": "any:construct", "below": 1, "renew": true},
+     {
+      "hit": ["e_tamoto_dmga", "e_tamoto_dmgb"],
+      "at": 1.633,
+      "every": 3.6,
+      "times": 5,
+      "icd": "e",
+      "if": ["any:construct", "geo<2"],
+      "cons": 1,
+      "renew": true
+     },
+     {"hit": ["e_tamoto_dmga", "e_tamoto_dmgb"], "at": 1.633, "every": 3.6, "times": 5, "icd": "e", "if": "geo>=2", "cons": 1, "renew": true},
+     {"particles": 1, "at": 1.033, "every": 3.6, "times": 5},
+     {"open": "a4", "s": 20, "at": 0.35, "cons": 1, "if": "geo>=2"},
+     {"open": "a4", "s": 20, "at": 0.35, "if": "any:construct"},
+     {"clear": "sweeps", "at": 0.5},
+     {"open": "seize", "s": 8, "at": 0.633},
+     {"clear": "kinu", "at": 0.5},
+     {"open": "c4", "s": 8, "at": 0.633, "cons": 4}
+    ]
+   },
+   "burst": {
+    "ability": "burst",
+    "s": 1.667,
+    "do": [
+     {"hit": ["q_skill_dmga", "q_skill_dmgb"], "at": 1.533, "u": 2},
+     {"hit": ["e_tamoto_dmga", "e_tamoto_dmgb"], "at": 4.833, "every": 3.0, "times": 3, "x": 1.7, "icd": "e", "cons": 2, "label": "Kinu"}
+    ]
+   },
+   "normal": {
+    "s": 2.35,
+    "do": [
+     {"hit": "na_1", "at": 0.283, "el": "phys"},
+     {"hit": "na_2", "at": 0.583, "el": "phys"},
+     {"hit": "na_3a", "at": 1.083, "el": "phys"},
+     {"hit": "na_3b", "at": 1.217, "el": "phys"},
+     {"hit": "na_4", "at": 1.983, "el": "phys"}
+    ]
+   }
+  },
+  "on": [
+   {
+    "on": "na",
+    "if": ["seize", "sweeps<2"],
+    "icd": 2.0,
+    "do": [{"hit": ["e_upward_sweep_attack_dmga", "e_upward_sweep_attack_dmgb"], "at": 0.083, "icd": "e"}, {"count": "sweeps", "at": 0.0}]
+   },
+   {
+    "on": "na",
+    "if": ["c4", "kinu<3"],
+    "icd": 1.0,
+    "cons": 4,
+    "do": [{"hit": ["e_tamoto_dmga", "e_tamoto_dmgb"], "at": 0.667, "x": 1.7, "icd": "e", "label": "Kinu"}, {"count": "kinu", "at": 0.0}]
+   }
+  ],
+  "buffs": [
+   {"stat": "dmg", "value": 0.2, "to": "self", "el": "geo", "while": "a4"},
+   {"stat": "add", "value": {"of": "def", "x": 2.35}, "to": "self", "hits": ["normal"], "cons": 6}
+  ]
+ }
+}

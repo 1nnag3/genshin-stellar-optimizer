@@ -1,0 +1,224 @@
+{
+ "name": "Illuga",
+ "element": "geo",
+ "weapon_type": "polearm",
+ "rarity": 4,
+ "region": "Nod-Krai",
+ "source": "Stats, multipliers and passives: in-game text on https://gi.gachabase.net/characters/10000127 (read 2026-12-21). Frames, gauges, application sequences and particles: gcsim measurements, https://github.com/genshinsim/gcsim/tree/main/internal/characters/illuga",
+ "confidence": "community",
+ "confidence_note": "A Moondrift or a Geo construct gives him the full 15 extra stacks. Ordinary and Lunar Geo hits each count their own stacks. C1 is counted once per Skill.",
+ "base": {
+  "hp": 11962,
+  "atk": 191,
+  "def": 814
+ },
+ "ascension": {
+  "stat": "em",
+  "value": 96
+ },
+ "energy_cost": 60,
+ "burst_cd": 15.0,
+ "gear": {
+  "weapon": "Favonius Lance",
+  "set": "SMS",
+  "sands": "em",
+  "goblet": "em",
+  "circlet": "em",
+  "scales": "em"
+ },
+ "talents_lv10": {
+  "na_1": 0.936309,
+  "na_2": 0.959225,
+  "na_3a": 0.62135,
+  "na_3b": 0.62135,
+  "na_4": 1.507832,
+  "e_dmga": 8.68608,
+  "e_dmgb": 4.34304,
+  "q_skill_dmga": 14.8896,
+  "q_skill_dmgb": 7.4448,
+  "c2_a": 4.0,
+  "c2_b": 2.0
+ },
+ "talent_group": {
+  "na_1": "na",
+  "na_2": "na",
+  "na_3a": "na",
+  "na_3b": "na",
+  "na_4": "na",
+  "e_dmga": "skill",
+  "e_dmgb": "skill",
+  "q_skill_dmga": "burst",
+  "q_skill_dmgb": "burst",
+  "c2_a": "none",
+  "c2_b": "none"
+ },
+ "talent_stat": {
+  "e_dmga": "em",
+  "e_dmgb": "def",
+  "q_skill_dmga": "em",
+  "q_skill_dmgb": "def",
+  "c2_a": "em",
+  "c2_b": "def"
+ },
+ "labels": {
+  "na_1": "Normal 1",
+  "na_2": "Normal 2",
+  "na_3a": "Normal 3 (a)",
+  "na_3b": "Normal 3 (b)",
+  "na_4": "Normal 4",
+  "e_dmga": "Skill: dmga",
+  "e_dmgb": "Skill: dmgb",
+  "q_skill_dmga": "Burst (a)",
+  "q_skill_dmgb": "Burst (b)",
+  "c2_a": "C2 a",
+  "c2_b": "C2 b"
+ },
+ "constellations": {
+  "c3_target": "burst",
+  "c5_target": "skill"
+ },
+ "passives": {},
+ "script": {
+  "free_cons": 6,
+  "role": "support",
+  "rank": 3,
+  "moonsign": true,
+  "turn": ["skill", "burst"],
+  "actions": {
+   "skill": {
+    "ability": "skill",
+    "s": 0.633,
+    "cd": 15,
+    "do": [
+     {"hit": ["e_dmga", "e_dmgb"], "at": 0.45},
+     {"particles": 4.5, "at": 0.45},
+     {"open": "oath", "s": 20, "at": 0.45},
+     {"energy": 12, "at": 0.45, "cons": 1}
+    ]
+   },
+   "burst": {
+    "ability": "burst",
+    "s": 1.083,
+    "do": [
+     {"hit": ["q_skill_dmga", "q_skill_dmgb"], "at": 0.8},
+     {"open": "oath", "s": 20, "at": 0.8},
+     {"clear": "spent", "at": 0.8},
+     {"open": "song36", "s": 20, "at": 0.8, "if": "team:moondrift"},
+     {"open": "song36", "s": 20, "at": 0.8, "if": ["!team:moondrift", "any:construct"]},
+     {"open": "song", "s": 20, "at": 0.8, "if": ["!team:moondrift", "!any:construct"]},
+     {"open": "lamp", "s": 20, "at": 0.8}
+    ]
+   },
+   "aedon": {"s": 0.0, "do": [{"count": "spent", "at": 0.0, "add": -7}, {"hit": ["c2_a", "c2_b"], "at": 0.833, "group": "burst"}]},
+   "normal": {
+    "s": 2.433,
+    "do": [
+     {"hit": "na_1", "at": 0.217, "el": "phys"},
+     {"hit": "na_2", "at": 0.5, "el": "phys"},
+     {"hit": "na_3a", "at": 0.917, "el": "phys"},
+     {"hit": "na_3b", "at": 1.117, "el": "phys"},
+     {"hit": "na_4", "at": 2.05, "el": "phys"}
+    ]
+   }
+  },
+  "on": [
+   {
+    "on": "hit",
+    "by": "active",
+    "els": ["geo"],
+    "if": "lamp",
+    "cons": 2,
+    "do": [{"count": "spent", "at": 0.0, "max": 36}, {"do": "aedon", "at": 0.01, "if": "spent>=7"}]
+   }
+  ],
+  "buffs": [
+   {"stat": "cr", "value": 0.05, "to": "others", "el": "geo", "while": "oath", "below": 6},
+   {"stat": "cd", "value": 0.1, "to": "others", "el": "geo", "while": "oath", "below": 6},
+   {"stat": "cr", "value": 0.1, "to": "others", "el": "geo", "while": "oath", "cons": 6},
+   {"stat": "cd", "value": 0.3, "to": "others", "el": "geo", "while": "oath", "cons": 6},
+   {"stat": "em", "value": 50, "to": "others", "while": ["oath", "ascendant"], "below": 6},
+   {"stat": "em", "value": 80, "to": "others", "while": ["oath", "ascendant"], "cons": 6},
+   {"stat": "def_flat", "value": 200, "to": "active", "while": "lamp", "cons": 4},
+   {
+    "stat": "add",
+    "value": {"of": "em", "x": 0.6048},
+    "to": "active",
+    "el": "geo",
+    "hits": ["normal", "charged", "plunge", "skill", "burst"],
+    "while": "song",
+    "uses": 21,
+    "group": "burst"
+   },
+   {
+    "stat": "add",
+    "value": {"of": "em", "x": 1.0},
+    "to": "active",
+    "el": "geo",
+    "hits": ["normal", "charged", "plunge", "skill", "burst"],
+    "while": "song",
+    "uses": 21,
+    "count": ["hydro", "geo"],
+    "tiers": [0, 0.07, 0.14, 0.24]
+   },
+   {
+    "stat": "reaction_add",
+    "value": {"of": "em", "x": 4.06656},
+    "to": "active",
+    "reactions": ["lunar_crystallize"],
+    "while": "song",
+    "uses": 21,
+    "group": "burst"
+   },
+   {
+    "stat": "reaction_add",
+    "value": {"of": "em", "x": 1.0},
+    "to": "active",
+    "reactions": ["lunar_crystallize"],
+    "while": "song",
+    "uses": 21,
+    "count": ["hydro", "geo"],
+    "tiers": [0, 0.48, 0.96, 1.6]
+   },
+   {
+    "stat": "add",
+    "value": {"of": "em", "x": 0.6048},
+    "to": "active",
+    "el": "geo",
+    "hits": ["normal", "charged", "plunge", "skill", "burst"],
+    "while": "song36",
+    "uses": 36,
+    "group": "burst"
+   },
+   {
+    "stat": "add",
+    "value": {"of": "em", "x": 1.0},
+    "to": "active",
+    "el": "geo",
+    "hits": ["normal", "charged", "plunge", "skill", "burst"],
+    "while": "song36",
+    "uses": 36,
+    "count": ["hydro", "geo"],
+    "tiers": [0, 0.07, 0.14, 0.24]
+   },
+   {
+    "stat": "reaction_add",
+    "value": {"of": "em", "x": 4.06656},
+    "to": "active",
+    "reactions": ["lunar_crystallize"],
+    "while": "song36",
+    "uses": 36,
+    "group": "burst"
+   },
+   {
+    "stat": "reaction_add",
+    "value": {"of": "em", "x": 1.0},
+    "to": "active",
+    "reactions": ["lunar_crystallize"],
+    "while": "song36",
+    "uses": 36,
+    "count": ["hydro", "geo"],
+    "tiers": [0, 0.48, 0.96, 1.6]
+   }
+  ]
+ }
+}
