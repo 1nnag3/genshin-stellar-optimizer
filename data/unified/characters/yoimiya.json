@@ -1,0 +1,127 @@
+{
+ "name": "Yoimiya",
+ "element": "pyro",
+ "weapon_type": "bow",
+ "rarity": 5,
+ "region": "Inazuma",
+ "source": "Stats, multipliers and passives: in-game text on https://gi.gachabase.net/characters/10000049 (read 2026-12-21). Frames, gauges, application sequences and particles: gcsim measurements, https://github.com/genshinsim/gcsim/tree/main/internal/characters/yoimiya",
+ "confidence": "community",
+ "confidence_note": "The Burst goes first, so its ATK bonus for teammates is the base 10%. C6 is its average of half an extra arrow. C2 assumes one CRIT every 6 s. The Skill share of her arrows does not grow with C3.",
+ "base": {
+  "hp": 10164,
+  "atk": 323,
+  "def": 615
+ },
+ "ascension": {
+  "stat": "cr",
+  "value": 0.192
+ },
+ "energy_cost": 60,
+ "burst_cd": 15.0,
+ "signature": "Thundering Pulse",
+ "gear": {
+  "weapon": "Favonius Warbow",
+  "set": "SR",
+  "sands": "atk_pct",
+  "goblet": "elemental",
+  "circlet": "cr",
+  "scales": "atk"
+ },
+ "talents_lv10": {
+  "na_1": 0.63585,
+  "na_2": 1.21989,
+  "na_3": 1.585857,
+  "na_4": 0.828175,
+  "na_5": 1.88871,
+  "q_skill_dmg": 2.2896,
+  "q_aurous_blaze_explosion_dmg": 2.196
+ },
+ "talent_group": {
+  "na_1": "na",
+  "na_2": "na",
+  "na_3": "na",
+  "na_4": "na",
+  "na_5": "na",
+  "q_skill_dmg": "burst",
+  "q_aurous_blaze_explosion_dmg": "burst"
+ },
+ "labels": {
+  "na_1": "Normal 1",
+  "na_2": "Normal 2",
+  "na_3": "Normal 3",
+  "na_4": "Normal 4",
+  "na_5": "Normal 5",
+  "q_skill_dmg": "Burst",
+  "q_aurous_blaze_explosion_dmg": "Burst: aurous blaze explosion"
+ },
+ "constellations": {
+  "c5_target": "burst",
+  "c3_target": "skill"
+ },
+ "passives": {},
+ "script": {
+  "role": "carry",
+  "rank": 2,
+  "field_s": 12.5,
+  "stay": "niwabi",
+  "carry_turn": ["burst", "skill"],
+  "turn": ["burst"],
+  "loop": ["fire"],
+  "actions": {
+   "fire": {
+    "s": 3.267,
+    "do": [
+     {"hit": "na_1", "at": 0.25, "el": "pyro", "icd": "na", "x": 1.61744},
+     {"hit": "na_1", "x": 0.48523, "el": "pyro", "icd": "na", "cons": 6, "at": 0.267},
+     {"hit": "na_1", "at": 0.4, "el": "pyro", "icd": "na", "x": 1.61744},
+     {"hit": "na_1", "x": 0.48523, "el": "pyro", "icd": "na", "cons": 6, "at": 0.417},
+     {"hit": "na_2", "at": 0.867, "el": "pyro", "icd": "na", "x": 1.61744},
+     {"hit": "na_2", "x": 0.48523, "el": "pyro", "icd": "na", "cons": 6, "at": 0.884},
+     {"hit": "na_3", "at": 1.433, "el": "pyro", "icd": "na", "x": 1.61744},
+     {"hit": "na_3", "x": 0.48523, "el": "pyro", "icd": "na", "cons": 6, "at": 1.45},
+     {"hit": "na_4", "at": 1.85, "el": "pyro", "icd": "na", "x": 1.61744},
+     {"hit": "na_4", "x": 0.48523, "el": "pyro", "icd": "na", "cons": 6, "at": 1.867},
+     {"hit": "na_4", "at": 2.1, "el": "pyro", "icd": "na", "x": 1.61744},
+     {"hit": "na_4", "x": 0.48523, "el": "pyro", "icd": "na", "cons": 6, "at": 2.117},
+     {"hit": "na_5", "at": 2.683, "el": "pyro", "icd": "na", "x": 1.61744},
+     {"hit": "na_5", "x": 0.48523, "el": "pyro", "icd": "na", "cons": 6, "at": 2.7}
+    ]
+   },
+   "skill": {"ability": "skill", "s": 0.367, "cd": 18, "do": [{"open": "niwabi", "s": 10.2, "at": 0.183}]},
+   "burst": {
+    "ability": "burst",
+    "s": 1.883,
+    "do": [
+     {"hit": "q_skill_dmg", "at": 1.25, "u": 2},
+     {"open": "blaze", "s": 10, "at": 1.25, "below": 1},
+     {"open": "blaze", "s": 14, "at": 1.25, "cons": 1},
+     {"open": "a4", "s": 15, "at": 1.25}
+    ]
+   },
+   "normal": {
+    "s": 3.267,
+    "do": [
+     {"hit": "na_1", "at": 0.25, "el": "phys"},
+     {"hit": "na_1", "at": 0.4, "el": "phys"},
+     {"hit": "na_2", "at": 0.867, "el": "phys"},
+     {"hit": "na_3", "at": 1.433, "el": "phys"},
+     {"hit": "na_4", "at": 1.85, "el": "phys"},
+     {"hit": "na_4", "at": 2.1, "el": "phys"},
+     {"hit": "na_5", "at": 2.683, "el": "phys"}
+    ]
+   }
+  },
+  "on": [
+   {"on": "hit", "by": "others", "if": "blaze", "icd": 2.0, "do": [{"hit": "q_aurous_blaze_explosion_dmg", "at": 0.083}]},
+   {"on": "hit", "by": "others", "if": "blaze", "icd": 2.0, "cons": 4, "do": [{"hasten": "skill", "by": 1.2}]},
+   {"on": "normal", "by": "self", "if": "niwabi", "icd": 2.0, "do": [{"particles": 1, "at": 0.0}]},
+   {"on": "normal", "by": "self", "if": "niwabi", "do": [{"open": "a1", "s": 3, "at": 0.0}]},
+   {"on": "hit", "by": "self", "els": ["pyro"], "cons": 2, "do": [{"open": "c2", "s": 6, "at": 0.0}]}
+  ],
+  "buffs": [
+   {"stat": "dmg", "value": 0.02, "to": "self", "el": "pyro", "while": "a1", "stacks": 10},
+   {"stat": "atk_pct", "value": 0.1, "to": "others", "while": "a4"},
+   {"stat": "dmg", "value": 0.25, "to": "self", "el": "pyro", "while": "c2", "cons": 2}
+  ]
+ }
+}

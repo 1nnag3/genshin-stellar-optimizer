@@ -1,0 +1,129 @@
+{
+ "name": "Diluc",
+ "element": "pyro",
+ "weapon_type": "claymore",
+ "rarity": 5,
+ "region": "Mondstadt",
+ "source": "Stats, multipliers and passives: in-game text on https://gi.gachabase.net/characters/10000016 (read 2026-12-21). Frames, gauges, application sequences and particles: gcsim measurements, https://github.com/genshinsim/gcsim/tree/main/internal/characters/diluc",
+ "confidence": "community",
+ "confidence_note": "His three Skill casts are woven with two Normals each. The bird is counted with three ticks and its explosion (assumed). C2 needs him to take damage and is left out, as is the C6 ATK SPD.",
+ "base": {
+  "hp": 12981,
+  "atk": 335,
+  "def": 784
+ },
+ "ascension": {
+  "stat": "cr",
+  "value": 0.192
+ },
+ "energy_cost": 40,
+ "burst_cd": 12.0,
+ "gear": {
+  "weapon": "Favonius Greatsword",
+  "set": "CW",
+  "sands": "atk_pct",
+  "goblet": "elemental",
+  "circlet": "cr",
+  "scales": "atk"
+ },
+ "talents_lv10": {
+  "na_1": 1.7731,
+  "na_2": 1.7323,
+  "na_3": 1.9533,
+  "na_4": 2.6486,
+  "e_1_hit_dmg": 1.6992,
+  "e_2_hit_dmg": 1.7568,
+  "e_3_hit_dmg": 2.3184,
+  "q_slashing_dmg": 3.672,
+  "q_dot": 1.08,
+  "q_explosion_dmg": 3.672
+ },
+ "talent_group": {
+  "na_1": "na",
+  "na_2": "na",
+  "na_3": "na",
+  "na_4": "na",
+  "e_1_hit_dmg": "skill",
+  "e_2_hit_dmg": "skill",
+  "e_3_hit_dmg": "skill",
+  "q_slashing_dmg": "burst",
+  "q_dot": "burst",
+  "q_explosion_dmg": "burst"
+ },
+ "labels": {
+  "na_1": "Normal 1",
+  "na_2": "Normal 2",
+  "na_3": "Normal 3",
+  "na_4": "Normal 4",
+  "e_1_hit_dmg": "Skill: 1 hit",
+  "e_2_hit_dmg": "Skill: 2 hit",
+  "e_3_hit_dmg": "Skill: 3 hit",
+  "q_slashing_dmg": "Burst: slashing",
+  "q_dot": "Burst: dot",
+  "q_explosion_dmg": "Burst: explosion"
+ },
+ "constellations": {
+  "c5_target": "burst",
+  "c3_target": "skill"
+ },
+ "passives": {},
+ "script": {
+  "free_cons": 0,
+  "role": "carry",
+  "rank": 1,
+  "field_s": 12.0,
+  "turn": ["burst"],
+  "loop": ["onslaught", "normal"],
+  "actions": {
+   "onslaught": {
+    "ability": "skill",
+    "cd": 10,
+    "s": 6.033,
+    "do": [
+     {"hit": "e_1_hit_dmg", "at": 0.4},
+     {"particles": 1.33, "at": 0.4},
+     {"open": "c6", "s": 1.45, "at": 0.4, "cons": 6},
+     {"hit": "na_1", "at": 0.933, "el": "phys", "infuse": [{"if": "dawn", "el": "pyro"}], "icd": "na"},
+     {"hit": "na_2", "at": 1.716, "el": "phys", "infuse": [{"if": "dawn", "el": "pyro"}], "icd": "na"},
+     {"cast": "skill", "at": 1.833},
+     {"hit": "e_2_hit_dmg", "at": 2.3},
+     {"particles": 1.33, "at": 2.3},
+     {"open": "c6", "s": 1.45, "at": 2.3, "cons": 6},
+     {"hit": "na_1", "at": 2.866, "el": "phys", "infuse": [{"if": "dawn", "el": "pyro"}], "icd": "na"},
+     {"hit": "na_2", "at": 3.649, "el": "phys", "infuse": [{"if": "dawn", "el": "pyro"}], "icd": "na"},
+     {"cast": "skill", "at": 3.766},
+     {"hit": "e_3_hit_dmg", "at": 4.533},
+     {"particles": 1.33, "at": 4.533},
+     {"open": "c6", "s": 1.45, "at": 4.533, "cons": 6},
+     {"hit": "na_1", "at": 5.133, "el": "phys", "infuse": [{"if": "dawn", "el": "pyro"}], "icd": "na"},
+     {"hit": "na_2", "at": 5.916, "el": "phys", "infuse": [{"if": "dawn", "el": "pyro"}], "icd": "na"}
+    ]
+   },
+   "normal": {
+    "s": 3.517,
+    "do": [
+     {"hit": "na_1", "at": 0.4, "el": "phys", "infuse": [{"if": "dawn", "el": "pyro"}], "icd": "na"},
+     {"hit": "na_2", "at": 1.183, "el": "phys", "infuse": [{"if": "dawn", "el": "pyro"}], "icd": "na"},
+     {"hit": "na_3", "at": 1.733, "el": "phys", "infuse": [{"if": "dawn", "el": "pyro"}], "icd": "na"},
+     {"hit": "na_4", "at": 2.683, "el": "phys", "infuse": [{"if": "dawn", "el": "pyro"}], "icd": "na"}
+    ]
+   },
+   "burst": {
+    "ability": "burst",
+    "s": 2.317,
+    "do": [
+     {"open": "dawn", "s": 12, "at": 1.617},
+     {"hit": "q_slashing_dmg", "at": 1.667},
+     {"hit": "q_dot", "at": 1.867, "every": 0.2, "times": 3, "icd": "q"},
+     {"hit": "q_explosion_dmg", "at": 2.5, "icd": "q"}
+    ]
+   }
+  },
+  "buffs": [
+   {"stat": "dmg", "value": 0.2, "to": "self", "el": "pyro", "while": "dawn"},
+   {"stat": "dmg", "value": 0.15, "to": "self", "when": "first_half", "cons": 1},
+   {"stat": "dmg", "value": 0.4, "to": "self", "labels": ["Skill: 2 hit", "Skill: 3 hit"], "cons": 4},
+   {"stat": "dmg", "value": 0.3, "to": "self", "hits": ["normal"], "while": "c6", "cons": 6}
+  ]
+ }
+}

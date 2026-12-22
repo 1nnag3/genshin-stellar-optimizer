@@ -1,0 +1,104 @@
+{
+ "name": "Xinyan",
+ "element": "pyro",
+ "weapon_type": "claymore",
+ "rarity": 4,
+ "region": "Liyue",
+ "source": "Stats, multipliers and passives: in-game text on https://gi.gachabase.net/characters/10000044 (read 2026-12-21). Frames, gauges, application sequences and particles: gcsim measurements, https://github.com/genshinsim/gcsim/tree/main/internal/characters/xinyan",
+ "confidence": "community",
+ "confidence_note": "The shield is assumed to reach its damaging level: on one boss that needs C2, or a second target. C1 ATK SPD and the C6 Charged Attack bonus are left out.",
+ "base": {
+  "hp": 11201,
+  "atk": 249,
+  "def": 799
+ },
+ "ascension": {
+  "stat": "atk_pct",
+  "value": 0.24
+ },
+ "energy_cost": 60,
+ "burst_cd": 15.0,
+ "gear": {
+  "weapon": "Favonius Greatsword",
+  "set": "NO",
+  "sands": "atk_pct",
+  "goblet": "elemental",
+  "circlet": "cr",
+  "scales": "atk"
+ },
+ "talents_lv10": {
+  "na_1": 1.513,
+  "na_2": 1.462,
+  "na_3": 1.887,
+  "na_4": 2.2899,
+  "e_swing_dmg": 3.0528,
+  "e_dot": 0.6048,
+  "q_skill_dmg": 6.1344,
+  "q_pyro_dot": 0.72
+ },
+ "talent_group": {
+  "na_1": "na",
+  "na_2": "na",
+  "na_3": "na",
+  "na_4": "na",
+  "e_swing_dmg": "skill",
+  "e_dot": "skill",
+  "q_skill_dmg": "burst",
+  "q_pyro_dot": "burst"
+ },
+ "labels": {
+  "na_1": "Normal 1",
+  "na_2": "Normal 2",
+  "na_3": "Normal 3",
+  "na_4": "Normal 4",
+  "e_swing_dmg": "Skill: swing",
+  "e_dot": "Skill: dot",
+  "q_skill_dmg": "Burst",
+  "q_pyro_dot": "Burst: pyro dot"
+ },
+ "constellations": {
+  "c5_target": "burst",
+  "c3_target": "skill"
+ },
+ "passives": {},
+ "script": {
+  "protects": true,
+  "free_cons": 6,
+  "role": "support",
+  "rank": 5,
+  "turn": ["skill", "burst"],
+  "actions": {
+   "skill": {
+    "ability": "skill",
+    "s": 0.883,
+    "cd": 18,
+    "do": [
+     {"hit": "e_swing_dmg", "at": 0.25},
+     {"particles": 4, "at": 0.25},
+     {"open": "shield", "s": 12, "at": 0.467},
+     {"open": "c4", "s": 12, "at": 0.25, "cons": 4},
+     {"hit": "e_dot", "at": 2.467, "every": 2.0, "times": 5, "icd": "e"}
+    ]
+   },
+   "burst": {
+    "ability": "burst",
+    "s": 1.433,
+    "do": [{"hit": "q_skill_dmg", "at": 0.367, "el": "phys", "label": "Burst: riff"}, {"hit": "q_pyro_dot", "at": 0.95, "every": 0.28, "times": 7, "icd": "q"}]
+   },
+   "normal": {
+    "s": 3.833,
+    "do": [
+     {"hit": "na_1", "at": 0.417, "el": "phys"},
+     {"hit": "na_2", "at": 1.0, "el": "phys"},
+     {"hit": "na_3", "at": 1.983, "el": "phys"},
+     {"hit": "na_4", "at": 2.85, "el": "phys"}
+    ]
+   }
+  },
+  "buffs": [
+   {"stat": "dmg", "value": 0.15, "to": "active", "el": "phys", "while": "shield"},
+   {"stat": "cr", "value": 1.0, "to": "self", "labels": ["Burst: riff"], "cons": 2},
+   {"stat": "res", "value": 0.15, "to": "self", "el": "phys", "while": "c4", "cons": 4}
+  ]
+ }
+}

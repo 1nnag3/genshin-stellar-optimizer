@@ -1,0 +1,141 @@
+{
+ "name": "Klee",
+ "element": "pyro",
+ "weapon_type": "catalyst",
+ "rarity": 5,
+ "region": "Mondstadt",
+ "source": "Stats, multipliers and passives: in-game text on https://gi.gachabase.net/characters/10000029 (read 2026-12-21). Frames, gauges, application sequences and particles: gcsim measurements, https://github.com/genshinsim/gcsim/tree/main/internal/characters/klee",
+ "confidence": "community",
+ "confidence_note": "Explosive Sparks use their average chance (half a spark per Normal). Two of the eight mines are counted, and A4 assumes 60% CRIT Rate. Four of the four to five hits of each Burst wave are counted. C1 is assumed to trigger every 3 s. Her Hexerei bonus counts the Boom Badges, not the extra Sparks of C6.",
+ "base": {
+  "hp": 10287,
+  "atk": 311,
+  "def": 615
+ },
+ "ascension": {
+  "stat": "elemental",
+  "value": 0.288
+ },
+ "energy_cost": 60,
+ "burst_cd": 15.0,
+ "gear": {
+  "weapon": "Favonius Codex",
+  "set": "CW",
+  "sands": "atk_pct",
+  "goblet": "elemental",
+  "circlet": "cr",
+  "scales": "atk"
+ },
+ "talents_lv10": {
+  "na_1": 1.29888,
+  "na_2": 1.1232,
+  "na_3": 1.61856,
+  "ca": 2.83248,
+  "e_jumpy_dumpty_dmg": 1.7136,
+  "e_mine_dmg": 0.5904,
+  "q_sparks_n_splash_dmg": 0.76752,
+  "c1_sparks": 0.921024,
+  "c4_explosion": 11.1
+ },
+ "talent_group": {
+  "na_1": "na",
+  "na_2": "na",
+  "na_3": "na",
+  "ca": "na",
+  "e_jumpy_dumpty_dmg": "skill",
+  "e_mine_dmg": "skill",
+  "q_sparks_n_splash_dmg": "burst",
+  "c1_sparks": "burst",
+  "c4_explosion": "burst"
+ },
+ "labels": {
+  "na_1": "Normal 1",
+  "na_2": "Normal 2",
+  "na_3": "Normal 3",
+  "ca": "Charged Attack",
+  "e_jumpy_dumpty_dmg": "Skill: jumpy dumpty",
+  "e_mine_dmg": "Skill: mine",
+  "q_sparks_n_splash_dmg": "Burst: sparks n splash",
+  "c1_sparks": "C1 sparks",
+  "c4_explosion": "C4 explosion"
+ },
+ "constellations": {
+  "c5_target": "burst",
+  "c3_target": "skill"
+ },
+ "passives": {},
+ "script": {
+  "role": "carry",
+  "rank": 1,
+  "field_s": 13.0,
+  "carry_turn": ["skill", "burst"],
+  "turn": ["skill"],
+  "loop": ["skill", "combo"],
+  "actions": {
+   "combo": {
+    "s": 1.367,
+    "do": [
+     {"hit": "na_1", "at": 0.267, "icd": "na"},
+     {"count": "spark", "at": 0.284, "add": 0.5, "max": 3},
+     {"hit": "ca", "at": 1.65, "type": "charged", "icd": "na", "dmg": 0.5, "if": "spark>=1"},
+     {"hit": "ca", "at": 1.65, "type": "charged", "icd": "na", "if": "spark<1"},
+     {"count": "spark", "add": -1, "at": 1.66, "if": "spark>=1"},
+     {"energy": 1.2, "to": "party", "at": 1.65}
+    ]
+   },
+   "skill": {
+    "ability": "skill",
+    "s": 1.1,
+    "cd": 20,
+    "charges": 2,
+    "do": [
+     {"hit": "e_jumpy_dumpty_dmg", "at": 1.183, "icd": "na", "u": 1},
+     {"hit": "e_jumpy_dumpty_dmg", "at": 1.85, "icd": "na"},
+     {"hit": "e_jumpy_dumpty_dmg", "at": 2.333, "icd": "na"},
+     {"hit": "e_mine_dmg", "at": 4.0, "n": 2, "icd": "na"},
+     {"particles": 4, "at": 2.167},
+     {"count": "spark", "at": 0.0, "add": 1, "max": 3},
+     {"count": "spark", "at": 1.833, "add": 1.5, "max": 3},
+     {"open": "c2", "s": 10, "at": 1.183, "cons": 2}
+    ]
+   },
+   "burst": {
+    "ability": "burst",
+    "s": 2.317,
+    "do": [
+     {"hit": "q_sparks_n_splash_dmg", "at": 3.1, "every": 0.2, "times": 4, "icd": "q", "snap": true, "if": "onfield"},
+     {"hit": "q_sparks_n_splash_dmg", "at": 4.9, "every": 0.2, "times": 4, "icd": "q", "snap": true, "if": "onfield"},
+     {"hit": "q_sparks_n_splash_dmg", "at": 6.683, "every": 0.2, "times": 4, "icd": "q", "snap": true, "if": "onfield"},
+     {"hit": "q_sparks_n_splash_dmg", "at": 8.383, "every": 0.2, "times": 4, "icd": "q", "snap": true, "if": "onfield"},
+     {"hit": "q_sparks_n_splash_dmg", "at": 10.167, "every": 0.2, "times": 4, "icd": "q", "snap": true, "if": "onfield"},
+     {"hit": "q_sparks_n_splash_dmg", "at": 11.967, "every": 0.2, "times": 4, "icd": "q", "snap": true, "if": "onfield"},
+     {"count": "spark", "at": 0.0, "add": 1, "max": 3},
+     {"open": "c6", "s": 25, "at": 1.667, "cons": 6},
+     {"energy": 3, "at": 4.667, "every": 3.0, "times": 3, "to": "others", "cons": 6},
+     {"hit": "c4_explosion", "at": 12.083, "cons": 4, "if": "onfield"}
+    ]
+   },
+   "normal": {"s": 2.433, "do": [{"hit": "na_1", "at": 0.267, "icd": "na"}, {"hit": "na_2", "at": 0.9, "icd": "na"}, {"hit": "na_3", "at": 1.767, "icd": "na"}]}
+  },
+  "on": [
+   {"on": "normal", "by": "self", "icd": 3.0, "cons": 1, "do": [{"hit": "c1_sparks", "at": 0.167, "icd": "q"}, {"open": "c1", "s": 12, "at": 0.167}]},
+   {"on": "normal", "by": "self", "if": "hexerei", "do": [{"open": "badge_normal", "s": 20, "at": 0.0}]},
+   {"on": "skill", "by": "self", "if": "hexerei", "do": [{"open": "badge_skill", "s": 20, "at": 0.0}]},
+   {"on": "burst", "by": "self", "if": "hexerei", "do": [{"open": "badge_burst", "s": 20, "at": 0.0}]}
+  ],
+  "buffs": [
+   {
+    "stat": "mult",
+    "value": 1.0,
+    "to": "self",
+    "hits": ["charged"],
+    "windows": ["badge_normal", "badge_skill", "badge_burst"],
+    "tiers": [0, 0.15, 0.3, 0.5]
+   },
+   {"stat": "def_shred", "value": 0.23, "to": "self", "while": "c2", "cons": 2},
+   {"stat": "atk_pct", "value": 0.6, "to": "self", "while": "c1", "cons": 1},
+   {"stat": "dmg", "value": 0.1, "to": "others", "el": "pyro", "while": "c6", "cons": 6},
+   {"stat": "dmg", "value": 0.5, "to": "self", "el": "pyro", "while": "c6", "cons": 6}
+  ]
+ }
+}

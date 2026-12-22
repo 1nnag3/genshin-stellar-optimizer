@@ -1,0 +1,108 @@
+{
+ "name": "Gaming",
+ "element": "pyro",
+ "weapon_type": "claymore",
+ "rarity": 4,
+ "region": "Liyue",
+ "source": "Stats, multipliers and passives: in-game text on https://gi.gachabase.net/characters/10000092 (read 2026-12-21). Frames, gauges, application sequences and particles: gcsim measurements, https://github.com/genshinsim/gcsim/tree/main/internal/characters/gaming",
+ "confidence": "community",
+ "confidence_note": "During his Burst, Man Chai returns about 1.5 s after each landing and resets the Skill. He is assumed to stay above half HP. C2 (overflow healing) is left out.",
+ "base": {
+  "hp": 11419,
+  "atk": 302,
+  "def": 703
+ },
+ "ascension": {
+  "stat": "atk_pct",
+  "value": 0.24
+ },
+ "energy_cost": 60,
+ "burst_cd": 15.0,
+ "gear": {
+  "weapon": "Favonius Greatsword",
+  "set": "MH",
+  "sands": "atk_pct",
+  "goblet": "elemental",
+  "circlet": "cr",
+  "scales": "atk"
+ },
+ "talents_lv10": {
+  "na_1": 1.657619,
+  "na_2": 1.562504,
+  "na_3": 2.108119,
+  "na_4": 2.529226,
+  "e_plunging_attack_charmed_cloudstrider_dmg": 4.1472,
+  "q_suanni_man_chai_smash_dmg": 6.6672
+ },
+ "talent_group": {
+  "na_1": "na",
+  "na_2": "na",
+  "na_3": "na",
+  "na_4": "na",
+  "e_plunging_attack_charmed_cloudstrider_dmg": "skill",
+  "q_suanni_man_chai_smash_dmg": "burst"
+ },
+ "labels": {
+  "na_1": "Normal 1",
+  "na_2": "Normal 2",
+  "na_3": "Normal 3",
+  "na_4": "Normal 4",
+  "e_plunging_attack_charmed_cloudstrider_dmg": "Skill: plunging attack charmed cloudstrider",
+  "q_suanni_man_chai_smash_dmg": "Burst: suanni man chai smash"
+ },
+ "constellations": {
+  "c5_target": "burst",
+  "c3_target": "skill"
+ },
+ "passives": {},
+ "script": {
+  "free_cons": 6,
+  "role": "carry",
+  "rank": 2,
+  "field_s": 13.0,
+  "heals": "self",
+  "turn": ["burst"],
+  "loop": ["skill", "n2"],
+  "actions": {
+   "n2": {"s": 1.033, "do": [{"hit": "na_1", "at": 0.417, "el": "phys"}, {"hit": "na_2", "at": 0.8, "el": "phys"}]},
+   "skill": {
+    "ability": "skill",
+    "s": 1.25,
+    "cd": 6,
+    "wait": 1.0,
+    "do": [
+     {"hit": "e_plunging_attack_charmed_cloudstrider_dmg", "at": 0.917, "type": "plunge", "group": "na", "icd": "plunge", "label": "Charmed Cloudstrider"},
+     {"particles": 2, "at": 0.917},
+     {"energy": 2, "at": 0.917, "cons": 4},
+     {"hp": -0.15, "floor": 0.1, "at": 0.92},
+     {"hp": 0.015, "at": 1.1, "every": 0.2, "times": 4},
+     {"hasten": "skill", "at": 2.45, "if": "wushou"}
+    ]
+   },
+   "burst": {
+    "ability": "burst",
+    "s": 1.05,
+    "do": [
+     {"hit": "q_suanni_man_chai_smash_dmg", "at": 1.0, "u": 2},
+     {"hp": 0.3, "at": 0.1},
+     {"open": "wushou", "s": 12, "at": 0.6},
+     {"hasten": "skill", "at": 2.7}
+    ]
+   },
+   "normal": {
+    "s": 3.8,
+    "do": [
+     {"hit": "na_1", "at": 0.417, "el": "phys"},
+     {"hit": "na_2", "at": 0.8, "el": "phys"},
+     {"hit": "na_3", "at": 1.6, "el": "phys"},
+     {"hit": "na_4", "at": 3.15, "el": "phys"}
+    ]
+   }
+  },
+  "buffs": [
+   {"stat": "dmg", "value": 0.2, "to": "self", "labels": ["Charmed Cloudstrider"]},
+   {"stat": "cr", "value": 0.2, "to": "self", "labels": ["Charmed Cloudstrider"], "cons": 6},
+   {"stat": "cd", "value": 0.4, "to": "self", "labels": ["Charmed Cloudstrider"], "cons": 6}
+  ]
+ }
+}

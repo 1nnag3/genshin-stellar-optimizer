@@ -1,0 +1,123 @@
+{
+ "name": "Dehya",
+ "element": "pyro",
+ "weapon_type": "claymore",
+ "rarity": 5,
+ "region": "Sumeru",
+ "source": "Stats, multipliers and passives: in-game text on https://gi.gachabase.net/characters/10000079 (read 2026-12-21). Frames, gauges, application sequences and particles: gcsim measurements, https://github.com/genshinsim/gcsim/tree/main/internal/characters/dehya",
+ "confidence": "community",
+ "confidence_note": "Used as an off-field support, so her Burst is defined but not cast. Seven fists and a kick are assumed for it. Moving the field with a second Skill is left out.",
+ "base": {
+  "hp": 15675,
+  "atk": 265,
+  "def": 628
+ },
+ "ascension": {
+  "stat": "hp_pct",
+  "value": 0.288
+ },
+ "energy_cost": 70,
+ "burst_cd": 18.0,
+ "signature": "Beacon of the Reed Sea",
+ "gear": {
+  "weapon": "Favonius Greatsword",
+  "set": "ToM",
+  "sands": "hp_pct",
+  "goblet": "elemental",
+  "circlet": "cr",
+  "scales": "hp"
+ },
+ "talents_lv10": {
+  "na_1": 1.22791,
+  "na_2": 1.219852,
+  "na_3": 1.514802,
+  "na_4": 1.883668,
+  "e_indomitable_flame_dmg": 2.03184,
+  "e_field_dmga": 1.0836,
+  "e_field_dmgb": 0.018576,
+  "q_flame_mane_s_fist_dmga": 1.7766,
+  "q_flame_mane_s_fist_dmgb": 0.030456,
+  "q_incineration_drive_dmga": 2.5074,
+  "q_incineration_drive_dmgb": 0.042984
+ },
+ "talent_group": {
+  "na_1": "na",
+  "na_2": "na",
+  "na_3": "na",
+  "na_4": "na",
+  "e_indomitable_flame_dmg": "skill",
+  "e_field_dmga": "skill",
+  "e_field_dmgb": "skill",
+  "q_flame_mane_s_fist_dmga": "burst",
+  "q_flame_mane_s_fist_dmgb": "burst",
+  "q_incineration_drive_dmga": "burst",
+  "q_incineration_drive_dmgb": "burst"
+ },
+ "talent_stat": {
+  "e_field_dmgb": "hp",
+  "q_flame_mane_s_fist_dmgb": "hp",
+  "q_incineration_drive_dmgb": "hp"
+ },
+ "labels": {
+  "na_1": "Normal 1",
+  "na_2": "Normal 2",
+  "na_3": "Normal 3",
+  "na_4": "Normal 4",
+  "e_indomitable_flame_dmg": "Skill: indomitable flame",
+  "e_field_dmga": "Skill: field (a)",
+  "e_field_dmgb": "Skill: field (b)",
+  "q_flame_mane_s_fist_dmga": "Burst: flame mane s fist (a)",
+  "q_flame_mane_s_fist_dmgb": "Burst: flame mane s fist (b)",
+  "q_incineration_drive_dmga": "Burst: incineration drive (a)",
+  "q_incineration_drive_dmgb": "Burst: incineration drive (b)"
+ },
+ "constellations": {
+  "c3_target": "burst",
+  "c5_target": "skill"
+ },
+ "passives": {},
+ "script": {
+  "free_cons": 0,
+  "role": "support",
+  "rank": 4,
+  "turn": ["skill"],
+  "actions": {
+   "skill": {
+    "ability": "skill",
+    "s": 0.417,
+    "cd": 20,
+    "do": [
+     {"hit": "e_indomitable_flame_dmg", "at": 0.333},
+     {"particles": 1, "at": 0.333},
+     {"open": "sanctum", "s": 12, "at": 0.35, "below": 2},
+     {"open": "sanctum", "s": 18, "at": 0.35, "cons": 2}
+    ]
+   },
+   "burst": {
+    "ability": "burst",
+    "s": 5.5,
+    "do": [
+     {"hit": ["q_flame_mane_s_fist_dmga", "q_flame_mane_s_fist_dmgb"], "at": 1.75, "every": 0.46, "times": 7, "icd": "q"},
+     {"hit": ["q_incineration_drive_dmga", "q_incineration_drive_dmgb"], "at": 5.333},
+     {"energy": 1.5, "at": 1.75, "every": 0.46, "times": 8, "cons": 4}
+    ]
+   },
+   "normal": {
+    "s": 3.217,
+    "do": [
+     {"hit": "na_1", "at": 0.367, "el": "phys"},
+     {"hit": "na_2", "at": 0.95, "el": "phys"},
+     {"hit": "na_3", "at": 1.517, "el": "phys"},
+     {"hit": "na_4", "at": 2.483, "el": "phys"}
+    ]
+   }
+  },
+  "on": [{"on": "hit", "icd": 2.5, "if": "sanctum", "do": [{"hit": ["e_field_dmga", "e_field_dmgb"], "at": 0.05}, {"particles": 1, "at": 0.05}]}],
+  "buffs": [
+   {"stat": "hp_pct", "value": 0.2, "to": "self", "cons": 1},
+   {"stat": "add", "value": {"of": "hp", "x": 0.036}, "to": "self", "hits": ["skill"], "cons": 1},
+   {"stat": "add", "value": {"of": "hp", "x": 0.06}, "to": "self", "hits": ["burst"], "cons": 1},
+   {"stat": "cr", "value": 0.1, "to": "self", "hits": ["burst"], "cons": 6}
+  ]
+ }
+}

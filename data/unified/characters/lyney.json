@@ -1,0 +1,151 @@
+{
+ "name": "Lyney",
+ "element": "pyro",
+ "weapon_type": "bow",
+ "rarity": 5,
+ "region": "Fontaine",
+ "source": "Stats, multipliers and passives: in-game text on https://gi.gachabase.net/characters/10000084 (read 2026-12-21). Frames, gauges, application sequences and particles: gcsim measurements, https://github.com/genshinsim/gcsim/tree/main/internal/characters/lyney",
+ "confidence": "community",
+ "confidence_note": "Each Prop Arrow makes the previous Hat go off, so every arrow is followed by one Pyrotechnic Strike. He pays HP for every arrow, so his team needs a healer. The Burst is ended early with the Skill timing. C2 is counted in full while he is on field. Normal Attack timing is assumed (0.4 s per hit): no measurement was found in a readable form.",
+ "base": {
+  "hp": 11021,
+  "atk": 318,
+  "def": 538
+ },
+ "ascension": {
+  "stat": "cr",
+  "value": 0.192
+ },
+ "energy_cost": 60,
+ "burst_cd": 15.0,
+ "signature": "The First Great Magic",
+ "gear": {
+  "weapon": "Favonius Warbow",
+  "set": "MH",
+  "sands": "atk_pct",
+  "goblet": "elemental",
+  "circlet": "cr",
+  "scales": "atk"
+ },
+ "talents_lv10": {
+  "na_1": 0.7667,
+  "na_2": 0.7514,
+  "na_3a": 0.5389,
+  "na_3b": 0.5389,
+  "na_4": 1.1254,
+  "prop_arrow_dmg": 3.1104,
+  "pyrotechnic_strike_dmg": 3.816,
+  "spiritbreath_thorn_dmg": 0.495936,
+  "e_skill_dmg": 3.0096,
+  "e_skill_dmg_bonus": 0.9576,
+  "q_skill_dmg": 2.772,
+  "q_explosive_firework_dmg": 7.452,
+  "a1_strike": 0.8,
+  "c6_strike": 3.0528
+ },
+ "talent_group": {
+  "na_1": "na",
+  "na_2": "na",
+  "na_3a": "na",
+  "na_3b": "na",
+  "na_4": "na",
+  "prop_arrow_dmg": "na",
+  "pyrotechnic_strike_dmg": "na",
+  "spiritbreath_thorn_dmg": "na",
+  "e_skill_dmg": "skill",
+  "e_skill_dmg_bonus": "skill",
+  "q_skill_dmg": "burst",
+  "q_explosive_firework_dmg": "burst",
+  "a1_strike": "none",
+  "c6_strike": "na"
+ },
+ "labels": {
+  "na_1": "Normal 1",
+  "na_2": "Normal 2",
+  "na_3a": "Normal 3 (a)",
+  "na_3b": "Normal 3 (b)",
+  "na_4": "Normal 4",
+  "prop_arrow_dmg": "Prop arrow",
+  "pyrotechnic_strike_dmg": "Pyrotechnic strike",
+  "spiritbreath_thorn_dmg": "Spiritbreath thorn",
+  "e_skill_dmg": "Skill",
+  "e_skill_dmg_bonus": "Skill: skill bonus",
+  "q_skill_dmg": "Burst",
+  "q_explosive_firework_dmg": "Burst: explosive firework",
+  "a1_strike": "A1 strike",
+  "c6_strike": "C6 strike"
+ },
+ "constellations": {
+  "c5_target": "burst"
+ },
+ "passives": {},
+ "script": {
+  "role": "carry",
+  "rank": 2,
+  "field_s": 12.0,
+  "heals": "self",
+  "turn": ["burst"],
+  "loop": [{"do": "skill", "if": "surplus>=3"}, "prop"],
+  "actions": {
+   "prop": {
+    "s": 1.85,
+    "do": [
+     {"hit": "prop_arrow_dmg", "at": 1.883, "type": "charged"},
+     {"hp": -0.2, "floor": 0.6, "at": 1.7},
+     {"count": "surplus", "at": 1.717, "max": 5},
+     {"hit": ["pyrotechnic_strike_dmg", "a1_strike"], "at": 3.8, "type": "charged", "icd": "hat"},
+     {"energy": 3, "at": 3.8},
+     {"hit": "c6_strike", "at": 1.967, "type": "charged", "icd": "hat", "cons": 6}
+    ]
+   },
+   "skill": {
+    "ability": "skill",
+    "s": 0.7,
+    "cd": 15,
+    "do": [
+     {"hit": "e_skill_dmg", "at": 0.3, "plus": [["e_skill_dmg_bonus", "surplus"]]},
+     {"clear": "surplus", "at": 0.35},
+     {"hp": 0.2, "at": 0.3},
+     {"particles": 5, "at": 0.3}
+    ]
+   },
+   "burst": {
+    "ability": "burst",
+    "s": 1.683,
+    "do": [
+     {"hit": "q_skill_dmg", "at": 0.5},
+     {"hit": "q_explosive_firework_dmg", "at": 1.683},
+     {"count": "surplus", "at": 1.683, "max": 5},
+     {"hit": ["pyrotechnic_strike_dmg", "a1_strike"], "at": 3.6, "type": "charged", "icd": "hat"}
+    ]
+   },
+   "normal": {
+    "s": 1.6,
+    "do": [
+     {"hit": "na_1", "at": 0.233, "el": "phys"},
+     {"hit": "na_2", "at": 0.633, "el": "phys"},
+     {"hit": "na_3a", "at": 1.033, "el": "phys"},
+     {"hit": "na_3b", "at": 1.067, "el": "phys"},
+     {"hit": "na_4", "at": 1.433, "el": "phys"}
+    ]
+   }
+  },
+  "on": [
+   {"on": "charged", "by": "self", "icd": 6.0, "do": [{"hit": "spiritbreath_thorn_dmg", "at": 0.167, "u": 0}]},
+   {"on": "charged", "by": "self", "els": ["pyro"], "cons": 4, "do": [{"open": "c4", "s": 6, "at": 0.0}]},
+   {
+    "on": "charged",
+    "by": "self",
+    "icd": 15.0,
+    "cons": 1,
+    "do": [{"hit": ["pyrotechnic_strike_dmg", "a1_strike"], "at": 1.917, "type": "charged", "icd": "hat"}, {"count": "surplus", "at": 0.0, "max": 5}]
+   }
+  ],
+  "buffs": [
+   {"stat": "dmg", "value": 0.6, "to": "self", "aura": "pyro"},
+   {"stat": "dmg", "value": 0.2, "to": "self", "aura": "pyro", "count": "pyro", "others": true, "max_count": 2},
+   {"stat": "cd", "value": 0.6, "to": "self", "while": "onfield", "cons": 2},
+   {"stat": "res", "value": 0.2, "to": "self", "el": "pyro", "while": "c4", "cons": 4}
+  ]
+ }
+}

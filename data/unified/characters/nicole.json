@@ -1,0 +1,133 @@
+{
+ "name": "Nicole",
+ "element": "pyro",
+ "weapon_type": "catalyst",
+ "rarity": 5,
+ "region": "Mondstadt",
+ "source": "Stats, multipliers and passives: in-game text on https://gi.gachabase.net/characters/10000131 (read 2026-12-21). Frames, gauges, application sequences and particles: gcsim measurements, https://github.com/genshinsim/gcsim/tree/main/internal/characters/nicole",
+ "confidence": "community",
+ "confidence_note": "The 300 extra ATK goes to whoever is on field from the start; other characters than Hexerei need three seconds in game. C2 lowers only the element of the character on field.",
+ "base": {
+  "hp": 10409,
+  "atk": 342,
+  "def": 563
+ },
+ "ascension": {
+  "stat": "atk_pct",
+  "value": 0.288
+ },
+ "energy_cost": 60,
+ "burst_cd": 15.0,
+ "signature": "Angelos' Heptades",
+ "gear": {
+  "weapon": "Favonius Codex",
+  "set": "CG",
+  "sands": "atk_pct",
+  "goblet": "atk_pct",
+  "circlet": "atk_pct",
+  "scales": "atk"
+ },
+ "talents_lv10": {
+  "na_1": 0.633226,
+  "na_2": 0.533405,
+  "na_3": 0.831384,
+  "e_skill_dmg": 2.4912,
+  "q_skill_dmg": 5.7024,
+  "q_arcane_projection_dmg": 1.8,
+  "c1_unity": 6.0
+ },
+ "talent_group": {
+  "na_1": "na",
+  "na_2": "na",
+  "na_3": "na",
+  "e_skill_dmg": "skill",
+  "q_skill_dmg": "burst",
+  "q_arcane_projection_dmg": "burst",
+  "c1_unity": "none"
+ },
+ "labels": {
+  "na_1": "Normal 1",
+  "na_2": "Normal 2",
+  "na_3": "Normal 3",
+  "e_skill_dmg": "Skill",
+  "q_skill_dmg": "Burst",
+  "q_arcane_projection_dmg": "Burst: arcane projection",
+  "c1_unity": "C1 unity"
+ },
+ "constellations": {
+  "c5_target": "burst",
+  "c3_target": "skill"
+ },
+ "passives": {},
+ "script": {
+  "protects": true,
+  "role": "support",
+  "rank": 2,
+  "turn": ["skill", "burst"],
+  "actions": {
+   "skill": {
+    "ability": "skill",
+    "s": 0.533,
+    "cd": 16,
+    "do": [
+     {"hit": "e_skill_dmg", "at": 0.15},
+     {"particles": 5, "at": 0.15},
+     {"open": "shield", "s": 20, "at": 0.15},
+     {"open": "kenosis", "s": 20, "at": 0.133},
+     {"open": "path", "s": 20, "at": 0.15, "cons": 4}
+    ]
+   },
+   "burst": {"ability": "burst", "s": 1.933, "do": [{"hit": "q_skill_dmg", "at": 1.8}, {"open": "mode", "s": 20, "at": 1.817}, {"clear": "proj", "at": 1.8}]},
+   "normal": {"s": 1.533, "do": [{"hit": "na_1", "at": 0.167, "icd": "na"}, {"hit": "na_2", "at": 0.433, "icd": "na"}, {"hit": "na_3", "at": 1.3, "icd": "na"}]}
+  },
+  "on": [
+   {
+    "on": "hit",
+    "by": "active",
+    "if": ["mode", "proj<4"],
+    "icd": 3.0,
+    "do": [{"hit": "q_arcane_projection_dmg", "at": 0.5, "label": "Arcane Projection", "as": "active", "group": "none"}, {"count": "proj", "at": 0.0}]
+   },
+   {
+    "on": "hit",
+    "by": "active",
+    "icd": 6.0,
+    "cons": 1,
+    "do": [{"hit": "c1_unity", "at": 0.5, "label": "Arcane Projection: Unity", "as": "active", "group": "none"}]
+   },
+   {
+    "on": "hit",
+    "by": "active",
+    "if": "kenosis",
+    "els": ["pyro", "hydro", "electro", "cryo", "dendro", "anemo", "geo"],
+    "icd": 0.5,
+    "do": [{"open": "theo", "s": 8, "at": 0.0}]
+   }
+  ],
+  "buffs": [
+   {"stat": "flat", "value": {"of": "atk", "x": 0.15, "cap": 600}, "to": "party", "while": "kenosis", "group": "skill"},
+   {"stat": "flat", "value": 300, "to": "active", "while": ["kenosis", "offfield"], "below": 6},
+   {"stat": "flat", "value": 300, "to": "self", "while": ["kenosis", "theo"], "below": 6},
+   {"stat": "flat", "value": 300, "to": "party", "while": "kenosis", "cons": 6},
+   {"stat": "flat", "value": 300, "to": "party", "while": "kenosis", "cons": 2},
+   {"stat": "res", "value": 0.25, "to": "self", "while": "kenosis", "by": "active", "cons": 2},
+   {
+    "stat": "add",
+    "value": {"of": "atk", "x": 3.0},
+    "to": "hexerei",
+    "labels": ["*: Arcane Projection", "*: Arcane Projection: Unity"],
+    "while": "hexerei"
+   },
+   {
+    "stat": "add",
+    "value": {"of": "atk", "x": 0.7},
+    "to": "active",
+    "hits": ["normal", "charged", "plunge", "skill", "burst"],
+    "while": ["path", "offfield"],
+    "uses": 8,
+    "cons": 4
+   },
+   {"stat": "def_ignore", "value": 0.4, "to": "party", "while": "kenosis", "cons": 6}
+  ]
+ }
+}

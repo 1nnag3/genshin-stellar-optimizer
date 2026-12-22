@@ -1,0 +1,93 @@
+{
+ "name": "Amber",
+ "element": "pyro",
+ "weapon_type": "bow",
+ "rarity": 4,
+ "region": "Mondstadt",
+ "source": "Stats, multipliers and passives: in-game text on https://gi.gachabase.net/characters/10000021 (read 2026-12-21). Frames, gauges, application sequences and particles: gcsim measurements, https://github.com/genshinsim/gcsim/tree/main/internal/characters/amber",
+ "confidence": "community",
+ "confidence_note": "The doll explodes when its time is up, about 8 s after the Skill (assumed). Bonuses for hitting weak points or the doll itself are left out.",
+ "base": {
+  "hp": 9461,
+  "atk": 223,
+  "def": 601
+ },
+ "ascension": {
+  "stat": "atk_pct",
+  "value": 0.24
+ },
+ "energy_cost": 40,
+ "burst_cd": 12.0,
+ "gear": {
+  "weapon": "Favonius Warbow",
+  "set": "NO",
+  "sands": "atk_pct",
+  "goblet": "elemental",
+  "circlet": "cr",
+  "scales": "atk"
+ },
+ "talents_lv10": {
+  "na_1": 0.714,
+  "na_2": 0.714,
+  "na_3": 0.918,
+  "na_4": 0.935,
+  "na_5": 1.173,
+  "e_explosion_dmg": 2.2176,
+  "q_fiery_rain_dmg_per_wave": 0.50544
+ },
+ "talent_group": {
+  "na_1": "na",
+  "na_2": "na",
+  "na_3": "na",
+  "na_4": "na",
+  "na_5": "na",
+  "e_explosion_dmg": "skill",
+  "q_fiery_rain_dmg_per_wave": "burst"
+ },
+ "labels": {
+  "na_1": "Normal 1",
+  "na_2": "Normal 2",
+  "na_3": "Normal 3",
+  "na_4": "Normal 4",
+  "na_5": "Normal 5",
+  "e_explosion_dmg": "Skill: explosion",
+  "q_fiery_rain_dmg_per_wave": "Burst: fiery rain per wave"
+ },
+ "constellations": {
+  "c3_target": "burst",
+  "c5_target": "skill"
+ },
+ "passives": {},
+ "script": {
+  "free_cons": 6,
+  "role": "support",
+  "rank": 6,
+  "turn": ["burst", "skill"],
+  "actions": {
+   "skill": {
+    "ability": "skill",
+    "s": 0.383,
+    "cd": 15,
+    "cd_cons": [{"cons": 4, "cd": 12, "charges": 2}],
+    "do": [{"hit": "e_explosion_dmg", "at": 8.333, "u": 2}, {"particles": 4, "at": 8.333}]
+   },
+   "burst": {
+    "ability": "burst",
+    "s": 1.0,
+    "do": [{"hit": "q_fiery_rain_dmg_per_wave", "at": 0.6, "every": 0.11, "times": 18, "icd": "q"}, {"open": "c6", "s": 10, "at": 0.0, "cons": 6}]
+   },
+   "normal": {
+    "s": 2.983,
+    "do": [
+     {"hit": "na_1", "at": 0.233, "el": "phys"},
+     {"hit": "na_2", "at": 0.6, "el": "phys"},
+     {"hit": "na_3", "at": 1.25, "el": "phys"},
+     {"hit": "na_4", "at": 1.85, "el": "phys"},
+     {"hit": "na_5", "at": 2.417, "el": "phys"}
+    ]
+   }
+  },
+  "icds": {"q": [4, 2.0]},
+  "buffs": [{"stat": "cr", "value": 0.1, "to": "self", "hits": ["burst"]}, {"stat": "atk_pct", "value": 0.15, "to": "party", "while": "c6", "cons": 6}]
+ }
+}

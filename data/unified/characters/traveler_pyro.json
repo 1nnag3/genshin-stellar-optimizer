@@ -1,0 +1,113 @@
+{
+ "name": "Traveler Pyro",
+ "element": "pyro",
+ "weapon_type": "sword",
+ "rarity": 5,
+ "region": "Traveler",
+ "good_key": "TravelerPyro",
+ "source": "Stats, multipliers and passives: in-game text on https://gi.gachabase.net/characters/10000007 (read 2026-12-21). Frames, gauges, application sequences and particles: gcsim measurements, https://github.com/genshinsim/gcsim/tree/main/internal/characters/traveler_common_pyro",
+ "confidence": "community",
+ "confidence_note": "Taps the Skill. 42 Nightsoul points at 7 per second, plus the four seconds the Burst gives back, make about ten seconds of flames, and C2 adds four (rate assumed from the Burst text). The extra C1 bonus for Natlan characters and the C6 infusion are left out. Normal Attack timing is assumed (0.4 s per hit): no measurement was found in a readable form.",
+ "base": {
+  "hp": 10875,
+  "atk": 212,
+  "def": 683
+ },
+ "ascension": {
+  "stat": "atk_pct",
+  "value": 0.24
+ },
+ "energy_cost": 70,
+ "burst_cd": 18.0,
+ "gear": {
+  "weapon": "Favonius Sword",
+  "set": "Scroll",
+  "sands": "atk_pct",
+  "goblet": "elemental",
+  "circlet": "cr",
+  "scales": "atk"
+ },
+ "talents_lv10": {
+  "na_1": 0.8789,
+  "na_2": 0.8585,
+  "na_3": 1.0472,
+  "na_4": 1.1526,
+  "na_5": 1.3991,
+  "e_blazing_threshold": 0.50544,
+  "q_skill_dmg": 7.6896
+ },
+ "talent_group": {
+  "na_1": "na",
+  "na_2": "na",
+  "na_3": "na",
+  "na_4": "na",
+  "na_5": "na",
+  "e_blazing_threshold": "skill",
+  "q_skill_dmg": "burst"
+ },
+ "labels": {
+  "na_1": "Normal 1",
+  "na_2": "Normal 2",
+  "na_3": "Normal 3",
+  "na_4": "Normal 4",
+  "na_5": "Normal 5",
+  "e_blazing_threshold": "Skill: blazing threshold",
+  "q_skill_dmg": "Burst"
+ },
+ "constellations": {
+  "c5_target": "burst",
+  "c3_target": "skill"
+ },
+ "passives": {},
+ "script": {
+  "free_cons": 6,
+  "role": "support",
+  "rank": 3,
+  "nightsoul": true,
+  "turn": ["skill", "burst"],
+  "actions": {
+   "skill": {
+    "ability": "skill",
+    "s": 0.817,
+    "cd": 18,
+    "do": [
+     {"open": "nightsoul", "s": 6, "at": 0.317, "below": 2},
+     {"open": "nightsoul", "s": 10, "at": 0.317, "cons": 2},
+     {"hit": "e_blazing_threshold", "at": 0.4, "every": 1.1, "times": 10, "icd": "e", "below": 2},
+     {"hit": "e_blazing_threshold", "at": 0.4, "every": 1.1, "times": 14, "icd": "e", "cons": 2},
+     {"particles": 1, "at": 0.4, "every": 2.2, "times": 5},
+     {"open": "c1", "s": 11, "at": 0.4, "cons": 1, "below": 2},
+     {"open": "c1", "s": 15, "at": 0.4, "cons": 2}
+    ]
+   },
+   "burst": {
+    "ability": "burst",
+    "s": 0.817,
+    "do": [{"hit": "q_skill_dmg", "at": 0.667}, {"open": "nightsoul", "s": 11, "at": 0.683}, {"open": "c4", "s": 9, "at": 0.683, "cons": 4}]
+   },
+   "normal": {
+    "s": 2.0,
+    "do": [
+     {"hit": "na_1", "at": 0.233, "el": "phys"},
+     {"hit": "na_2", "at": 0.633, "el": "phys"},
+     {"hit": "na_3", "at": 1.033, "el": "phys"},
+     {"hit": "na_4", "at": 1.433, "el": "phys"},
+     {"hit": "na_5", "at": 1.833, "el": "phys"}
+    ]
+   }
+  },
+  "on": [
+   {
+    "on": "reaction",
+    "reactions": ["melt", "vaporize", "overloaded", "swirl_pyro", "crystallize_pyro", "burning", "burgeon", "burn"],
+    "icd": 12.0,
+    "do": [{"energy": 5, "at": 0.0}]
+   },
+   {"on": "nightsoul_burst", "by": "party", "do": [{"energy": 4, "at": 0.0}]}
+  ],
+  "buffs": [
+   {"stat": "dmg", "value": 0.06, "to": "active", "while": "c1", "cons": 1},
+   {"stat": "dmg", "value": 0.2, "to": "self", "el": "pyro", "while": "c4", "cons": 4}
+  ]
+ }
+}

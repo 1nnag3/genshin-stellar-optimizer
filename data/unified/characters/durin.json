@@ -1,0 +1,247 @@
+{
+ "name": "Durin",
+ "element": "pyro",
+ "weapon_type": "sword",
+ "rarity": 5,
+ "region": "Mondstadt",
+ "source": "Stats, multipliers and passives: in-game text on https://gi.gachabase.net/characters/10000123 (read 2026-12-21). Frames, gauges, application sequences and particles: gcsim measurements, https://github.com/genshinsim/gcsim/tree/main/internal/characters/durin",
+ "confidence": "community",
+ "confidence_note": "Uses Darkness in teams of Pyro with only Hydro or Cryo, otherwise Purity. His dragon's first ten attacks count 65% extra damage, which is about 2,170 ATK. C1 stacks are never saved by C4. Party members with an extra element get the RES loss of each reaction on its own.",
+ "base": {
+  "hp": 12430,
+  "atk": 347,
+  "def": 822
+ },
+ "ascension": {
+  "stat": "cd",
+  "value": 0.384
+ },
+ "energy_cost": 70,
+ "burst_cd": 18.0,
+ "signature": "Athame Artis",
+ "gear": {
+  "weapon": "Favonius Sword",
+  "set": "RW",
+  "sands": "atk_pct",
+  "goblet": "elemental",
+  "circlet": "cr",
+  "scales": "atk"
+ },
+ "talents_lv10": {
+  "na_1": 0.902394,
+  "na_2": 0.81056,
+  "na_3a": 0.576453,
+  "na_3b": 0.576453,
+  "na_4": 1.406495,
+  "e_transmutation_confirmation_of_purity_dmg": 1.9008,
+  "e_transmutation_denial_of_darkness_dmga": 1.30032,
+  "e_transmutation_denial_of_darkness_dmgb": 0.9576,
+  "e_transmutation_denial_of_darkness_dmgc": 1.16352,
+  "q_principle_of_purity_as_the_light_shifts_dmga": 2.14128,
+  "q_principle_of_purity_as_the_light_shifts_dmgb": 1.7352,
+  "q_principle_of_purity_as_the_light_shifts_dmgc": 2.01312,
+  "q_principle_of_darkness_as_the_stars_smolder_dmga": 2.25792,
+  "q_principle_of_darkness_as_the_stars_smolder_dmgb": 1.83168,
+  "q_principle_of_darkness_as_the_stars_smolder_dmgc": 2.01312,
+  "q_dragon_of_white_flame_dmg": 1.70352,
+  "q_dragon_of_dark_decay_dmg": 2.33712
+ },
+ "talent_group": {
+  "na_1": "na",
+  "na_2": "na",
+  "na_3a": "na",
+  "na_3b": "na",
+  "na_4": "na",
+  "e_transmutation_confirmation_of_purity_dmg": "skill",
+  "e_transmutation_denial_of_darkness_dmga": "skill",
+  "e_transmutation_denial_of_darkness_dmgb": "skill",
+  "e_transmutation_denial_of_darkness_dmgc": "skill",
+  "q_principle_of_purity_as_the_light_shifts_dmga": "burst",
+  "q_principle_of_purity_as_the_light_shifts_dmgb": "burst",
+  "q_principle_of_purity_as_the_light_shifts_dmgc": "burst",
+  "q_principle_of_darkness_as_the_stars_smolder_dmga": "burst",
+  "q_principle_of_darkness_as_the_stars_smolder_dmgb": "burst",
+  "q_principle_of_darkness_as_the_stars_smolder_dmgc": "burst",
+  "q_dragon_of_white_flame_dmg": "burst",
+  "q_dragon_of_dark_decay_dmg": "burst"
+ },
+ "labels": {
+  "na_1": "Normal 1",
+  "na_2": "Normal 2",
+  "na_3a": "Normal 3 (a)",
+  "na_3b": "Normal 3 (b)",
+  "na_4": "Normal 4",
+  "e_transmutation_confirmation_of_purity_dmg": "Skill: transmutation confirmation of purity",
+  "e_transmutation_denial_of_darkness_dmga": "Skill: transmutation denial of darkness (a)",
+  "e_transmutation_denial_of_darkness_dmgb": "Skill: transmutation denial of darkness (b)",
+  "e_transmutation_denial_of_darkness_dmgc": "Skill: transmutation denial of darkness (c)",
+  "q_principle_of_purity_as_the_light_shifts_dmga": "Burst: principle of purity as the light shifts (a)",
+  "q_principle_of_purity_as_the_light_shifts_dmgb": "Burst: principle of purity as the light shifts (b)",
+  "q_principle_of_purity_as_the_light_shifts_dmgc": "Burst: principle of purity as the light shifts (c)",
+  "q_principle_of_darkness_as_the_stars_smolder_dmga": "Burst: principle of darkness as the stars smolder (a)",
+  "q_principle_of_darkness_as_the_stars_smolder_dmgb": "Burst: principle of darkness as the stars smolder (b)",
+  "q_principle_of_darkness_as_the_stars_smolder_dmgc": "Burst: principle of darkness as the stars smolder (c)",
+  "q_dragon_of_white_flame_dmg": "Burst: dragon of white flame",
+  "q_dragon_of_dark_decay_dmg": "Burst: dragon of dark decay"
+ },
+ "constellations": {
+  "c3_target": "burst",
+  "c5_target": "skill"
+ },
+ "passives": {},
+ "script": {
+  "role": "support",
+  "rank": 2,
+  "turn": [{"do": "skill", "if": ["phec_types>=2", "electro<1", "anemo<1", "geo<1", "dendro<1"]}, {"do": "purity"}, "burst"],
+  "icds": {"qw": [2, 1.5], "qb": [2, 2.0], "dk": [3, 0.3]},
+  "actions": {
+   "skill": {
+    "ability": "skill",
+    "s": 1.017,
+    "cd": 12,
+    "do": [
+     {"hit": "e_transmutation_denial_of_darkness_dmga", "at": 0.8, "icd": "dk"},
+     {"hit": "e_transmutation_denial_of_darkness_dmgb", "at": 0.883, "icd": "dk"},
+     {"hit": "e_transmutation_denial_of_darkness_dmgc", "at": 0.967, "icd": "dk"},
+     {"particles": 4, "at": 0.8},
+     {"open": "dark", "s": 30, "at": 0.8},
+     {"close": "white", "at": 0.8},
+     {"energy": 33, "at": 0.8}
+    ]
+   },
+   "purity": {
+    "ability": "skill",
+    "s": 1.083,
+    "cd": 12,
+    "do": [
+     {"hit": "e_transmutation_confirmation_of_purity_dmg", "at": 0.833},
+     {"particles": 4, "at": 0.833},
+     {"open": "white", "s": 30, "at": 0.833},
+     {"close": "dark", "at": 0.83},
+     {"energy": 33, "at": 0.833}
+    ]
+   },
+   "burst": {
+    "ability": "burst",
+    "s": 1.717,
+    "do": [
+     {"hit": "q_principle_of_purity_as_the_light_shifts_dmga", "at": 1.617, "icd": "q", "if": "white"},
+     {"hit": "q_principle_of_purity_as_the_light_shifts_dmgb", "at": 2.017, "icd": "q", "if": "white"},
+     {"hit": "q_principle_of_purity_as_the_light_shifts_dmgc", "at": 2.567, "icd": "q", "if": "white"},
+     {"hit": "q_dragon_of_white_flame_dmg", "at": 3.567, "every": 0.98, "times": 10, "x": 1.65, "icd": "qw", "if": "white"},
+     {"hit": "q_dragon_of_white_flame_dmg", "at": 13.367, "every": 0.98, "times": 9, "icd": "qw", "if": "white", "renew": true},
+     {"hit": "q_principle_of_darkness_as_the_stars_smolder_dmga", "at": 1.617, "icd": "q", "if": "dark"},
+     {"hit": "q_principle_of_darkness_as_the_stars_smolder_dmgb", "at": 2.017, "icd": "q", "if": "dark"},
+     {"hit": "q_principle_of_darkness_as_the_stars_smolder_dmgc", "at": 2.567, "icd": "q", "if": "dark"},
+     {"hit": "q_dragon_of_dark_decay_dmg", "at": 4.15, "every": 1.2266666666666666, "times": 10, "x": 1.65, "icd": "qb", "if": "dark"},
+     {"hit": "q_dragon_of_dark_decay_dmg", "at": 16.417, "every": 1.2266666666666666, "times": 5, "icd": "qb", "if": "dark", "renew": true},
+     {"open": "flame", "s": 20.5, "at": 1.617, "if": "white"},
+     {"open": "decay", "s": 20.5, "at": 1.617, "if": "dark"},
+     {"open": "q", "s": 20, "at": 1.617}
+    ]
+   },
+   "normal": {
+    "s": 2.45,
+    "do": [
+     {"hit": "na_1", "at": 0.183, "el": "phys"},
+     {"hit": "na_2", "at": 0.467, "el": "phys"},
+     {"hit": "na_3a", "at": 0.783, "el": "phys"},
+     {"hit": "na_3b", "at": 1.167, "el": "phys"},
+     {"hit": "na_4", "at": 1.983, "el": "phys"}
+    ]
+   }
+  },
+  "on": [
+   {
+    "on": "reaction",
+    "by": "party",
+    "reactions": ["burning"],
+    "do": [{"open": "r0", "s": 6, "at": 0.0, "if": "flame"}, {"open": "d0", "s": 6, "at": 0.0, "if": "q", "cons": 2}]
+   },
+   {
+    "on": "reaction",
+    "by": "party",
+    "reactions": ["overloaded"],
+    "do": [{"open": "r1", "s": 6, "at": 0.0, "if": "flame"}, {"open": "d1", "s": 6, "at": 0.0, "if": "q", "cons": 2}]
+   },
+   {
+    "on": "reaction",
+    "by": "party",
+    "reactions": ["swirl_pyro"],
+    "do": [{"open": "r2", "s": 6, "at": 0.0, "if": "flame"}, {"open": "d2", "s": 6, "at": 0.0, "if": "q", "cons": 2}]
+   },
+   {
+    "on": "reaction",
+    "by": "party",
+    "reactions": ["crystallize_pyro"],
+    "do": [{"open": "r3", "s": 6, "at": 0.0, "if": "flame"}, {"open": "d3", "s": 6, "at": 0.0, "if": "q", "cons": 2}]
+   },
+   {
+    "on": "reaction",
+    "by": "party",
+    "reactions": ["vaporize"],
+    "do": [{"open": "r4", "s": 6, "at": 0.0, "if": "flame"}, {"open": "d4", "s": 6, "at": 0.0, "if": "q", "cons": 2}]
+   },
+   {
+    "on": "reaction",
+    "by": "party",
+    "reactions": ["melt"],
+    "do": [{"open": "r5", "s": 6, "at": 0.0, "if": "flame"}, {"open": "d5", "s": 6, "at": 0.0, "if": "q", "cons": 2}]
+   },
+   {
+    "on": "hit",
+    "by": "party",
+    "els": ["pyro", "dendro"],
+    "if": "enemy_burning",
+    "do": [{"open": "r0", "s": 6, "at": 0.0, "if": "flame"}, {"open": "d0", "s": 6, "at": 0.0, "if": "q", "cons": 2}]
+   },
+   {"on": "burst", "by": "self", "if": "white", "cons": 6, "do": [{"open": "c6", "s": 6, "at": 0.0}]}
+  ],
+  "buffs": [
+   {"stat": "res", "value": 0.2, "to": "self", "el": "dendro", "while": ["r0"]},
+   {"stat": "res", "value": 0.2, "to": "self", "el": "electro", "while": ["r1"]},
+   {"stat": "res", "value": 0.2, "to": "self", "el": "anemo", "while": ["r2"]},
+   {"stat": "res", "value": 0.2, "to": "self", "el": "geo", "while": ["r3"]},
+   {"stat": "res", "value": 0.15, "to": "self", "el": "dendro", "while": ["r0", "hexerei"]},
+   {"stat": "res", "value": 0.15, "to": "self", "el": "electro", "while": ["r1", "hexerei"]},
+   {"stat": "res", "value": 0.15, "to": "self", "el": "anemo", "while": ["r2", "hexerei"]},
+   {"stat": "res", "value": 0.15, "to": "self", "el": "geo", "while": ["r3", "hexerei"]},
+   {"stat": "res", "value": 0.2, "to": "self", "el": "pyro", "while": ["r0"]},
+   {"stat": "res", "value": 0.2, "to": "self", "el": "pyro", "while": ["r1", "!r0"]},
+   {"stat": "res", "value": 0.2, "to": "self", "el": "pyro", "while": ["r2", "!r0", "!r1"]},
+   {"stat": "res", "value": 0.2, "to": "self", "el": "pyro", "while": ["r3", "!r0", "!r1", "!r2"]},
+   {"stat": "res", "value": 0.15, "to": "self", "el": "pyro", "while": ["r0", "hexerei"]},
+   {"stat": "res", "value": 0.15, "to": "self", "el": "pyro", "while": ["r1", "hexerei", "!r0"]},
+   {"stat": "res", "value": 0.15, "to": "self", "el": "pyro", "while": ["r2", "hexerei", "!r0", "!r1"]},
+   {"stat": "res", "value": 0.15, "to": "self", "el": "pyro", "while": ["r3", "hexerei", "!r0", "!r1", "!r2"]},
+   {"stat": "amp_dmg", "value": 0.4, "to": "self", "while": "decay"},
+   {"stat": "amp_dmg", "value": 0.3, "to": "self", "while": ["decay", "hexerei"]},
+   {
+    "stat": "add",
+    "value": {"of": "atk", "x": 0.6},
+    "to": "active",
+    "hits": ["normal", "charged", "plunge", "skill", "burst"],
+    "while": ["flame", "offfield"],
+    "uses": 20,
+    "cons": 1
+   },
+   {"stat": "add", "value": {"of": "atk", "x": 1.5}, "to": "self", "hits": ["burst"], "while": "decay", "uses": 10, "cons": 1},
+   {"stat": "dmg", "value": 0.5, "to": "party", "el": "dendro", "while": "d0", "cons": 2},
+   {"stat": "dmg", "value": 0.5, "to": "party", "el": "electro", "while": "d1", "cons": 2},
+   {"stat": "dmg", "value": 0.5, "to": "party", "el": "anemo", "while": "d2", "cons": 2},
+   {"stat": "dmg", "value": 0.5, "to": "party", "el": "geo", "while": "d3", "cons": 2},
+   {"stat": "dmg", "value": 0.5, "to": "party", "el": "hydro", "while": "d4", "cons": 2},
+   {"stat": "dmg", "value": 0.5, "to": "party", "el": "cryo", "while": "d5", "cons": 2},
+   {"stat": "dmg", "value": 0.5, "to": "party", "el": "pyro", "while": ["d0"], "cons": 2},
+   {"stat": "dmg", "value": 0.5, "to": "party", "el": "pyro", "while": ["d1", "!d0"], "cons": 2},
+   {"stat": "dmg", "value": 0.5, "to": "party", "el": "pyro", "while": ["d2", "!d0", "!d1"], "cons": 2},
+   {"stat": "dmg", "value": 0.5, "to": "party", "el": "pyro", "while": ["d3", "!d0", "!d1", "!d2"], "cons": 2},
+   {"stat": "dmg", "value": 0.5, "to": "party", "el": "pyro", "while": ["d4", "!d0", "!d1", "!d2", "!d3"], "cons": 2},
+   {"stat": "dmg", "value": 0.5, "to": "party", "el": "pyro", "while": ["d5", "!d0", "!d1", "!d2", "!d3", "!d4"], "cons": 2},
+   {"stat": "dmg", "value": 0.4, "to": "self", "hits": ["burst"], "cons": 4},
+   {"stat": "def_ignore", "value": 0.3, "to": "self", "hits": ["burst"], "cons": 6},
+   {"stat": "def_ignore", "value": 0.4, "to": "self", "hits": ["burst"], "while": "decay", "cons": 6},
+   {"stat": "def_shred", "value": 0.3, "to": "self", "while": "c6", "cons": 6}
+  ]
+ }
+}

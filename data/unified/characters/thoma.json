@@ -1,0 +1,112 @@
+{
+ "name": "Thoma",
+ "element": "pyro",
+ "weapon_type": "polearm",
+ "rarity": 4,
+ "region": "Inazuma",
+ "source": "Stats, multipliers and passives: in-game text on https://gi.gachabase.net/characters/10000050 (read 2026-12-21). Frames, gauges, application sequences and particles: gcsim measurements, https://github.com/genshinsim/gcsim/tree/main/internal/characters/thoma",
+ "confidence": "community",
+ "base": {
+  "hp": 10331,
+  "atk": 202,
+  "def": 751
+ },
+ "ascension": {
+  "stat": "atk_pct",
+  "value": 0.24
+ },
+ "energy_cost": 80,
+ "burst_cd": 20.0,
+ "gear": {
+  "weapon": "Favonius Lance",
+  "set": "NO",
+  "sands": "hp_pct",
+  "goblet": "elemental",
+  "circlet": "cr",
+  "scales": "hp"
+ },
+ "talents_lv10": {
+  "na_1": 0.87754,
+  "na_2": 0.86241,
+  "na_3": 0.52955,
+  "na_4": 1.33144,
+  "e_skill_dmg": 2.6352,
+  "q_skill_dmg": 1.584,
+  "q_fiery_collapse_dmg": 1.044
+ },
+ "talent_group": {
+  "na_1": "na",
+  "na_2": "na",
+  "na_3": "na",
+  "na_4": "na",
+  "e_skill_dmg": "skill",
+  "q_skill_dmg": "burst",
+  "q_fiery_collapse_dmg": "burst"
+ },
+ "labels": {
+  "na_1": "Normal 1",
+  "na_2": "Normal 2",
+  "na_3": "Normal 3",
+  "na_4": "Normal 4",
+  "e_skill_dmg": "Skill",
+  "q_skill_dmg": "Burst",
+  "q_fiery_collapse_dmg": "Burst: fiery collapse"
+ },
+ "constellations": {
+  "c5_target": "burst",
+  "c3_target": "skill"
+ },
+ "passives": {},
+ "script": {
+  "protects": true,
+  "free_cons": 6,
+  "role": "support",
+  "rank": 4,
+  "turn": ["skill", "burst"],
+  "actions": {
+   "skill": {
+    "ability": "skill",
+    "s": 0.733,
+    "cd": 15,
+    "do": [
+     {"hit": "e_skill_dmg", "at": 0.183},
+     {"particles": 3.5, "at": 0.183},
+     {"open": "shield", "s": 8, "at": 0.15},
+     {"open": "c6", "s": 6, "at": 0.15, "cons": 6}
+    ]
+   },
+   "burst": {
+    "ability": "burst",
+    "s": 0.933,
+    "do": [
+     {"hit": "q_skill_dmg", "at": 0.667, "u": 2},
+     {"open": "ooyoroi", "s": 15, "at": 0.667, "below": 2},
+     {"open": "ooyoroi", "s": 18, "at": 0.667, "cons": 2},
+     {"energy": 15, "at": 0.133, "cons": 4}
+    ]
+   },
+   "normal": {
+    "s": 2.267,
+    "do": [
+     {"hit": "na_1", "at": 0.217, "el": "phys"},
+     {"hit": "na_2", "at": 0.633, "el": "phys"},
+     {"hit": "na_3", "at": 0.95, "el": "phys"},
+     {"hit": "na_3", "at": 1.167, "el": "phys"},
+     {"hit": "na_4", "at": 1.633, "el": "phys"}
+    ]
+   }
+  },
+  "on": [
+   {
+    "on": "normal",
+    "icd": 1.0,
+    "if": "ooyoroi",
+    "do": [{"hit": "q_fiery_collapse_dmg", "at": 0.183, "icd": "q"}, {"open": "shield", "s": 8, "at": 0.183}, {"open": "c6", "s": 6, "at": 0.183, "cons": 6}]
+   }
+  ],
+  "buffs": [
+   {"stat": "add", "value": {"of": "hp", "x": 0.022}, "to": "self", "labels": ["Burst: fiery collapse"]},
+   {"stat": "dmg", "value": 0.15, "to": "party", "hits": ["normal", "charged", "plunge"], "while": "c6", "cons": 6}
+  ]
+ }
+}

@@ -1,0 +1,122 @@
+{
+ "name": "Chevreuse",
+ "element": "pyro",
+ "weapon_type": "polearm",
+ "rarity": 4,
+ "region": "Fontaine",
+ "source": "Stats, multipliers and passives: in-game text on https://gi.gachabase.net/characters/10000090 (read 2026-12-21). Frames, gauges, application sequences and particles: gcsim measurements, https://github.com/genshinsim/gcsim/tree/main/internal/characters/chevreuse",
+ "confidence": "community",
+ "confidence_note": "The RES loss needs a team of only Pyro and Electro characters. A team of one element alone would also pass this check, but cannot overload. The ATK bonus is opened by her Burst, standing in for the Overcharged Ball it loads. Eight mines hit a single target.",
+ "base": {
+  "hp": 11962,
+  "atk": 193,
+  "def": 605
+ },
+ "ascension": {
+  "stat": "hp_pct",
+  "value": 0.24
+ },
+ "energy_cost": 60,
+ "burst_cd": 15.0,
+ "gear": {
+  "weapon": "Favonius Lance",
+  "set": "NO",
+  "sands": "hp_pct",
+  "goblet": "hp_pct",
+  "circlet": "hp_pct",
+  "scales": "hp"
+ },
+ "talents_lv10": {
+  "na_1": 1.050243,
+  "na_2": 0.974746,
+  "na_3a": 0.546469,
+  "na_3b": 0.641508,
+  "na_4": 1.527263,
+  "e_hold_dmg": 3.1104,
+  "e_surging_blade_dmg": 0.5184,
+  "q_explosive_grenade_dmg": 6.62688,
+  "q_secondary_explosive_shell_dmg": 0.883584,
+  "c2_blast": 1.2
+ },
+ "talent_group": {
+  "na_1": "na",
+  "na_2": "na",
+  "na_3a": "na",
+  "na_3b": "na",
+  "na_4": "na",
+  "e_hold_dmg": "skill",
+  "e_surging_blade_dmg": "skill",
+  "q_explosive_grenade_dmg": "burst",
+  "q_secondary_explosive_shell_dmg": "burst",
+  "c2_blast": "none"
+ },
+ "labels": {
+  "na_1": "Normal 1",
+  "na_2": "Normal 2",
+  "na_3a": "Normal 3 (a)",
+  "na_3b": "Normal 3 (b)",
+  "na_4": "Normal 4",
+  "e_hold_dmg": "Skill: hold",
+  "e_surging_blade_dmg": "Skill: surging blade",
+  "q_explosive_grenade_dmg": "Burst: explosive grenade",
+  "q_secondary_explosive_shell_dmg": "Burst: secondary explosive shell",
+  "c2_blast": "C2 blast"
+ },
+ "constellations": {
+  "c5_target": "burst",
+  "c3_target": "skill"
+ },
+ "passives": {},
+ "script": {
+  "protects": true,
+  "free_cons": 6,
+  "role": "support",
+  "rank": 6,
+  "heals": "active",
+  "turn": ["burst", "skill"],
+  "actions": {
+   "skill": {
+    "ability": "skill",
+    "s": 0.4,
+    "cd": 15,
+    "do": [
+     {"hit": "e_hold_dmg", "at": 0.333},
+     {"hit": "e_surging_blade_dmg", "at": 0.917, "u": 0},
+     {"particles": 4, "at": 0.333},
+     {"heal": 1, "at": 2.0, "every": 2.0, "times": 6},
+     {"open": "c6", "s": 8, "at": 2.0, "every": 2.0, "times": 6, "cons": 6},
+     {"hit": "c2_blast", "at": 1.033, "cons": 2, "icd": "e"},
+     {"hit": "c2_blast", "at": 1.233, "cons": 2, "icd": "e"}
+    ]
+   },
+   "burst": {
+    "ability": "burst",
+    "s": 0.933,
+    "do": [
+     {"hit": "q_explosive_grenade_dmg", "at": 0.983, "u": 2},
+     {"hit": "q_secondary_explosive_shell_dmg", "at": 1.5, "every": 0.03, "times": 8, "icd": "q"},
+     {"open": "a4", "s": 30, "at": 0.983}
+    ]
+   },
+   "normal": {
+    "s": 2.433,
+    "do": [
+     {"hit": "na_1", "at": 0.183, "el": "phys"},
+     {"hit": "na_2", "at": 0.583, "el": "phys"},
+     {"hit": "na_3a", "at": 1.067, "el": "phys"},
+     {"hit": "na_3b", "at": 1.233, "el": "phys"},
+     {"hit": "na_4", "at": 1.917, "el": "phys"}
+    ]
+   }
+  },
+  "on": [
+   {"on": "reaction", "by": "party", "reactions": ["overloaded"], "do": [{"open": "tactics", "s": 6, "at": 0.0}]},
+   {"on": "reaction", "reactions": ["overloaded"], "icd": 10.0, "cons": 1, "by": "others", "do": [{"energy": 6, "at": 0.0, "to": "active"}]}
+  ],
+  "buffs": [
+   {"stat": "res", "value": 0.4, "to": "self", "el": ["pyro", "electro"], "while": "tactics", "count": ["pyro", "electro"], "at_least": 4},
+   {"stat": "atk_pct", "value": {"of": "hp", "x": 1e-05, "cap": 0.4}, "to": ["pyro", "electro"], "while": "a4"},
+   {"stat": "dmg", "value": 0.2, "to": "active", "el": ["pyro", "electro"], "while": "c6", "stacks": 3, "cons": 6}
+  ]
+ }
+}

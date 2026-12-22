@@ -1,0 +1,209 @@
+{
+ "name": "Arlecchino",
+ "element": "pyro",
+ "weapon_type": "polearm",
+ "rarity": 5,
+ "region": "Fontaine",
+ "source": "Stats, multipliers and passives: in-game text on https://gi.gachabase.net/characters/10000096 (read 2026-12-21). Frames, gauges, application sequences and particles: gcsim measurements, https://github.com/genshinsim/gcsim/tree/main/internal/characters/arlecchino",
+ "confidence": "community",
+ "confidence_note": "She leaves her Skill mark on the boss as she goes, so it is ripe when she returns. Only the first visit has to use a fresh mark. She stays until her Bond of Life falls under 30%, or 11 s. The Burst ends the visit and resets the Skill. One Directive on a single boss.",
+ "base": {
+  "hp": 13103,
+  "atk": 342,
+  "def": 765
+ },
+ "ascension": {
+  "stat": "cd",
+  "value": 0.384
+ },
+ "energy_cost": 60,
+ "burst_cd": 15.0,
+ "signature": "Crimson Moon's Semblance",
+ "gear": {
+  "weapon": "Favonius Lance",
+  "set": "FHW",
+  "sands": "atk_pct",
+  "goblet": "elemental",
+  "circlet": "cr",
+  "scales": "atk"
+ },
+ "talents_lv10": {
+  "masque_of_the_red_death_increase": 2.38,
+  "na_1": 0.938961,
+  "na_2": 1.029996,
+  "na_3": 1.29251,
+  "na_4a": 0.734264,
+  "na_4b": 0.734264,
+  "na_5": 1.383358,
+  "na_6": 1.687709,
+  "ca": 1.7952,
+  "e_spike_dmg": 0.26712,
+  "e_cleave_dmg": 2.40408,
+  "e_blood_debt_directive_dmg": 0.5724,
+  "q_skill_dmg": 6.6672,
+  "c1_masque": 1.0,
+  "c2_bloodfire": 9.0,
+  "c6_bond": 7.0
+ },
+ "talent_group": {
+  "masque_of_the_red_death_increase": "na",
+  "na_1": "na",
+  "na_2": "na",
+  "na_3": "na",
+  "na_4a": "na",
+  "na_4b": "na",
+  "na_5": "na",
+  "na_6": "na",
+  "ca": "na",
+  "e_spike_dmg": "skill",
+  "e_cleave_dmg": "skill",
+  "e_blood_debt_directive_dmg": "skill",
+  "q_skill_dmg": "burst",
+  "c1_masque": "none",
+  "c2_bloodfire": "none",
+  "c6_bond": "none"
+ },
+ "labels": {
+  "masque_of_the_red_death_increase": "Masque of the red death increase",
+  "na_1": "Normal 1",
+  "na_2": "Normal 2",
+  "na_3": "Normal 3",
+  "na_4a": "Normal 4 (a)",
+  "na_4b": "Normal 4 (b)",
+  "na_5": "Normal 5",
+  "na_6": "Normal 6",
+  "ca": "Charged Attack",
+  "e_spike_dmg": "Skill: spike",
+  "e_cleave_dmg": "Skill: cleave",
+  "e_blood_debt_directive_dmg": "Skill: blood debt directive",
+  "q_skill_dmg": "Burst",
+  "c1_masque": "C1 masque",
+  "c2_bloodfire": "C2 bloodfire",
+  "c6_bond": "C6 bond"
+ },
+ "constellations": {
+  "c5_target": "burst"
+ },
+ "passives": {},
+ "script": {
+  "role": "carry",
+  "rank": 2,
+  "field_s": 11.0,
+  "heals": "self",
+  "stay": "bond>=.3",
+  "carry_turn": [{"do": "skill", "if": "!directive"}, "absorb"],
+  "turn": ["skill"],
+  "loop": ["normal"],
+  "finish": ["burst", "skill"],
+  "actions": {
+   "normal": {
+    "s": 3.333,
+    "do": [
+     {
+      "hit": "na_1",
+      "at": 0.183,
+      "el": "phys",
+      "infuse": [{"if": "bond>=.3", "el": "pyro"}],
+      "icd": "na",
+      "plus": [["masque_of_the_red_death_increase", "bond"], ["c1_masque", "bond", 1]]
+     },
+     {
+      "hit": "na_2",
+      "at": 0.45,
+      "el": "phys",
+      "infuse": [{"if": "bond>=.3", "el": "pyro"}],
+      "icd": "na",
+      "plus": [["masque_of_the_red_death_increase", "bond"], ["c1_masque", "bond", 1]]
+     },
+     {
+      "hit": "na_3",
+      "at": 0.817,
+      "el": "phys",
+      "infuse": [{"if": "bond>=.3", "el": "pyro"}],
+      "icd": "na",
+      "plus": [["masque_of_the_red_death_increase", "bond"], ["c1_masque", "bond", 1]]
+     },
+     {
+      "hit": "na_4a",
+      "at": 1.45,
+      "el": "phys",
+      "infuse": [{"if": "bond>=.3", "el": "pyro"}],
+      "icd": "na",
+      "plus": [["masque_of_the_red_death_increase", "bond"], ["c1_masque", "bond", 1]]
+     },
+     {
+      "hit": "na_4b",
+      "at": 1.633,
+      "el": "phys",
+      "infuse": [{"if": "bond>=.3", "el": "pyro"}],
+      "icd": "na",
+      "plus": [["masque_of_the_red_death_increase", "bond"], ["c1_masque", "bond", 1]]
+     },
+     {
+      "hit": "na_5",
+      "at": 2.217,
+      "el": "phys",
+      "infuse": [{"if": "bond>=.3", "el": "pyro"}],
+      "icd": "na",
+      "plus": [["masque_of_the_red_death_increase", "bond"], ["c1_masque", "bond", 1]]
+     },
+     {
+      "hit": "na_6",
+      "at": 3.1,
+      "el": "phys",
+      "infuse": [{"if": "bond>=.3", "el": "pyro"}],
+      "icd": "na",
+      "plus": [["masque_of_the_red_death_increase", "bond"], ["c1_masque", "bond", 1]]
+     }
+    ]
+   },
+   "skill": {
+    "ability": "skill",
+    "s": 1.083,
+    "cd": 30,
+    "do": [
+     {"hit": "e_spike_dmg", "at": 0.283, "icd": "e"},
+     {"hit": "e_cleave_dmg", "at": 0.633},
+     {"particles": 5, "at": 0.633},
+     {"open": "directive", "s": 30, "at": 0.633},
+     {"open": "due", "s": 25, "at": 5.633, "below": 2},
+     {"open": "due", "s": 30, "at": 0.633, "cons": 2},
+     {"hit": "e_blood_debt_directive_dmg", "at": 5.633, "every": 5.0, "times": 2, "icd": "e", "if": "directive"}
+    ]
+   },
+   "absorb": {
+    "s": 0.7,
+    "do": [
+     {"hit": "ca", "at": 0.617, "type": "charged", "icd": "ca", "infuse": [{"if": "directive", "el": "pyro"}], "el": "phys"},
+     {"hit": "c2_bloodfire", "at": 0.5, "cons": 2, "if": "due"},
+     {"count": "bond", "at": 0.5, "add": 1.3, "max": 1.45, "if": "due"},
+     {"count": "bond", "at": 0.5, "add": 0.65, "max": 1.45, "if": ["directive", "!due"]},
+     {"energy": 15, "at": 0.5, "cons": 4, "if": "directive"},
+     {"hasten": "burst", "by": 2.0, "at": 0.5, "cons": 4, "if": "directive"},
+     {"bond": 1, "at": 0.5},
+     {"close": "due", "at": 0.6},
+     {"close": "directive", "at": 0.6}
+    ]
+   },
+   "burst": {
+    "ability": "burst",
+    "s": 1.883,
+    "resets": "skill",
+    "do": [
+     {"hit": "q_skill_dmg", "at": 1.833, "below": 6},
+     {"hit": "q_skill_dmg", "at": 1.833, "plus": [["c6_bond", "bond"]], "cons": 6},
+     {"clear": "bond", "at": 1.9}
+    ]
+   }
+  },
+  "on": [
+   {"on": "normal", "by": "self", "if": "bond>=.3", "icd": 0.03, "do": [{"bond": -1}, {"scale": "bond", "by": 0.925}, {"hasten": "skill", "by": 0.8}]},
+   {"on": "skill_cast", "by": "self", "cons": 6, "icd": 15.0, "do": [{"open": "c6", "s": 20, "at": 0.0}]}
+  ],
+  "buffs": [
+   {"stat": "dmg", "value": 0.4, "to": "self", "el": "pyro"},
+   {"stat": "cr", "value": 0.1, "to": "self", "hits": ["normal", "burst"], "while": "c6", "cons": 6},
+   {"stat": "cd", "value": 0.7, "to": "self", "hits": ["normal", "burst"], "while": "c6", "cons": 6}
+  ]
+ }
+}
