@@ -4,6 +4,7 @@ This repository is a hit-by-hit Genshin Impact combat simulator, team/artifact o
 
 - **Stellar carries:** Sandrone, Vesna, Tsaritsa (on-field Honor or off-field), Mitya (on-field Overload or off-field), and Mizuki (on-field Stellar Swirl driver, `kits/mizuki.py`). Danica is support-only.
 - **General roster (`src/gdu/kits/`):** Stellar supports (Odette, Yae, Vodyanitsa/"Vody", Cryo Traveler/"CMC", Alyosha, Valeriy, Qiqi, Diona, Faruzan, Beidou, Sucrose), classic staples (Bennett, Xiangling, Furina, Mavuika, Ayaka, Escoffier, Cyno, Wriothesley), and 7.4 beta Liyue Enlightenment kits (Pingmo, Zhongli, Hu Tao, Xiao, Ganyu, Keqing, Yanfei, Chongyun, Yelan, Shenhe, Xianyun, Qingping) with Empyrean Sojourn (`ES`) and beta polearms (`pingmo_sig`, `zhongli_sig`).
+- **Everyone else:** 96 more characters are data, not code: a `"script"` block in `data/unified/characters/<name>.json`, played by `kits/scripted.py`. They work in every tool that takes a team.
 - **Specialized non-Stellar teams (`src/gdu/teams/`):** Flins Lunar-Charged, Nefer Lunar-Bloom, Zibai Lunar-Crystallize, Mavuika Melt, Skirk Freeze, and Neuvillette (`gdu.teams.TEAMS`, `simulate`, `optimize`, `build_from_good`, `stygian.dire_estimates`).
 
 Read `README.md` for user-facing overview and model details. This file is the operational guide for working in the repo.

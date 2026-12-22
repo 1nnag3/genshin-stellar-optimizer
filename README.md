@@ -3,6 +3,7 @@
 A hit-by-hit simulator, team/artifact optimizer, and pull planner for Genshin Impact, built for CLI, Python, and coding-agent workflows (Codex, Claude Code, Gemini CLI):
 - **Stellar carries:** Sandrone, Vesna, Tsaritsa, and Mitya, plus Mizuki as an on-field Stellar Swirl driver. Danica is modelled as a support only.
 - **Supports & classic / 7.4 beta Liyue kits:** Odette, Yae, Vodyanitsa, Cryo Traveler, Bennett, Xiangling, Furina, Mavuika, Ayaka, Escoffier, and the 7.4 beta Liyue Enlightenment roster (`src/gdu/kits/`).
+- **Everyone else:** 96 more characters described as data (`data/unified/characters/`) and played by `src/gdu/kits/scripted.py`. Timings no source publishes are marked as assumed in each file.
 - **Specialized teams (`src/gdu/teams/`):** Flins Lunar-Charged, Nefer Lunar-Bloom, Zibai Lunar-Crystallize, Mavuika Melt, Skirk Freeze, and Neuvillette.
 - **Bosses:** Stygian Onslaught Dire boss models (`src/gdu/stygian.py`, `stygian_74.py`, `bosses.py`, `moongecko.py`, `wolf.py`).
 

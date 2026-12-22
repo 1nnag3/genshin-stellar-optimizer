@@ -159,3 +159,15 @@ def test_rotation_diagnostics():
     assert 95. <= total_field <= 105.
     assert all(r['casts'] >= 0 and r['missed'] >= 0 and r['er_pct'] >= 100. for r in diag['characters'])
     assert diag['buffs'] and all(0. <= r['uptime_pct'] <= 100. for r in diag['buffs'])
+
+
+def test_planner_leads_a_team_with_every_data_driven_carry():
+    from gdu.data import character, scripted_names
+    from gdu.rotation import Member
+
+    leaders = [n for n in scripted_names() if character(n)['script']['role'] in ('carry', 'driver')]
+    assert len(leaders) > 40
+    for name in leaders:
+        members = [Member(n, 0) for n in (name, 'Bennett', 'Zhongli')]
+        assert name in E.carry_start_plan(members).order
+        assert name in E._generic_plan(members).order

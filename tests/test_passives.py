@@ -13,6 +13,7 @@ from gdu.constants import CRYO, PYRO
 from gdu.data import ROOT, artifacts, weapons
 from gdu.evaluate import Gear, TeamEval, base_stats
 from gdu.optimizer import FightContext, initial_gear
+from gdu.owned import GOOD_KEY
 from gdu.rotation import BASELINE, Member, simulate, standard_plan
 from gdu.weapons import account_weapons, alternatives_for, refinement_in, weapon_effects
 
@@ -219,3 +220,7 @@ def test_mixed_attack_pairs_from_an_export(second):
     gear = equipped.stellar_gear(equipped.loadout(data, 'Hu Tao'), {equipped.norm("Dragon's Bane"): "Dragon's Bane"})
     stats = base_stats('Hu Tao', gear, SimpleNamespace(names=['Hu Tao'], scenario=BASELINE))
     assert stats['atk_pct'] == pytest.approx(2 * .466 + (.36 if second.startswith('Shimenawa') else .18))
+
+
+def test_kazuha_uses_his_good_name():
+    assert GOOD_KEY['Kazuha'] == 'KaedeharaKazuha'
