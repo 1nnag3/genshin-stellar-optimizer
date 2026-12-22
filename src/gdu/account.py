@@ -12,7 +12,7 @@ from typing import Iterable, List, Tuple
 from . import owned
 from .constants import ANEMO, CRYO, ELECTRO, ELEMENT
 from .characters import Allocation
-from .data import character
+from .data import character, free_constellation, scripted_names
 
 
 class _LegacyRoster(MutableMapping[str, tuple[int, bool]]):
@@ -57,6 +57,14 @@ PULLABLE = ('Danica', 'Tsaritsa', 'Mitya')
 STANDARD_WITH_SIGNATURE = {'Mizuki'}
 # Generic mode (nothing owned): standard five-stars at C0 (assumed: none of their constellations can be bought).
 STANDARD_GENERIC_CONS = {'Mizuki': 0}
+for _name in scripted_names():
+    if free_constellation(_name) is None:
+        continue
+    if character(_name).get('signature'):
+        STANDARD_WITH_SIGNATURE.add(_name)
+        STANDARD_GENERIC_CONS[_name] = free_constellation(_name)
+    else:
+        FREE_FIXED.add(_name)
 # Every limited five-star stops at C2. Standard-banner constellations are never assumed beyond what is owned.
 LIMITED_CAP = 2
 # Free four-stars: Sucrose joins every carry except Vesna, and Valeriy only joins Mitya (user, 2026-11-24).
@@ -172,7 +180,8 @@ def minimum_gold(carry: str, trio: Tuple[str,...]) -> int:
 # Beidou shield. Sandrone, Odette, Tsaritsa, Mitya, Yae, Vesna, Cryo Traveler and Faruzan do neither.
 # Mizuki heals: a Snack from her Burst picked up below 70% HP heals instead of exploding (meropide). The damage model
 # assumes full HP, so her Snacks always explode there.
-PROTECTORS = frozenset({'Vody', 'Qiqi', 'Alyosha', 'Diona', 'Danica', 'Valeriy', 'Beidou', 'Mizuki', 'Escoffier', 'Xianyun', 'Zhongli', 'Bennett'})
+PROTECTORS = frozenset({'Vody', 'Qiqi', 'Alyosha', 'Diona', 'Danica', 'Valeriy', 'Beidou', 'Mizuki', 'Escoffier', 'Xianyun', 'Zhongli', 'Bennett',
+                        *(n for n in scripted_names() if character(n)['script'].get('protects'))})
 
 
 def has_protection(members) -> bool:

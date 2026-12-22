@@ -35,6 +35,7 @@ A rule is a dict. Any number may be a list of five values, one per refinement (R
   proc       Deal extra Physical damage worth this share of ATK (or HP with "scale": "hp"). chance, every_hits and max_hits limit
              it. ends deals it when that window closes instead of on a trigger.
   energy     Restore this much Energy. to: self (default) or others. delays: seconds after the trigger. cost: Energy lost first.
+  bond       Gain a Bond of Life worth this share of Max HP (followed by the simulator).
   special    A passive with its own function, below or in gdu.five_star_passives.
 
 Assumptions, because the in-game text doesn't settle them:
@@ -806,8 +807,8 @@ def proc_hits(tl, i, rules, r):
 # === Energy ===================================================================
 
 def simulated(rules) -> list:
-    """Rules the simulator has to follow live, because they change Energy or Energy Recharge."""
-    return [rule for rule in rules if 'energy' in rule or rule.get('stat') == 'er']
+    """Rules the simulator has to follow live, because they change Energy, Energy Recharge or a Bond of Life."""
+    return [rule for rule in rules if 'energy' in rule or 'bond' in rule or rule.get('stat') == 'er']
 
 
 def weapon_rules(name) -> list:

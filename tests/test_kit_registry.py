@@ -4,6 +4,7 @@ from dataclasses import fields
 import pytest
 
 from gdu.constants import ELEMENT
+from gdu.data import scripted_names
 from gdu.kits import KIT_BY_NAME, KitSpec, bind_kits, turn_method
 from gdu.optimizer import plan_from_key, plan_key
 from gdu.reactions import ReactionEvents
@@ -14,8 +15,11 @@ def test_every_element_character_is_registered_and_simulator_has_single_base():
     assert set(ELEMENT) == set(KIT_BY_NAME)
     assert Simulator.__bases__ == (ReactionEvents,)
     for name in ELEMENT:
+        if name in scripted_names():
+            continue  # played by ScriptedActions.scripted_turn
         method = turn_method(name, Plan(order=[name], ca_beams=[]))
         assert hasattr(Simulator, method), f'Missing {method} on Simulator'
+    assert hasattr(Simulator, 'scripted_turn')
     assert turn_method('CMC', Plan(order=['CMC'], ca_beams=[], carry_mode='CMC')) == 'turn_cmc_field'
 
 

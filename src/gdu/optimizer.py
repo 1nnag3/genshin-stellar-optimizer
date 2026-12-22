@@ -10,7 +10,7 @@ import numpy as np
 from .rotation import Member, Plan, Scenario, BASELINE, LOCKED_C1_BEAMS, default_plan, default_order, simulate, ENERGY_WEAPONS, PASSIVE_SETS, WHEN_AVAILABLE
 from .characters import Allocation
 from .constants import *
-from .data import artifacts, character
+from .data import artifacts, character, has_nightsoul, scripted_names
 from .evaluate import Gear, TeamEval, base_stats, optimize_char_rolls, optimize_rolls
 from .artifacts import CRIT_SETS, budget, four_star_scales, roll_value
 from .weapons import weapons_for, account_weapons, signature_of
@@ -399,7 +399,28 @@ GEAR_STARTS = {
     'Ayaka': ('BS', 'atk_pct', 'elemental', 'cd'),
 }
 HP_DAMAGE_KITS = {'Hu Tao', 'Yelan', 'Zhongli', 'Furina'}
+DEF_DAMAGE_KITS = set()
 ATK_SUPPORT_KITS = {'Shenhe', 'Xianyun'}
+# Characters described by data (gdu.kits.scripted) bring their own starting gear.
+for _name in scripted_names():
+    _start = character(_name)['gear']
+    DEFAULT_WEAPONS[_name] = _start['weapon']
+    GEAR_STARTS[_name] = _start['set'], _start['sands'], _start['goblet'], _start['circlet']
+    if _start['scales'] == 'hp':
+        HP_DAMAGE_KITS.add(_name)
+    elif _start['scales'] == 'def':
+        DEF_DAMAGE_KITS.add(_name)
+
+
+def main_scaling(name, g):
+    """'hp_pct', 'def_pct' or 'atk_pct' when a build is built around that stat, otherwise None."""
+    if name == 'Vody' or name in HP_DAMAGE_KITS or 'hp_pct' in (g.sands, g.goblet, g.circlet):
+        return 'hp_pct'
+    if name in DEF_DAMAGE_KITS or 'def_pct' in (g.sands, g.goblet, g.circlet):
+        return 'def_pct'
+    if name in ATK_SUPPORT_KITS or g.sands == g.goblet == g.circlet == 'atk_pct':
+        return 'atk_pct'
+    return None
 
 
 def normalize_gear(g, quality='high', name=None):
@@ -409,11 +430,9 @@ def normalize_gear(g, quality='high', name=None):
     if sum(values.values()) > b['liquid']:
         factor = b['liquid'] / sum(values.values())
         values = {k: int(v * factor) for k, v in values.items()}
-    uses_hp = name == 'Vody' or name in HP_DAMAGE_KITS or 'hp_pct' in (g.sands, g.goblet, g.circlet)
-    uses_atk = name in ATK_SUPPORT_KITS or (g.sands == g.goblet == g.circlet == 'atk_pct')
+    built_on = main_scaling(name, g)
     fill_order = (
-        ('hp_pct', 'cd', 'cr', 'em') if uses_hp
-        else ('atk_pct', 'cd', 'cr', 'em') if uses_atk
+        (built_on, 'cd', 'cr', 'em') if built_on
         else ('em', 'cd', 'cr', 'atk_pct') if g.circlet == 'em'
         else ('cd', 'cr', 'atk_pct', 'em')
     )
@@ -431,16 +450,14 @@ def quick_rolls(g, quality='high', name=None):
     er = min(g.rolls.get('er', 0), b['max_per_type'])
     left = b['liquid'] - er
     g.rolls = {'er': er}
-    uses_hp = name == 'Vody' or name in HP_DAMAGE_KITS or 'hp_pct' in (g.sands, g.goblet, g.circlet)
-    uses_atk = name in ATK_SUPPORT_KITS or (g.sands == g.goblet == g.circlet == 'atk_pct')
+    built_on = main_scaling(name, g)
     order = (
-        ('hp_pct', 'cd', 'cr', 'em') if uses_hp
-        else ('atk_pct', 'cd', 'cr', 'em') if uses_atk
+        (built_on, 'cd', 'cr', 'em') if built_on
         else ('em', 'cd', 'cr', 'atk_pct') if g.circlet == 'em'
         else ('cd', 'cr', 'atk_pct', 'em')
     )
     for k in order:
-        value = min(b['max_per_type'], (left + 1) // 2 if k == 'cd' and g.circlet != 'em' and not uses_hp and not uses_atk else left)
+        value = min(b['max_per_type'], (left + 1) // 2 if k == 'cd' and g.circlet != 'em' and not built_on else left)
         g.rolls[k] = value
         left -= value
         if left <= 0:
@@ -480,6 +497,9 @@ def initial_gear(ctx):
         elif m.name in HP_DAMAGE_KITS:
             limits = budget(ctx.roll_budget)
             g.rolls['hp_pct'] = min(6, limits['max_per_type'], limits['liquid'] - g.rolls['er'])
+        elif m.name in DEF_DAMAGE_KITS:
+            limits = budget(ctx.roll_budget)
+            g.rolls['def_pct'] = min(6, limits['max_per_type'], limits['liquid'] - g.rolls['er'])
         elif m.name in ATK_SUPPORT_KITS:
             limits = budget(ctx.roll_budget)
             g.rolls['atk_pct'] = min(10, limits['max_per_type'], limits['liquid'] - g.rolls['er'])
@@ -712,9 +732,14 @@ def allowed_sets(name, scenario):
         rules = artifacts()['sets'][key].get('rules', ())
         if element in (None, ELEMENT[name]) and all(wtype in rule.get('weapons', (wtype,)) for rule in rules):
             sets.append(key)
+    # The set a scripted character is known for, and the Natlan sets, are tried whatever the character's element is.
+    known = [character(name)['gear']['set']] if name in scripted_names() else []
+    if has_nightsoul(name):
+        known += ['OC', 'Scroll']
+    sets += [s for s in known if s not in sets]
     if character(name)['weapon_type'] not in ('bow', 'catalyst'):
         sets = [s for s in sets if s != 'WT']
-    if name != 'Mavuika':
+    if not has_nightsoul(name):
         sets = [s for s in sets if s not in ('OC', 'Scroll')]
     return sets
 
@@ -726,10 +751,13 @@ def _artifact_fields(ctx, n, set_options=None):
     if not zero_energy:
         sands.append('er')
     goblets = ['hp_pct' if n == 'Vody' else 'atk_pct', 'em', 'elemental']
+    if character(n).get('gear', {}).get('goblet') == 'phys':
+        goblets.append('phys')
     circlets = ['hp_pct', 'cr', 'cd'] if n == 'Vody' else ['atk_pct', 'cr', 'cd', 'em']
-    if n in HP_DAMAGE_KITS:
+    extra = 'hp_pct' if n in HP_DAMAGE_KITS else 'def_pct' if n in DEF_DAMAGE_KITS else None
+    if extra:
         for field in (sands, goblets, circlets):
-            field.append('hp_pct')
+            field.append(extra)
     yield 'artifact_set', sets
     yield 'sands', sands
     yield 'goblet', goblets
@@ -1501,6 +1529,8 @@ def strip_er(g, quality='high', name=None):
     if g.sands == 'er':
         if name == 'Vody' or name in HP_DAMAGE_KITS or 'hp_pct' in (g.goblet, g.circlet):
             g.sands = 'hp_pct'
+        elif name in DEF_DAMAGE_KITS:
+            g.sands = 'def_pct'
         elif name in ('Mitya', 'Sucrose', 'Mizuki') or g.circlet == 'em':
             g.sands = 'em'
         else:

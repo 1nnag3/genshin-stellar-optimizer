@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from itertools import combinations, product
 from typing import Dict, Iterable, List, Optional, Sequence, Tuple
 
-from .data import POOL, character
+from .data import POOL, character, free_constellation
 from .rotation import ELEMENT, CRYO, ELECTRO, Member
 
 BUDGET = 8
@@ -22,6 +22,11 @@ def char_gold(name: str, cons: int, signature: bool) -> int:
         if cons != 0 or signature:
             raise ValueError('Keqing is only allowed at C0 R0 in Generic mode')
         return 0
+    if free_constellation(name) is not None:
+        # Four-stars, standard five-stars and Traveler: fixed constellation. A buyable signature costs 1 gold.
+        if cons != free_constellation(name):
+            raise ValueError(f"{name} is C{free_constellation(name)} in Generic mode")
+        return int(signature)
     if name == 'Mizuki':
         # Standard-banner five-star: C0 in Generic mode (gdu.account.STANDARD_GENERIC_CONS); her signature costs 1 gold.
         if cons != 0:
@@ -115,6 +120,8 @@ def member_options(name: str, budget: int) -> List[Tuple[str, int, bool]]:
     if name == "Yae":
         return [(name, 1, False), (name, 1, True)]
     has_sig = character(name).get("signature") is not None
+    if free_constellation(name) is not None:
+        return [(name, free_constellation(name), sig) for sig in ((False, True) if has_sig and budget else (False,))]
     out = []
     for cons in range(0, MAX_NORMAL_CONS + 1):
         for sig in ((False, True) if has_sig else (False,)):

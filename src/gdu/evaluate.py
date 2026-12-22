@@ -4,7 +4,7 @@ from functools import cached_property
 from itertools import product
 import numpy as np
 from .constants import *
-from .data import character, artifacts, enlightenment_alignments, mechanics
+from .data import character, artifacts, enlightenment_alignments, mechanics, scales_with
 from .artifacts import budget, four_star_scales, roll_value, set_effects, set_static, team_set_effects
 from .weapons import (
     account_effect,
@@ -22,7 +22,7 @@ from .weapons import (
     weapon_static,
     window_mask,
 )
-from . import favonius, mixed_reactions, passives
+from . import favonius, kit_buffs, mixed_reactions, passives
 from .damage import stellar_hit, talent_hit, crit_multiplier, res_multiplier, def_multiplier
 from .kits.yelan import yelan_hp_bonuses
 
@@ -270,8 +270,10 @@ class TeamEval:
             if n == 'Furina' and 'furina_c2_hp' in a:
                 x['hp_pct'] += a['furina_c2_hp']
             x['def_pct'] = b['def_pct'] + fx['def_pct']
-            x['def'] = character(n)['base'].get('def', 0.) * (1. + x['def_pct']) + b['def_flat']
-            x['hp'] = b['hp_base'] * (1 + x['hp_pct']) + b['hp_flat']
+            if tl.scripted:
+                kit_buffs.add_sheet(tl, i, x)
+            x['def'] = character(n)['base'].get('def', 0.) * (1. + x['def_pct']) + b['def_flat'] + x.get('kit_def_flat', 0.)
+            x['hp'] = b['hp_base'] * (1 + x['hp_pct']) + b['hp_flat'] + x.get('kit_hp_flat', 0.)
             apply_post_hp_weapon_stats(tl, i, g.weapon, x['er'], x, self.scenario, t)
             for rules, r in self._rules(g):
                 passives.late_effects(tl, i, rules, r, x)
@@ -316,6 +318,10 @@ class TeamEval:
         holders = [(i, rules, r) for i, g in enumerate(gear) for rules, r in self._rules(g)]
         passives.apply_party_rules(tl, holders, out)
         passives.apply_team_rules(tl, holders, out)
+        if tl.mixed:
+            mixed_reactions.moon_sets(tl, gear, out)
+        if tl.scripted:
+            kit_buffs.add_scaled(tl, out, ('em', 'hp', 'def', 'er', 'base_atk'))
         for i, n in enumerate(tl.names):
             x = out[n]
             b = base[n]
@@ -327,6 +333,8 @@ class TeamEval:
             if gear[i].weapon == 'Finale of the Deep' and ('Vody' in out or 'Alyosha' in out or 'Xianyun' in out or 'Bennett' in out or 'Escoffier' in out or ('Furina' in out and tl.members['Furina'].cons >= 6)):
                 x['atk'] += finale_flat_atk(tl, n, t, x['hp'], self.scenario)
         passives.apply_team_rules(tl, holders, out, after_atk=True)
+        if tl.scripted:
+            kit_buffs.add_scaled(tl, out, ('atk', 'cr'))
         if 'Danica' in out and tl.members['Danica'].cons >= 6:
             cfg = character('Danica')
             c6 = cfg['constellations']
@@ -467,9 +475,32 @@ class TeamEval:
                 shred[i] |= window_mask(a['t'], starts, 10.) & (a['element'] == elem)
         return shred
 
+    @cached_property
+    def _snapshot_rows(self):
+        """For each character, the row whose stats each hit uses: the first hit of the same kind from the same cast."""
+        a = self.tl.arrays
+        out = {}
+        for i in range(len(self.tl.names)):
+            rows = np.arange(len(a['t']))
+            first = {}
+            for k in np.flatnonzero((self.owner == i) & (a['snap'] > 0.)):
+                rows[k] = first.setdefault((self.tl.labels[k], a['element'][k], a['snap'][k]), k)
+            if first:
+                out[i] = rows
+        return out
+
+    def _with_snapshots(self, i, x):
+        rows = self._snapshot_rows.get(i)
+        if rows is None:
+            return x
+        return {k: v[rows] if np.ndim(v) else v for k, v in x.items()}
+
     def _res_multipliers(self, gear, enemy_res, extra_shred=None):
         enemy_res = np.asarray(enemy_res, dtype=float)
         vv = tuple(i for i, g in enumerate(gear) if g.artifact_set == 'VV')
+        deepwood = tuple(i for i, g in enumerate(gear) if g.artifact_set == 'DM') if self.tl.mixed else ()
+        if deepwood:
+            enemy_res = enemy_res - .30 * mixed_reactions.deepwood_mask(self.tl, deepwood)
         if extra_shred is not None:
             res = enemy_res - self.tl.arrays['p_res'] - extra_shred[None, :]
             if vv:
@@ -504,10 +535,15 @@ class TeamEval:
         ordinary, direct, swirl, reaction = self._hit_masks
         has_reaction = reaction.any()
         transformative = np.isin(a['kind'], TRANSFORMATIVE)
+        lunar_values = []
         amplify = a.get('amplify')
         defense = (a.get('pingmo_def_shred', 0.) + a.get('xianyun_def_shred', 0.)
                    + a.get('mavuika_def_shred', 0.) + a.get('ayaka_def_shred', 0.))
-        talent_def = def_multiplier(90, 100, defense) if np.ndim(defense) else TALENT_DEF_MULT
+        ignore = 0.
+        if tl.scripted:
+            defense = defense + a['kit_def_shred']
+            ignore = a['kit_def_ignore']
+        talent_def = def_multiplier(90, 100, defense, ignore) if np.ndim(defense) else TALENT_DEF_MULT
         jubi = np.where(a['reaction'] == 1, self.jubilee(stats, True), self.jubilee(stats, False))
         extra_res_shred = None
         if 'Zhongli' in stats and 'zhongli_empyrean_res' in a:
@@ -530,6 +566,8 @@ class TeamEval:
             pingmo_add = a['pingmo_quill'] * np.minimum(cap, stats['Pingmo']['atk']) + a['pingmo_c6'] * stats['Pingmo']['atk']
         for i, (n, g) in enumerate(zip(tl.names, gear)):
             x = stats[n]
+            if tl.scripted:
+                x = self._with_snapshots(i, x)
             own = self.owner == i
             res = resistance[:, i]
             cd = x['cd'] + (is_anemo & (a['p_far_bonus'][i] > 0)) * far_c6_cd
@@ -557,10 +595,14 @@ class TeamEval:
                 salon = (a['group'] == GROUP['skill']) & (tl.labels != 'Furina: Ousia Bubble')
                 elemental += salon * np.minimum(p['a4_salon_dmg_cap'], p['a4_salon_dmg_per_1000_hp'] * x['hp'] / 1000.)
             raw = a['mv_atk'] * x['atk'] + a['mv_em'] * x['em'] + a['mv_hp'] * x['hp']
+            if tl.scripted:
+                raw += a['mv_def'] * x['def']
             if n == 'Shenhe':
                 periodic, source_rows = self._shenhe_burst_source_rows
                 raw[periodic] = a['mv_atk'][periodic] * x['atk'][source_rows]
             add = a['toast'] * (stats['Danica']['atk'] if 'Danica' in stats else 0.) * own
+            if 'kit_add' in x:
+                add = add + x['kit_add'] * (a['kind'] == TALENT) * own
             if 'Qiqi' in stats:
                 add = add + a['glimpse'] * character('Qiqi')['constellations']['c6_glimpse_atk'] * stats['Qiqi']['atk'] * own
             if 'Valeriy' in stats:
@@ -646,6 +688,8 @@ class TeamEval:
                 trigger_c6_crit = a.get('yanfei_trigger_c6_cr', np.zeros(N)) if cons >= 6 else np.zeros(N)
                 # C2 boosts all Charged Attack DMG (including Blazing Eye); C6 boosts the triggering Charged Attack per seal.
                 talent_cr = talent_cr + c2_crit * (self._yanfei_charge | self._yanfei_eye) + c6_crit * self._yanfei_charge
+            if tl.mixed:
+                ordinary_add = ordinary_add + mixed_reactions.catalyze_damage(tl, x)
             d = talent_hit(raw * a['mult'], 1., elemental, talent_cr, talent_cd, None, talent_def, ordinary_add, res_mult=res)
             if n == 'Yanfei':
                 # The triggering Charged Attack and the resulting Blazing Eye use separate crit rolls.
@@ -679,7 +723,7 @@ class TeamEval:
                     swirl_cr.append(x['cr'][reaction] * participant)
                     swirl_cd.append(critcd[reaction])
             if swirl[i].any():
-                sw = .6 * 1446.85 * (1 + 16 * x['em'] / (x['em'] + 2000) + (.60 if g.artifact_set == 'VV' else 0.) + x.get('miz_swirl', 0.))
+                sw = .6 * 1446.85 * (1 + 16 * x['em'] / (x['em'] + 2000) + (.60 if g.artifact_set == 'VV' else 0.) + x.get('miz_swirl', 0.) + x.get('swirl_dmg', 0.))
                 if 'Mizuki' in stats:
                     # Mizuki C1 additive and C6 expected Swirl CRIT in Dreamdrifter.
                     sw = (sw + a['miz_c1'] * (a['kind'] == ORDINARY_SWIRL) * stats['Mizuki']['em']) * x.get('miz_swirl_crit', 1.)
@@ -687,6 +731,10 @@ class TeamEval:
             transformed = own & transformative
             if transformed.any():
                 out[:, i, transformed] = mixed_reactions.transformative_damage(tl, x, res, transformed)
+            if tl.mixed:
+                out[:, i] += mixed_reactions.lunar_damage(tl, i, x, raw, res, self._contributors, lunar_values)
+        if tl.mixed:
+            out += mixed_reactions.rank_shares(lunar_values).transpose(1, 0, 2)
         if has_reaction:
             for j, reaction_vals in enumerate(np.stack(vals, axis=1)):
                 if exact_swirl:
@@ -834,12 +882,20 @@ def _greedy_rolls(ev, gear, i, choices, seed_rolls, b):
     return ev.dps(gear), dict(gear[i].rolls)
 
 
+def roll_choices(name):
+    """Substats worth trying for a character."""
+    main = scales_with(name)
+    if main in ('hp', 'def'):
+        return f'{main}_pct', 'cr', 'cd', 'em', 'atk_pct'
+    return 'atk_pct', 'cr', 'cd', 'em'
+
+
 def optimize_char_rolls(ev, gear, i):
     b = budget(ev.roll_budget)
     name = ev.tl.names[i]
     er = gear[i].rolls.get('er', 0)
     base_seed = {'er': er} if er else {}
-    choices = ('hp_pct', 'cr', 'cd', 'em', 'atk_pct') if name in ('Vody', 'Hu Tao', 'Yelan', 'Zhongli', 'Furina') else ('atk_pct', 'cr', 'cd', 'em')
+    choices = roll_choices(name)
     best_dps, best_rolls = _greedy_rolls(ev, gear, i, choices, base_seed, b)
     # Threshold-cliff characters (Vody 40k HP Quills/Hymn, Mizuki C6 500 EM) can stall on +1-roll greedy steps.
     cliff = 'hp_pct' if name == 'Vody' else 'em' if name == 'Mizuki' and ev.tl.members['Mizuki'].cons >= 6 else None

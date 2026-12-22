@@ -17,7 +17,7 @@ from .account import FREE_FIXED, PROTECTORS, STANDARD_GENERIC_CONS, STANDARD_WIT
 from .calibration import overhead as _overhead
 from .characters import Allocation
 from .constants import CRYO, ELECTRO, ELEMENT, ELEMENT_NAMES
-from .data import ROOT, artifacts, character, weapons, write_json_atomic
+from .data import ROOT, artifacts, character, free_constellation, scripted_names, weapons, write_json_atomic
 from .evaluate import Gear
 from .optimizer import FightContext, _result, normalize_gear, refine, screen
 from .owned import invalidate as _invalidate_owned, norm as _norm
@@ -41,6 +41,7 @@ GENERIC = replace(BASELINE, free_beams=True, name='generic')
 # Alyosha and Valeriy are C6 beside Odette C2+ / Mitya C2+, otherwise C2 (gdu.account.partner_cons; shown here at C6).
 GENERIC_FIXED = {'CMC': 6, 'Alyosha': 6, 'Valeriy': 6, 'Faruzan': 6, 'Diona': 6, 'Beidou': 6, 'Sucrose': 6, 'Qiqi': 2,
                  'Qingping': 6, 'Yanfei': 6, 'Chongyun': 6, 'Keqing': 0}
+GENERIC_FIXED.update({n: free_constellation(n) for n in scripted_names() if n in FREE_FIXED})
 # Standard five-stars with a limited signature (Mizuki): constellation fixed (owned, or Generic C0), signature buyable for 1 gold.
 STANDARD_SIG = set(STANDARD_WITH_SIGNATURE)
 GENERIC_STANDARD = dict(STANDARD_GENERIC_CONS)
@@ -411,8 +412,12 @@ def names_has(members, *names):
 
 
 def carry_start_plan(mem):
-    from gdu.rotation import carry_plan, honor_plan, mitya_plan
+    """The usual plan of a team led by anyone but Sandrone or Vesna."""
+    from gdu.rotation import carry_plan, honor_plan, mitya_plan, scripted_carry
     names = [m.name for m in mem]
+    strong = scripted_carry(names, 'carry', low=5)
+    if strong:
+        return carry_plan(mem, strong)
     if 'Mizuki' in names:
         from gdu.rotation import mizuki_plan
         return mizuki_plan(mem)
@@ -434,6 +439,9 @@ def carry_start_plan(mem):
         return carry_plan(mem, 'CMC')
     if 'Yelan' in names:
         return carry_plan(mem, 'Yelan')
+    carry = scripted_carry(names, 'carry') or scripted_carry(names, 'driver')
+    if carry:
+        return carry_plan(mem, carry)
     raise ValueError('Choose an on-field carry such as Sandrone, Hu Tao, Ganyu, Yelan, Cryo Traveler or Pingmo C6.')
 
 
@@ -842,10 +850,12 @@ def generic_saved():
 
 
 def _generic_plan(mem):
-    from gdu.rotation import default_plan, honor_plan, mitya_plan
+    from gdu.rotation import default_plan, honor_plan, mitya_plan, scripted_carry
     names = [m.name for m in mem]
     if 'Sandrone' in names or 'Vesna' in names:
         return default_plan(mem)
+    if scripted_carry(names, 'carry', low=5):
+        return carry_start_plan(mem)
     carry = next((c for c in GENERIC_CARRIES if c in names), None)
     from gdu.rotation import mizuki_plan
     return {'Tsaritsa': honor_plan, 'Mitya': mitya_plan, 'Mizuki': mizuki_plan}.get(carry, carry_start_plan)(mem)

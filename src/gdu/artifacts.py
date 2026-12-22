@@ -1,6 +1,7 @@
 """Artifact sets, main stats and the substat roll budget."""
 from __future__ import annotations
 
+import math
 from typing import Dict, List
 
 import numpy as np
@@ -81,6 +82,9 @@ def _set_window(tl, name, key, p4, a):
         starts = [e['t'] for e in tl.swirl_events if e['event'] == 'trigger' and e['owner'] == name]
     elif key == 'OC':
         starts = getattr(tl, 'nightsoul_consume', {}).get(name, ())
+        if name in tl.scripted:
+            # Nightsoul's Blessing uses points all the time.
+            starts = [start + k for start, end in tl.nightsoul_windows.get(name, ()) for k in range(math.ceil(end - start))]
     elif key == 'BS':
         starts = getattr(tl, 'freeze_times', ())
     else:  # Rising Winds is triggered only by the wearer's own attacks.

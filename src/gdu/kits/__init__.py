@@ -4,7 +4,10 @@ To add a character:
 1. Write a kit module in src/gdu/kits/<name>.py defining `<Name>Actions` with `turn_<name>` (and optional `<name>_init`).
 2. Import and call `register_kit(...)` below (no edits to Simulator's inheritance list or __init__ needed).
 3. Add character metadata in data/unified/characters/<name>.json and gdu.constants.ELEMENT.
+
+A character whose data file has a "script" block needs no code at all: see gdu.kits.scripted.
 """
+from ..data import character, scripted_names
 from .alyosha import AlyoshaActions
 from .ayaka import AyakaActions
 from .beidou import BeidouActions
@@ -38,6 +41,7 @@ from .registry import (
     turn_method,
 )
 from .sandrone import SandroneActions
+from .scripted import ScriptedActions
 from .shenhe import ShenheActions
 from .sucrose import SucroseActions
 from .tsaritsa import TsaritsaActions
@@ -87,3 +91,5 @@ register_kit('Ganyu', GanyuActions, init_method='ganyu_init')
 register_kit('Chongyun', ChongyunActions, init_method='chongyun_init')
 register_kit('Keqing', KeqingActions, init_method='keqing_init')
 register_kit('Yelan', YelanActions, init_method='yelan_init')
+register_kit(scripted_names(), ScriptedActions, init_method='script_init', always_init=True,
+             base_rank={n: character(n)['script'].get('rank', 5) for n in scripted_names()})

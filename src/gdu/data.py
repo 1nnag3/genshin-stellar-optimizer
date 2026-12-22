@@ -11,13 +11,7 @@ ROOT = Path(__file__).resolve().parents[2]
 DATA = ROOT / "data" / "unified"
 RESULTS = ROOT / "results" / "unified"
 
-CHARACTERS = [
-    "sandrone", "vesna", "tsaritsa", "danica", "odette", "yae", "mitya", "alyosha",
-    "cmc", "faruzan", "vody", "qiqi", "diona", "valeriy", "beidou", "sucrose",
-    "mizuki", "escoffier", "cyno", "wriothesley", "pingmo", "shenhe", "qingping",
-    "chongyun", "ganyu", "hu_tao", "keqing", "xianyun", "xiao", "yanfei", "yelan", "zhongli",
-    "bennett", "xiangling", "furina", "mavuika", "ayaka",
-]
+CHARACTERS = sorted(path.stem for path in (DATA / "characters").glob("*.json"))
 POOL = ["Tsaritsa", "Danica", "Yae", "Odette", "Mitya", "Alyosha"]
 HOLDERS = {"Sandrone", "Vesna", "Tsaritsa", "Danica", "Odette", "Mitya", "CMC"}
 
@@ -79,6 +73,25 @@ def character(name: str) -> dict:
 def has_nightsoul(name: str) -> bool:
     """Whether the character can enter Nightsoul's Blessing, which also lets the party trigger Nightsoul Bursts."""
     return name == "Mavuika" or bool(character(name).get("script", {}).get("nightsoul"))
+
+
+@lru_cache(maxsize=None)
+def scripted_names() -> tuple[str, ...]:
+    """Characters played by gdu.kits.scripted: everyone whose file has a "script" block."""
+    files = [_load(DATA / "characters" / f"{stem}.json") for stem in CHARACTERS]
+    return tuple(c["name"] for c in files if "script" in c)
+
+
+def scales_with(name: str) -> str:
+    """The stat a character's kit wants besides CRIT: atk, hp, def or em. Decides which main stats and rolls a search tries."""
+    if name in ("Vody", "Hu Tao", "Yelan", "Zhongli", "Furina"):
+        return "hp"
+    return character(name).get("gear", {}).get("scales", "atk")
+
+
+def free_constellation(name: str):
+    """The constellation a scripted character comes with at no cost in Generic mode, or None for a limited five-star."""
+    return character(name)["script"].get("free_cons") if name in scripted_names() else None
 
 
 @lru_cache(maxsize=None)

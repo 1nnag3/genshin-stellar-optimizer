@@ -18,12 +18,13 @@ from typing import Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
 
-from . import passives
-from .data import character, enlightenment, enlightenment_alignments, frame, frames, mechanics, talent, HOLDERS, talent_ratio, weapons
+from . import kit_buffs, passives
+from .data import character, enlightenment, enlightenment_alignments, frame, frames, has_nightsoul, mechanics, talent, HOLDERS, scripted_names, talent_ratio, weapons
 from .reactions import Aura, ICD, Polestar, StellarVortex, ReactionEvents
 from .energy import EnergyLedger
 from .favonius import Opportunity
 from .replay import FightMemory
+from .mixed_reactions import CRYSTAL_SHIELD_S
 from .constants import *
 from .kits import base_ranks, bind_kits, init_kits, turn_method
 
@@ -49,6 +50,8 @@ PASSIVE_SETS = passives.simulated_sets()
 # Which attack hit a passive hears about. Anything else in the Normal Attack group counts as a Normal Attack.
 ATTACK_HIT = {ATTACK_TYPE['charged']: 'charged_hit', ATTACK_TYPE['plunge']: 'plunge_hit'}
 # Aura column of the hit table: 0 for none, otherwise the element's code plus one.
+MIXED_ONLY = ('aggravate', 'spread', 'quicken', 'bloom', 'burning', 'electro_charged', 'lunar_bloom', 'lunar_charged', 'lunar_crystallize')
+ELEMENT_OF = {name.lower(): code for code, name in ELEMENT_NAMES.items()}
 AURA_CODE = {None: 0., **{name.lower(): code + 1. for code, name in ELEMENT_NAMES.items()}}
 
 WHEN_AVAILABLE = -1   # Plan.q_every: Burst whenever the Energy is there (the player's rule, 2026-11-27)
@@ -281,6 +284,9 @@ class Timeline:
         self.ascendant = False
         self.nightsoul_windows: Dict[str, List[Tuple[float, float]]] = {}
         self.nightsoul_consume: Dict[str, List[float]] = {}
+        # Named states of the characters in gdu.kits.scripted, as (start, end).
+        self.windows: Dict[Tuple[str, str], List[Tuple[float, float]]] = {}
+        self.scripted: Tuple[str, ...] = ()
 
     def finalize(self, memory=None, key=None):
         """Turn the recorded rows into arrays, or share the arrays of an identical fight held in memory."""
@@ -311,6 +317,10 @@ class Timeline:
             'miz_dd', 'miz_c1', 'esc_c2',
             'attack_type', 'aura',
         }
+        if self.scripted:
+            keys.update(('mv_def', 'snap', 'amplify'))
+        if self.mixed:
+            keys.update(('catalyze', 'lunar', 'amplify'))
         if 'Pingmo' in self.names:
             keys.update(('pingmo_quill', 'pingmo_c6', 'pingmo_panorama', 'pingmo_def_shred'))
         if 'Xianyun' in self.names:
@@ -372,6 +382,8 @@ class Timeline:
             self.arrays['p_' + key] = np.ascontiguousarray(table[:, :, j].T)
         # Damage counts from the first hit until the fight window ends.
         self.arrays["steady"] = (self.arrays["t"] < self.fight).astype(float)
+        if self.scripted:
+            kit_buffs.apply_fixed(self)
 
     @property
     def duration(self) -> float:
@@ -610,9 +622,11 @@ class Simulator(ReactionEvents):
         self.grand_accord_ready = -float('inf')
         self.enlightenment_casts = {}
         self.party_hp = {n: 1.0 for n in self.names}
-        self.natlan_count = sum(n == 'Mavuika' for n in self.names)
+        self.natlan_count = sum(has_nightsoul(n) for n in self.names)
         self.fleuve_er_until = {}
         init_kits(self)
+        self.tl.scripted = tuple(self.script)
+        self.mixed_init()
 
     # ---- helpers -------------------------------------------------------------
     def push(self, t: float, fn, *args):
@@ -667,6 +681,8 @@ class Simulator(ReactionEvents):
     def cast(self, name, ability, t):
         if 0 <= t < self.tl.fight:
             self.tl.casts.append((name, ability, t))
+            if self.ascendant:
+                self.push(t, self.mixed_cast, t, name, ability)
             if self.enlightenment_partners.get(name) and ability in ('skill', 'burst'):
                 self.push(t, self.enlightenment_cast, name)
             if self.energy is not None and self.weapon.get(name) in ('Amenoma Kageuchi', 'Prototype Amber'):
@@ -681,7 +697,7 @@ class Simulator(ReactionEvents):
             if self.weapon.get(name) == 'Fleuve Cendre Ferryman' and ability in ('skill', 'coda', 'windborne'):
                 self.fleuve_er_until[name] = t + 5.0
             if ability == 'heal' and 'Furina' in self.members and name not in ('Bennett', 'Furina', 'Hu Tao'):
-                if name in ('Xianyun', 'Escoffier', 'Qiqi'):
+                if name in ('Xianyun', 'Escoffier', 'Qiqi') or self.cfg[name].get('script', {}).get('heals') == 'party':
                     for target in self.names:
                         self.change_party_hp(target, 0.35, t, healer=name)
                 else:
@@ -1309,7 +1325,7 @@ class Simulator(ReactionEvents):
         row['states'] = states
         triggered = False
         reaction_name = None
-        if kind == TALENT and apply_tag is not None:
+        if kind in (TALENT, LUNAR) and apply_tag is not None:
             triggered, reaction_name = self.apply_element(t, name, element, apply_tag, row)
         if kind == STELLAR:
             self.on_stellar_damage(t, name, row)
@@ -1331,6 +1347,8 @@ class Simulator(ReactionEvents):
         if kind == TALENT and element == ANEMO and t < self.far_until and self.proc_ready(name, 'Faruzan A4', .8, t):
             row['far_flat'] = 1.
         self.tl.rows.append(row)
+        if self.mixed and kind in (TALENT, LUNAR) and apply_tag is not None:
+            self.touch_cores(t, name, element)
         if self.pingmo_signature_holders and group == 'na' and kind in (TALENT, STELLAR):
             self.pingmo_signature_energy(t)
         if self.crane_holders and group == 'na' and kind == TALENT and row['attack_type'] == ATTACK_TYPE['plunge']:
@@ -1343,6 +1361,8 @@ class Simulator(ReactionEvents):
             self.qingping_on_hit(t, name, label, kind)
         if 'Yelan' in self.members:
             self.yelan_after_hit(t, name, kind, group, label, row)
+        if self.script_triggers:
+            self.script_event('hit', name, group, row['attack_type'], element, label=label)
         if keqing_present:
             self.keqing_after_hit(t, name, kind, group, triggered, prior_aura, row.get('applied', False), reaction_name)
         if 'Pingmo' in self.members:
@@ -1359,6 +1379,8 @@ class Simulator(ReactionEvents):
                         self.add_flat(t, member_name, 6.0, 'Scroll 2pc')
                 if 'Mavuika' in self.members:
                     self.mavuika_on_nightsoul_burst(t)
+                if self.script_triggers:
+                    self.script_event('nightsoul_burst', name)
         return row
 
     # ---- energy ------------------------------------------------------------------
@@ -1430,6 +1452,11 @@ class Simulator(ReactionEvents):
                 continue
             if 'within' in rule and t - self.passive_last.get((name, rule['within']['on']), -1e9) > rule['within']['duration']:
                 continue
+            if 'bond' in rule:
+                self.proc_last[(name, tag)] = t
+                self.script_effect(name, {'count': 'bond', 'add': rule['bond'], 'max': 2.}, t, tag)
+                self.script_effect(name, {'bond': 1}, t, tag)
+                continue
             if rule.get('stat') == 'er':
                 _, count, until = self.passive_er.setdefault(name, {}).get(tag, (0., 0, -1e9))
                 count = min(rule.get('stacks', 1), count + 1 if t <= until else 1)
@@ -1487,6 +1514,8 @@ class Simulator(ReactionEvents):
             self.gain_energy(n, count * value * factor, source, True)
         for n in self.passive_rules:
             self.passive_event(n, 'particle_gain')
+        if self.script_triggers:
+            self.script_event('particle', source)
 
     def proc_ready(self, name, tag, icd, t):
         if t - self.proc_last.get((name, tag), -1e9) >= icd:
@@ -1578,6 +1607,10 @@ class Simulator(ReactionEvents):
                 self.passive_event(name, 'skill_hit')
             elif group == 'na' and hit is not None:
                 self.passive_event(name, ATTACK_HIT.get(hit.get('attack_type', 0.), 'normal_hit'))
+            if self.mixed and self.aura.burning and hit is not None and hit['element'] == DENDRO:
+                self.passive_event(name, 'burning_or_dendro_on_burning')
+            if kind == LUNAR:
+                self.passive_event(name, 'lunar_hit')
             reactions = self.tl.scroll_reactions
             if reactions and reactions[-1][:2] == (t, name):
                 pair = set(reactions[-1][2:4])
@@ -1693,12 +1726,21 @@ class Simulator(ReactionEvents):
         prior_aura = self.aura.element if self.aura.gauge > self.aura.rate * (t - self.aura.t) else None
         reaction, contributors = self.apply_aura(ename, row.get('aura_units', 1.), t, name)
         row['applied'] = 1.
+        if self.mixed:
+            prior_aura = self.aura.partner
         if reaction and prior_aura:
             in_ns = name == 'Mavuika' and self.mavuika_in_nightsoul(t)
+            if name in self.script:
+                in_ns = self.script_true(name, 'nightsoul', t)
             self.tl.scroll_reactions.append((t, name, ename, prior_aura, in_ns))
         triggered = self.on_cryo_electro_reaction(t, name, reaction, row)
         if name == 'Sucrose' and reaction and (reaction == 'stellar_swirl' or reaction.startswith('swirl_')):
             self.suc_on_swirl(t, reaction)
+        if self.mixed:
+            for extra in self.aura.extra:
+                self.apply_mixed(t, name, extra, row, element)
+            if self.apply_mixed(t, name, reaction, row, element):
+                return triggered, reaction
         if reaction == 'stellar_swirl':
             triggered = True
             self.on_swirl_trigger(t, name, contributors)
@@ -1723,16 +1765,37 @@ class Simulator(ReactionEvents):
             self.tl.other_triggers.setdefault(name, []).append(t)
         elif reaction and reaction.startswith('crystallize_'):
             self.tl.other_triggers.setdefault(name, []).append(t)
+            if self.script:
+                self.team_window('shield', t, CRYSTAL_SHIELD_S)
         if 'Mizuki' in self.members and reaction and (reaction == 'stellar_swirl' or reaction.startswith('swirl_')):
             self.miz_on_swirl(t, name, reaction)
         if self.sc.swirl_reapply and reaction and (reaction == 'stellar_swirl' or reaction.startswith('swirl_')):
             back = 'cryo' if reaction == 'stellar_swirl' else reaction[len('swirl_'):]
             r2, _ = self.apply_aura(back, self.sc.swirl_reapply_units, t, name if back == 'cryo' else None)
             triggered = self.on_cryo_electro_reaction(t, name, r2, row) or triggered
+        if reaction and self.script_triggers:
+            self.script_event('reaction', name, element=element, reaction=reaction)
         # The hit that creates a field is not recorded, so only a field that already existed counts.
         if was_field and element in (CRYO, ELECTRO):
             self.pole.record(t)
         return triggered, reaction
+
+    def apply_mixed(self, t, name, reaction, row, element):
+        """Handle a reaction only the mixed aura makes, or a second Swirl. False when the usual code should do it."""
+        if reaction is None:
+            return False
+        if reaction in MIXED_ONLY or reaction.startswith('crystallize_'):
+            self.mixed_reaction(t, name, reaction, row, element)
+            return True
+        if reaction in self.aura.extra:
+            if reaction.startswith('swirl_'):
+                self.tl.swirl_triggers.setdefault(name, []).append(t)
+                self.add_reaction_hit(t, name, ORDINARY_SWIRL, ELEMENT_OF[reaction[len('swirl_'):]], .6, (name,))
+            elif reaction == 'overloaded' and self.proc_ready(name, 'Overloaded damage', .5, t):
+                self.add_reaction_hit(t, name, OVERLOADED, PYRO, 2.75, (name,))
+            self.react(t, name, reaction, element)
+            return True
+        return False
 
     def on_stellar_trigger(self, t, name, row):
         self.tl.triggers.setdefault(name, []).append(t)
@@ -1910,7 +1973,8 @@ class Simulator(ReactionEvents):
         self.tl.end_energy = dict(self.energy or {})
         # The same history and closing casts always give the same hit table.
         closing = tuple(self.tl.casts[self.history_casts:])
-        self.tl.finalize(self.memory, (self.history, closing, len(self.tl.rows)))
+        windows = tuple((key, tuple(spans)) for key, spans in self.tl.windows.items())
+        self.tl.finalize(self.memory, (self.history, closing, len(self.tl.rows), windows))
         return self.tl
 
     def drive(self, until):
@@ -1929,6 +1993,8 @@ class Simulator(ReactionEvents):
         return cycle % every == 0
 
     def plan_turn(self, name, t, cycle):
+        if name in self.script:
+            return self.scripted_turn(name, t, cycle)
         return getattr(self, turn_method(name, self.plan))(t, cycle)
 
 
@@ -1940,6 +2006,13 @@ _BASE_RANK = base_ranks()
 def default_order(names: Sequence[str]) -> List[str]:
     """Rotation order. Odette precedes the flex slots so Splendor drains early. Mitya feeds Sandrone last."""
     return sorted(names, key=lambda n: _BASE_RANK.get(n, 5))
+
+
+def scripted_carry(names, role, low=0, high=99) -> Optional[str]:
+    """The data-driven character who takes the field: the highest "priority" (default 5) among those with this role."""
+    scripts = {n: character(n)['script'] for n in names if n in scripted_names()}
+    found = [n for n, script in scripts.items() if script['role'] == role and low <= script.get('priority', 5) <= high]
+    return max(found, key=lambda n: scripts[n].get('priority', 5), default=None)
 
 
 def default_plan(members: Sequence[Member]) -> Plan:
@@ -1956,6 +2029,9 @@ def default_plan(members: Sequence[Member]) -> Plan:
             return carry_plan(members, 'Ayaka')
         if any(m.name == 'Pingmo' and m.cons >= 6 for m in members):
             return carry_plan(members, 'Pingmo')
+        carry = scripted_carry(names, 'carry') or scripted_carry(names, 'driver')
+        if carry:
+            return carry_plan(members, carry)
         return Plan(order=default_order(names), ca_beams=[])
     beams = (list(LOCKED_C1_BEAMS) if LOCKED_C1_BEAMS else [4, 4]) if san.cons >= 1 else [3, 3, 3]
     q_every = {"Sandrone": 1, "Tsaritsa": 1, "Danica": 1, "Mitya": 1, "Alyosha": 1, "Yae": 0, "Qiqi": 1, "Diona": 1, "Vody": 0, "Beidou": 1, "Sucrose": 1}
@@ -2004,6 +2080,8 @@ def carry_plan(members: Sequence[Member], carry: str) -> Plan:
         q_every['Odette'] = 1
     order = sorted([n for n in names if n != carry], key=lambda n: _BASE_RANK.get(n, 5)) + [carry]
     field_s = 15. if carry == 'Xiao' else 13.5 if carry == 'Ayaka' else 12.
+    if carry in scripted_names():
+        field_s = character(carry)['script'].get('field_s', field_s)
     return Plan(order=order, ca_beams=[], q_every=q_every, carry_mode=carry, carry_field_s=field_s)
 
 
@@ -2017,18 +2095,20 @@ def standard_plan(members: Sequence[Member]) -> Plan:
 
     Use it to compare gear, teams and pulls without tuning a rotation to each of them.
     """
-    names = {m.name for m in members}
-    if names & {'Sandrone', 'Vesna'}:
+    names = sorted(m.name for m in members)
+    if set(names) & {'Sandrone', 'Vesna'}:
         plan = default_plan(members)
+    elif scripted_carry(names, 'carry', low=5):
+        plan = carry_plan(members, scripted_carry(names, 'carry', low=5))
     elif 'Mizuki' in names:
         plan = mizuki_plan(members)
     elif 'Mitya' in names:
         plan = mitya_plan(members)
-    elif 'Tsaritsa' in names and not names & {'Wriothesley', 'Cyno', 'Ayaka'}:
+    elif 'Tsaritsa' in names and not set(names) & {'Wriothesley', 'Cyno', 'Ayaka'}:
         plan = honor_plan(members)
     else:
         carries = ('Wriothesley', 'Cyno', 'Ayaka', *LIYUE_CARRIES, 'Mavuika', 'CMC', 'Yelan')
-        carry = next((n for n in carries if n in names), None)
+        carry = next((n for n in carries if n in names), None) or scripted_carry(names, 'carry') or scripted_carry(names, 'driver')
         plan = carry_plan(members, carry) if carry else default_plan(members)
     return burst_when_ready(plan)
 

@@ -24,6 +24,8 @@ from contextvars import ContextVar
 from pathlib import Path
 from typing import Dict, Tuple
 
+from .data import character, scripted_names
+
 ROOT = Path(__file__).resolve().parents[2]
 DATA = ROOT / 'data' / 'account'
 _LEGACY_DATA = ROOT / 'app' / 'data'
@@ -33,6 +35,7 @@ WEAPONS = Path(os.environ.get('GDU_WEAPONS_FILE') or DATA / 'owned_weapons.json'
 # GOOD character keys that differ from the model's names. The rest match after removing punctuation and case.
 GOOD_KEY = {'Yae': 'YaeMiko', 'Vody': 'Vodyanitsa', 'CMC': 'TravelerCryo', 'Mizuki': 'YumemizukiMizuki', 'Ayaka': 'KamisatoAyaka',
             'Tsaritsa': 'Anastasya'}
+GOOD_KEY.update({n: character(n)['good_key'] for n in scripted_names() if 'good_key' in character(n)})
 
 
 def norm(s: str) -> str:

@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from .data import mechanics
 from .constants import *
-from .mixed_reactions import CRYSTALLIZE_S
+from .mixed_reactions import CRYSTALLIZE_S, MixedReactionEvents
 
 _TABLE = mechanics()["polestar_table"]
 HITS = _TABLE["hits"]
@@ -191,7 +191,7 @@ class StellarVortex:
         return result
 
 
-class ReactionEvents:
+class ReactionEvents(MixedReactionEvents):
     """Reaction event handling used by the single Simulator for either carry."""
 
     def apply_aura(self, element, units, t, owner):

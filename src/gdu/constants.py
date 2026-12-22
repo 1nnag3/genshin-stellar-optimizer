@@ -1,4 +1,6 @@
 """Shared numeric enums and character-element lookup tables."""
+import json
+from pathlib import Path
 
 CRYO, ELECTRO, ANEMO, HYDRO, NEUTRAL = 0, 1, 2, 3, 4
 PYRO = 5
@@ -72,6 +74,19 @@ ELEMENT_NAMES = {
     GEO: 'Geo',
     DENDRO: 'Dendro',
 }
+
+
+def _add_scripted_elements():
+    """Read the elements of the characters described entirely by their data file."""
+    codes = {label.lower(): code for code, label in ELEMENT_NAMES.items()}
+    folder = Path(__file__).resolve().parents[2] / 'data' / 'unified' / 'characters'
+    for path in sorted(folder.glob('*.json')):
+        data = json.loads(path.read_text(encoding='utf-8'))
+        if 'script' in data:
+            ELEMENT.setdefault(data['name'], codes[data['element']])
+
+
+_add_scripted_elements()
 
 # Characters who become Hexerei after their Witch's Homework (assumed done). Two of them in a team unlock their extra bonuses.
 # Source: "Witch's Eve Rite" passives on https://gi.gachabase.net, read 2026-12-21.
