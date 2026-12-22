@@ -14,7 +14,7 @@ from __future__ import annotations
 import copy
 from collections import Counter
 from dataclasses import dataclass, replace
-from itertools import chain
+from itertools import chain, combinations, product
 from math import isfinite
 
 from . import optimizer
@@ -155,6 +155,11 @@ def candidates(pool, w, top_sets=None, sets=None):
 # Search limits. Stop earlier on a fixed point.
 MAX_GEAR_SWEEPS = 6
 MAX_ENERGY_REFITS = 6
+# Weapons per member and sweep that get a full artifact rebuild, besides the held one and Favonius.
+WEAPON_REBUILDS = 2
+# Two-slot swaps: pieces kept per slot (overall, and again from the worn set), and swaps replayed per round.
+SWAP_PIECES = 4
+SWAP_REPLAYS = 3
 
 
 def _frontier(rows):
@@ -406,6 +411,35 @@ class _Refit:
                 return trial
         return build
 
+    def screen(self, i, weapons):
+        """Rank weapons on the incumbent pieces, best first.
+
+        Rebuilding artifacts for a weapon replays many Energy profiles. This
+        costs one fit per weapon. Teammates may still change pieces, so a
+        weapon that takes Energy away is judged after the carry's ER refit.
+        """
+        ranked = []
+        for weapon in weapons:
+            gear = list(self.build.gear)
+            gear[i] = replace(gear[i], weapon=weapon)
+            trial = self.fit(self.ctx, gear, self.build.rows)
+            ranked.append((-trial.misses, trial.score, weapon))
+        ranked.sort(key=lambda row: row[:2], reverse=True)
+        return [weapon for _, _, weapon in ranked]
+
+    def shortlist(self, i, weapons):
+        """The weapons worth a full artifact rebuild for this member.
+
+        The held weapon and Favonius always stay: their value depends on the
+        pieces around them (ER, CRIT Rate), which the screen keeps fixed.
+        """
+        if len(weapons) <= WEAPON_REBUILDS + 1:
+            return list(weapons)
+        held = self.build.gear[i].weapon
+        ranked = self.screen(i, weapons)
+        keep = set(ranked[:WEAPON_REBUILDS])
+        return [w for w in ranked if w in keep or w == held or w.startswith('Favonius')]
+
     def weapon(self, i, weapon):
         """Consider the incumbent pieces, each feasible set and a high-CR Favonius alternative."""
         ctx = self.ctx
@@ -435,6 +469,57 @@ class _Refit:
                 if best is None or result.improves(best):
                     best = result
         return self.refund(ctx, best)
+
+    def swap_rows(self, i, build):
+        """Loadouts one or two pieces away from this member's, best estimate first.
+
+        The set tables add up fixed stat weights, but CRIT Rate and CRIT DMG
+        multiply: a row that trades one for the other can beat every table
+        row. Score the swaps with the full damage formula on the current hit
+        list. Only the best few need a replay on their own Energy profile.
+        """
+        ctx = self.ctx
+        weights = self.weights(i, build.gear)
+        allowed = optimizer.allowed_sets(ctx.names[i], self.proxy)
+        target = ctx.targets(build.gear).get(i, 0.)
+        weapon, worn = build.gear[i].weapon, build.gear[i].artifact_set
+        now = {p.slot: p for p in build.rows[i]}
+        free = sorted(_free(self.pool, build.rows, i), key=lambda p: -_score(p, weights))
+        choices = {}
+        for slot in SLOTS:
+            here = [p for p in free if p.slot == slot]
+            same = [p for p in here if p.set_key and p.set_key == worn]
+            choices[slot] = list(dict.fromkeys([now[slot], *here[:SWAP_PIECES], *same[:SWAP_PIECES]]))
+        rows = {tuple({**now, a: p, b: q}[s] for s in SLOTS)
+                for a, b in combinations(SLOTS, 2) for p, q in product(choices[a], choices[b])}
+        proxy = TeamEval(ctx.ev(build.gear).tl, self.proxy)
+        ranked = []
+        for row in rows:
+            gear = list(build.gear)
+            gear[i] = gear_for(weapon, row)
+            if gear[i].artifact_set and gear[i].artifact_set not in allowed:
+                continue
+            if gear[i].artifact_stats.get('er', 0.) + 1e-8 < target:
+                continue
+            ranked.append((proxy.dps(gear), tuple(p.id for p in row), row))
+        self.evaluations += len(ranked)
+        ranked.sort(reverse=True, key=lambda x: x[:2])
+        return [row for _, _, row in ranked]
+
+    def swaps(self, i, build):
+        """Repeat the best one or two-piece swap for this member until none helps."""
+        while len(build.rows[i]) == len(SLOTS):
+            best = build
+            for row in self.swap_rows(i, build)[:SWAP_REPLAYS]:
+                gear, rows = list(build.gear), list(build.rows)
+                gear[i], rows[i] = gear_for(gear[i].weapon, row), row
+                trial = self.fit(self.ctx, gear, rows)
+                if trial.improves(best):
+                    best = trial
+            if best is build:
+                break
+            build = best
+        return build
 
     def handoffs(self):
         """Move a shared buff and rebuild its old wearer in one trial.
@@ -499,9 +584,10 @@ def optimise_joint(members, plan, scenario, export, weapons=None, passes=6, allo
 
     Weapons follow the input member order. Set fixed_weapons=True to lock all
     seed weapons, or supply a mapping of names to required weapons.
-    At each rotation, repeat whole-team gear sweeps until no improvement. Then
-    re-fit Energy for rotation trials and repeat on an improvement. 'passes'
-    bounds rotation rounds. A strict Burst plan must work with actual pieces.
+    Each round sweeps the gear once per member (weapons, sets, then swaps of up
+    to two pieces) and re-fits Energy for rotation trials. Rounds repeat until
+    nothing improves, at most 'passes' times. A strict Burst plan must work
+    with actual pieces.
     set_handoffs tries a final coordinated transfer of a team-buffing set.
     """
     if not members or len({m.name for m in members}) != len(members):
@@ -541,34 +627,39 @@ def optimise_joint(members, plan, scenario, export, weapons=None, passes=6, allo
     ev = ctx.ev(gear)
     best = _Build(gear, worn, optimizer._score_build(ctx, gear), _burst_failures(ev))
     evaluations = 0
-    for step in range(passes):
-        for _ in range(MAX_GEAR_SWEEPS):
-            before = best
-            shares = ctx.ev(best.gear).character_damage(best.gear).sum(axis=1)
-            for i in sorted(range(len(members)), key=lambda j: -shares[j]):
-                search = _Refit(ctx, best, pool)
-                for weapon in options[i]:
-                    if not weapon_room(weapon, search.build.gear, i, scenario):
-                        continue
-                    trial = search.weapon(i, weapon)
-                    if trial.improves(best):
-                        best = trial
-                evaluations += search.evaluations
+    settled = {}   # member -> the build its last visit could not improve
+    # A rotation can favor different gear, so try rotations after every sweep.
+    # Converging on gear first settles on pieces that only suit the old one.
+    for step in range(MAX_GEAR_SWEEPS if fixed_rotation else passes):
+        before = best
+        shares = ctx.ev(best.gear).character_damage(best.gear).sum(axis=1)
+        for i in sorted(range(len(members)), key=lambda j: -shares[j]):
+            if settled.get(i) is best:
                 if progress:
                     progress(step, i, best.score[0])
-            if best is before:
-                break
-        if fixed_rotation:
-            break
-        search = _Refit(ctx, best, pool)
-        for trial_plan in rotation_trials(members, ctx.plan, openings=True, free_beams=scenario.free_beams):
-            trial_ctx = _InventoryContext(members, trial_plan, scenario, opening_caps=opening_caps)
-            trial = search.fit(trial_ctx, search.build.gear, search.build.rows)
-            trial = search.refund(trial_ctx, trial)
-            if trial.improves(best):
-                best, ctx = trial, trial_ctx
-        evaluations += search.evaluations
-        if best is search.build:
+                continue
+            search = _Refit(ctx, best, pool)
+            legal = [w for w in options[i] if weapon_room(w, search.build.gear, i, scenario)]
+            for weapon in search.shortlist(i, legal):
+                trial = search.weapon(i, weapon)
+                if trial.improves(best):
+                    best = trial
+            best = search.swaps(i, best)
+            if best is search.build:
+                settled[i] = best
+            evaluations += search.evaluations
+            if progress:
+                progress(step, i, best.score[0])
+        if not fixed_rotation:
+            search = _Refit(ctx, best, pool)
+            for trial_plan in rotation_trials(members, ctx.plan, openings=True, free_beams=scenario.free_beams):
+                trial_ctx = _InventoryContext(members, trial_plan, scenario, opening_caps=opening_caps)
+                trial = search.fit(trial_ctx, search.build.gear, search.build.rows)
+                trial = search.refund(trial_ctx, trial)
+                if trial.improves(best):
+                    best, ctx = trial, trial_ctx
+            evaluations += search.evaluations
+        if best is before:
             break
 
     _validate_rows(best.rows)

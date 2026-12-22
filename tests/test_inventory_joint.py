@@ -1,5 +1,6 @@
 """Exercise the inventory search with synthetic GOOD snapshots. No account files are read or written."""
 from dataclasses import replace
+from itertools import product
 
 import pytest
 
@@ -103,3 +104,54 @@ def test_fixed_infeasible_plan_does_not_return_a_zero_score(team):
     plan = replace(plan, q_every={**plan.q_every, 'Diona': 1})
     with pytest.raises(ValueError, match='No inventory fit'):
         inv.optimise(members, plan, scenario, export, weapons, fixed_weapons=True, fixed_rotation=True)
+
+
+def test_two_piece_swaps_find_the_best_crit_balance(team, monkeypatch):
+    """CRIT Rate and CRIT DMG multiply, so fixed stat weights overshoot and pick all of one."""
+    members, plan, scenario, export, weapons = team
+    mains = dict(zip(inv.SLOTS, ['hp', 'atk', 'atk_', 'atk_', 'critRate_']))
+    for slot, main in mains.items():
+        for tag, sub in (('rate', ('critRate_', 24)), ('damage', ('critDMG_', 40)), ('both', ('critRate_', 9))):
+            piece = _piece('', slot, main)
+            piece['id'] = tag + slot
+            piece['substats'] = [{'key': sub[0], 'value': sub[1]}]
+            if tag == 'both':
+                piece['substats'].append({'key': 'critDMG_', 'value': 21})
+            export['artifacts'].append(piece)
+    kwargs = dict(fixed_rotation=True, fixed_weapons=True, set_handoffs=False)
+    result = inv.optimise(members, plan, scenario, export, weapons, **kwargs)
+    # Exhaustive check: no loadout of the carry, given everyone else's pieces, does better.
+    pieces = {p.id: p for p in inv.inventory(export)}
+    taken = {x['id'] for x in result['pieces'] if x['character'] != 'Tsaritsa'}
+    ctx = FightContext(members, plan, replace(scenario, require_bursts=True))
+    scores = []
+    for row in product(*([p for p in pieces.values() if p.slot == s and p.id not in taken] for s in inv.SLOTS)):
+        gear = list(result['gear'])
+        gear[3] = inv.gear_for(weapons[3], row)
+        scores.append(ctx.dps(gear))
+    assert result['dps'] == pytest.approx(max(scores))
+    monkeypatch.setattr(inv._Refit, 'swaps', lambda self, i, build: build)
+    assert inv.optimise(members, plan, scenario, export, weapons, **kwargs)['dps'] < result['dps']
+
+
+def test_rotations_are_tried_after_each_gear_sweep(team, monkeypatch):
+    members, plan, scenario, export, weapons = team
+    sweeps, calls = [], []
+
+    def trials(*args, **kwargs):
+        calls.append(len(sweeps))
+        return []
+
+    monkeypatch.setattr(inv, 'rotation_trials', trials)
+    inv.optimise(members, plan, scenario, export, weapons, progress=lambda step, i, score: sweeps.append(step))
+    assert calls[0] == len(members)
+    assert calls == [len(members) * (n + 1) for n in range(len(calls))]
+
+
+def test_weapon_shortlist_keeps_the_held_weapon_and_favonius(monkeypatch):
+    ranked = ['Best', 'Second', 'Third', 'Favonius Sword', 'Held']
+    search = inv._Refit.__new__(inv._Refit)
+    search.build = inv._Build([inv.gear_for('Held', ())], [()], (0.,), 0)
+    monkeypatch.setattr(inv._Refit, 'screen', lambda self, i, weapons: ranked)
+    assert search.shortlist(0, sorted(ranked)) == ['Best', 'Second', 'Favonius Sword', 'Held']
+    assert search.shortlist(0, ['Held', 'Third']) == ['Held', 'Third']
