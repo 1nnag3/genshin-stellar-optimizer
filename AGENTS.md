@@ -21,7 +21,7 @@ python -m pytest -n 8 -q                 # full suite including slow optimizatio
 - **Tests:** should all pass. A few are skipped when locally generated `results/` or `data/account/library.json` are absent. Run `python tools/split_statements.py --check src/gdu tests` before committing.
 - **CLI (`src/gdu/cli.py`):**
   - `gdu import <export.json> [--keep-existing] [--no-equipped] [--json]`
-  - `gdu check <Char1,Char2,Char3,Char4> [--mode account|generic|equipped] [--fight stygian|full120|full60] [--standard] [--timing] [--boss KEY] [--json]`
+  - `gdu check <Char1,Char2,Char3,Char4> [--mode account|generic|equipped] [--fight stygian|full120|full60] [--standard] [--timing] [--boss KEY] [--all-bosses] [--json]`
   - `gdu fit <export.json> <Team1> [Team2 ...] [--reserve ...] [--lock Char=Weapon] [--full] [--out FILE]`
   - `gdu upgrades <Team1> [Team2 ...] [--export PATH] [--elixirs N] [--talents] [--top K] [--json]`
   - `gdu split <Team1=Boss1> [Team2=Boss2 ...] [--export PATH] [--fit] [--lock Char=Weapon] [--json]`
@@ -57,6 +57,7 @@ python -m pytest -n 8 -q                 # full suite including slow optimizatio
 | `src/gdu/splits.py` | Disjoint multi-team Stygian Dire split evaluator & fitter (`TeamSpec`, `parse_team_spec`, `evaluate_split`) combining Stellar (`gdu.rotation`) and specialized (`gdu.teams`) teams with zero shared characters, pieces, or over-allocated weapons |
 | `src/gdu/robustness.py` | Swap-latency verification (`verify_timing(ctx, gear, delays=(0, 2, 4))`), flagging missed Bursts and unreliable Favonius windows |
 | `src/gdu/stygian.py`, `stygian_74.py`, `bosses.py`, `moongecko.py`, `wolf.py` | Stygian Dire boss models (`stygian.BOSSES`: Devourer, Derivative, Chizhang, Ancient Tree, Shellspinner, Guardian, Glacial Wolf, Wavebinder, Pioneer, Lion, Domovoy, plus Moongecko and `DOMOVOY_75`). Engine-agnostic adapters in `stygian_74.py` are shared with `gdu.teams` |
+| `src/gdu/stygian_older.py` | The 22 other Stygian bosses from 5.7 to 7.2 as phases in `data/unified/mechanics/stygian_bosses.json` (the docstring lists every key). Add new bosses there when phases can describe them |
 | `src/gdu/teams/` | Unified specialized simulators for Flins, Nefer, Zibai, Mavuika, Skirk, and Neuvillette (`simulate`, `optimize`, `optimize_good`, `build_from_good`, `stygian.dire_estimates`) |
 | `src/gdu/lunar.py`, `mavuika.py`, `hydro.py` | Legacy standalone simulators kept for older research scripts and 7.2 calibration |
 | `src/gdu/audit.py` | Data provenance auditor & normalizer (`CONFIDENCE_LEVELS`, `audit_data`, `normalize_provenance_data`) backing `gdu audit` and `test_data_integrity.py` |

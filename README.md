@@ -5,7 +5,7 @@ A hit-by-hit simulator, team/artifact optimizer, and pull planner for Genshin Im
 - **Supports & classic / 7.4 beta Liyue kits:** Odette, Yae, Vodyanitsa, Cryo Traveler, Bennett, Xiangling, Furina, Mavuika, Ayaka, Escoffier, and the 7.4 beta Liyue Enlightenment roster (`src/gdu/kits/`).
 - **Everyone else:** 96 more characters described as data (`data/unified/characters/`) and played by `src/gdu/kits/scripted.py`. Timings no source publishes are marked as assumed in each file.
 - **Specialized teams (`src/gdu/teams/`):** Flins Lunar-Charged, Nefer Lunar-Bloom, Zibai Lunar-Crystallize, Mavuika Melt, Skirk Freeze, and Neuvillette.
-- **Bosses:** Stygian Onslaught Dire boss models (`src/gdu/stygian.py`, `stygian_74.py`, `bosses.py`, `moongecko.py`, `wolf.py`).
+- **Bosses:** Stygian Onslaught Dire boss models (`src/gdu/stygian.py`, `stygian_74.py`, `bosses.py`, `moongecko.py`, `wolf.py`, and `stygian_older.py` for every boss from 5.7 to 7.2).
 
 > **Everything is a model estimate.** Many kits are beta data, animation timings are partly assumed, and every search is limited by time. Treat the numbers as comparisons between teams, not as exact in-game DPS.
 
@@ -46,7 +46,7 @@ Open this folder in Codex, Claude Code, or Gemini CLI. `AGENTS.md` documents the
 | Command | What it does |
 | --- | --- |
 | `gdu import <export.json>` | Imports characters, weapons (refinements + copies), and equipped gear snapshot into `data/account/`. Supports `--keep-existing`, `--no-equipped`, `--json`. |
-| `gdu check <Team>` | Scores a 4-character team (`Name` or `Name:cons:sig`) in `account`, `generic`, or `equipped` mode: dummy DPS, per-character breakdown, Stygian boss clear times, energy/buff diagnostics, and optional `--timing` swap-delay check (`--standard`, `--json`). |
+| `gdu check <Team>` | Scores a 4-character team (`Name` or `Name:cons:sig`) in `account`, `generic`, or `equipped` mode: dummy DPS, per-character breakdown, Stygian boss clear times, energy/buff diagnostics, and optional `--timing` swap-delay check (`--standard`, `--all-bosses`, `--json`). |
 | `gdu fit <export.json> <Team1> [Team2 ...]` | Forwards to `scripts/fit_artifacts.py`: theory-first real artifact fitting across one or more simultaneous teams on `standard_plan` (`--reserve`, `--lock Char=Weapon`, `--full`, `--out`). |
 | `gdu upgrades <Team1> [Team2 ...]` | Ranks unlevelled 5★ GOOD pieces at expected +20 (`gdu.upgrades`), optional talent-to-10 gains (`--talents`), and greedy Sanctifying Elixir crafts (`--elixirs N`, `--json`). |
 | `gdu split <Team1=Boss1> [Team2=Boss2 ...]` | Evaluates or fits (`--fit`) a disjoint multi-team Stygian Dire split across any mix of Stellar teams and `gdu.teams` archetypes (`flins`, `mavuika`, `nefer`, `zibai`, `skirk`, `neuvillette`). |

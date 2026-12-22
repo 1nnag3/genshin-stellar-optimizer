@@ -171,3 +171,13 @@ def test_planner_leads_a_team_with_every_data_driven_carry():
         members = [Member(n, 0) for n in (name, 'Bennett', 'Zhongli')]
         assert name in E.carry_start_plan(members).order
         assert name in E._generic_plan(members).order
+
+
+def test_older_bosses_are_listed_only_on_request():
+    from gdu.stygian_older import older_bosses
+
+    build, _ = E.find_build_generic([('Flins', 0, False), ('Ineffa', 0, False), ('Columbina', 0, False), ('Sucrose', 6, False)])
+    usual = [row['boss'] for row in E.boss_times(build)]
+    every = E.boss_times(build, older=True)
+    assert [row['boss'] for row in every] == [*usual, *older_bosses()]
+    assert not [row for row in every if row['verdict'] == 'not available']

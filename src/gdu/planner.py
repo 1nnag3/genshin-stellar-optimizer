@@ -529,7 +529,6 @@ BOSS_NOTES = {
     'Ancient Tree': ('Based on an unconfirmed 7.4 leak. Geo ward depletion is estimated. '
                      'The model assumes the player stays close to suppress shield regeneration.'),
 }
-NOT_MODELLED = ['7.2 Emperor of Fire and Iron (a Hydro boss; only Neuvillette is modelled)']
 
 
 def timing_report(build, boss=''):
@@ -541,13 +540,20 @@ def timing_report(build, boss=''):
     return verify_timing(FightContext(members, plan, scenario), gear)
 
 
-def boss_times(b):
+def boss_times(b, older=False):
+    """One row per boss of BOSS_LIST. older adds the bosses of gdu.stygian_older."""
     from gdu import stygian as S, moongecko as M
     from gdu.calibration import MOONGECKO_WARD_S
+    from gdu.stygian_older import older_bosses
+    bosses = list(BOSS_LIST)
+    notes = dict(BOSS_NOTES)
+    if older:
+        bosses += [(boss['versions'][-1], key, key) for key, boss in older_bosses().items()]
+        notes.update({key: boss['confidence_note'] for key, boss in older_bosses().items()})
     mem, plan, gear = _ctx_gear(b)
     ev = FightContext(mem, plan, boss_scenario_of(b)).ev(gear)
     rows = []
-    for ver, name, k in BOSS_LIST:
+    for ver, name, k in bosses:
         try:
             if k == 'Moongecko':
                 r = M.evaluate(ev, gear, M.default_case(ev, ward_s=MOONGECKO_WARD_S))
@@ -561,7 +567,7 @@ def boss_times(b):
         real = kill * real_play_overhead() if kill else None
         verdict = 'Clears' if real and real <= LIMIT_S else 'Tight' if kill else 'Fails'
         rows.append(dict(version=ver, boss=name, verdict=verdict, model=kill, real=real, share=share,
-                         note=BOSS_NOTES.get(k, '')))
+                         note=notes.get(k, '')))
     return rows
 
 

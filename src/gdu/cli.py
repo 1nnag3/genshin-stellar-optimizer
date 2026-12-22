@@ -90,7 +90,7 @@ def _cmd_check(ns):
             'export': str(snapshot),
             'dps': scored['dps'],
             'builds': scored['builds'],
-            'bosses': scored['bosses'],
+            'bosses': P.boss_times(build, older=True) if build and ns.all_bosses else scored['bosses'],
             'diagnostics': diag,
         }
     else:
@@ -112,7 +112,7 @@ def _cmd_check(ns):
             'team': P.short_label(build['members']),
             'dps': build['dps'],
             'breakdown': P.breakdown(build),
-            'bosses': P.boss_times(build),
+            'bosses': P.boss_times(build, older=ns.all_bosses),
             'diagnostics': diag,
         }
 
@@ -281,6 +281,7 @@ def main(argv=None):
     chk.add_argument('--standard', action='store_true', help='Score on rotation.standard_plan (Bursts when ready)')
     chk.add_argument('--timing', action='store_true', help='Also run gdu.robustness.verify_timing (0, 2, 4 frame swap delays)')
     chk.add_argument('--boss', default='', help='Boss key for --timing (default: dummy)')
+    chk.add_argument('--all-bosses', action='store_true', help='Also score the older Stygian bosses, 5.7 to 7.2')
     chk.add_argument('--json', action='store_true', help='Print structured JSON output')
 
     upg = sub.add_parser('upgrades', help='Rank unlevelled artifacts, talents, and Sanctifying Elixir crafts')
