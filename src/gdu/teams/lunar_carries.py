@@ -4,6 +4,9 @@ from __future__ import annotations
 from .combat import LEVEL_MULT
 from .lunar import LunarCombat
 
+# Seconds between Lumi's attacks in Super Power Form: 274 frames for three, as measured by gcsim.
+LUMI_S = 274 / 180
+
 
 class LunarCarries(LunarCombat):
     def reaction(self, label, owner, element):
@@ -220,8 +223,9 @@ class LunarCarries(LunarCombat):
         self.swap(n)
         if self.cast(n, 'skill', 18., 'E · Summon Lumi'):
             self.buff('Linnea: Lumi', {'geo_shred': .30}, 25.)
+            self.state['lumi step'] = 0
             self.linnea_catalog()
-            self.summon('Linnea: Lumi', 25., 2.75, self.lumi, initial=.48)
+            self.summon('Linnea: Lumi', 25., LUMI_S, self.lumi, initial=.48)
             self.particles(n, 3.)
             self.step(.53)
             if ultimate:
@@ -232,7 +236,8 @@ class LunarCarries(LunarCombat):
                 self.step(.52)
         if self.cast(n, 'burst', 18., 'Q · Survival Guide in Extreme Conditions'):
             self.buff('Linnea: Lumi', {'geo_shred': .30}, 25.)
-            self.summon('Linnea: Lumi', 25., 2.75, self.lumi, initial=.70)
+            self.state['lumi step'] = 0
+            self.summon('Linnea: Lumi', 25., LUMI_S, self.lumi, initial=.70)
             for teammate in self.builds:
                 self.heal(teammate, (2.88 * self.stats(n)['def'] + 1695.) * self.talent_ratio(n, 'burst'), n)
             self.summon('Linnea: Healing', 12., 2., self.linnea_heal)
@@ -249,12 +254,20 @@ class LunarCarries(LunarCombat):
             self.state['linnea em'] = .05 * self.stats(n)['def']
             self.buff('Linnea: Field Research', {}, 8., self.active)
         if not ultimate:
-            for i in range(2):
-                self.hit(n, 'Lumi Pound-Pound Pummeler', .13 * i, {'def': 1.728}, 'skill', units=1., icd='Lumi')
+            # Super Power Form: the Hammer first, then two Pummelers before the next one. It needs a Moondrift.
+            step = self.state.get('lumi step', 0)
+            hammer = step == 0 and self.live('Lunar-Crystallize: Moondrifts')
+            if hammer or step:
+                self.state['lumi step'] = (step + 1) % 3
+            if not hammer:
+                for i in range(2):
+                    self.hit(n, 'Lumi Pound-Pound Pummeler', .35 * i, {'def': 1.728}, 'skill', units=1., icd='Lumi')
+                return
         if self.live('Lunar-Crystallize: Moondrifts'):
             label = 'Lumi Million Ton Crush' if ultimate else 'Lumi Heavy Overdrive Hammer'
             self.hit(n, label, .30, {'def': 7.20 if ultimate else 1.80}, 'skill', lunar=True)
-            self.later(.32, self.moondrift_harmony, set(self.builds))
+            if self.cons(n) >= 2:
+                self.later(.32, self.moondrift_harmony, set(self.builds))
             if self.weapon(n, 'Golden Frostbound Oath'):
                 r = self.refinement(n)
                 self.buff('Golden Frostbound Oath: Self', {'geo': .40 * r, 'crystallize_dmg': .40 * r}, 6., n)

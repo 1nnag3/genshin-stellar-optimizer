@@ -186,8 +186,9 @@ class LunarCombat(Supports):
             if self.state['gravity'] >= 60.:
                 self.state['gravity'] = 0.
                 self.gravity_interference()
+        # Lunar-Bloom gains 12%, and 12% more in Ascendant Gleam, which every Nefer team here has. The 48% is for Bloom.
         if self.weapon(owner, 'Blackmarrow Lantern'):
-            self.buff('Blackmarrow Lantern', {'bloom_dmg': .48 * self.refinement(owner)}, 8., owner)
+            self.buff('Blackmarrow Lantern', {'bloom_dmg': .24 * self.refinement(owner)}, 8., owner)
         if self.weapon(owner, "Nightweaver's Looking Glass"):
             self.buff('Nightweaver: Lunar-Bloom', {'em': 60. * self.refinement(owner)}, 4., owner)
             if self.live('Nightweaver: Skill', owner):

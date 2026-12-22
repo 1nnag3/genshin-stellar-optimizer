@@ -154,7 +154,9 @@
     "MarechausseeHunter": {"na_dmg": 0.15, "ca_dmg": 0.15},
     "BlizzardStrayer": {"cryo": 0.15},
     "SongOfDaysPast": {"healing": 0.15},
-    "HeartOfDepth": {"hydro": 0.15}
+    "HeartOfDepth": {"hydro": 0.15},
+    "GladiatorsFinale": {"atk_pct": 0.18},
+    "ShimenawasReminiscence": {"atk_pct": 0.18}
   },
   "weapons": {
     "Prospector's Shovel": ["polearm", 510, "atk_pct", 0.413],
