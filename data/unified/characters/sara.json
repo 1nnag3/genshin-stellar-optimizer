@@ -1,0 +1,113 @@
+{
+ "name": "Sara",
+ "element": "electro",
+ "weapon_type": "bow",
+ "rarity": 4,
+ "region": "Inazuma",
+ "good_key": "KujouSara",
+ "source": "Stats, multipliers and passives: in-game text on https://gi.gachabase.net/characters/10000056 (read 2026-12-21). Frames, gauges, application sequences and particles: gcsim measurements, https://github.com/genshinsim/gcsim/tree/main/internal/characters/sara",
+ "confidence": "community",
+ "confidence_note": "The crow left by her Skill at C2 gives the buff at once; below C2 a charged shot is assumed to follow the Skill.",
+ "base": {
+  "hp": 9570,
+  "atk": 195,
+  "def": 628
+ },
+ "ascension": {
+  "stat": "atk_pct",
+  "value": 0.24
+ },
+ "energy_cost": 80,
+ "burst_cd": 20.0,
+ "gear": {
+  "weapon": "Favonius Warbow",
+  "set": "NO",
+  "sands": "er",
+  "goblet": "elemental",
+  "circlet": "cr",
+  "scales": "atk"
+ },
+ "talents_lv10": {
+  "na_1": 0.7293,
+  "na_2": 0.765,
+  "na_3": 0.9588,
+  "na_4": 0.9962,
+  "na_5": 1.1475,
+  "e_tengu_juurai_ambush_dmg": 2.26368,
+  "q_tengu_juurai_titanbreaker_dmg": 7.3728,
+  "q_tengu_juurai_stormcluster_dmg": 0.61416,
+  "c2_crow": 0.679104
+ },
+ "talent_group": {
+  "na_1": "na",
+  "na_2": "na",
+  "na_3": "na",
+  "na_4": "na",
+  "na_5": "na",
+  "e_tengu_juurai_ambush_dmg": "skill",
+  "q_tengu_juurai_titanbreaker_dmg": "burst",
+  "q_tengu_juurai_stormcluster_dmg": "burst",
+  "c2_crow": "none"
+ },
+ "labels": {
+  "na_1": "Normal 1",
+  "na_2": "Normal 2",
+  "na_3": "Normal 3",
+  "na_4": "Normal 4",
+  "na_5": "Normal 5",
+  "e_tengu_juurai_ambush_dmg": "Skill: tengu juurai ambush",
+  "q_tengu_juurai_titanbreaker_dmg": "Burst: tengu juurai titanbreaker",
+  "q_tengu_juurai_stormcluster_dmg": "Burst: tengu juurai stormcluster",
+  "c2_crow": "C2 crow"
+ },
+ "constellations": {
+  "c3_target": "burst",
+  "c5_target": "skill"
+ },
+ "passives": {},
+ "script": {
+  "free_cons": 6,
+  "role": "support",
+  "rank": 7,
+  "turn": ["burst", "skill"],
+  "actions": {
+   "skill": {
+    "ability": "skill",
+    "s": 0.833,
+    "cd": 10,
+    "do": [
+     {"hit": "c2_crow", "at": 1.717, "cons": 2},
+     {"hit": "e_tengu_juurai_ambush_dmg", "at": 2.133},
+     {"particles": 3, "at": 2.133},
+     {"open": "cheer", "s": 6, "at": 1.717}
+    ]
+   },
+   "burst": {
+    "ability": "burst",
+    "s": 0.933,
+    "do": [
+     {"hit": "q_tengu_juurai_titanbreaker_dmg", "at": 0.85},
+     {"hit": "q_tengu_juurai_stormcluster_dmg", "at": 1.667, "every": 0.3, "times": 4, "icd": "q", "below": 4},
+     {"hit": "q_tengu_juurai_stormcluster_dmg", "at": 1.667, "every": 0.3, "times": 6, "icd": "q", "cons": 4},
+     {"open": "cheer", "s": 6, "at": 0.867}
+    ]
+   },
+   "normal": {
+    "s": 2.883,
+    "do": [
+     {"hit": "na_1", "at": 0.233, "el": "phys"},
+     {"hit": "na_2", "at": 0.633, "el": "phys"},
+     {"hit": "na_3", "at": 1.2, "el": "phys"},
+     {"hit": "na_4", "at": 1.817, "el": "phys"},
+     {"hit": "na_5", "at": 2.667, "el": "phys"}
+    ]
+   }
+  },
+  "on": [{"on": "skill", "by": "self", "icd": 3.0, "do": [{"energy": 1.2, "at": 0.0, "to": "party", "er_x": 1.0}]}],
+  "buffs": [
+   {"stat": "flat", "value": {"of": "base_atk", "x": 0.77328}, "to": "active", "while": "cheer", "group": "skill"},
+   {"stat": "cd", "value": 0.6, "to": "active", "el": "electro", "while": "cheer", "cons": 6}
+  ],
+  "er_sensitive": true
+ }
+}

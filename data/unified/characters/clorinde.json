@@ -1,0 +1,176 @@
+{
+ "name": "Clorinde",
+ "element": "electro",
+ "weapon_type": "sword",
+ "rarity": 5,
+ "region": "Fontaine",
+ "source": "Stats, multipliers and passives: in-game text on https://gi.gachabase.net/characters/10000098 (read 2026-12-21). Frames, gauges, application sequences and particles: gcsim measurements, https://github.com/genshinsim/gcsim/tree/main/internal/characters/clorinde",
+ "confidence": "community",
+ "confidence_note": "Three shots, then the full-Bond lunge, repeated. C4 assumes the Bond of Life the Burst itself grants. A4 is counted as both stacks during Night Vigil.",
+ "base": {
+  "hp": 12956,
+  "atk": 337,
+  "def": 784
+ },
+ "ascension": {
+  "stat": "cr",
+  "value": 0.192
+ },
+ "energy_cost": 60,
+ "burst_cd": 15.0,
+ "signature": "Absolution",
+ "gear": {
+  "weapon": "Favonius Sword",
+  "set": "FHW",
+  "sands": "atk_pct",
+  "goblet": "elemental",
+  "circlet": "cr",
+  "scales": "atk"
+ },
+ "talents_lv10": {
+  "na_1": 1.06862,
+  "na_2": 1.020561,
+  "na_3a": 0.67575,
+  "na_3b": 0.67575,
+  "na_4a": 0.4573,
+  "na_4b": 0.4573,
+  "na_4c": 0.4573,
+  "na_5": 1.779271,
+  "e_swift_hunt_dmgb": 0.7667,
+  "e_impale_the_night_dmgc": 0.4964,
+  "e_surging_blade_dmg": 0.7776,
+  "q_skill_dmg": 2.28384,
+  "c1_shade": 0.3,
+  "c6_shade": 2.0
+ },
+ "talent_group": {
+  "na_1": "na",
+  "na_2": "na",
+  "na_3a": "na",
+  "na_3b": "na",
+  "na_4a": "na",
+  "na_4b": "na",
+  "na_4c": "na",
+  "na_5": "na",
+  "e_swift_hunt_dmgb": "skill",
+  "e_impale_the_night_dmgc": "skill",
+  "e_surging_blade_dmg": "skill",
+  "q_skill_dmg": "burst",
+  "c1_shade": "none",
+  "c6_shade": "none"
+ },
+ "labels": {
+  "na_1": "Normal 1",
+  "na_2": "Normal 2",
+  "na_3a": "Normal 3 (a)",
+  "na_3b": "Normal 3 (b)",
+  "na_4a": "Normal 4 (a)",
+  "na_4b": "Normal 4 (b)",
+  "na_4c": "Normal 4 (c)",
+  "na_5": "Normal 5",
+  "e_swift_hunt_dmgb": "Skill: swift hunt (b)",
+  "e_impale_the_night_dmgc": "Skill: impale the night (c)",
+  "e_surging_blade_dmg": "Skill: surging blade",
+  "q_skill_dmg": "Burst",
+  "c1_shade": "C1 shade",
+  "c6_shade": "C6 shade"
+ },
+ "constellations": {
+  "c5_target": "burst",
+  "c3_target": "skill"
+ },
+ "passives": {},
+ "script": {
+  "role": "carry",
+  "rank": 2,
+  "field_s": 11.0,
+  "stay": "vigil",
+  "turn": ["burst", "skill"],
+  "loop": ["hunt"],
+  "actions": {
+   "hunt": {
+    "s": 1.317,
+    "do": [
+     {"hit": "e_swift_hunt_dmgb", "at": 0.133, "icd": "na", "group": "na", "label": "Swift Hunt"},
+     {"bond": 1, "at": 0.133},
+     {"hit": "e_swift_hunt_dmgb", "at": 0.433, "icd": "na", "group": "na", "label": "Swift Hunt"},
+     {"bond": 1, "at": 0.433},
+     {"hit": "e_swift_hunt_dmgb", "at": 0.733, "icd": "na", "group": "na", "label": "Swift Hunt"},
+     {"bond": 1, "at": 0.733},
+     {"hit": "e_impale_the_night_dmgc", "at": 1.1, "n": 3, "icd": "na", "group": "na", "label": "Impale the Night: Pact"},
+     {"bond": -1, "at": 1.117},
+     {"hit": "c6_shade", "at": 1.533, "group": "na", "cons": 6}
+    ]
+   },
+   "skill": {"ability": "skill", "s": 0.517, "cd": 16, "do": [{"open": "vigil", "s": 7.5, "at": 0.517}, {"open": "c6", "s": 12, "at": 0.333, "cons": 6}]},
+   "burst": {
+    "ability": "burst",
+    "s": 2.117,
+    "do": [
+     {"hit": "q_skill_dmg", "at": 1.617, "every": 0.1, "times": 5, "icd": "q", "below": 4},
+     {"hit": "q_skill_dmg", "at": 1.617, "every": 0.1, "times": 5, "icd": "q", "dmg": 2.0, "cons": 4}
+    ]
+   },
+   "normal": {
+    "s": 2.717,
+    "do": [
+     {"hit": "na_1", "at": 0.3, "el": "phys"},
+     {"hit": "na_2", "at": 0.517, "el": "phys"},
+     {"hit": "na_3a", "at": 0.9, "el": "phys"},
+     {"hit": "na_3b", "at": 1.05, "el": "phys"},
+     {"hit": "na_4a", "at": 1.383, "el": "phys"},
+     {"hit": "na_4b", "at": 1.483, "el": "phys"},
+     {"hit": "na_4c", "at": 1.567, "el": "phys"},
+     {"hit": "na_5", "at": 2.067, "el": "phys"}
+    ]
+   }
+  },
+  "on": [
+   {
+    "on": "reaction",
+    "by": "party",
+    "reactions": [
+     "overloaded",
+     "electro_charged",
+     "superconduct",
+     "stellar_conduct",
+     "swirl_electro",
+     "quicken",
+     "aggravate",
+     "hyperbloom",
+     "crystallize_electro",
+     "lunar_charged"
+    ],
+    "do": [{"open": "a1", "s": 15, "at": 0.0}]
+   },
+   {"on": "normal", "by": "self", "if": "vigil", "icd": 2.0, "do": [{"particles": 1, "at": 0.0}]},
+   {"on": "normal", "by": "self", "if": "vigil", "icd": 10.0, "do": [{"hit": "e_surging_blade_dmg", "at": 0.7, "u": 0, "if": "vigil"}]},
+   {"on": "normal", "by": "self", "if": "vigil", "icd": 1.2, "cons": 1, "do": [{"hit": "c1_shade", "at": 0.083, "n": 2, "icd": "c1", "group": "na"}]}
+  ],
+  "buffs": [
+   {
+    "stat": "add",
+    "value": {"of": "atk", "x": 0.2, "cap": 600},
+    "to": "self",
+    "el": "electro",
+    "hits": ["normal", "burst"],
+    "while": "a1",
+    "stacks": 3,
+    "below": 2
+   },
+   {
+    "stat": "add",
+    "value": {"of": "atk", "x": 0.3, "cap": 900},
+    "to": "self",
+    "el": "electro",
+    "hits": ["normal", "burst"],
+    "while": "a1",
+    "stacks": 3,
+    "cons": 2
+   },
+   {"stat": "cr", "value": 0.2, "to": "self", "while": "vigil"},
+   {"stat": "cr", "value": 0.1, "to": "self", "while": "c6", "cons": 6},
+   {"stat": "cd", "value": 0.7, "to": "self", "while": "c6", "cons": 6}
+  ]
+ }
+}

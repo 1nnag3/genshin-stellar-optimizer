@@ -1,0 +1,146 @@
+{
+ "name": "Ororon",
+ "element": "electro",
+ "weapon_type": "bow",
+ "rarity": 4,
+ "region": "Natlan",
+ "source": "Stats, multipliers and passives: in-game text on https://gi.gachabase.net/characters/10000105 (read 2026-12-21). Frames, gauges, application sequences and particles: gcsim measurements, https://github.com/genshinsim/gcsim/tree/main/internal/characters/ororon",
+ "confidence": "community",
+ "confidence_note": "Hypersense needs Nightsoul-aligned hits or Electro-Charged from teammates. Only the boss is counted for the Burst and C2.",
+ "base": {
+  "hp": 9244,
+  "atk": 244,
+  "def": 587
+ },
+ "ascension": {
+  "stat": "atk_pct",
+  "value": 0.24
+ },
+ "energy_cost": 60,
+ "burst_cd": 15.0,
+ "gear": {
+  "weapon": "Favonius Warbow",
+  "set": "Scroll",
+  "sands": "atk_pct",
+  "goblet": "elemental",
+  "circlet": "cr",
+  "scales": "atk"
+ },
+ "talents_lv10": {
+  "na_1": 1.001062,
+  "na_2": 0.877149,
+  "na_3": 1.380179,
+  "e_spirit_orb_dmg": 3.5568,
+  "x3_ritual_dmg": 3.138912,
+  "x3_soundwave_collision_dmg": 0.5976,
+  "hypersense": 1.6
+ },
+ "talent_group": {
+  "na_1": "na",
+  "na_2": "na",
+  "na_3": "na",
+  "e_spirit_orb_dmg": "skill",
+  "x3_ritual_dmg": "burst",
+  "x3_soundwave_collision_dmg": "burst",
+  "hypersense": "none"
+ },
+ "labels": {
+  "na_1": "Normal 1",
+  "na_2": "Normal 2",
+  "na_3": "Normal 3",
+  "e_spirit_orb_dmg": "Skill: spirit orb",
+  "x3_ritual_dmg": "Burst: ritual",
+  "x3_soundwave_collision_dmg": "Burst: soundwave collision",
+  "hypersense": "Hypersense"
+ },
+ "constellations": {
+  "c3_target": "burst",
+  "c5_target": "skill"
+ },
+ "passives": {},
+ "script": {
+  "free_cons": 6,
+  "role": "support",
+  "rank": 3,
+  "nightsoul": true,
+  "turn": ["skill", "burst"],
+  "actions": {
+   "skill": {
+    "ability": "skill",
+    "s": 0.5,
+    "cd": 15,
+    "do": [
+     {"hit": "e_spirit_orb_dmg", "at": 0.6, "u": 1},
+     {"particles": 3, "at": 0.6},
+     {"open": "a1", "s": 15, "at": 0.233},
+     {"clear": "gain", "at": 0.2},
+     {"open": "sigil", "s": 15, "at": 0.6},
+     {"clear": "sigils", "at": 0.6},
+     {"open": "c1", "s": 12, "at": 0.6, "cons": 1}
+    ]
+   },
+   "burst": {
+    "ability": "burst",
+    "s": 1.033,
+    "do": [
+     {"hit": "x3_ritual_dmg", "at": 0.6},
+     {"hit": "x3_soundwave_collision_dmg", "at": 1.6, "every": 1.0, "times": 8, "icd": "q", "below": 4},
+     {"hit": "x3_soundwave_collision_dmg", "at": 1.35, "every": 0.75, "times": 11, "icd": "q", "cons": 4},
+     {"open": "c2", "s": 9, "at": 0.6, "cons": 2},
+     {"energy": 8, "at": 0.667, "cons": 4},
+     {"hit": "hypersense", "at": 0.667, "x": 2.0, "cons": 6, "label": "Hypersense"},
+     {"open": "c6", "s": 9, "at": 0.667, "cons": 6}
+    ]
+   },
+   "normal": {"s": 2.017, "do": [{"hit": "na_1", "at": 0.2, "el": "phys"}, {"hit": "na_2", "at": 0.567, "el": "phys"}, {"hit": "na_3", "at": 1.183, "el": "phys"}]}
+  },
+  "on": [
+   {"on": "nightsoul_burst", "by": "party", "do": [{"count": "ns", "at": 0.0, "add": 40, "max": 80}]},
+   {
+    "on": "hit",
+    "by": "others",
+    "els": ["hydro", "electro"],
+    "if": ["a1", "gain<10"],
+    "icd": 0.3,
+    "do": [{"count": "ns", "at": 0.0, "add": 5, "max": 80}, {"count": "gain", "at": 0.0}]
+   },
+   {
+    "on": "hit",
+    "by": "others",
+    "nightsoul": true,
+    "if": "ns>=10",
+    "icd": 1.8,
+    "do": [
+     {"count": "ns", "at": 0.0, "add": -10},
+     {"open": "nightsoul", "s": 6, "at": 0.0},
+     {"hit": "hypersense", "at": 0.167},
+     {"open": "c6", "s": 9, "at": 0.0, "cons": 6}
+    ]
+   },
+   {
+    "on": "reaction",
+    "by": "others",
+    "reactions": ["electro_charged", "lunar_charged"],
+    "if": "ns>=10",
+    "icd": 1.8,
+    "do": [
+     {"count": "ns", "at": 0.0, "add": -10},
+     {"open": "nightsoul", "s": 6, "at": 0.0},
+     {"hit": "hypersense", "at": 0.167},
+     {"open": "c6", "s": 9, "at": 0.0, "cons": 6}
+    ]
+   },
+   {
+    "on": "na",
+    "if": ["sigil", "sigils<3"],
+    "icd": 1.0,
+    "do": [{"energy": 3, "at": 0.0, "to": "active"}, {"energy": 3, "at": 0.0, "if": "offfield"}, {"count": "sigils", "at": 0.0}]
+   }
+  ],
+  "buffs": [
+   {"stat": "dmg", "value": 0.5, "to": "self", "labels": ["Hypersense"], "while": "c1", "cons": 1},
+   {"stat": "dmg", "value": 0.08, "to": "self", "el": "electro", "while": "c2", "cons": 2},
+   {"stat": "atk_pct", "value": 0.1, "to": "active", "while": "c6", "stacks": 3, "cons": 6}
+  ]
+ }
+}

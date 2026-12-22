@@ -1,0 +1,132 @@
+{
+ "name": "Razor",
+ "element": "electro",
+ "weapon_type": "claymore",
+ "rarity": 4,
+ "region": "Mondstadt",
+ "source": "Stats, multipliers and passives: in-game text on https://gi.gachabase.net/characters/10000020 (read 2026-12-21). Frames, gauges, application sequences and particles: gcsim measurements, https://github.com/genshinsim/gcsim/tree/main/internal/characters/razor",
+ "confidence": "community",
+ "confidence_note": "Press Skill only. Its Sigils are turned into Energy by the next Burst. The 20% and 30% Energy Recharge of his Sigils and passive are left out. His Hexerei lightning needs overflowing Sigils and is counted on every Skill during the Burst, as measured by gcsim.",
+ "base": {
+  "hp": 11962,
+  "atk": 234,
+  "def": 751
+ },
+ "ascension": {
+  "stat": "phys",
+  "value": 0.3
+ },
+ "energy_cost": 80,
+ "burst_cd": 20.0,
+ "gear": {
+  "weapon": "Favonius Greatsword",
+  "set": "PF",
+  "sands": "atk_pct",
+  "goblet": "phys",
+  "circlet": "cr",
+  "scales": "atk"
+ },
+ "talents_lv10": {
+  "na_1": 1.7113,
+  "na_2": 1.47423,
+  "na_3": 1.84318,
+  "na_4": 2.42722,
+  "e_skill_dmg": 3.5856,
+  "q_burst_dmg": 2.88,
+  "c6_lightning": 1.0,
+  "hex_surge": 1.5
+ },
+ "talent_group": {
+  "na_1": "na",
+  "na_2": "na",
+  "na_3": "na",
+  "na_4": "na",
+  "e_skill_dmg": "skill",
+  "q_burst_dmg": "burst",
+  "c6_lightning": "none",
+  "hex_surge": "none"
+ },
+ "labels": {
+  "na_1": "Normal 1",
+  "na_2": "Normal 2",
+  "na_3": "Normal 3",
+  "na_4": "Normal 4",
+  "e_skill_dmg": "Skill",
+  "q_burst_dmg": "Burst: burst",
+  "c6_lightning": "C6 lightning",
+  "hex_surge": "Hex surge"
+ },
+ "constellations": {
+  "c3_target": "burst",
+  "c5_target": "skill"
+ },
+ "passives": {},
+ "script": {
+  "free_cons": 6,
+  "role": "carry",
+  "rank": 2,
+  "field_s": 15.5,
+  "turn": ["burst", "skill"],
+  "loop": ["skill", {"do": "fang", "if": "wolf"}, {"do": "normal", "if": "!wolf"}],
+  "actions": {
+   "normal": {
+    "s": 4.017,
+    "do": [
+     {"hit": "na_1", "at": 0.417, "el": "phys"},
+     {"hit": "na_2", "at": 1.017, "el": "phys"},
+     {"hit": "na_3", "at": 1.517, "el": "phys"},
+     {"hit": "na_4", "at": 2.717, "el": "phys"}
+    ]
+   },
+   "fang": {
+    "s": 2.869,
+    "do": [
+     {"hit": "na_1", "at": 0.298, "el": "phys"},
+     {"hit": "na_1", "x": 0.432, "el": "electro", "group": "burst", "icd": "wolf", "at": 0.315},
+     {"hit": "na_2", "at": 0.726, "el": "phys"},
+     {"hit": "na_2", "x": 0.432, "el": "electro", "group": "burst", "icd": "wolf", "at": 0.743},
+     {"hit": "na_3", "at": 1.083, "el": "phys"},
+     {"hit": "na_3", "x": 0.432, "el": "electro", "group": "burst", "icd": "wolf", "at": 1.1},
+     {"hit": "na_4", "at": 1.94, "el": "phys"},
+     {"hit": "na_4", "x": 0.432, "el": "electro", "group": "burst", "icd": "wolf", "at": 1.957}
+    ]
+   },
+   "skill": {
+    "ability": "skill",
+    "s": 1.167,
+    "cd": 4.92,
+    "do": [
+     {"hit": "e_skill_dmg", "at": 0.533},
+     {"particles": 3, "at": 0.533},
+     {"count": "sigil", "at": 0.533, "max": 3, "if": "!wolf", "below": 6},
+     {"count": "sigil", "at": 0.533, "add": 3, "max": 3, "if": "!wolf", "cons": 6},
+     {"open": "c4", "s": 7, "at": 0.533, "cons": 4},
+     {"hit": "hex_surge", "at": 1.15, "if": ["wolf", "hexerei"]},
+     {"energy": 7, "at": 1.767, "if": ["wolf", "hexerei"]}
+    ]
+   },
+   "burst": {
+    "ability": "burst",
+    "s": 1.217,
+    "resets": "skill",
+    "do": [
+     {"hit": "q_burst_dmg", "at": 0.533, "u": 2},
+     {"energy": 5, "per": "sigil", "at": 0.2},
+     {"clear": "sigil", "at": 0.25},
+     {"open": "wolf", "s": 15, "at": 0.533},
+     {"open": "c6", "s": 15, "at": 0.167, "cons": 6}
+    ]
+   }
+  },
+  "on": [
+   {"on": "particle", "by": "party", "cons": 1, "do": [{"open": "c1", "s": 8, "at": 0.0}]},
+   {"on": "normal", "by": "self", "icd": 10.0, "cons": 6, "do": [{"hit": "c6_lightning", "at": 0.05}]}
+  ],
+  "buffs": [
+   {"stat": "dmg", "value": 0.1, "to": "self", "while": "c1", "cons": 1},
+   {"stat": "def_shred", "value": 0.15, "to": "self", "while": "c4", "cons": 4},
+   {"stat": "cr", "value": 0.1, "to": "self", "while": "c6", "cons": 6},
+   {"stat": "cd", "value": 0.5, "to": "self", "while": "c6", "cons": 6}
+  ]
+ }
+}

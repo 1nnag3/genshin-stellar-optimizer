@@ -1,0 +1,98 @@
+{
+ "name": "Iansan",
+ "element": "electro",
+ "weapon_type": "polearm",
+ "rarity": 4,
+ "region": "Natlan",
+ "source": "Stats, multipliers and passives: in-game text on https://gi.gachabase.net/characters/10000110 (read 2026-12-21). Frames, gauges, application sequences and particles: gcsim measurements, https://github.com/genshinsim/gcsim/tree/main/internal/characters/iansan",
+ "confidence": "community",
+ "confidence_note": "Her ATK bonus is counted at its strong level (42 or more Nightsoul points) for the whole Burst, which needs the active character to keep moving. C4, which helps with exactly that, therefore adds nothing here.",
+ "base": {
+  "hp": 10657,
+  "atk": 257,
+  "def": 638
+ },
+ "ascension": {
+  "stat": "atk_pct",
+  "value": 0.24
+ },
+ "energy_cost": 70,
+ "burst_cd": 18.0,
+ "gear": {
+  "weapon": "Favonius Lance",
+  "set": "Scroll",
+  "sands": "er",
+  "goblet": "atk_pct",
+  "circlet": "atk_pct",
+  "scales": "atk"
+ },
+ "talents_lv10": {
+  "na_1": 0.928591,
+  "na_2": 0.845342,
+  "na_3": 1.27279,
+  "swift_stormflight_dmg": 1.6643,
+  "e_skill_dmg": 5.1552,
+  "q_skill_dmg": 7.7472
+ },
+ "talent_group": {
+  "na_1": "na",
+  "na_2": "na",
+  "na_3": "na",
+  "swift_stormflight_dmg": "na",
+  "e_skill_dmg": "skill",
+  "q_skill_dmg": "burst"
+ },
+ "labels": {
+  "na_1": "Normal 1",
+  "na_2": "Normal 2",
+  "na_3": "Normal 3",
+  "swift_stormflight_dmg": "Swift stormflight",
+  "e_skill_dmg": "Skill",
+  "q_skill_dmg": "Burst"
+ },
+ "constellations": {
+  "c5_target": "burst",
+  "c3_target": "skill"
+ },
+ "passives": {},
+ "script": {
+  "free_cons": 6,
+  "role": "support",
+  "rank": 3,
+  "nightsoul": true,
+  "protects": false,
+  "turn": ["skill", "stomp", "burst"],
+  "actions": {
+   "skill": {
+    "ability": "skill",
+    "s": 0.533,
+    "cd": 16,
+    "do": [{"hit": "e_skill_dmg", "at": 0.15}, {"particles": 4, "at": 0.15}, {"open": "nightsoul", "s": 4, "at": 0.15}, {"energy": 15, "at": 1.0, "cons": 1}]
+   },
+   "stomp": {"s": 0.55, "do": [{"hit": "swift_stormflight_dmg", "at": 0.417, "el": "electro", "type": "charged"}, {"open": "a1", "s": 15, "at": 0.433}]},
+   "burst": {
+    "ability": "burst",
+    "s": 0.717,
+    "do": [
+     {"hit": "q_skill_dmg", "at": 0.633},
+     {"open": "scale", "s": 12, "at": 0.667, "below": 6},
+     {"open": "scale", "s": 15, "at": 0.667, "cons": 6},
+     {"open": "nightsoul", "s": 12, "at": 0.667},
+     {"open": "a1", "s": 15, "at": 0.667, "cons": 2},
+     {"heal": 1, "at": 2.833, "every": 2.8, "times": 4, "if": "a4"}
+    ]
+   },
+   "normal": {
+    "s": 1.65,
+    "do": [{"hit": "na_1", "at": 0.233, "el": "phys"}, {"hit": "na_2", "at": 0.467, "el": "phys"}, {"hit": "na_3", "at": 1.133, "el": "phys"}]
+   }
+  },
+  "on": [{"on": "nightsoul_burst", "by": "party", "do": [{"open": "a4", "s": 10, "at": 0.0}]}],
+  "buffs": [
+   {"stat": "flat", "value": {"of": "atk", "x": 0.27, "cap": 690.0}, "to": "active", "while": "scale", "group": "burst"},
+   {"stat": "atk_pct", "value": 0.2, "to": "self", "while": "a1"},
+   {"stat": "atk_pct", "value": 0.3, "to": "active", "while": ["a1", "offfield"], "cons": 2},
+   {"stat": "dmg", "value": 0.25, "to": "active", "while": "scale", "cons": 6}
+  ]
+ }
+}

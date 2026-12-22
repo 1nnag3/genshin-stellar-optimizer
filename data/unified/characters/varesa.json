@@ -1,0 +1,192 @@
+{
+ "name": "Varesa",
+ "element": "electro",
+ "weapon_type": "catalyst",
+ "rarity": 5,
+ "region": "Natlan",
+ "source": "Stats, multipliers and passives: in-game text on https://gi.gachabase.net/characters/10000111 (read 2026-12-21). Frames, gauges, application sequences and particles: gcsim measurements, https://github.com/genshinsim/gcsim/tree/main/internal/characters/varesa",
+ "confidence": "community",
+ "confidence_note": "Burst, then Skill, Charged Attack and Plunge over and over, with the cheap 30-Energy Burst whenever a Fiery Passion plunge allows it. The time from a slow Charged Attack to its plunge is assumed.",
+ "base": {
+  "hp": 12699,
+  "atk": 356,
+  "def": 782
+ },
+ "ascension": {
+  "stat": "cr",
+  "value": 0.192
+ },
+ "energy_cost": 70,
+ "burst_cd": 18.0,
+ "signature": "Vivid Notions",
+ "gear": {
+  "weapon": "Favonius Codex",
+  "set": "LNO",
+  "sands": "atk_pct",
+  "goblet": "elemental",
+  "circlet": "cr",
+  "scales": "atk"
+ },
+ "talents_lv10": {
+  "na_1": 0.842011,
+  "na_2": 0.720504,
+  "na_3": 1.01363,
+  "ca": 1.60704,
+  "plungeb": 3.682455,
+  "fiery_passion_charged_attack_dmg": 1.66752,
+  "fiery_passion_low_high_plunge_dmgb": 5.523683,
+  "e_rush_dmg": 1.34064,
+  "e_fiery_passion_rush_dmg": 1.9152,
+  "q_flying_kick_dmg": 6.21216,
+  "q_fiery_passion_flying_kick_dmg": 10.3536,
+  "q_volcano_kablam_dmg": 7.24752,
+  "a1_plain": 0.5,
+  "c1_plain": 1.3,
+  "a1_fiery": 1.8,
+  "c4_add": 5.0
+ },
+ "talent_group": {
+  "na_1": "na",
+  "na_2": "na",
+  "na_3": "na",
+  "ca": "na",
+  "plungeb": "na",
+  "fiery_passion_charged_attack_dmg": "na",
+  "fiery_passion_low_high_plunge_dmgb": "na",
+  "e_rush_dmg": "skill",
+  "e_fiery_passion_rush_dmg": "skill",
+  "q_flying_kick_dmg": "burst",
+  "q_fiery_passion_flying_kick_dmg": "burst",
+  "q_volcano_kablam_dmg": "burst",
+  "a1_plain": "none",
+  "c1_plain": "none",
+  "a1_fiery": "none",
+  "c4_add": "none"
+ },
+ "labels": {
+  "na_1": "Normal 1",
+  "na_2": "Normal 2",
+  "na_3": "Normal 3",
+  "ca": "Charged Attack",
+  "plungeb": "Plungeb",
+  "fiery_passion_charged_attack_dmg": "Fiery passion charged attack",
+  "fiery_passion_low_high_plunge_dmgb": "Fiery passion low high plungeb",
+  "e_rush_dmg": "Skill: rush",
+  "e_fiery_passion_rush_dmg": "Skill: fiery passion rush",
+  "q_flying_kick_dmg": "Burst: flying kick",
+  "q_fiery_passion_flying_kick_dmg": "Burst: fiery passion flying kick",
+  "q_volcano_kablam_dmg": "Burst: volcano kablam",
+  "a1_plain": "A1 plain",
+  "c1_plain": "C1 plain",
+  "a1_fiery": "A1 fiery",
+  "c4_add": "C4 add"
+ },
+ "constellations": {
+  "c3_target": "burst"
+ },
+ "passives": {},
+ "script": {
+  "role": "carry",
+  "rank": 1,
+  "nightsoul": true,
+  "er_sensitive": true,
+  "field_s": 12.0,
+  "carry_turn": ["burst"],
+  "turn": ["skill"],
+  "loop": [
+   {"do": "skill"},
+   {"do": "dash", "if": "crash>=1"},
+   {"do": "slow", "if": "crash<1"},
+   {"do": "mark"},
+   {"do": "fiery", "if": "hot"},
+   {"do": "plain", "if": "!hot"},
+   {"do": "kablam", "if": ["apex", "energy>=30"]}
+  ],
+  "actions": {
+   "skill": {
+    "ability": "skill",
+    "s": 0.367,
+    "cd": 9,
+    "charges": 2,
+    "wait": 0.0,
+    "do": [
+     {"hit": "e_rush_dmg", "at": 0.083, "icd": "cycle", "if": "ns<40"},
+     {"hit": "e_fiery_passion_rush_dmg", "at": 0.083, "icd": "cycle", "if": "ns>=40"},
+     {"particles": 2.5, "at": 0.083},
+     {"clear": "crash", "at": 0.0},
+     {"count": "crash", "at": 0.017},
+     {"count": "fast", "at": 0.017, "max": 1},
+     {"count": "ns", "at": 0.117, "add": 20, "max": 40}
+    ]
+   },
+   "dash": {
+    "s": 0.95,
+    "do": [
+     {"hit": "ca", "at": 0.183, "type": "charged", "icd": "cycle", "if": "ns<40"},
+     {"hit": "fiery_passion_charged_attack_dmg", "at": 0.183, "type": "charged", "icd": "cycle", "if": "ns>=40"}
+    ]
+   },
+   "slow": {
+    "s": 1.917,
+    "do": [
+     {"hit": "ca", "at": 1.15, "type": "charged", "icd": "cycle", "if": "ns<40"},
+     {"hit": "fiery_passion_charged_attack_dmg", "at": 1.15, "type": "charged", "icd": "cycle", "if": "ns>=40"}
+    ]
+   },
+   "mark": {"s": 0.017, "do": [{"open": "hot", "s": 0.5, "at": 0.0, "if": "ns>=40"}]},
+   "fiery": {
+    "s": 0.783,
+    "do": [
+     {"hit": "fiery_passion_low_high_plunge_dmgb", "at": 0.683, "type": "plunge", "icd": "cycle", "plus": [["a1_fiery", "crash"]]},
+     {"clear": "crash", "at": 0.7},
+     {"clear": "ns", "at": 0.71},
+     {"open": "apex", "s": 2.34, "at": 0.7},
+     {"energy": 11.5, "at": 0.683, "cons": 2},
+     {"energy": 30, "at": 0.717, "cons": 6},
+     {"count": "crash", "at": 0.733, "cons": 1}
+    ]
+   },
+   "plain": {
+    "s": 0.667,
+    "do": [
+     {"hit": "plungeb", "at": 0.617, "type": "plunge", "icd": "cycle", "plus": [["a1_plain", "crash"], ["c1_plain", "crash", 1], ["c4_add", "c4", 4]]},
+     {"clear": "crash", "at": 0.63},
+     {"clear": "c4", "at": 0.63},
+     {"count": "ns", "at": 0.617, "add": 25, "max": 40},
+     {"open": "apex", "s": 2.34, "at": 0.633, "cons": 2},
+     {"energy": 11.5, "at": 0.617, "cons": 2},
+     {"energy": 30, "at": 0.65, "cons": 6}
+    ]
+   },
+   "kablam": {
+    "s": 0.767,
+    "do": [
+     {"spend": 30, "at": 0.0},
+     {"close": "apex", "at": 0.02},
+     {"hit": "q_volcano_kablam_dmg", "at": 0.7, "type": "plunge", "group": "na", "icd": "cycle", "plus": [["a1_plain", "crash"], ["c1_plain", "crash", 1]]},
+     {"clear": "crash", "at": 0.72},
+     {"count": "crash", "at": 0.733, "cons": 1}
+    ]
+   },
+   "burst": {
+    "ability": "burst",
+    "s": 1.55,
+    "do": [
+     {"hit": "q_flying_kick_dmg", "at": 1.467, "u": 2, "if": "ns<40", "icd": "cycle"},
+     {"hit": "q_fiery_passion_flying_kick_dmg", "at": 1.467, "u": 2, "if": "ns>=40", "x": 1.0, "below": 4},
+     {"hit": "q_fiery_passion_flying_kick_dmg", "at": 1.467, "u": 2, "if": "ns>=40", "x": 1.0, "dmg": 1.0, "cons": 4},
+     {"count": "c4", "at": 0.0, "if": "ns<40", "max": 1, "cons": 4},
+     {"count": "ns", "at": 1.5, "add": 40, "max": 40},
+     {"open": "nightsoul", "s": 12, "at": 0.05}
+    ]
+   },
+   "normal": {"s": 1.8, "do": [{"hit": "na_1", "at": 0.383, "icd": "na"}, {"hit": "na_2", "at": 0.667, "icd": "na"}, {"hit": "na_3", "at": 1.6, "icd": "na"}]}
+  },
+  "on": [{"on": "nightsoul_burst", "by": "party", "do": [{"open": "a4", "s": 12, "at": 0.0}]}],
+  "buffs": [
+   {"stat": "atk_pct", "value": 0.35, "to": "self", "while": "a4", "stacks": 2},
+   {"stat": "cr", "value": 0.1, "to": "self", "hits": ["plunge", "burst"], "cons": 6},
+   {"stat": "cd", "value": 1.0, "to": "self", "hits": ["plunge", "burst"], "cons": 6}
+  ]
+ }
+}

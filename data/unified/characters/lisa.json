@@ -1,0 +1,100 @@
+{
+ "name": "Lisa",
+ "element": "electro",
+ "weapon_type": "catalyst",
+ "rarity": 4,
+ "region": "Mondstadt",
+ "source": "Stats, multipliers and passives: in-game text on https://gi.gachabase.net/characters/10000006 (read 2026-12-21). Frames, gauges, application sequences and particles: gcsim measurements, https://github.com/genshinsim/gcsim/tree/main/internal/characters/lisa",
+ "confidence": "community",
+ "confidence_note": "Hold Skill: three stacks at C6, none before. C4 is taken as one more bolt every other discharge on a single target.",
+ "base": {
+  "hp": 9570,
+  "atk": 232,
+  "def": 573
+ },
+ "ascension": {
+  "stat": "em",
+  "value": 96
+ },
+ "energy_cost": 80,
+ "burst_cd": 20.0,
+ "gear": {
+  "weapon": "Favonius Codex",
+  "set": "NO",
+  "sands": "atk_pct",
+  "goblet": "elemental",
+  "circlet": "cr",
+  "scales": "atk"
+ },
+ "talents_lv10": {
+  "na_1": 0.7128,
+  "na_2": 0.64656,
+  "na_3": 0.7704,
+  "na_4": 0.98928,
+  "e_non_conductive_hold_dmg": 5.76,
+  "e_stack_3_conductive_hold_dmg": 8.7696,
+  "q_discharge_dmg": 0.65808
+ },
+ "talent_group": {
+  "na_1": "na",
+  "na_2": "na",
+  "na_3": "na",
+  "na_4": "na",
+  "e_non_conductive_hold_dmg": "skill",
+  "e_stack_3_conductive_hold_dmg": "skill",
+  "q_discharge_dmg": "burst"
+ },
+ "labels": {
+  "na_1": "Normal 1",
+  "na_2": "Normal 2",
+  "na_3": "Normal 3",
+  "na_4": "Normal 4",
+  "e_non_conductive_hold_dmg": "Skill: non conductive hold",
+  "e_stack_3_conductive_hold_dmg": "Skill: stack 3 conductive hold",
+  "q_discharge_dmg": "Burst: discharge"
+ },
+ "constellations": {
+  "c3_target": "burst",
+  "c5_target": "skill"
+ },
+ "passives": {},
+ "script": {
+  "free_cons": 6,
+  "role": "driver",
+  "rank": 5,
+  "turn": ["burst", "skill"],
+  "loop": ["normal"],
+  "actions": {
+   "skill": {
+    "ability": "skill",
+    "s": 2.383,
+    "cd": 16,
+    "do": [
+     {"hit": "e_stack_3_conductive_hold_dmg", "at": 1.95, "u": 2, "cons": 6},
+     {"hit": "e_non_conductive_hold_dmg", "at": 1.95, "u": 2, "below": 6},
+     {"particles": 5, "at": 1.95},
+     {"energy": 2, "at": 1.95, "cons": 1}
+    ]
+   },
+   "burst": {
+    "ability": "burst",
+    "s": 0.933,
+    "do": [
+     {"hit": "q_discharge_dmg", "at": 0.933, "every": 0.5, "times": 29, "icd": "q"},
+     {"hit": "q_discharge_dmg", "at": 0.967, "every": 1.0, "times": 14, "icd": "q", "cons": 4},
+     {"open": "def", "s": 24, "at": 0.933}
+    ]
+   },
+   "normal": {
+    "s": 2.45,
+    "do": [
+     {"hit": "na_1", "at": 0.433, "icd": "na"},
+     {"hit": "na_2", "at": 0.8, "icd": "na"},
+     {"hit": "na_3", "at": 1.117, "icd": "na"},
+     {"hit": "na_4", "at": 2.017, "icd": "na"}
+    ]
+   }
+  },
+  "buffs": [{"stat": "def_shred", "value": 0.15, "to": "self", "while": "def"}]
+ }
+}

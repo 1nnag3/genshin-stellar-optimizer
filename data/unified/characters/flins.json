@@ -1,0 +1,160 @@
+{
+ "name": "Flins",
+ "element": "electro",
+ "weapon_type": "polearm",
+ "rarity": 5,
+ "region": "Nod-Krai",
+ "source": "Stats, multipliers and passives: in-game text on https://gi.gachabase.net/characters/10000120 (read 2026-12-21). Frames, gauges, application sequences and particles: gcsim measurements, https://github.com/genshinsim/gcsim/tree/main/internal/characters/flins",
+ "confidence": "community",
+ "confidence_note": "He only uses the 30-Energy Burst, up to twice per visit, and never the full one, so his Burst cost is written as 60.",
+ "base": {
+  "hp": 12491,
+  "atk": 352,
+  "def": 809
+ },
+ "ascension": {
+  "stat": "cd",
+  "value": 0.384
+ },
+ "energy_cost": 60,
+ "burst_cd": 20.0,
+ "signature": "Bloodsoaked Ruins",
+ "gear": {
+  "weapon": "Favonius Lance",
+  "set": "NotSU",
+  "sands": "atk_pct",
+  "goblet": "elemental",
+  "circlet": "cr",
+  "scales": "atk"
+ },
+ "talents_lv10": {
+  "na_1": 0.884119,
+  "na_2": 0.892466,
+  "na_3": 1.105391,
+  "na_4": 0.633327,
+  "na_5": 1.518032,
+  "e_1_hit_dmg": 1.048464,
+  "e_2_hit_dmg": 1.058357,
+  "e_3_hit_dmg": 1.310861,
+  "e_4_hit_dmg": 0.751054,
+  "e_5_hit_dmg": 1.800202,
+  "e_northland_spearstorm_dmg": 3.2112,
+  "q_thunderous_symphony_dmg": 1.286208,
+  "q_thunderous_symphony_additional_dmg": 1.870848,
+  "c2_wall": 0.5
+ },
+ "talent_group": {
+  "na_1": "na",
+  "na_2": "na",
+  "na_3": "na",
+  "na_4": "na",
+  "na_5": "na",
+  "e_1_hit_dmg": "skill",
+  "e_2_hit_dmg": "skill",
+  "e_3_hit_dmg": "skill",
+  "e_4_hit_dmg": "skill",
+  "e_5_hit_dmg": "skill",
+  "e_northland_spearstorm_dmg": "skill",
+  "q_thunderous_symphony_dmg": "burst",
+  "q_thunderous_symphony_additional_dmg": "burst",
+  "c2_wall": "none"
+ },
+ "labels": {
+  "na_1": "Normal 1",
+  "na_2": "Normal 2",
+  "na_3": "Normal 3",
+  "na_4": "Normal 4",
+  "na_5": "Normal 5",
+  "e_1_hit_dmg": "Skill: 1 hit",
+  "e_2_hit_dmg": "Skill: 2 hit",
+  "e_3_hit_dmg": "Skill: 3 hit",
+  "e_4_hit_dmg": "Skill: 4 hit",
+  "e_5_hit_dmg": "Skill: 5 hit",
+  "e_northland_spearstorm_dmg": "Skill: northland spearstorm",
+  "q_thunderous_symphony_dmg": "Burst: thunderous symphony",
+  "q_thunderous_symphony_additional_dmg": "Burst: thunderous symphony additional",
+  "c2_wall": "C2 wall"
+ },
+ "constellations": {
+  "c3_target": "burst",
+  "c5_target": "skill"
+ },
+ "passives": {},
+ "script": {
+  "role": "carry",
+  "rank": 2,
+  "lunar": ["charged"],
+  "moonsign": true,
+  "er_sensitive": true,
+  "field_s": 11.0,
+  "stay": "flame",
+  "carry_turn": ["skill"],
+  "turn": ["skill", "spear", "symphony"],
+  "loop": ["spear", {"do": "symphony", "if": ["ready", "energy>=30"]}, "form"],
+  "actions": {
+   "form": {
+    "s": 2.683,
+    "do": [
+     {"hit": "e_1_hit_dmg", "at": 0.183, "el": "electro", "icd": "na", "group": "na"},
+     {"hit": "e_2_hit_dmg", "at": 0.417, "el": "electro", "icd": "na", "group": "na"},
+     {"hit": "e_3_hit_dmg", "at": 0.767, "el": "electro", "icd": "na", "group": "na"},
+     {"hit": "e_4_hit_dmg", "at": 1.217, "el": "electro", "icd": "na", "group": "na"},
+     {"hit": "e_4_hit_dmg", "at": 1.367, "el": "electro", "icd": "na", "group": "na"},
+     {"hit": "e_5_hit_dmg", "at": 2.033, "el": "electro", "icd": "na", "group": "na"}
+    ]
+   },
+   "skill": {"ability": "skill", "s": 0.367, "cd": 16, "do": [{"open": "flame", "s": 10, "at": 0.317}]},
+   "spear": {
+    "ability": "skill",
+    "s": 0.467,
+    "cd": 6,
+    "cd_key": "spear",
+    "cd_cons": [{"cons": 1, "cd": 4}],
+    "wait": 0.0,
+    "do": [
+     {"hit": "e_northland_spearstorm_dmg", "at": 0.383},
+     {"particles": 1, "at": 0.383},
+     {"open": "ready", "s": 6, "at": 0.383},
+     {"open": "c2", "s": 6, "at": 0.383, "cons": 2}
+    ]
+   },
+   "symphony": {
+    "s": 0.883,
+    "do": [
+     {"spend": 30, "at": 0.05},
+     {"close": "ready", "at": 0.02},
+     {"cast": "burst", "at": 0.0},
+     {"hit": "q_thunderous_symphony_dmg", "at": 0.733, "lunar": "charged", "group": "burst"},
+     {"hit": "q_thunderous_symphony_additional_dmg", "at": 1.033, "lunar": "charged", "group": "burst", "if": ["team:cloud", "ascendant"]}
+    ]
+   },
+   "normal": {
+    "s": 2.683,
+    "do": [
+     {"hit": "na_1", "at": 0.183, "el": "phys"},
+     {"hit": "na_2", "at": 0.417, "el": "phys"},
+     {"hit": "na_3", "at": 0.767, "el": "phys"},
+     {"hit": "na_4", "at": 1.217, "el": "phys"},
+     {"hit": "na_4", "at": 1.367, "el": "phys"},
+     {"hit": "na_5", "at": 2.033, "el": "phys"}
+    ]
+   }
+  },
+  "on": [
+   {"on": "normal", "by": "self", "if": "flame", "icd": 2.0, "do": [{"particles": 1, "at": 0.0}]},
+   {"on": "reaction", "by": "party", "reactions": ["lunar_charged"], "icd": 5.5, "cons": 1, "do": [{"energy": 8, "at": 0.0}]},
+   {"on": "na", "by": "self", "if": "c2", "cons": 2, "do": [{"hit": "c2_wall", "at": 0.333, "lunar": "charged"}, {"close": "c2", "at": 0.0}]},
+   {"on": "hit", "by": "self", "els": ["electro"], "if": "ascendant", "cons": 2, "do": [{"open": "c2res", "s": 7, "at": 0.0}]}
+  ],
+  "buffs": [
+   {"stat": "lunar_base", "value": {"of": "atk", "x": 7e-05, "cap": 0.14}, "to": "party", "reactions": ["lunar_charged"]},
+   {"stat": "reaction_dmg", "value": 0.2, "to": "self", "reactions": ["lunar_charged"], "while": "ascendant"},
+   {"stat": "em", "value": {"of": "atk", "x": 0.08, "cap": 160}, "to": "self", "below": 4},
+   {"stat": "em", "value": {"of": "atk", "x": 0.1, "cap": 220}, "to": "self", "cons": 4},
+   {"stat": "atk_pct", "value": 0.2, "to": "self", "cons": 4},
+   {"stat": "res", "value": 0.25, "to": "self", "el": "electro", "while": "c2res", "cons": 2},
+   {"stat": "lunar_elev", "value": 0.35, "to": "self", "reactions": ["lunar_charged"], "cons": 6},
+   {"stat": "lunar_elev", "value": 0.1, "to": "party", "reactions": ["lunar_charged"], "while": "ascendant", "cons": 6}
+  ]
+ }
+}

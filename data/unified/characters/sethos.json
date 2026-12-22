@@ -1,0 +1,118 @@
+{
+ "name": "Sethos",
+ "element": "electro",
+ "weapon_type": "bow",
+ "rarity": 4,
+ "region": "Sumeru",
+ "source": "Stats, multipliers and passives: in-game text on https://gi.gachabase.net/characters/10000097 (read 2026-12-21). Frames, gauges, application sequences and particles: gcsim measurements, https://github.com/genshinsim/gcsim/tree/main/internal/characters/sethos",
+ "confidence": "community",
+ "confidence_note": "Played through his Burst. Shadowpiercing Shots (and with them A4, C1 and C6) spend the Energy it needs and are left out. C4 needs two opponents and is left out. Normal Attack timing is assumed (0.4 s per hit): no measurement was found in a readable form.",
+ "base": {
+  "hp": 9787,
+  "atk": 227,
+  "def": 560
+ },
+ "ascension": {
+  "stat": "em",
+  "value": 96
+ },
+ "energy_cost": 60,
+ "burst_cd": 15.0,
+ "gear": {
+  "weapon": "Favonius Warbow",
+  "set": "WT",
+  "sands": "em",
+  "goblet": "elemental",
+  "circlet": "cr",
+  "scales": "em"
+ },
+ "talents_lv10": {
+  "na_1": 1.040043,
+  "na_2a": 0.47039,
+  "na_2b": 0.52598,
+  "na_3": 1.462527,
+  "e_skill_dmg": 2.0808,
+  "q_dusk_bolt_dmg_increase": 3.53088
+ },
+ "talent_group": {
+  "na_1": "na",
+  "na_2a": "na",
+  "na_2b": "na",
+  "na_3": "na",
+  "e_skill_dmg": "skill",
+  "q_dusk_bolt_dmg_increase": "burst"
+ },
+ "talent_stat": {
+  "q_dusk_bolt_dmg_increase": "em"
+ },
+ "labels": {
+  "na_1": "Normal 1",
+  "na_2a": "Normal 2 (a)",
+  "na_2b": "Normal 2 (b)",
+  "na_3": "Normal 3",
+  "e_skill_dmg": "Skill",
+  "q_dusk_bolt_dmg_increase": "Burst: dusk bolt increase"
+ },
+ "constellations": {
+  "c5_target": "burst"
+ },
+ "passives": {},
+ "script": {
+  "free_cons": 6,
+  "role": "carry",
+  "rank": 2,
+  "field_s": 9.0,
+  "carry_turn": ["skill", "burst"],
+  "turn": ["skill"],
+  "loop": [{"do": "bolts", "if": "twilight"}, "skill", {"do": "normal", "if": "!twilight"}],
+  "actions": {
+   "bolts": {
+    "s": 1.2,
+    "do": [
+     {"hit": ["na_1", "q_dusk_bolt_dmg_increase"], "at": 0.233, "type": "charged", "el": "electro", "icd": "q", "label": "Dusk Bolt"},
+     {"hit": ["na_2a", "q_dusk_bolt_dmg_increase"], "at": 0.633, "type": "charged", "el": "electro", "icd": "q", "label": "Dusk Bolt"},
+     {"hit": ["na_2b", "q_dusk_bolt_dmg_increase"], "at": 0.667, "type": "charged", "el": "electro", "icd": "q", "label": "Dusk Bolt"},
+     {"hit": ["na_3", "q_dusk_bolt_dmg_increase"], "at": 1.033, "type": "charged", "el": "electro", "icd": "q", "label": "Dusk Bolt"}
+    ]
+   },
+   "skill": {
+    "ability": "skill",
+    "s": 0.467,
+    "cd": 8,
+    "do": [{"open": "rite", "s": 0.4, "at": 0.0}, {"hit": "e_skill_dmg", "at": 0.217}, {"particles": 2, "at": 0.217}]
+   },
+   "burst": {"ability": "burst", "s": 0.833, "do": [{"open": "twilight", "s": 8, "at": 0.75}, {"open": "c2", "s": 10, "at": 0.017, "cons": 2}]},
+   "normal": {
+    "s": 1.2,
+    "do": [
+     {"hit": "na_1", "at": 0.233, "el": "phys"},
+     {"hit": "na_2a", "at": 0.633, "el": "phys"},
+     {"hit": "na_2b", "at": 0.667, "el": "phys"},
+     {"hit": "na_3", "at": 1.033, "el": "phys"}
+    ]
+   }
+  },
+  "on": [
+   {
+    "on": "reaction",
+    "by": "self",
+    "icd": 1.0,
+    "if": "rite",
+    "reactions": [
+     "overloaded",
+     "electro_charged",
+     "superconduct",
+     "stellar_conduct",
+     "swirl_electro",
+     "quicken",
+     "aggravate",
+     "hyperbloom",
+     "crystallize_electro",
+     "lunar_charged"
+    ],
+    "do": [{"energy": 12, "at": 0.0}, {"open": "c2", "s": 10, "at": 0.0, "cons": 2}]
+   }
+  ],
+  "buffs": [{"stat": "dmg", "value": 0.15, "to": "self", "el": "electro", "while": "c2", "stacks": 2, "cons": 2}]
+ }
+}

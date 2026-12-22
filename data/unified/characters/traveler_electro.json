@@ -1,0 +1,122 @@
+{
+ "name": "Traveler Electro",
+ "element": "electro",
+ "weapon_type": "sword",
+ "rarity": 5,
+ "region": "Traveler",
+ "good_key": "TravelerElectro",
+ "source": "Stats, multipliers and passives: in-game text on https://gi.gachabase.net/characters/10000007 (read 2026-12-21). Frames, gauges, application sequences and particles: gcsim measurements, https://github.com/genshinsim/gcsim/tree/main/internal/characters/traveler_common_electro",
+ "confidence": "community",
+ "confidence_note": "The next character on field picks up the amulets. Their temporary ER is left out, and so is C4. C6: every third Falling Thunder hits twice, standing in for double damage. Normal Attack timing is assumed (0.4 s per hit): no measurement was found in a readable form.",
+ "base": {
+  "hp": 10875,
+  "atk": 212,
+  "def": 683
+ },
+ "ascension": {
+  "stat": "atk_pct",
+  "value": 0.24
+ },
+ "energy_cost": 80,
+ "burst_cd": 20.0,
+ "gear": {
+  "weapon": "Favonius Sword",
+  "set": "NO",
+  "sands": "er",
+  "goblet": "elemental",
+  "circlet": "cr",
+  "scales": "atk"
+ },
+ "talents_lv10": {
+  "na_1": 0.8789,
+  "na_2": 0.8585,
+  "na_3": 1.0472,
+  "na_4": 1.1526,
+  "na_5": 1.3991,
+  "e_skill_dmg": 1.415952,
+  "q_skill_dmg": 2.0592,
+  "q_falling_thunder_dmg": 0.5904
+ },
+ "talent_group": {
+  "na_1": "na",
+  "na_2": "na",
+  "na_3": "na",
+  "na_4": "na",
+  "na_5": "na",
+  "e_skill_dmg": "skill",
+  "q_skill_dmg": "burst",
+  "q_falling_thunder_dmg": "burst"
+ },
+ "labels": {
+  "na_1": "Normal 1",
+  "na_2": "Normal 2",
+  "na_3": "Normal 3",
+  "na_4": "Normal 4",
+  "na_5": "Normal 5",
+  "e_skill_dmg": "Skill",
+  "q_skill_dmg": "Burst",
+  "q_falling_thunder_dmg": "Burst: falling thunder"
+ },
+ "constellations": {
+  "c3_target": "burst",
+  "c5_target": "skill"
+ },
+ "passives": {},
+ "script": {
+  "free_cons": 6,
+  "role": "support",
+  "rank": 4,
+  "turn": ["skill", "burst"],
+  "actions": {
+   "skill": {
+    "ability": "skill",
+    "s": 0.933,
+    "cd": 13.5,
+    "do": [
+     {"hit": "e_skill_dmg", "at": 0.35, "times": 3, "every": 0.05, "icd": "e"},
+     {"particles": 1, "at": 0.35, "times": 3, "every": 0.05},
+     {"energy": 4, "at": 1.5, "times": 2, "every": 0.3, "to": "active", "below": 1},
+     {"energy": 4, "at": 1.5, "times": 3, "every": 0.3, "to": "active", "cons": 1}
+    ]
+   },
+   "burst": {"ability": "burst", "s": 1.0, "do": [{"hit": "q_skill_dmg", "at": 0.617}, {"open": "q", "s": 12, "at": 0.617}]},
+   "normal": {
+    "s": 2.0,
+    "do": [
+     {"hit": "na_1", "at": 0.233, "el": "phys"},
+     {"hit": "na_2", "at": 0.633, "el": "phys"},
+     {"hit": "na_3", "at": 1.033, "el": "phys"},
+     {"hit": "na_4", "at": 1.433, "el": "phys"},
+     {"hit": "na_5", "at": 1.833, "el": "phys"}
+    ]
+   }
+  },
+  "on": [
+   {
+    "on": "na",
+    "icd": 0.5,
+    "if": "q",
+    "below": 6,
+    "pattern": [1],
+    "do": [
+     {"hit": "q_falling_thunder_dmg", "at": 0.083, "icd": "q", "times": "pattern"},
+     {"energy": 1, "at": 0.083, "to": "active"},
+     {"open": "c2", "s": 8, "at": 0.083, "cons": 2}
+    ]
+   },
+   {
+    "on": "na",
+    "icd": 0.5,
+    "if": "q",
+    "cons": 6,
+    "pattern": [1, 1, 2],
+    "do": [
+     {"hit": "q_falling_thunder_dmg", "at": 0.083, "icd": "q", "times": "pattern"},
+     {"energy": 1.33, "at": 0.083, "to": "active"},
+     {"open": "c2", "s": 8, "at": 0.083}
+    ]
+   }
+  ],
+  "buffs": [{"stat": "res", "value": 0.15, "to": "self", "el": "electro", "while": "c2", "cons": 2}]
+ }
+}

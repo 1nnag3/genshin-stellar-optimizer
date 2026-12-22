@@ -1,0 +1,143 @@
+{
+ "name": "Ineffa",
+ "element": "electro",
+ "weapon_type": "polearm",
+ "rarity": 5,
+ "region": "Nod-Krai",
+ "source": "Stats, multipliers and passives: in-game text on https://gi.gachabase.net/characters/10000116 (read 2026-12-21). Frames, gauges, application sequences and particles: gcsim measurements, https://github.com/genshinsim/gcsim/tree/main/internal/characters/ineffa",
+ "confidence": "community",
+ "confidence_note": "The delay of the C2 hit is assumed (one second).",
+ "base": {
+  "hp": 12613,
+  "atk": 330,
+  "def": 828
+ },
+ "ascension": {
+  "stat": "cr",
+  "value": 0.192
+ },
+ "energy_cost": 60,
+ "burst_cd": 15.0,
+ "signature": "Fractured Halo",
+ "gear": {
+  "weapon": "Favonius Lance",
+  "set": "SMS",
+  "sands": "atk_pct",
+  "goblet": "elemental",
+  "circlet": "cr",
+  "scales": "atk"
+ },
+ "talents_lv10": {
+  "na_1": 0.688602,
+  "na_2": 0.676464,
+  "na_3a": 0.44982,
+  "na_3b": 0.44982,
+  "na_4": 1.108315,
+  "e_skill_dmg": 1.5552,
+  "e_birgitta_discharge_dmg": 1.728,
+  "q_skill_dmg": 12.1824,
+  "a1_extra": 0.65,
+  "c2_edict": 3.0,
+  "c6_dawn": 1.35
+ },
+ "talent_group": {
+  "na_1": "na",
+  "na_2": "na",
+  "na_3a": "na",
+  "na_3b": "na",
+  "na_4": "na",
+  "e_skill_dmg": "skill",
+  "e_birgitta_discharge_dmg": "skill",
+  "q_skill_dmg": "burst",
+  "a1_extra": "none",
+  "c2_edict": "none",
+  "c6_dawn": "none"
+ },
+ "labels": {
+  "na_1": "Normal 1",
+  "na_2": "Normal 2",
+  "na_3a": "Normal 3 (a)",
+  "na_3b": "Normal 3 (b)",
+  "na_4": "Normal 4",
+  "e_skill_dmg": "Skill",
+  "e_birgitta_discharge_dmg": "Skill: birgitta discharge",
+  "q_skill_dmg": "Burst",
+  "a1_extra": "A1 extra",
+  "c2_edict": "C2 edict",
+  "c6_dawn": "C6 dawn"
+ },
+ "constellations": {
+  "c5_target": "burst",
+  "c3_target": "skill"
+ },
+ "passives": {},
+ "script": {
+  "protects": true,
+  "role": "support",
+  "rank": 3,
+  "lunar": ["charged"],
+  "moonsign": true,
+  "turn": ["skill", "burst"],
+  "actions": {
+   "birgitta": {
+    "s": 0.0,
+    "do": [
+     {"hit": "e_birgitta_discharge_dmg", "at": 0.7, "every": 1.9833333333333334, "times": 10, "renew": true},
+     {"particles": 0.66, "at": 0.7, "every": 1.9833333333333334, "times": 10, "renew": true},
+     {"hit": "a1_extra", "at": 0.717, "every": 1.9833333333333334, "times": 10, "renew": true, "lunar": "charged", "if": "team:cloud"}
+    ]
+   },
+   "skill": {
+    "ability": "skill",
+    "s": 0.533,
+    "cd": 16,
+    "do": [
+     {"hit": "e_skill_dmg", "at": 0.433},
+     {"open": "shield", "s": 20, "at": 0.433},
+     {"open": "c1", "s": 20, "at": 0.433, "cons": 1},
+     {"do": "birgitta", "at": 1.133}
+    ]
+   },
+   "burst": {
+    "ability": "burst",
+    "s": 2.117,
+    "do": [
+     {"hit": "q_skill_dmg", "at": 1.85},
+     {"do": "birgitta", "at": 1.85},
+     {"open": "a4", "s": 20, "at": 0.0},
+     {"hit": "c2_edict", "at": 2.833, "lunar": "charged", "cons": 2},
+     {"open": "shield", "s": 20, "at": 1.85, "cons": 2},
+     {"open": "c1", "s": 20, "at": 1.85, "cons": 2}
+    ]
+   },
+   "normal": {
+    "s": 1.933,
+    "do": [
+     {"hit": "na_1", "at": 0.15, "el": "phys"},
+     {"hit": "na_2", "at": 0.483, "el": "phys"},
+     {"hit": "na_3a", "at": 0.683, "el": "phys"},
+     {"hit": "na_3b", "at": 0.867, "el": "phys"},
+     {"hit": "na_4", "at": 1.517, "el": "phys"}
+    ]
+   }
+  },
+  "on": [
+   {"on": "reaction", "by": "party", "reactions": ["lunar_charged"], "icd": 4.0, "cons": 4, "do": [{"energy": 5, "at": 0.0}]},
+   {
+    "on": "lunar_hit",
+    "by": "party",
+    "reactions": ["lunar_charged"],
+    "if": "c1",
+    "icd": 3.5,
+    "cons": 6,
+    "do": [{"hit": "c6_dawn", "at": 0.167, "lunar": "charged"}]
+   }
+  ],
+  "buffs": [
+   {"stat": "lunar_base", "value": {"of": "atk", "x": 7e-05, "cap": 0.14}, "to": "party", "reactions": ["lunar_charged"]},
+   {"stat": "em", "value": {"of": "atk", "x": 0.06}, "to": "self", "while": "a4"},
+   {"stat": "em", "value": {"of": "atk", "x": 0.06}, "to": "active", "while": ["a4", "offfield"]},
+   {"stat": "reaction_dmg", "value": {"of": "atk", "x": 0.00025, "cap": 0.5}, "to": "party", "reactions": ["lunar_charged"], "while": "c1", "cons": 1}
+  ]
+ }
+}

@@ -1,0 +1,165 @@
+{
+ "name": "Fischl",
+ "element": "electro",
+ "weapon_type": "bow",
+ "rarity": 4,
+ "region": "Mondstadt",
+ "source": "Stats, multipliers and passives: in-game text on https://gi.gachabase.net/characters/10000031 (read 2026-12-21). Frames, gauges, application sequences and particles: gcsim measurements, https://github.com/genshinsim/gcsim/tree/main/internal/characters/fischl",
+ "confidence": "community",
+ "confidence_note": "Oz is summoned by the Burst when it is ready, otherwise by the Skill, never both at once. Her Hexerei bonus needs a second Hexerei character.",
+ "base": {
+  "hp": 9189,
+  "atk": 244,
+  "def": 594
+ },
+ "ascension": {
+  "stat": "atk_pct",
+  "value": 0.24
+ },
+ "energy_cost": 60,
+ "burst_cd": 15.0,
+ "gear": {
+  "weapon": "Favonius Warbow",
+  "set": "NO",
+  "sands": "atk_pct",
+  "goblet": "elemental",
+  "circlet": "cr",
+  "scales": "atk"
+ },
+ "talents_lv10": {
+  "na_1": 0.8721,
+  "na_2": 0.9248,
+  "na_3": 1.1492,
+  "na_4": 1.1407,
+  "na_5": 1.4246,
+  "e_oz_s_atk_dmg": 1.5984,
+  "e_summoning_dmg": 2.07792,
+  "q_falling_thunder_dmg": 3.744,
+  "c2_summon": 2.0,
+  "c4_burst": 2.22,
+  "a4_retribution": 0.8,
+  "c6_joint": 0.3
+ },
+ "talent_group": {
+  "na_1": "na",
+  "na_2": "na",
+  "na_3": "na",
+  "na_4": "na",
+  "na_5": "na",
+  "e_oz_s_atk_dmg": "skill",
+  "e_summoning_dmg": "skill",
+  "q_falling_thunder_dmg": "burst",
+  "c2_summon": "none",
+  "c4_burst": "none",
+  "a4_retribution": "none",
+  "c6_joint": "none"
+ },
+ "labels": {
+  "na_1": "Normal 1",
+  "na_2": "Normal 2",
+  "na_3": "Normal 3",
+  "na_4": "Normal 4",
+  "na_5": "Normal 5",
+  "e_oz_s_atk_dmg": "Skill: oz s atk",
+  "e_summoning_dmg": "Skill: summoning",
+  "q_falling_thunder_dmg": "Burst: falling thunder",
+  "c2_summon": "C2 summon",
+  "c4_burst": "C4 burst",
+  "a4_retribution": "A4 retribution",
+  "c6_joint": "C6 joint"
+ },
+ "constellations": {
+  "c5_target": "burst",
+  "c3_target": "skill"
+ },
+ "passives": {},
+ "script": {
+  "free_cons": 6,
+  "role": "support",
+  "rank": 3,
+  "turn": [{"do": "burst", "if": "!oz"}, {"do": "skill", "if": "!oz"}],
+  "actions": {
+   "skill": {
+    "ability": "skill",
+    "s": 0.7,
+    "cd": 25,
+    "do": [
+     {"hit": "e_summoning_dmg", "at": 0.633},
+     {"hit": "c2_summon", "at": 0.633, "cons": 2},
+     {"open": "oz", "s": 10, "at": 0.633, "below": 6},
+     {"open": "oz", "s": 12, "at": 0.633, "cons": 6},
+     {"do": "oz_shots", "at": 0.63}
+    ]
+   },
+   "burst": {
+    "ability": "burst",
+    "s": 0.4,
+    "do": [
+     {"hit": "q_falling_thunder_dmg", "at": 0.3, "icd": "q"},
+     {"hit": "c4_burst", "at": 0.433, "cons": 4, "icd": "q", "u": 2},
+     {"open": "oz", "s": 10, "at": 0.4, "below": 6},
+     {"open": "oz", "s": 12, "at": 0.4, "cons": 6},
+     {"do": "oz_shots", "at": 0.4}
+    ]
+   },
+   "oz_shots": {
+    "s": 0.0,
+    "do": [
+     {"hit": "e_oz_s_atk_dmg", "at": 1.0, "every": 0.983, "times": 10, "icd": "oz", "snap": true, "if": "oz"},
+     {"hit": "e_oz_s_atk_dmg", "at": 10.833, "every": 0.983, "times": 2, "icd": "oz", "snap": true, "if": "oz", "cons": 6},
+     {"particles": 0.67, "at": 1.0, "every": 0.983, "times": 10, "if": "oz"}
+    ]
+   },
+   "normal": {
+    "s": 3.067,
+    "do": [
+     {"hit": "na_1", "at": 0.25, "el": "phys"},
+     {"hit": "na_2", "at": 0.6, "el": "phys"},
+     {"hit": "na_3", "at": 1.183, "el": "phys"},
+     {"hit": "na_4", "at": 1.85, "el": "phys"},
+     {"hit": "na_5", "at": 2.3, "el": "phys"}
+    ]
+   }
+  },
+  "on": [
+   {
+    "on": "reaction",
+    "icd": 0.5,
+    "if": "oz",
+    "reactions": [
+     "overloaded",
+     "electro_charged",
+     "superconduct",
+     "stellar_conduct",
+     "swirl_electro",
+     "quicken",
+     "aggravate",
+     "hyperbloom",
+     "crystallize_electro",
+     "lunar_charged"
+    ],
+    "do": [{"hit": "a4_retribution", "at": 0.083}]
+   },
+   {"on": "normal", "cons": 6, "if": "oz", "icd": 0.1, "do": [{"hit": "c6_joint", "at": 0.167, "icd": "oz"}, {"open": "joint", "s": 10, "at": 0.167}]},
+   {"on": "reaction", "by": "party", "reactions": ["overloaded"], "if": ["oz", "hexerei"], "do": [{"open": "hexatk", "s": 10, "at": 0.0}]},
+   {
+    "on": "reaction",
+    "by": "party",
+    "reactions": ["electro_charged", "lunar_charged"],
+    "if": ["oz", "hexerei"],
+    "do": [{"open": "hexem", "s": 10, "at": 0.0}]
+   }
+  ],
+  "buffs": [
+   {"stat": "atk_pct", "value": 0.225, "to": "self", "while": ["hexatk"]},
+   {"stat": "atk_pct", "value": 0.225, "to": "active", "while": ["hexatk", "offfield"]},
+   {"stat": "atk_pct", "value": 0.225, "to": "self", "while": ["hexatk", "joint"], "cons": 6},
+   {"stat": "atk_pct", "value": 0.225, "to": "active", "while": ["hexatk", "joint", "offfield"], "cons": 6},
+   {"stat": "em", "value": 90, "to": "self", "while": ["hexem"]},
+   {"stat": "em", "value": 90, "to": "active", "while": ["hexem", "offfield"]},
+   {"stat": "em", "value": 90, "to": "self", "while": ["hexem", "joint"], "cons": 6},
+   {"stat": "em", "value": 90, "to": "active", "while": ["hexem", "joint", "offfield"], "cons": 6}
+  ],
+  "icds": {"oz": [4, 5.0], "q": [4, 5.0]}
+ }
+}
