@@ -30,6 +30,7 @@ Studies of one particular account or pull plan don't belong here. Keep them in `
 | `rescore_data_change.py` | After a kit-data change, re-scores only the saved builds it can affect (before/after on the same gear) instead of re-searching. `--retune-honor` also re-tunes on-field Honor timing; re-running `apply` starts from the pre-apply backups, so nothing is applied twice |
 | `extract_unified_kits.py` | Build `data/unified/` from source kit tables |
 | `verify_unified_outputs.py` | Consistency checks on the unified engine and its outputs |
+| `benchmark_c0_sandrone.py` | Compare Generic C0 Sandrone starting scores and runtime across revisions. Add `--refine` to include gear and rotation refinement |
 | `replicate_gs_sandrone.py` | Reproduces a community calculation sheet (The Genshin Scientist's C0 Sandrone) as a cross-check |
 
 ## The original ranking pipeline

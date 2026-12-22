@@ -469,6 +469,14 @@ def _result(alloc, ctx, gear, stage):
 # === Screening ================================================================
 
 
+def _screen_pair(alloc, members, plan, gear, scenario, quality):
+    """Score the same starting build under both Jubilee interpretations."""
+    alt = replace(scenario, base_bonus='highest' if scenario.base_bonus == 'stack' else 'stack', name='jubilee_alternate')
+    primary = _result(alloc, FightContext(members, plan, scenario, quality), gear, 'A')
+    alternate = _result(alloc, FightContext(members, plan, alt, quality), gear, 'A')
+    return primary, alternate
+
+
 def screen(alloc, seeds=(), scenario=BASELINE, quality='high'):
     members = alloc.as_members()
     plan = default_plan(members)
@@ -479,6 +487,14 @@ def screen(alloc, seeds=(), scenario=BASELINE, quality='high'):
         _legal_start(ctx, trial, None)
         candidates.append((p, trial))
     san = next((m for m in members if m.name == 'Sandrone'), None)
+    if san is not None and san.cons == 0 and plan.ca_beams and len(candidates) == 1 and not scenario.boss:
+        # Screen fresh C0 teams with three CA3 + Skill pairs, trying Q after each CA
+        # until it succeeds. Refinement still searches other beam counts and Q timings.
+        available = replace(plan, q_every={**plan.q_every, 'Sandrone': WHEN_AVAILABLE})
+        pair = _screen_pair(alloc, members, available, candidates[0][1], scenario, quality)
+        if all(result.dps > 0 for result in pair):
+            return pair
+        # A support can miss its Burst. Keep the usual starting points for recovery.
     candidates = [(lock_beams(p, members, scenario), g) for p, g in candidates]
     if san is not None and san.cons >= 1 and (not LOCKED_C1_BEAMS or scenario.free_beams):
         # The screen must not rank every C1 allocation on one arbitrary beam plan.
@@ -486,7 +502,7 @@ def screen(alloc, seeds=(), scenario=BASELINE, quality='high'):
             candidates.extend((replace(p, ca_beams=b), copy.deepcopy(g)) for b in ([5, 5], [3.1, 3.1, 3.1], [6, 6]))
     best = None
     alternate_best = None
-    # Every allocation gets both an all-enabled and a carry-no-Burst opportunity.
+    # The wider screen also tries the carry with no Burst and redistributes its ER.
     names = sorted(alloc.names)
     for p, g in list(candidates):
         carry = (p.carry_mode if p.carry_mode in names else
@@ -503,13 +519,9 @@ def screen(alloc, seeds=(), scenario=BASELINE, quality='high'):
         trial[i] = strip_er(trial[i], quality, name=carry)
         candidates.append((replace(p, q_every=q), trial))
     for p, gear in candidates:
-        ctx = FightContext(members, p, scenario, quality)
-        r = _result(alloc, ctx, gear, 'A')
+        r, r2 = _screen_pair(alloc, members, p, gear, scenario, quality)
         if best is None or r.dps > best.dps:
             best = r
-        alt = replace(scenario, base_bonus='highest' if scenario.base_bonus == 'stack' else 'stack', name='jubilee_alternate')
-        altctx = FightContext(members, p, alt, quality)
-        r2 = _result(alloc, altctx, gear, 'A')
         if alternate_best is None or r2.dps > alternate_best.dps:
             alternate_best = r2
     return best, alternate_best
