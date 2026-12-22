@@ -64,7 +64,7 @@ def test_every_low_star_weapon_four_star_weapon_and_set_is_listed_once():
     assert (count[1], count[2], count[3], count[4]) == (5, 5, 28, 144)
     assert len(artifacts()['sets']) - ('ATK2' in artifacts()['sets']) == 65
     # An empty passive has to say why it does nothing.
-    for file in ('four_stars.json', 'low_stars.json'):
+    for file in ('five_stars.json', 'four_stars.json', 'low_stars.json'):
         entries = json.loads((ROOT / 'data/unified/weapons' / file).read_text(encoding='utf-8'))['alternatives']
         assert all(w['rules'] or w['not_modelled'] for w in entries)
 
@@ -76,6 +76,13 @@ def test_low_star_weapons_only_enter_account_searches(monkeypatch):
     assert 'White Tassel' in account_weapons('Hu Tao', False, scenario)
     tl = fake_timeline([0.], scenario=scenario)
     assert weapon_effects(tl, 0, 'Hu Tao', 'White Tassel')['talent'][0] == pytest.approx(.36)
+
+
+def test_the_unforged_doubles_behind_a_shield(monkeypatch):
+    tl = fake_timeline([0., 1.])
+    for shielded, bonus in ((False, .04), (True, .08)):
+        monkeypatch.setattr(passives, 'shield_mask', lambda tl, i, on=shielded: np.full(2, on))
+        assert weapon_effects(tl, 0, 'Beidou', 'The Unforged')['atk'][1] == pytest.approx(bonus)
 
 
 @pytest.mark.parametrize('pair,works', [(('pyro', 'cryo'), True), (('anemo', 'pyro'), True), (('geo', 'pyro'), False), (('hydro', 'cryo'), False)])

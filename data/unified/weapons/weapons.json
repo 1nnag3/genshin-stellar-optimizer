@@ -540,6 +540,51 @@
    "confidence": "verified_live"
   },
   {
+   "name": "The Unforged",
+   "type": "claymore",
+   "star": 5,
+   "base": 608,
+   "sub": [
+    "atk_pct",
+    0.496
+   ],
+   "class": "limited_5star",
+   "effect": {},
+   "rules": [
+    {
+     "stat": "atk",
+     "value": [
+      0.04,
+      0.05,
+      0.06,
+      0.07,
+      0.08
+     ],
+     "on": "hit",
+     "duration": 8,
+     "stacks": 5,
+     "icd": 0.3
+    },
+    {
+     "stat": "atk",
+     "value": [
+      0.04,
+      0.05,
+      0.06,
+      0.07,
+      0.08
+     ],
+     "on": "hit",
+     "duration": 8,
+     "stacks": 5,
+     "icd": 0.3,
+     "when": "shielded"
+    }
+   ],
+   "source": "Gachabase weapon page (ID 12504), retrieved 2026-12-21.",
+   "confidence": "verified_live"
+  },
+  {
    "name": "Skyward Pride",
    "type": "claymore",
    "star": 5,
@@ -793,7 +838,26 @@
     "cr": 0.04
    },
    "source": "gachabase_beta weapon pages, retrieved 2026-11-05",
-   "confidence": "verified_live"
+   "confidence": "verified_live",
+   "rules": [
+    {
+     "proc": [
+      0.2,
+      0.25,
+      0.3,
+      0.35,
+      0.4
+     ],
+     "on": [
+      "normal_hit",
+      "charged_hit"
+     ],
+     "within": {
+      "on": "burst_cast",
+      "duration": 12
+     }
+    }
+   ]
   },
   {
    "name": "Exaiphanes Blade",
@@ -1121,7 +1185,27 @@
     "cd": 0.2
    },
    "source": "gachabase_beta weapon pages, retrieved 2026-11-05",
-   "confidence": "verified_live"
+   "confidence": "verified_live",
+   "rules": [
+    {
+     "proc": 1.25,
+     "on": "hit",
+     "icd": [
+      4,
+      3.5,
+      3,
+      2.5,
+      2
+     ],
+     "chance": [
+      0.6,
+      0.7,
+      0.8,
+      0.9,
+      1.0
+     ]
+    }
+   ]
   },
   {
    "name": "Amos' Bow",
@@ -1262,7 +1346,24 @@
     "cr": 0.08
    },
    "source": "gachabase_beta weapon pages, retrieved 2026-11-05",
-   "confidence": "verified_live"
+   "confidence": "verified_live",
+   "rules": [
+    {
+     "proc": [
+      0.4,
+      0.55,
+      0.7,
+      0.85,
+      1.0
+     ],
+     "on": [
+      "normal_hit",
+      "charged_hit"
+     ],
+     "icd": 2,
+     "chance": 0.5
+    }
+   ]
   },
   {
    "name": "Primordial Jade Winged-Spear",
@@ -1439,7 +1540,24 @@
    },
    "refinement": 1,
    "confidence": "community",
-   "confidence_note": "Fandom R1 text; conditions outside this archetype are left out"
+   "confidence_note": "Fandom R1 text; conditions outside this archetype are left out",
+   "rules": [
+    {
+     "stat": "talent",
+     "value": [
+      0.28,
+      0.35,
+      0.42,
+      0.49,
+      0.56
+     ],
+     "on": "shield",
+     "duration": 15,
+     "icd": 14,
+     "team": "active",
+     "source": "starcaller"
+    }
+   ]
   },
   {
    "name": "Tome of the Eternal Flow",
@@ -1456,7 +1574,26 @@
    },
    "refinement": 1,
    "confidence": "community",
-   "confidence_note": "Fandom R1 text; conditions outside this archetype are left out"
+   "confidence_note": "Fandom R1 text; conditions outside this archetype are left out",
+   "rules": [
+    {
+     "stat": "talent",
+     "value": [
+      0.14,
+      0.18,
+      0.22,
+      0.26,
+      0.3
+     ],
+     "hits": [
+      "charged"
+     ],
+     "on": "hp_change",
+     "duration": 4,
+     "stacks": 3,
+     "icd": 0.3
+    }
+   ]
   },
   {
    "name": "Reliquary of Truth",
@@ -1475,7 +1612,57 @@
    },
    "refinement": 1,
    "confidence": "community",
-   "confidence_note": "meropide.cn weapon page (R1 text; Lv90 base 542 (541.83), CRIT DMG 88.2%), retrieved 2026-11-24; passive text agrees with genshin.gg. CRIT Rate +8% always; EM +80 for 12 s after an Elemental Skill (Secret of Lies). Left out: Moon of Truth (CRIT DMG +24% for 4 s after dealing Lunar-Bloom DMG) and the +50% when both are active, since Stellar teams deal no Lunar-Bloom DMG."
+   "confidence_note": "meropide.cn weapon page (R1 text; Lv90 base 542 (541.83), CRIT DMG 88.2%), retrieved 2026-11-24; passive text agrees with genshin.gg. CRIT Rate +8% always; EM +80 for 12 s after an Elemental Skill (Secret of Lies). Left out: Moon of Truth (CRIT DMG +24% for 4 s after dealing Lunar-Bloom DMG) and the +50% when both are active, since Stellar teams deal no Lunar-Bloom DMG.",
+   "rules": [
+    {
+     "stat": "cd",
+     "value": [
+      0.24,
+      0.3,
+      0.36,
+      0.42,
+      0.48
+     ],
+     "on": "lunar_bloom_hit",
+     "duration": 4
+    },
+    {
+     "stat": "cd",
+     "value": [
+      0.12,
+      0.15,
+      0.18,
+      0.21,
+      0.24
+     ],
+     "on": "lunar_bloom_hit",
+     "duration": 4,
+     "both": [
+      {
+       "on": "skill_cast",
+       "duration": 12
+      }
+     ]
+    },
+    {
+     "stat": "em",
+     "value": [
+      40,
+      50.0,
+      60.0,
+      70.0,
+      80
+     ],
+     "on": "lunar_bloom_hit",
+     "duration": 4,
+     "both": [
+      {
+       "on": "skill_cast",
+       "duration": 12
+      }
+     ]
+    }
+   ]
   },
   {
    "name": "A Thousand Floating Dreams",
@@ -1509,7 +1696,47 @@
    "effect": {},
    "refinement": 1,
    "confidence": "community",
-   "confidence_note": "Fandom R1 text; conditions outside this archetype are left out"
+   "confidence_note": "Fandom R1 text; conditions outside this archetype are left out",
+   "rules": [
+    {
+     "stat": "reaction_dmg",
+     "value": [
+      0.36,
+      0.48,
+      0.6,
+      0.72,
+      0.84
+     ],
+     "reactions": [
+      "lunar_charged"
+     ],
+     "on": "burst_cast",
+     "duration": 3.5
+    },
+    {
+     "stat": "cd",
+     "value": [
+      0.28,
+      0.35,
+      0.42,
+      0.49,
+      0.56
+     ],
+     "on": "reaction:lunar_charged",
+     "duration": 6
+    },
+    {
+     "energy": [
+      12,
+      13,
+      14,
+      15,
+      16
+     ],
+     "on": "lunar_hit",
+     "icd": 14
+    }
+   ]
   },
   {
    "name": "Fractured Halo",
@@ -1526,7 +1753,36 @@
    },
    "refinement": 1,
    "confidence": "community",
-   "confidence_note": "Fandom R1 text; conditions outside this archetype are left out"
+   "confidence_note": "Fandom R1 text; conditions outside this archetype are left out",
+   "rules": [
+    {
+     "stat": "reaction_dmg",
+     "value": [
+      0.4,
+      0.5,
+      0.6,
+      0.7,
+      0.8
+     ],
+     "reactions": [
+      "lunar_charged"
+     ],
+     "on": "shield",
+     "both": [
+      {
+       "on": [
+        "skill_cast",
+        "burst_cast",
+        "shield"
+       ],
+       "duration": 20
+      }
+     ],
+     "duration": 20,
+     "team": "party",
+     "source": "fractured_halo"
+    }
+   ]
   },
   {
    "name": "Engulfing Lightning",
@@ -1610,7 +1866,77 @@
    "effect": {},
    "refinement": 1,
    "confidence": "community",
-   "confidence_note": "Fandom R1 text; conditions outside this archetype are left out"
+   "confidence_note": "Fandom R1 text; conditions outside this archetype are left out",
+   "rules": [
+    {
+     "stat": "def_pct",
+     "value": [
+      0.08,
+      0.1,
+      0.12,
+      0.14,
+      0.16
+     ],
+     "on": [
+      "normal_hit",
+      "plunge_hit"
+     ],
+     "duration": 6,
+     "stacks": 2,
+     "icd": 0.1
+    },
+    {
+     "stat": "talent",
+     "value": [
+      0.1,
+      0.125,
+      0.15,
+      0.175,
+      0.2
+     ],
+     "hits": [
+      "elemental"
+     ],
+     "on": [
+      "normal_hit",
+      "plunge_hit"
+     ],
+     "duration": 6,
+     "stacks": 2,
+     "icd": 0.1
+    },
+    {
+     "stat": "talent",
+     "value": [
+      8e-05,
+      0.0001,
+      0.00012,
+      0.00014,
+      0.00016
+     ],
+     "of": "def",
+     "cap": [
+      0.256,
+      0.32,
+      0.384,
+      0.448,
+      0.512
+     ],
+     "hits": [
+      "elemental"
+     ],
+     "team": "party",
+     "source": "peak_patrol",
+     "on": [
+      "normal_hit",
+      "plunge_hit"
+     ],
+     "duration": 15,
+     "stacks": 2,
+     "icd": 0.1,
+     "full_only": true
+    }
+   ]
   },
   {
    "name": "Freedom-Sworn",

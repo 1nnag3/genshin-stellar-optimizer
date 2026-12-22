@@ -47,7 +47,7 @@ python -m pytest -n 8 -q                 # full suite including slow optimizatio
 | `src/gdu/weapons.py`, `artifacts.py`, `constants.py`, `data.py` | Weapon/artifact passives, refinement scaling, data loaders, and `write_json_atomic` |
 | `src/gdu/kits/` | One module per character's actions plus `registry.py` (`register_kit`, `KIT_BY_NAME`, `bind_kits`, `init_kits`, `turn_method`, `base_ranks`) |
 | `src/gdu/owned.py`, `account.py`, `equipped.py` | Account roster/weapons/refinement-aware copy counts (`import_good`, `override`, `search_cache`, `copies_from_good`), gold costs & team rules, GOOD loadout parsing |
-| `src/gdu/passives.py` | Weapon and set passives written as data `rules` (its docstring lists every key). Add new passives as data, not code |
+| `src/gdu/passives.py`, `five_star_passives.py` | Weapon and set passives written as data `rules` (the `passives.py` docstring lists every key), and the few five-star passives no rule can describe. Add new passives as data, not code |
 | `src/gdu/mixed_reactions.py` | Several elements on one enemy, Dendro and Lunar reactions, Moonsign. Used only for teams that need it (`needs_mixed_aura`); Stellar teams keep the simple aura, without Electro-Charged damage |
 | `src/gdu/replay.py` | Exact shortcuts that keep gear searches fast: `with_er` redoes only the Energy when ER changes, `FightMemory` reuses hit buffs. `tests/test_replay.py` compares both with full simulations |
 | `src/gdu/translation.py`, `artifact_dp.py` | **Preferred real-artifact fitter:** freeze paid theory targets (`freeze_theory`), check stock (`ArtifactInventory`), and allocate distinct GOOD pieces across one or more simultaneous teams (`translate_artifacts`, `replay_artifacts`, `optimise_from_theory(..., fixed_weapons=...)`) |
@@ -59,7 +59,7 @@ python -m pytest -n 8 -q                 # full suite including slow optimizatio
 | `src/gdu/lunar.py`, `mavuika.py`, `hydro.py` | Legacy standalone simulators kept for older research scripts and 7.2 calibration |
 | `src/gdu/audit.py` | Data provenance auditor & normalizer (`CONFIDENCE_LEVELS`, `audit_data`, `normalize_provenance_data`) backing `gdu audit` and `test_data_integrity.py` |
 | `src/gdu/calibration.py` | Community benchmarks and personal real-play overhead (`data/account/calibration.json`, 1.0× default) |
-| `data/unified/` | Kit, weapon (`weapons.json`, `four_stars.json`, `low_stars.json`), artifact, and mechanics JSONs, each carrying `source`, canonical `confidence` (`verified_live`, `beta_datamine`, `community`, `inferred`, `assumed`, `reference`), and optional `confidence_note` |
+| `data/unified/` | Kit, weapon (`weapons.json`, `five_stars.json`, `four_stars.json`, `low_stars.json`), artifact, and mechanics JSONs, each carrying `source`, canonical `confidence` (`verified_live`, `beta_datamine`, `community`, `inferred`, `assumed`, `reference`), and optional `confidence_note` |
 | `data/account/` | Personal git-ignored account files (`*.sample.json` are tracked) |
 | `scripts/` | Reusable CLI tools (`fit_artifacts.py`, `best_team_by_gold.py`, `build_library.py`, `carry_ladder.py`, `generic_ladder.py`, `rescore_data_change.py`, `rank_carry_weapons.py`, benchmarks). See `scripts/README.md` |
 | `tests/` | Unit and integration suite. `conftest.py` pins a synthetic account so tests never depend on local imports |
