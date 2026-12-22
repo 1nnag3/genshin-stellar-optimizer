@@ -1,0 +1,100 @@
+{
+ "name": "Charlotte",
+ "element": "cryo",
+ "weapon_type": "catalyst",
+ "rarity": 4,
+ "region": "Fontaine",
+ "source": "Stats, multipliers and passives: in-game text on https://gi.gachabase.net/characters/10000088 (read 2026-12-21). Frames, gauges, application sequences and particles: gcsim measurements, https://github.com/genshinsim/gcsim/tree/main/internal/characters/charlotte",
+ "confidence": "community",
+ "confidence_note": "Press Skill. Her Cryo bonus for teammates from outside Fontaine is left out, because it depends on nationality. C4 is taken as one refund every 4 s (at most five per 20 s).",
+ "base": {
+  "hp": 10766,
+  "atk": 173,
+  "def": 546
+ },
+ "ascension": {
+  "stat": "atk_pct",
+  "value": 0.24
+ },
+ "energy_cost": 80,
+ "burst_cd": 20.0,
+ "gear": {
+  "weapon": "Favonius Codex",
+  "set": "NO",
+  "sands": "atk_pct",
+  "goblet": "elemental",
+  "circlet": "cr",
+  "scales": "atk"
+ },
+ "talents_lv10": {
+  "na_1": 0.897221,
+  "na_2": 0.780754,
+  "na_3": 1.162814,
+  "e_photo_dmg": 1.2096,
+  "e_snappy_silhouette_mark_dmg": 0.7056,
+  "q_skill_dmg": 1.397088,
+  "q_kamera_dmg": 0.116424
+ },
+ "talent_group": {
+  "na_1": "na",
+  "na_2": "na",
+  "na_3": "na",
+  "e_photo_dmg": "skill",
+  "e_snappy_silhouette_mark_dmg": "skill",
+  "q_skill_dmg": "burst",
+  "q_kamera_dmg": "burst"
+ },
+ "labels": {
+  "na_1": "Normal 1",
+  "na_2": "Normal 2",
+  "na_3": "Normal 3",
+  "e_photo_dmg": "Skill: photo",
+  "e_snappy_silhouette_mark_dmg": "Skill: snappy silhouette mark",
+  "q_skill_dmg": "Burst",
+  "q_kamera_dmg": "Burst: kamera"
+ },
+ "constellations": {
+  "c3_target": "burst",
+  "c5_target": "skill"
+ },
+ "passives": {},
+ "script": {
+  "protects": true,
+  "free_cons": 6,
+  "role": "support",
+  "rank": 6,
+  "heals": "party",
+  "turn": ["burst", "skill"],
+  "actions": {
+   "skill": {
+    "ability": "skill",
+    "s": 0.683,
+    "cd": 12,
+    "do": [
+     {"hit": "e_photo_dmg", "at": 0.517, "icd": "e"},
+     {"particles": 3, "at": 0.517},
+     {"open": "mark", "s": 6.8, "at": 0.517},
+     {"hit": "e_snappy_silhouette_mark_dmg", "at": 2.017, "every": 1.5, "times": 4, "icd": "mark"},
+     {"open": "c2", "s": 12, "at": 0.517, "cons": 2}
+    ]
+   },
+   "burst": {
+    "ability": "burst",
+    "s": 1.133,
+    "do": [
+     {"hit": "q_skill_dmg", "at": 0.817, "u": 2},
+     {"heal": 1, "at": 0.817},
+     {"hit": "q_kamera_dmg", "at": 1.217, "every": 0.4, "times": 9, "icd": "kamera"},
+     {"heal": 1, "at": 1.217, "every": 0.4, "times": 9}
+    ]
+   },
+   "normal": {"s": 2.2, "do": [{"hit": "na_1", "at": 0.217, "icd": "na"}, {"hit": "na_2", "at": 0.8, "icd": "na"}, {"hit": "na_3", "at": 1.483, "icd": "na"}]}
+  },
+  "icds": {"kamera": [4, 2.0], "mark": [4, 6.0]},
+  "on": [{"on": "burst", "by": "self", "if": "mark", "icd": 4.0, "cons": 4, "do": [{"energy": 2, "at": 0.0}]}],
+  "buffs": [
+   {"stat": "atk_pct", "value": 0.1, "to": "self", "while": "c2", "cons": 2},
+   {"stat": "mult", "value": 0.1, "to": "self", "hits": ["burst"], "while": "mark", "cons": 4}
+  ]
+ }
+}

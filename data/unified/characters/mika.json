@@ -1,0 +1,98 @@
+{
+ "name": "Mika",
+ "element": "cryo",
+ "weapon_type": "polearm",
+ "rarity": 4,
+ "region": "Mondstadt",
+ "source": "Stats, multipliers and passives: in-game text on https://gi.gachabase.net/characters/10000080 (read 2026-12-21). Frames, gauges, application sequences and particles: gcsim measurements, https://github.com/genshinsim/gcsim/tree/main/internal/characters/mika",
+ "confidence": "community",
+ "confidence_note": "His 22% ATK SPD is left out: attack strings here have fixed timing, so he is undervalued. Two Detector stacks on a single target (three at C6).",
+ "base": {
+  "hp": 12506,
+  "atk": 223,
+  "def": 713
+ },
+ "ascension": {
+  "stat": "hp_pct",
+  "value": 0.24
+ },
+ "energy_cost": 70,
+ "burst_cd": 18.0,
+ "gear": {
+  "weapon": "Favonius Lance",
+  "set": "NO",
+  "sands": "hp_pct",
+  "goblet": "hp_pct",
+  "circlet": "hp_pct",
+  "scales": "hp"
+ },
+ "talents_lv10": {
+  "na_1": 0.855202,
+  "na_2": 0.820386,
+  "na_3": 1.077392,
+  "na_4a": 0.54587,
+  "na_4b": 0.54587,
+  "na_5": 1.401004,
+  "e_flowfrost_arrow_dmg": 1.2096
+ },
+ "talent_group": {
+  "na_1": "na",
+  "na_2": "na",
+  "na_3": "na",
+  "na_4a": "na",
+  "na_4b": "na",
+  "na_5": "na",
+  "e_flowfrost_arrow_dmg": "skill"
+ },
+ "labels": {
+  "na_1": "Normal 1",
+  "na_2": "Normal 2",
+  "na_3": "Normal 3",
+  "na_4a": "Normal 4 (a)",
+  "na_4b": "Normal 4 (b)",
+  "na_5": "Normal 5",
+  "e_flowfrost_arrow_dmg": "Skill: flowfrost arrow"
+ },
+ "constellations": {
+  "c3_target": "burst",
+  "c5_target": "skill"
+ },
+ "passives": {},
+ "script": {
+  "protects": true,
+  "free_cons": 6,
+  "role": "support",
+  "rank": 5,
+  "turn": ["skill", "burst"],
+  "actions": {
+   "skill": {
+    "ability": "skill",
+    "s": 0.617,
+    "cd": 15,
+    "do": [{"hit": "e_flowfrost_arrow_dmg", "at": 0.367}, {"particles": 4, "at": 0.367}, {"open": "soulwind", "s": 12, "at": 0.333}]
+   },
+   "burst": {
+    "ability": "burst",
+    "s": 0.983,
+    "do": [{"heal": 1, "at": 0.833}, {"open": "plume", "s": 15, "at": 0.833}, {"energy": 3, "at": 1.0, "every": 2.5, "times": 5, "cons": 4}]
+   },
+   "normal": {
+    "s": 2.983,
+    "do": [
+     {"hit": "na_1", "at": 0.333, "el": "phys"},
+     {"hit": "na_2", "at": 0.617, "el": "phys"},
+     {"hit": "na_3", "at": 0.967, "el": "phys"},
+     {"hit": "na_4a", "at": 1.517, "el": "phys"},
+     {"hit": "na_4b", "at": 1.667, "el": "phys"},
+     {"hit": "na_5", "at": 2.3, "el": "phys"}
+    ]
+   }
+  },
+  "on": [{"on": "normal", "if": "plume", "icd": 2.5, "do": [{"heal": 1, "at": 0.0}]}],
+  "buffs": [
+   {"stat": "dmg", "value": 0.2, "to": "active", "el": "phys", "while": "soulwind"},
+   {"stat": "dmg", "value": 0.1, "to": "active", "el": "phys", "while": "soulwind", "cons": 6},
+   {"stat": "cd", "value": 0.6, "to": "active", "el": "phys", "while": "soulwind", "cons": 6}
+  ]
+ }
+}

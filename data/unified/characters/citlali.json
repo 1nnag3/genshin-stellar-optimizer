@@ -1,0 +1,163 @@
+{
+ "name": "Citlali",
+ "element": "cryo",
+ "weapon_type": "catalyst",
+ "rarity": 5,
+ "region": "Natlan",
+ "source": "Stats, multipliers and passives: in-game text on https://gi.gachabase.net/characters/10000107 (read 2026-12-21). Frames, gauges, application sequences and particles: gcsim measurements, https://github.com/genshinsim/gcsim/tree/main/internal/characters/citlali",
+ "confidence": "community",
+ "confidence_note": "The Opal Fire state starts at 50 Nightsoul points and uses 8 per second (measured). C6 is counted at its full 40 points from three seconds after the cast.",
+ "base": {
+  "hp": 11634,
+  "atk": 127,
+  "def": 763
+ },
+ "ascension": {
+  "stat": "em",
+  "value": 115.2
+ },
+ "energy_cost": 60,
+ "burst_cd": 15.0,
+ "signature": "Starcaller's Watch",
+ "gear": {
+  "weapon": "Favonius Codex",
+  "set": "Scroll",
+  "sands": "em",
+  "goblet": "em",
+  "circlet": "em",
+  "scales": "em"
+ },
+ "talents_lv10": {
+  "na_1": 0.78133,
+  "na_2": 0.698645,
+  "na_3": 0.967882,
+  "e_obsidian_tzitzimitl_dmg": 1.31328,
+  "e_frostfall_storm_dmg": 0.306432,
+  "q_ice_storm_dmg": 9.6768,
+  "q_spiritvessel_skull_dmg": 2.4192,
+  "a4_storm": 0.9,
+  "a4_burst": 12.0,
+  "c4_skull": 18.0
+ },
+ "talent_group": {
+  "na_1": "na",
+  "na_2": "na",
+  "na_3": "na",
+  "e_obsidian_tzitzimitl_dmg": "skill",
+  "e_frostfall_storm_dmg": "skill",
+  "q_ice_storm_dmg": "burst",
+  "q_spiritvessel_skull_dmg": "burst",
+  "a4_storm": "none",
+  "a4_burst": "none",
+  "c4_skull": "none"
+ },
+ "talent_stat": {
+  "a4_storm": "em",
+  "a4_burst": "em",
+  "c4_skull": "em"
+ },
+ "labels": {
+  "na_1": "Normal 1",
+  "na_2": "Normal 2",
+  "na_3": "Normal 3",
+  "e_obsidian_tzitzimitl_dmg": "Skill: obsidian tzitzimitl",
+  "e_frostfall_storm_dmg": "Skill: frostfall storm",
+  "q_ice_storm_dmg": "Burst: ice storm",
+  "q_spiritvessel_skull_dmg": "Burst: spiritvessel skull",
+  "a4_storm": "A4 storm",
+  "a4_burst": "A4 burst",
+  "c4_skull": "C4 skull"
+ },
+ "constellations": {
+  "c5_target": "burst",
+  "c3_target": "skill"
+ },
+ "passives": {},
+ "script": {
+  "protects": true,
+  "role": "support",
+  "rank": 3,
+  "nightsoul": true,
+  "turn": ["skill", "burst"],
+  "actions": {
+   "skill": {
+    "ability": "skill",
+    "s": 0.683,
+    "cd": 16,
+    "do": [
+     {"hit": "e_obsidian_tzitzimitl_dmg", "at": 0.333},
+     {"particles": 5, "at": 0.333},
+     {"count": "ns", "at": 0.3, "add": 24, "max": 100},
+     {"open": "nightsoul", "s": 20, "at": 0.3},
+     {"open": "itz", "s": 20, "at": 0.3},
+     {"open": "shield", "s": 20, "at": 0.3},
+     {"close": "opal", "at": 0.29},
+     {"open": "opal", "s": 20, "at": 0.3, "cons": 6},
+     {"open": "blade", "s": 20, "at": 0.3, "cons": 1},
+     {"clear": "blade_used", "at": 0.3},
+     {"open": "c6", "s": 17, "at": 3.0, "cons": 6},
+     {"open": "opal", "s": 25, "at": 0.98, "every": 0.9833333333333333, "times": 20, "if": "ns>=50", "renew": true},
+     {"hit": ["e_frostfall_storm_dmg", "a4_storm"], "at": 0.987, "every": 0.9833333333333333, "times": 20, "icd": "storm", "if": "opal", "renew": true},
+     {"count": "ns", "add": -8, "at": 0.99, "every": 0.9833333333333333, "times": 20, "if": "opal", "renew": true, "below": 6},
+     {"close": "opal", "at": 0.995, "every": 0.9833333333333333, "times": 20, "if": "ns<1", "renew": true, "below": 6}
+    ]
+   },
+   "burst": {
+    "ability": "burst",
+    "s": 1.883,
+    "do": [
+     {"hit": ["q_ice_storm_dmg", "a4_burst"], "at": 1.967, "u": 2},
+     {"count": "ns", "at": 1.967, "add": 24, "max": 100},
+     {"hit": "q_spiritvessel_skull_dmg", "at": 2.917, "icd": "skull"},
+     {"count": "ns", "at": 2.917, "add": 3, "max": 100}
+    ]
+   },
+   "normal": {"s": 2.0, "do": [{"hit": "na_1", "at": 0.267, "icd": "na"}, {"hit": "na_2", "at": 0.833, "icd": "na"}, {"hit": "na_3", "at": 1.783, "icd": "na"}]}
+  },
+  "on": [
+   {
+    "on": "reaction",
+    "by": "party",
+    "reactions": ["freeze", "melt"],
+    "if": "itz",
+    "icd": 8.0,
+    "do": [{"open": "a1", "s": 12, "at": 0.0}, {"count": "ns", "at": 0.0, "add": 16, "max": 100}]
+   },
+   {"on": "reaction", "by": "party", "reactions": ["freeze", "melt"], "if": "itz", "do": [{"open": "a1", "s": 12, "at": 0.0}]},
+   {"on": "nightsoul_burst", "by": "party", "do": [{"count": "ns", "at": 0.0, "add": 4, "max": 100}]},
+   {
+    "on": "hit",
+    "by": "others",
+    "if": ["blade", "offfield"],
+    "cons": 1,
+    "do": [{"count": "blade_used", "at": 0.0}, {"close": "blade", "at": 0.01, "if": "blade_used>=10"}]
+   },
+   {
+    "on": "reaction",
+    "by": "party",
+    "reactions": ["freeze", "melt"],
+    "if": "blade",
+    "icd": 8.0,
+    "cons": 1,
+    "do": [{"count": "blade_used", "at": 0.0, "add": -3}]
+   },
+   {
+    "on": "hit",
+    "by": "self",
+    "labels": ["Skill: frostfall storm"],
+    "icd": 8.0,
+    "cons": 4,
+    "do": [{"hit": "c4_skull", "at": 0.667}, {"energy": 8, "at": 0.667}, {"count": "ns", "at": 0.667, "add": 16, "max": 100}]
+   }
+  ],
+  "buffs": [
+   {"stat": "res", "value": 0.2, "to": "self", "el": ["pyro", "hydro"], "while": "a1"},
+   {"stat": "res", "value": 0.2, "to": "self", "el": ["pyro", "hydro"], "while": "a1", "cons": 2},
+   {"stat": "em", "value": 125, "to": "self", "cons": 2},
+   {"stat": "em", "value": 250, "to": "others", "while": "itz", "cons": 2},
+   {"stat": "add", "value": {"of": "em", "x": 2.0}, "to": "others", "while": ["blade", "offfield"], "cons": 1},
+   {"stat": "dmg", "value": 0.6, "to": "party", "el": ["pyro", "hydro"], "while": "c6", "cons": 6},
+   {"stat": "dmg", "value": 1.0, "to": "self", "while": "c6", "cons": 6}
+  ]
+ }
+}

@@ -1,0 +1,157 @@
+{
+ "name": "Skirk",
+ "element": "cryo",
+ "weapon_type": "sword",
+ "rarity": 5,
+ "source": "Stats, multipliers and passives: in-game text on https://gi.gachabase.net/characters/10000114 (read 2026-12-21). Frames, gauges, application sequences and particles: gcsim measurements, https://github.com/genshinsim/gcsim/tree/main/internal/characters/skirk",
+ "confidence": "community",
+ "confidence_note": "Only her Seven-Phase Flash rotation is modelled: Skill, special Burst, Normals. Havoc: Ruin is left out. All Shall Wither is counted on every Normal of the visit, although it ends after ten hits. Each Hydro or Cryo teammate counts as one Death's Crossing stack. The extra Skill level in Hydro and Cryo teams is left out. Normal Attack timing is assumed (0.4 s per hit): no measurement was found in a readable form.",
+ "base": {
+  "hp": 12417,
+  "atk": 359,
+  "def": 806
+ },
+ "ascension": {
+  "stat": "cd",
+  "value": 0.384
+ },
+ "energy_cost": 0,
+ "burst_cd": 15,
+ "signature": "Azurelight",
+ "gear": {
+  "weapon": "Favonius Sword",
+  "set": "FDG",
+  "sands": "atk_pct",
+  "goblet": "elemental",
+  "circlet": "cr",
+  "scales": "atk"
+ },
+ "talents_lv10": {
+  "na_1": 1.0778,
+  "na_2": 0.9843,
+  "na_3a": 0.6409,
+  "na_3b": 0.6409,
+  "na_4": 1.2019,
+  "na_5": 1.6388,
+  "e_1_hit_dmg": 2.625599,
+  "e_2_hit_dmg": 2.368134,
+  "e_3_hit_dmga": 1.49685,
+  "e_3_hit_dmgb": 1.49685,
+  "e_4_hit_dmga": 1.59205,
+  "e_4_hit_dmgb": 1.59205,
+  "e_5_hit_dmg": 3.886761,
+  "c1_blade": 5.0,
+  "c6_sever_normal": 1.8
+ },
+ "talent_group": {
+  "na_1": "na",
+  "na_2": "na",
+  "na_3a": "na",
+  "na_3b": "na",
+  "na_4": "na",
+  "na_5": "na",
+  "e_1_hit_dmg": "skill",
+  "e_2_hit_dmg": "skill",
+  "e_3_hit_dmga": "skill",
+  "e_3_hit_dmgb": "skill",
+  "e_4_hit_dmga": "skill",
+  "e_4_hit_dmgb": "skill",
+  "e_5_hit_dmg": "skill",
+  "c1_blade": "none",
+  "c6_sever_normal": "none"
+ },
+ "labels": {
+  "na_1": "Normal 1",
+  "na_2": "Normal 2",
+  "na_3a": "Normal 3 (a)",
+  "na_3b": "Normal 3 (b)",
+  "na_4": "Normal 4",
+  "na_5": "Normal 5",
+  "e_1_hit_dmg": "Skill: 1 hit",
+  "e_2_hit_dmg": "Skill: 2 hit",
+  "e_3_hit_dmga": "Skill: 3 hit (a)",
+  "e_3_hit_dmgb": "Skill: 3 hit (b)",
+  "e_4_hit_dmga": "Skill: 4 hit (a)",
+  "e_4_hit_dmgb": "Skill: 4 hit (b)",
+  "e_5_hit_dmg": "Skill: 5 hit",
+  "c1_blade": "C1 blade",
+  "c6_sever_normal": "C6 sever normal"
+ },
+ "constellations": {
+  "c3_target": "burst",
+  "c5_target": "skill"
+ },
+ "passives": {},
+ "script": {
+  "role": "carry",
+  "rank": 2,
+  "field_s": 13.5,
+  "stay": "flash",
+  "carry_turn": ["skill", "burst"],
+  "turn": ["skill"],
+  "loop": ["flash"],
+  "actions": {
+   "flash": {
+    "s": 2.433,
+    "do": [
+     {"hit": "e_1_hit_dmg", "at": 0.167, "el": "cryo", "icd": "na", "group": "na", "label": "Seven-Phase Flash"},
+     {"hit": "e_2_hit_dmg", "at": 0.35, "el": "cryo", "icd": "na", "group": "na", "label": "Seven-Phase Flash"},
+     {"hit": "e_3_hit_dmga", "at": 0.7, "el": "cryo", "icd": "na", "group": "na", "label": "Seven-Phase Flash"},
+     {"hit": "e_3_hit_dmgb", "at": 0.9, "el": "cryo", "icd": "na", "group": "na", "label": "Seven-Phase Flash"},
+     {"hit": "e_4_hit_dmga", "at": 1.217, "el": "cryo", "icd": "na", "group": "na", "label": "Seven-Phase Flash"},
+     {"hit": "e_4_hit_dmgb", "at": 1.483, "el": "cryo", "icd": "na", "group": "na", "label": "Seven-Phase Flash"},
+     {"hit": "e_5_hit_dmg", "at": 2.0, "el": "cryo", "icd": "na", "group": "na", "label": "Seven-Phase Flash"},
+     {"hit": "c6_sever_normal", "at": 1.0, "n": 3, "icd": "na", "group": "na", "label": "Seven-Phase Flash", "cons": 6, "if": "rift6>=1"},
+     {"hit": "c6_sever_normal", "at": 2.667, "n": 3, "icd": "na", "group": "na", "label": "Seven-Phase Flash", "cons": 6, "if": "rift6>=1"},
+     {"count": "rift6", "add": -1, "at": 1.083, "if": "rift6>=1"},
+     {"count": "rift6", "add": -1, "at": 2.75, "if": "rift6>=1"}
+    ]
+   },
+   "skill": {"ability": "skill", "s": 0.517, "cd": 8, "do": [{"open": "flash", "s": 12.5, "at": 0.317}]},
+   "burst": {
+    "ability": "burst",
+    "s": 0.65,
+    "do": [
+     {"open": "wither0", "s": 12.5, "at": 0.017, "if": ["rift<1"]},
+     {"open": "wither1", "s": 12.5, "at": 0.017, "if": ["rift>=1", "rift<2"]},
+     {"open": "wither2", "s": 12.5, "at": 0.017, "if": ["rift>=2", "rift<3"]},
+     {"open": "wither3", "s": 12.5, "at": 0.017, "if": ["rift>=3"]},
+     {"move": "rift", "into": "rift6", "at": 0.1},
+     {"hit": "c1_blade", "at": 0.167, "cons": 1, "if": "rift6>=1"},
+     {"hit": "c1_blade", "at": 0.2, "cons": 1, "if": "rift6>=2"},
+     {"hit": "c1_blade", "at": 0.233, "cons": 1, "if": "rift6>=3"},
+     {"open": "c2", "s": 12.5, "at": 0.083, "cons": 2}
+    ]
+   },
+   "normal": {
+    "s": 2.0,
+    "do": [
+     {"hit": "na_1", "at": 0.233, "el": "phys"},
+     {"hit": "na_2", "at": 0.633, "el": "phys"},
+     {"hit": "na_3a", "at": 1.033, "el": "phys"},
+     {"hit": "na_3b", "at": 1.067, "el": "phys"},
+     {"hit": "na_4", "at": 1.433, "el": "phys"},
+     {"hit": "na_5", "at": 1.833, "el": "phys"}
+    ]
+   }
+  },
+  "on": [
+   {
+    "on": "reaction",
+    "by": "party",
+    "icd": 2.5,
+    "reactions": ["frozen", "freeze", "superconduct", "stellar_conduct", "swirl_cryo", "stellar_swirl", "crystallize_cryo"],
+    "do": [{"count": "rift", "at": 0.0, "max": 3}]
+   }
+  ],
+  "buffs": [
+   {"stat": "mult", "value": 1.0, "to": "self", "labels": ["Seven-Phase Flash"], "count": ["hydro", "cryo"], "others": true, "tiers": [0, 0.1, 0.2, 0.7]},
+   {"stat": "dmg", "value": 0.08, "to": "self", "labels": ["Seven-Phase Flash"], "while": ["wither0", "flash"]},
+   {"stat": "dmg", "value": 0.12, "to": "self", "labels": ["Seven-Phase Flash"], "while": ["wither1", "flash"]},
+   {"stat": "dmg", "value": 0.16, "to": "self", "labels": ["Seven-Phase Flash"], "while": ["wither2", "flash"]},
+   {"stat": "dmg", "value": 0.2, "to": "self", "labels": ["Seven-Phase Flash"], "while": ["wither3", "flash"]},
+   {"stat": "atk_pct", "value": 0.7, "to": "self", "while": "c2", "cons": 2},
+   {"stat": "atk_pct", "value": 1.0, "to": "self", "count": ["hydro", "cryo"], "others": true, "tiers": [0, 0.1, 0.2, 0.4], "cons": 4}
+  ]
+ }
+}

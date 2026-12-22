@@ -1,0 +1,144 @@
+{
+ "name": "Freminet",
+ "element": "cryo",
+ "weapon_type": "claymore",
+ "rarity": 4,
+ "region": "Fontaine",
+ "source": "Stats, multipliers and passives: in-game text on https://gi.gachabase.net/characters/10000085 (read 2026-12-21). Frames, gauges, application sequences and particles: gcsim measurements, https://github.com/genshinsim/gcsim/tree/main/internal/characters/freminet",
+ "confidence": "community",
+ "confidence_note": "With the Burst active: Skill, two Normals, full-pressure Skill, repeated. Without it: three Normals and pressure level 3. A4 needs Shatter, which is not modelled, and is left out.",
+ "base": {
+  "hp": 12071,
+  "atk": 255,
+  "def": 708
+ },
+ "ascension": {
+  "stat": "atk_pct",
+  "value": 0.24
+ },
+ "energy_cost": 60,
+ "burst_cd": 15.0,
+ "gear": {
+  "weapon": "Favonius Greatsword",
+  "set": "PF",
+  "sands": "atk_pct",
+  "goblet": "phys",
+  "circlet": "cr",
+  "scales": "atk"
+ },
+ "talents_lv10": {
+  "na_1": 1.665167,
+  "na_2": 1.594753,
+  "na_3": 2.014381,
+  "na_4": 2.447303,
+  "e_upward_thrust_dmg": 1.49472,
+  "e_frost_dmg": 0.12888,
+  "e_level_3_shattering_pressure_dmga": 0.721728,
+  "e_level_3_shattering_pressure_dmgb": 2.19096,
+  "e_level_4_shattering_pressure_dmg": 4.38192,
+  "e_spiritbreath_thorn_dmg": 0.2592,
+  "q_skill_dmg": 5.7312
+ },
+ "talent_group": {
+  "na_1": "na",
+  "na_2": "na",
+  "na_3": "na",
+  "na_4": "na",
+  "e_upward_thrust_dmg": "skill",
+  "e_frost_dmg": "skill",
+  "e_level_3_shattering_pressure_dmga": "skill",
+  "e_level_3_shattering_pressure_dmgb": "skill",
+  "e_level_4_shattering_pressure_dmg": "skill",
+  "e_spiritbreath_thorn_dmg": "skill",
+  "q_skill_dmg": "burst"
+ },
+ "labels": {
+  "na_1": "Normal 1",
+  "na_2": "Normal 2",
+  "na_3": "Normal 3",
+  "na_4": "Normal 4",
+  "e_upward_thrust_dmg": "Skill: upward thrust",
+  "e_frost_dmg": "Skill: frost",
+  "e_level_3_shattering_pressure_dmga": "Skill: level 3 shattering pressure (a)",
+  "e_level_3_shattering_pressure_dmgb": "Skill: level 3 shattering pressure (b)",
+  "e_level_4_shattering_pressure_dmg": "Skill: level 4 shattering pressure",
+  "e_spiritbreath_thorn_dmg": "Skill: spiritbreath thorn",
+  "q_skill_dmg": "Burst"
+ },
+ "constellations": {
+  "c5_target": "skill"
+ },
+ "passives": {},
+ "script": {
+  "free_cons": 6,
+  "role": "carry",
+  "rank": 2,
+  "field_s": 12.0,
+  "turn": ["burst"],
+  "loop": [{"do": "deep", "if": "hunter"}, {"do": "slow", "if": "!hunter"}, {"do": "normal", "if": "!hunter"}],
+  "actions": {
+   "deep": {
+    "ability": "skill",
+    "cd": 3.05,
+    "s": 3.05,
+    "do": [
+     {"hit": "e_upward_thrust_dmg", "at": 0.483, "icd": "e"},
+     {"particles": 2, "at": 0.483},
+     {"hit": "e_spiritbreath_thorn_dmg", "at": 1.0, "u": 0, "if": "!thorn"},
+     {"open": "thorn", "s": 9, "at": 1.017, "if": "!thorn"},
+     {"hit": "na_1", "at": 1.133, "el": "phys"},
+     {"hit": "na_2", "at": 1.617, "el": "phys"},
+     {"hit": "e_frost_dmg", "at": 1.3, "icd": "e", "x": 2.0},
+     {"hit": "e_frost_dmg", "at": 1.767, "icd": "e", "x": 2.0},
+     {"hit": "e_level_4_shattering_pressure_dmg", "at": 2.483, "el": "phys", "label": "Shattering Pressure"},
+     {"energy": 3, "at": 2.483, "cons": 2}
+    ]
+   },
+   "slow": {
+    "ability": "skill",
+    "cd": 9.5,
+    "s": 3.65,
+    "do": [
+     {"hit": "e_upward_thrust_dmg", "at": 0.483, "icd": "e"},
+     {"particles": 2, "at": 0.483},
+     {"hit": "e_spiritbreath_thorn_dmg", "at": 1.0, "u": 0, "if": "!thorn"},
+     {"open": "thorn", "s": 9, "at": 1.017, "if": "!thorn"},
+     {"hit": "na_1", "at": 1.133, "el": "phys"},
+     {"hit": "na_2", "at": 1.617, "el": "phys"},
+     {"hit": "na_3", "at": 2.3, "el": "phys"},
+     {"hit": "e_frost_dmg", "at": 1.3, "icd": "e", "x": 1.0},
+     {"hit": "e_frost_dmg", "at": 1.767, "icd": "e", "x": 1.0},
+     {"hit": "e_frost_dmg", "at": 2.467, "icd": "e", "x": 1.0},
+     {"hit": "e_level_3_shattering_pressure_dmga", "at": 3.467, "icd": "e", "label": "Shattering Pressure"},
+     {"hit": "e_level_3_shattering_pressure_dmgb", "at": 3.484, "el": "phys", "label": "Shattering Pressure"},
+     {"energy": 2, "at": 3.467, "cons": 2}
+    ]
+   },
+   "burst": {"ability": "burst", "s": 0.867, "resets": "skill", "do": [{"hit": "q_skill_dmg", "at": 0.733}, {"open": "hunter", "s": 10, "at": 0.5}]},
+   "normal": {
+    "s": 3.5,
+    "do": [
+     {"hit": "na_1", "at": 0.433, "el": "phys"},
+     {"hit": "na_2", "at": 0.917, "el": "phys"},
+     {"hit": "na_3", "at": 1.6, "el": "phys"},
+     {"hit": "na_4", "at": 2.767, "el": "phys"}
+    ]
+   }
+  },
+  "on": [
+   {
+    "on": "reaction",
+    "by": "self",
+    "icd": 0.3,
+    "reactions": ["frozen", "freeze", "superconduct", "stellar_conduct", "shatter"],
+    "cons": 4,
+    "do": [{"open": "rx", "s": 6, "at": 0.0}]
+   }
+  ],
+  "buffs": [
+   {"stat": "cr", "value": 0.15, "to": "self", "labels": ["Shattering Pressure"], "cons": 1},
+   {"stat": "atk_pct", "value": 0.09, "to": "self", "while": "rx", "stacks": 2, "cons": 4},
+   {"stat": "cd", "value": 0.12, "to": "self", "while": "rx", "stacks": 3, "cons": 6}
+  ]
+ }
+}

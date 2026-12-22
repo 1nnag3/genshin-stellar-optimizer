@@ -1,0 +1,101 @@
+{
+ "name": "Aloy",
+ "element": "cryo",
+ "weapon_type": "bow",
+ "rarity": 105,
+ "source": "Stats, multipliers and passives: in-game text on https://gi.gachabase.net/characters/10000062 (read 2026-12-21). Frames, gauges, application sequences and particles: gcsim measurements, https://github.com/genshinsim/gcsim/tree/main/internal/characters/aloy",
+ "confidence": "community",
+ "confidence_note": "Four bomblets are assumed to hit. A4 is counted at 19%, its average over 10 s.",
+ "base": {
+  "hp": 10899,
+  "atk": 234,
+  "def": 676
+ },
+ "ascension": {
+  "stat": "elemental",
+  "value": 0.288
+ },
+ "energy_cost": 40,
+ "burst_cd": 12.0,
+ "gear": {
+  "weapon": "Favonius Warbow",
+  "set": "BS",
+  "sands": "atk_pct",
+  "goblet": "elemental",
+  "circlet": "cr",
+  "scales": "atk"
+ },
+ "talents_lv10": {
+  "na_1a": 0.3768,
+  "na_1b": 0.4239,
+  "na_2": 0.7693,
+  "na_3": 0.942,
+  "na_4": 1.17122,
+  "e_freeze_bomb_dmg": 3.1968,
+  "e_chillwater_bomblet_dmg": 0.72,
+  "q_skill_dmg": 6.4656
+ },
+ "talent_group": {
+  "na_1a": "na",
+  "na_1b": "na",
+  "na_2": "na",
+  "na_3": "na",
+  "na_4": "na",
+  "e_freeze_bomb_dmg": "skill",
+  "e_chillwater_bomblet_dmg": "skill",
+  "q_skill_dmg": "burst"
+ },
+ "labels": {
+  "na_1a": "Normal 1 (a)",
+  "na_1b": "Normal 1 (b)",
+  "na_2": "Normal 2",
+  "na_3": "Normal 3",
+  "na_4": "Normal 4",
+  "e_freeze_bomb_dmg": "Skill: freeze bomb",
+  "e_chillwater_bomblet_dmg": "Skill: chillwater bomblet",
+  "q_skill_dmg": "Burst"
+ },
+ "constellations": {
+  "c5_target": "burst",
+  "c3_target": "skill"
+ },
+ "passives": {},
+ "script": {
+  "free_cons": 0,
+  "role": "driver",
+  "rank": 6,
+  "turn": ["skill", "burst"],
+  "loop": ["normal"],
+  "actions": {
+   "normal": {
+    "s": 2.633,
+    "do": [
+     {"hit": "na_1a", "at": 0.183, "el": "phys", "infuse": [{"if": "ice", "el": "cryo"}], "icd": "na"},
+     {"hit": "na_1b", "at": 0.4, "el": "phys", "infuse": [{"if": "ice", "el": "cryo"}], "icd": "na"},
+     {"hit": "na_2", "at": 0.783, "el": "phys", "infuse": [{"if": "ice", "el": "cryo"}], "icd": "na"},
+     {"hit": "na_3", "at": 1.367, "el": "phys", "infuse": [{"if": "ice", "el": "cryo"}], "icd": "na"},
+     {"hit": "na_4", "at": 2.117, "el": "phys", "infuse": [{"if": "ice", "el": "cryo"}], "icd": "na"}
+    ]
+   },
+   "skill": {
+    "ability": "skill",
+    "s": 0.8,
+    "cd": 20,
+    "do": [
+     {"hit": "e_freeze_bomb_dmg", "at": 0.783},
+     {"hit": "e_chillwater_bomblet_dmg", "at": 1.417, "every": 0.1, "times": 4, "icd": "e"},
+     {"particles": 5, "at": 0.783},
+     {"open": "ice", "s": 10, "at": 1.5},
+     {"open": "a1", "s": 10, "at": 0.8}
+    ]
+   },
+   "burst": {"ability": "burst", "s": 1.683, "do": [{"hit": "q_skill_dmg", "at": 1.667, "u": 2}]}
+  },
+  "buffs": [
+   {"stat": "dmg", "value": 0.476, "to": "self", "hits": ["normal"], "while": "ice"},
+   {"stat": "atk_pct", "value": 0.16, "to": "self", "while": "a1"},
+   {"stat": "atk_pct", "value": 0.08, "to": "others", "while": "a1"},
+   {"stat": "dmg", "value": 0.19, "to": "self", "el": "cryo", "while": "ice"}
+  ]
+ }
+}

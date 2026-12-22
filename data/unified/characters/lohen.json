@@ -1,0 +1,183 @@
+{
+ "name": "Lohen",
+ "element": "cryo",
+ "weapon_type": "polearm",
+ "rarity": 5,
+ "region": "Mondstadt",
+ "source": "Stats, multipliers and passives: in-game text on https://gi.gachabase.net/characters/10000129 (read 2026-12-21). No measured timings published.",
+ "confidence": "assumed",
+ "confidence_note": "No measured timings are published. N1C takes 0.85 s here, so a visit fits three special Skills, the Burst and about eleven N1C, as in the KQM guide (https://keqingmains.com/q/lohen-quickguide/). Joy: 17 per hit, 100 needed. Will to Win: 12 per teammate hit on average (it depends on that hit's damage in game), counted as DMG Bonus. The ATK bonus for the teammate who triggers a Cryo reaction and the extra Skill level are left out. Normal Attack timing is assumed (0.4 s per hit): no measurement was found in a readable form.",
+ "base": {
+  "hp": 12858,
+  "atk": 344,
+  "def": 784
+ },
+ "ascension": {
+  "stat": "cd",
+  "value": 0.384
+ },
+ "energy_cost": 60,
+ "burst_cd": 15.0,
+ "signature": "Disaster and Remorse",
+ "gear": {
+  "weapon": "Favonius Lance",
+  "set": "RW",
+  "sands": "atk_pct",
+  "goblet": "elemental",
+  "circlet": "cr",
+  "scales": "atk"
+ },
+ "talents_lv10": {
+  "na_1": 1.067277,
+  "na_2": 1.115727,
+  "na_3": 0.502486,
+  "na_4": 1.487024,
+  "na_5a": 0.728586,
+  "na_5b": 1.092879,
+  "e_1_hit_dmg": 1.600915,
+  "e_charged_attack_dmg": 1.9533,
+  "e_etched_into_bone_and_soul_dmg": 1.08,
+  "q_skill_dmg": 2.1384,
+  "c2_blade": 5.0
+ },
+ "talent_group": {
+  "na_1": "na",
+  "na_2": "na",
+  "na_3": "na",
+  "na_4": "na",
+  "na_5a": "na",
+  "na_5b": "na",
+  "e_1_hit_dmg": "skill",
+  "e_charged_attack_dmg": "skill",
+  "e_etched_into_bone_and_soul_dmg": "skill",
+  "q_skill_dmg": "burst",
+  "c2_blade": "none"
+ },
+ "labels": {
+  "na_1": "Normal 1",
+  "na_2": "Normal 2",
+  "na_3": "Normal 3",
+  "na_4": "Normal 4",
+  "na_5a": "Normal 5 (a)",
+  "na_5b": "Normal 5 (b)",
+  "e_1_hit_dmg": "Skill: 1 hit",
+  "e_charged_attack_dmg": "Skill: charged attack",
+  "e_etched_into_bone_and_soul_dmg": "Skill: etched into bone and soul",
+  "q_skill_dmg": "Burst",
+  "c2_blade": "C2 blade"
+ },
+ "constellations": {},
+ "passives": {},
+ "script": {
+  "role": "carry",
+  "rank": 2,
+  "field_s": 14.6,
+  "stay": "stroke",
+  "carry_turn": ["skill"],
+  "turn": ["skill", "burst"],
+  "loop": [
+   {"do": "etch", "if": ["joy>=100", "etched<3"], "below": 6},
+   {"do": "etch", "if": ["joy>=100", "etched<5"], "cons": 6},
+   {"do": "burst", "if": "etched>=1"},
+   "n1c"
+  ],
+  "actions": {
+   "n1c": {
+    "s": 0.85,
+    "do": [
+     {"hit": "e_1_hit_dmg", "at": 0.233, "group": "na", "icd": "lo"},
+     {"hit": "e_charged_attack_dmg", "at": 0.567, "n": 2, "gap": 0.1, "type": "charged", "group": "na", "icd": "lo"},
+     {"count": "joy", "at": 0.233, "add": 17, "max": 100},
+     {"count": "joy", "at": 0.617, "add": 34, "max": 100}
+    ]
+   },
+   "etch": {
+    "s": 0.833,
+    "do": [
+     {"hit": "e_etched_into_bone_and_soul_dmg", "at": 0.3, "n": 4, "gap": 0.08, "icd": "lo", "dmg_per": ["will", 0.004]},
+     {"open": "hexn", "s": 6, "at": 0.283, "if": ["hexerei", "will>=50"], "below": 1},
+     {"open": "hexn", "s": 6, "at": 0.283, "if": ["hexerei", "will>=150"], "cons": 1},
+     {"open": "evil", "s": 4, "at": 0.283, "cons": 2},
+     {"count": "etched", "at": 0.0},
+     {"clear": "joy", "at": 0.0},
+     {"clear": "will", "at": 0.75, "below": 6},
+     {"clear": "will", "at": 0.75, "cons": 6, "if": "c6cd"},
+     {"count": "joy", "at": 0.767, "add": 100, "max": 100, "cons": 6, "if": "!c6cd"},
+     {"open": "c6cd", "s": 7, "at": 0.783, "cons": 6, "if": "!c6cd"},
+     {"open": "c6", "s": 1, "at": 0.283, "cons": 6}
+    ]
+   },
+   "skill": {
+    "ability": "skill",
+    "s": 0.667,
+    "cd": 18,
+    "do": [
+     {"open": "stroke", "s": 14.65, "at": 0.333},
+     {"clear": "joy", "at": 0.3},
+     {"clear": "will", "at": 0.3},
+     {"clear": "etched", "at": 0.3},
+     {"particles": 5, "at": 1.5},
+     {"energy": 15, "at": 0.333, "cons": 4}
+    ]
+   },
+   "burst": {
+    "ability": "burst",
+    "s": 1.417,
+    "do": [
+     {"count": "will", "at": 0.017, "add": 100, "max": 100, "cons": 4, "below": 1},
+     {"count": "will", "at": 0.017, "add": 300, "max": 300, "cons": 4},
+     {"hit": "q_skill_dmg", "at": 0.667, "n": 6, "gap": 0.08, "icd": "q", "dmg_per": ["will", 0.004]},
+     {"open": "hexn", "s": 6, "at": 0.65, "if": ["hexerei", "will>=50"], "below": 1},
+     {"open": "hexn", "s": 6, "at": 0.65, "if": ["hexerei", "will>=150"], "cons": 1},
+     {"open": "evil", "s": 4, "at": 0.65, "cons": 2},
+     {"clear": "will", "at": 1.3, "below": 6},
+     {"count": "joy", "at": 1.333, "add": 100, "max": 100, "cons": 6, "if": "stroke"},
+     {"open": "c6", "s": 1, "at": 0.65, "cons": 6}
+    ]
+   },
+   "normal": {
+    "s": 2.0,
+    "do": [
+     {"hit": "na_1", "at": 0.233, "el": "phys"},
+     {"hit": "na_2", "at": 0.633, "el": "phys"},
+     {"hit": "na_3", "at": 1.033, "el": "phys"},
+     {"hit": "na_3", "at": 1.067, "el": "phys"},
+     {"hit": "na_3", "at": 1.1, "el": "phys"},
+     {"hit": "na_4", "at": 1.433, "el": "phys"},
+     {"hit": "na_5a", "at": 1.833, "el": "phys"},
+     {"hit": "na_5b", "at": 1.867, "el": "phys"}
+    ]
+   }
+  },
+  "on": [
+   {
+    "on": "hit",
+    "by": "others",
+    "if": "stroke",
+    "icd": 0.1,
+    "do": [{"count": "will", "at": 0.0, "add": 12, "max": 100, "below": 1}, {"count": "will", "at": 0.0, "add": 60, "max": 300, "cons": 1}]
+   },
+   {
+    "on": "reaction",
+    "by": "others",
+    "reactions": ["melt", "freeze", "superconduct", "swirl_cryo", "crystallize_cryo", "stellar_conduct"],
+    "if": "stroke",
+    "do": [{"open": "a4", "s": 8, "at": 0.0}]
+   },
+   {
+    "on": "na",
+    "by": "self",
+    "if": "evil",
+    "icd": 4.0,
+    "cons": 2,
+    "do": [{"hit": "c2_blade", "at": 0.083, "icd": "lo"}, {"open": "c2em", "s": 8, "at": 0.0}, {"close": "evil", "at": 0.0}]
+   }
+  ],
+  "buffs": [
+   {"stat": "atk_pct", "value": 0.15, "to": "self", "while": "a4"},
+   {"stat": "dmg", "value": 0.4, "to": "self", "hits": ["normal", "charged"], "while": "hexn"},
+   {"stat": "em", "value": 200, "to": "others", "while": "c2em", "cons": 2},
+   {"stat": "cd", "value": 1.75, "to": "self", "hits": ["skill", "burst"], "while": "c6", "cons": 6}
+  ]
+ }
+}

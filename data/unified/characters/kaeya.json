@@ -1,0 +1,96 @@
+{
+ "name": "Kaeya",
+ "element": "cryo",
+ "weapon_type": "sword",
+ "rarity": 4,
+ "region": "Mondstadt",
+ "source": "Stats, multipliers and passives: in-game text on https://gi.gachabase.net/characters/10000015 (read 2026-12-21). Frames, gauges, application sequences and particles: gcsim measurements, https://github.com/genshinsim/gcsim/tree/main/internal/characters/kaeya",
+ "confidence": "community",
+ "confidence_note": "Each icicle hits once per 2 s turn around the character (three icicles, four at C6).",
+ "base": {
+  "hp": 11636,
+  "atk": 223,
+  "def": 792
+ },
+ "ascension": {
+  "stat": "er",
+  "value": 0.2667
+ },
+ "energy_cost": 60,
+ "burst_cd": 15.0,
+ "gear": {
+  "weapon": "Favonius Sword",
+  "set": "NO",
+  "sands": "atk_pct",
+  "goblet": "elemental",
+  "circlet": "cr",
+  "scales": "atk"
+ },
+ "talents_lv10": {
+  "na_1": 1.0625,
+  "na_2": 1.0217,
+  "na_3": 1.2903,
+  "na_4": 1.4008,
+  "na_5": 1.7442,
+  "e_skill_dmg": 3.4416,
+  "q_skill_dmg": 1.3968
+ },
+ "talent_group": {
+  "na_1": "na",
+  "na_2": "na",
+  "na_3": "na",
+  "na_4": "na",
+  "na_5": "na",
+  "e_skill_dmg": "skill",
+  "q_skill_dmg": "burst"
+ },
+ "labels": {
+  "na_1": "Normal 1",
+  "na_2": "Normal 2",
+  "na_3": "Normal 3",
+  "na_4": "Normal 4",
+  "na_5": "Normal 5",
+  "e_skill_dmg": "Skill",
+  "q_skill_dmg": "Burst"
+ },
+ "constellations": {
+  "c5_target": "burst",
+  "c3_target": "skill"
+ },
+ "passives": {},
+ "script": {
+  "free_cons": 6,
+  "role": "support",
+  "rank": 6,
+  "turn": ["burst", "skill"],
+  "actions": {
+   "skill": {
+    "ability": "skill",
+    "s": 0.817,
+    "cd": 6,
+    "do": [{"hit": "e_skill_dmg", "at": 0.467, "u": 2}, {"particles": 2.67, "at": 0.467}, {"heal": 1, "at": 0.467}]
+   },
+   "burst": {
+    "ability": "burst",
+    "s": 1.283,
+    "do": [
+     {"hit": "q_skill_dmg", "at": 0.883, "every": 0.667, "times": 12, "icd": "q", "snap": true, "below": 6},
+     {"hit": "q_skill_dmg", "at": 0.883, "every": 0.5, "times": 16, "icd": "q", "snap": true, "cons": 6},
+     {"energy": 15, "at": 0.867, "cons": 6}
+    ]
+   },
+   "normal": {
+    "s": 3.05,
+    "do": [
+     {"hit": "na_1", "at": 0.233, "el": "phys"},
+     {"hit": "na_2", "at": 0.5, "el": "phys"},
+     {"hit": "na_3", "at": 0.933, "el": "phys"},
+     {"hit": "na_4", "at": 1.733, "el": "phys"},
+     {"hit": "na_5", "at": 2.483, "el": "phys"}
+    ]
+   }
+  },
+  "heals": "self",
+  "buffs": [{"stat": "cr", "value": 0.15, "to": "self", "hits": ["normal", "charged"], "aura": "cryo", "cons": 1}]
+ }
+}

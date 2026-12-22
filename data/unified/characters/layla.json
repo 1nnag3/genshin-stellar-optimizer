@@ -1,0 +1,97 @@
+{
+ "name": "Layla",
+ "element": "cryo",
+ "weapon_type": "sword",
+ "rarity": 4,
+ "region": "Sumeru",
+ "source": "Stats, multipliers and passives: in-game text on https://gi.gachabase.net/characters/10000074 (read 2026-12-21). Frames, gauges, application sequences and particles: gcsim measurements, https://github.com/genshinsim/gcsim/tree/main/internal/characters/layla",
+ "confidence": "community",
+ "confidence_note": "Two volleys of four stars per shield (one star every 1.5 s, plus two for each Skill cast by the party). C4 covers its full 3 s, though the game removes it soon after a hit.",
+ "base": {
+  "hp": 11092,
+  "atk": 217,
+  "def": 655
+ },
+ "ascension": {
+  "stat": "hp_pct",
+  "value": 0.24
+ },
+ "energy_cost": 40,
+ "burst_cd": 12.0,
+ "gear": {
+  "weapon": "Favonius Sword",
+  "set": "ToM",
+  "sands": "hp_pct",
+  "goblet": "hp_pct",
+  "circlet": "hp_pct",
+  "scales": "hp"
+ },
+ "talents_lv10": {
+  "na_1": 1.012435,
+  "na_2": 0.958392,
+  "na_3": 1.442501,
+  "e_skill_dmg": 0.2304,
+  "e_shooting_star_dmg": 0.26496,
+  "q_starlight_slug_dmg": 0.083678
+ },
+ "talent_group": {
+  "na_1": "na",
+  "na_2": "na",
+  "na_3": "na",
+  "e_skill_dmg": "skill",
+  "e_shooting_star_dmg": "skill",
+  "q_starlight_slug_dmg": "burst"
+ },
+ "talent_stat": {
+  "q_starlight_slug_dmg": "hp"
+ },
+ "labels": {
+  "na_1": "Normal 1",
+  "na_2": "Normal 2",
+  "na_3": "Normal 3",
+  "e_skill_dmg": "Skill",
+  "e_shooting_star_dmg": "Skill: shooting star",
+  "q_starlight_slug_dmg": "Burst: starlight slug"
+ },
+ "constellations": {
+  "c5_target": "burst",
+  "c3_target": "skill"
+ },
+ "passives": {},
+ "script": {
+  "protects": true,
+  "free_cons": 6,
+  "role": "support",
+  "rank": 4,
+  "turn": ["burst", "skill"],
+  "actions": {
+   "skill": {
+    "ability": "skill",
+    "s": 0.683,
+    "cd": 12,
+    "do": [
+     {"hit": "e_skill_dmg", "at": 0.533},
+     {"open": "shield", "s": 12, "at": 0.317},
+     {"open": "stars_out", "s": 12, "at": 0.317},
+     {"hit": "e_shooting_star_dmg", "at": 4.0, "every": 0.12, "times": 4, "icd": "star"},
+     {"hit": "e_shooting_star_dmg", "at": 8.0, "every": 0.12, "times": 4, "icd": "star"},
+     {"particles": 1.5, "at": 4.0},
+     {"particles": 1.5, "at": 8.0},
+     {"energy": 1, "at": 4.0, "every": 0.12, "times": 4, "cons": 2},
+     {"energy": 1, "at": 8.0, "every": 0.12, "times": 4, "cons": 2},
+     {"open": "c4", "s": 3, "at": 4.0, "cons": 4},
+     {"open": "c4", "s": 3, "at": 8.0, "cons": 4}
+    ]
+   },
+   "burst": {"ability": "burst", "s": 1.083, "do": [{"hit": "q_starlight_slug_dmg", "at": 1.0, "every": 1.5, "times": 8, "icd": "q"}]},
+   "normal": {"s": 2.0, "do": [{"hit": "na_1", "at": 0.217, "el": "phys"}, {"hit": "na_2", "at": 0.517, "el": "phys"}, {"hit": "na_3", "at": 1.433, "el": "phys"}]}
+  },
+  "icds": {"star": [3, 3.0]},
+  "buffs": [
+   {"stat": "add", "value": {"of": "hp", "x": 0.015}, "to": "self", "labels": ["Skill: shooting star"]},
+   {"stat": "dmg", "value": 0.4, "to": "self", "labels": ["Skill: shooting star"], "cons": 6},
+   {"stat": "dmg", "value": 0.4, "to": "self", "hits": ["burst"], "cons": 6},
+   {"stat": "add", "value": {"of": "hp", "x": 0.05}, "to": "party", "hits": ["normal", "charged"], "while": "c4", "cons": 4}
+  ]
+ }
+}
