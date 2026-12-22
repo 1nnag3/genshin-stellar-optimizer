@@ -6,10 +6,11 @@ resistance state the boss can be in, then a small state machine decides which st
 Sources (retrieved 2026-11-09): stygian.moe boss pages (RES tables, shields, stuns, backlash), the Fandom 7.0 cycle page
 (Chimeric Winged Lion text), the user's Dire HP list, and meropide.cn boss research (2026-11-24: Domovoy stacks, Lion
 ward RES, Guardian shield cycle). Wavebinder uses gdu/bosses.py. Numbers no source gives are
-fields named in each dataclass and marked "assumed".
+fields named in each dataclass and marked "assumed". The other bosses from 5.7 to 7.2 come from stygian_older.py.
 """
 from __future__ import annotations
 from dataclasses import dataclass, replace
+from functools import partial
 import numpy as np
 from .bosses import WAVEBINDER_N6_72
 from .constants import ANEMO, ATTACK_TYPE, CRYO, ELECTRO, ELEMENT_NAMES, GEO, HYDRO, ORDINARY_SWIRL, PYRO, STELLAR, SWIRL_REACTION, VORTEX
@@ -18,6 +19,7 @@ from .stygian_74 import (
     AncientTree, Chizhang, Devourer, UndyingDerivative,
     ancient_tree_outcome, chizhang_outcome, derivative_outcome, devourer_outcome, glacial_wolf_outcome,
 )
+from .stygian_older import older_bosses, score_older
 from .wolf import Wolf
 
 
@@ -598,6 +600,7 @@ BOSSES = {
     'Derivative': derivative,
     'Devourer': devourer,
 }
+BOSSES.update({key: partial(score_older, key) for key in older_bosses()})
 HP = {
     'Pioneer': Pioneer.hp,
     'Lion': Lion.hp,
@@ -611,6 +614,7 @@ HP = {
     'Derivative': UndyingDerivative.hp,
     'Devourer': Devourer.hp,
 }
+HP.update({key: boss['hp'] for key, boss in older_bosses().items()})
 
 
 def kill_times(ev, gear, limit=120.):

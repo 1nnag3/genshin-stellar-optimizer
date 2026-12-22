@@ -22,6 +22,10 @@ def fight(scenario, sandrone_cons=0, cadence=WHEN_AVAILABLE, include_swirl=False
     return ctx, initial_gear(ctx)
 
 
+# These only open up to reactions the Stellar teams here cannot cause.
+NEEDS_OTHER_REACTIONS = {'Knuckle Duckle', 'Rock Crab'}
+
+
 @pytest.mark.parametrize('key', stygian.BOSSES)
 def test_search_matches_direct_stygian_replay(key):
     scenario = replace(BASELINE, boss=key)
@@ -30,7 +34,7 @@ def test_search_matches_direct_stygian_replay(key):
     ev = ctx.ev(gear)
     outcome = stygian.BOSSES[key](ev, gear)
     expected = stygian.HP[key] / outcome['kill'] if outcome['kill'] is not None else outcome['damage'] / ev.tl.fight
-    assert expected > 0.
+    assert (expected > 0.) == (key not in NEEDS_OTHER_REACTIONS)
     assert ctx.dps(gear) == pytest.approx(expected)
     assert ev.scenario is scenario
 

@@ -1,0 +1,357 @@
+{
+ "_policy": "Stygian Onslaught bosses at Dire (level 110) that gdu.stygian does not model by hand, played by gdu/stygian_older.py, whose docstring explains every key. HP, RES, shield sizes and shares of HP come from the boss pages; what those pages leave out is listed per boss as assumed. Elemental shields lose units at the usual reaction rates (assumed: Electro on Hydro 1U per 1U).",
+ "source": "https://www.stygian.moe/ (version pages 5.7 to 7.2, read 2026-12-22)",
+ "confidence": "assumed",
+ "bosses": {
+  "Emperor": {
+   "name": "Emperor of Fire and Iron: Ordained Conquest",
+   "versions": ["6.3", "7.2"],
+   "hp": 14042886.0,
+   "source": "https://www.stygian.moe/boss/emperor-of-fire-and-iron (read 2026-12-22)",
+   "confidence": "assumed",
+   "confidence_note": "Assumed: hits that reach the boss also reach one crab, crabs have 10% RES and return after 2 s. The horns return after 10 s, as in data/hydro/emperor_n6.json.",
+   "phases": {
+    "start": {"res": {"other": 1.6, "pyro": 2.1}, "meters": [
+     {"size": 64.0, "count": "gauge", "weights": {"hydro": 2.0, "electro": 1.0, "cryo": 0.5, "geo": 0.5, "other": 0.0}, "do": {"lose": 0.1, "to": "broken"}},
+     {"size": 12.0, "count": "gauge", "weights": {"hydro": 2.0, "electro": 1.0, "cryo": 0.5, "geo": 0.5, "other": 0.0, "anemo": 1.0}, "res": {"other": 0.1}, "again_s": 2.0, "do": {"back": {"hydro": 0.6, "other": 0.1}, "cap": 0.15, "cut": [0, 12.0]}}
+    ]},
+    "broken": {"res": {"other": 0.1, "pyro": 0.6}, "seconds": 10.0, "after": {"to": "start"}}
+   }
+  },
+  "Overseer": {
+   "name": "Secret Source Automaton: Overseer Device",
+   "versions": ["5.7", "6.4", "7.1"],
+   "hp": 14916723.0,
+   "source": "https://www.stygian.moe/boss/secret-source-automaton (read 2026-12-22)",
+   "confidence": "assumed",
+   "confidence_note": "Published: Cryo hits must come faster than one per 0.6 s. Assumed: 15 hits above that pace empty its Energy, and the weak state lasts 15 s. Energy it gives back is not counted.",
+   "phases": {
+    "start": {"res": {"other": 2.7}, "teams": {"nightsoul": {"res": {"other": 1.1}}}, "meters": [
+     {"size": 15.0, "count": "hits", "weights": {"cryo": 1.0, "other": 0.0}, "rate": -1.6666666666666667, "do": {"to": "low"}}
+    ]},
+    "low": {"res": {"other": 0.3, "cryo": -0.3}, "seconds": 15.0, "after": {"to": "start"}}
+   }
+  },
+  "Wind Operative": {
+   "name": "Veteran Wind Operative: Treacherous Blade",
+   "versions": ["7.0"],
+   "hp": 17506995.0,
+   "source": "https://www.stygian.moe/boss/wind-operative (read 2026-12-22)",
+   "confidence": "assumed",
+   "confidence_note": "Assumed: the shield returns 15 s after it breaks, and its opening attack is dodged, so it does not heal. The Bond of Life it puts on the team is not counted.",
+   "phases": {
+    "start": {"res": {"other": 0.1, "physical": -0.2, "anemo": 0.7}, "seconds": 5.0, "after": {"to": "shield"}},
+    "shield": {"res": {"other": 0.1, "physical": -0.2, "anemo": 0.7}, "take": 0.0, "meters": [
+     {"size": 0.225, "count": "damage", "do": {"lose": 0.225, "to": "open"}}
+    ]},
+    "open": {"res": {"other": 0.1, "physical": -0.2, "anemo": 0.7}, "seconds": 15.0, "after": {"to": "shield", "lose": 0.02}}
+   }
+  },
+  "Frost Operative": {
+   "name": "Veteran Frost Operative: Bloodsoaked Blade",
+   "versions": ["6.1"],
+   "hp": 13969549.0,
+   "source": "https://www.stygian.moe/boss/veteran-frost-operative (read 2026-12-22)",
+   "confidence": "assumed",
+   "confidence_note": "Assumed: the shield returns 15 s after it breaks, and its opening attack is dodged, so it does not heal. The Bond of Life it puts on the team is not counted.",
+   "phases": {
+    "start": {"res": {"other": 0.1, "physical": -0.2, "cryo": 0.7}, "seconds": 5.0, "after": {"to": "shield"}},
+    "shield": {"res": {"other": 0.1, "physical": -0.2, "cryo": 0.7}, "take": 0.0, "meters": [
+     {"size": 0.225, "count": "damage", "do": {"lose": 0.225, "to": "open"}}
+    ]},
+    "open": {"res": {"other": 0.1, "physical": -0.2, "cryo": 0.7}, "seconds": 15.0, "after": {"to": "shield", "lose": 0.05}}
+   }
+  },
+  "Knuckle Duckle": {
+   "name": "Knuckle Duckle: Armored Arsenal",
+   "versions": ["6.4", "7.0"],
+   "hp": 25925712.0,
+   "source": "https://www.stygian.moe/boss/knuck-duckle (read 2026-12-22)",
+   "confidence": "assumed",
+   "confidence_note": "Assumed: each hit reaches one of the five devices at a time, 20 Electro-Charged hits pass on the damage they took up to the 25% that destroying them is worth, 12 s down and 20 s before the next shield.",
+   "phases": {
+    "start": {"res": {"other": 2.1}, "take": 0.0, "meters": [
+     {"size": 1.25, "count": "damage", "weights": {"electro_charged": 2.5, "lunar_charged": 2.5, "other": 1.0}, "res": {"other": 0.1}, "do": {"lose": 0.25, "to": "down"}},
+     {"size": 20.0, "count": "hits", "weights": {"electro_charged": 1.0, "lunar_charged": 1.0, "other": 0.0}, "res": {"other": 0.1}, "do": {"back": {"electro_charged": 2.5, "lunar_charged": 2.5, "other": 1.0}, "cap": 0.25, "to": "down"}}
+    ]},
+    "down": {"res": {"other": -0.5, "electro": -1.1}, "seconds": 12.0, "after": {"to": "open"}},
+    "open": {"res": {"other": 0.1, "electro": -0.5}, "seconds": 20.0, "after": {"to": "start"}}
+   }
+  },
+  "Hidden Depths": {
+   "name": "Lord of the Hidden Depths: Whisperer of Nightmares",
+   "versions": ["6.3", "6.7"],
+   "hp": 23658108.0,
+   "source": "https://www.stygian.moe/boss/lord-of-hidden-depths (read 2026-12-22)",
+   "confidence": "assumed",
+   "confidence_note": "Assumed: 12 s weakened and 18 s before the next shield. The Anglers, each worth a quarter of the shield, are not counted, nor is the Energy it gives back.",
+   "phases": {
+    "start": {"res": {"other": 0.1}, "take": 0.0, "meters": [
+     {"size": 0.45, "count": "damage", "weights": {"physical": 0.0, "lunar": 3.0, "other": 1.0}, "do": {"lose": 0.2, "to": "weak"}}
+    ]},
+    "weak": {"res": {"other": -0.6}, "seconds": 12.0, "after": {"to": "open"}},
+    "open": {"res": {"other": 0.1}, "seconds": 18.0, "after": {"to": "start"}}
+   }
+  },
+  "Lysis Shears": {
+   "name": "Secret Source Automaton: Configuration Device",
+   "versions": ["6.7"],
+   "hp": 23114376.0,
+   "source": "https://www.stygian.moe/boss/secret-source-automaton-lysis-shearss (read 2026-12-22)",
+   "confidence": "assumed",
+   "confidence_note": "Assumed: 10 s to climb a pillar and interrupt it, at no cost in damage, and several characters in Nightsoul at once fill the meter as fast as one.",
+   "phases": {
+    "start": {"res": {"other": 1.1}, "take": 0.0, "meters": [
+     {"size": 2.0, "count": "damage", "do": {"back": 0.5, "cap": 0.5, "to": "pillars"}},
+     {"size": 100.0, "count": "hits", "weights": 0.0, "rate": 1.0, "nightsoul": {"rate": 1.5, "enter": 2.5}, "do": {"back": 0.5, "cap": 0.5, "to": "pillars"}}
+    ]},
+    "pillars": {"res": {"other": 0.1}, "seconds": 10.0, "after": {"lose": 0.15, "to": "paralyzed"}},
+    "paralyzed": {"res": {"other": -0.3}, "seconds": 15.0, "after": {"to": "open"}},
+    "open": {"res": {"other": 0.1}, "meters": [
+     {"size": 100.0, "count": "hits", "weights": 0.0, "rate": 1.0, "nightsoul": {"rate": 1.5, "enter": 2.5}, "do": {"to": "pillars"}}
+    ]}
+   }
+  },
+  "Tulpa": {
+   "name": "Hydro Tulpa: Turbulent Vortex",
+   "versions": ["5.7", "6.6"],
+   "hp": 17260005.0,
+   "source": "https://www.stygian.moe/boss/tulpa (read 2026-12-22)",
+   "confidence": "assumed",
+   "confidence_note": "Assumed: the two small Tulpas are absorbed after 12 s unless their Hydro is removed, Cryo removes one per application (they die when Frozen), and their own HP is not counted. The Energy its charge gives back is not counted.",
+   "phases": {
+    "start": {"res": {"other": 0.1}, "immune": ["hydro"], "seconds": 12.0, "after": {"heal": 0.125, "to": "rage"}, "meters": [
+     {"size": 24.0, "count": "gauge", "weights": {"dendro": 2.0, "cryo": 12.0, "electro": 1.0, "pyro": 0.5, "anemo": 0.5, "geo": 0.5, "other": 0.0}, "do": {"to": "calm"}}
+    ]},
+    "rage": {"res": {"other": 2.1}, "immune": ["hydro"], "seconds": 20.0, "after": {"to": "charge"}},
+    "calm": {"res": {"other": 0.1}, "immune": ["hydro"], "seconds": 8.0, "after": {"to": "charge"}},
+    "charge": {"res": {"other": 0.1}, "immune": ["hydro"], "take": 0.0, "meters": [
+     {"size": 0.0885, "count": "damage", "do": {"to": "rest"}}
+    ]},
+    "rest": {"res": {"other": 0.1}, "immune": ["hydro"], "seconds": 10.0, "after": {"to": "start"}}
+   }
+  },
+  "Open-Eyed": {
+   "name": "The Open-Eyed: Overbearing Contempt",
+   "versions": ["6.6"],
+   "hp": 28135427.0,
+   "source": "https://www.stygian.moe/boss/watcher (read 2026-12-22)",
+   "confidence": "assumed",
+   "confidence_note": "The first two recordings are at 1:54 and 1:43. Assumed: every recorded element becomes a star the team breaks within 12 s (their HP is not published), and recordings start again 25 s later.",
+   "phases": {
+    "start": {"res": {"other": 0.1}, "seconds": 6.0, "after": {"to": "record 1"}},
+    "record 1": {"res": {"other": 0.8}, "seconds": 6.0, "after": {"to": "between"}, "meters": [
+     {"size": 5.0, "count": "record", "weights": {"pyro": 1.0, "hydro": 1.0, "electro": 1.0, "cryo": 1.0, "other": 0.0}, "do": {}}
+    ]},
+    "between": {"res": {"other": 0.1}, "seconds": 5.0, "after": {"to": "record 2"}},
+    "record 2": {"res": {"other": 0.8}, "seconds": 6.0, "after": {"to": "stars"}, "meters": [
+     {"size": 5.0, "count": "record", "weights": {"pyro": 1.0, "hydro": 1.0, "electro": 1.0, "cryo": 1.0, "other": 0.0}, "do": {}}
+    ]},
+    "stars": {"res": {"other": 0.1}, "seconds": 12.0, "after": {"records": [0.06, 0.18], "to": "open"}},
+    "open": {"res": {"other": 0.1}, "seconds": 25.0, "after": {"to": "record 1"}}
+   }
+  },
+  "Papilla": {
+   "name": "Tenebrous Papilla: Shadow Void Transfiguration",
+   "versions": ["5.8", "6.5"],
+   "hp": 11168065.0,
+   "source": "https://www.stygian.moe/boss/tenebrous-papilla (read 2026-12-22)",
+   "confidence": "assumed",
+   "confidence_note": "Assumed: 15 s weakened. It defeats the active character if the barrier lasts too long; the time limit is not published, so that is not counted.",
+   "phases": {
+    "start": {"res": {"other": 0.1}, "take": 0.0, "meters": [
+     {"size": 150.0, "count": "hits", "weights": {"physical": 0.0, "nightsoul": 3.0, "other": 1.0}, "do": {"back": {"nightsoul": 0.6, "other": 0.1}, "cap": 0.3, "to": "weak"}}
+    ]},
+    "weak": {"res": {"other": -0.5}, "seconds": 15.0, "after": {"to": "start"}}
+   }
+  },
+  "Herra": {
+   "name": "Frostnight Herra: Hatred and Rage",
+   "versions": ["6.1", "6.5"],
+   "hp": 12855408.0,
+   "source": "https://www.stygian.moe/boss/frostnight-herra (read 2026-12-22)",
+   "confidence": "assumed",
+   "confidence_note": "Assumed: the veil comes 10 s in and again 25 s after it ends. The element it keeps on itself afterwards does not change reactions here.",
+   "phases": {
+    "start": {"res": {"other": 0.1}, "seconds": 10.0, "after": {"to": "veiled"}},
+    "veiled": {"res": {"other": 1.3}, "absorb": true, "meters": [
+     {"size": 50.0, "count": "hits", "weights": {"lunar": 6.0, "other": 1.0}, "do": {"absorb": "immune", "to": "open"}}
+    ]},
+    "open": {"res": {"other": 0.1}, "seconds": 25.0, "after": {"to": "veiled"}}
+   }
+  },
+  "Mandragora": {
+   "name": "Battle-Hardened Hexadecatonic Mandragora: Stormvine",
+   "versions": ["6.4"],
+   "hp": 11896648.0,
+   "source": "https://www.stygian.moe/boss/battle-hardened-hexadecatonic-mandragora (read 2026-12-22)",
+   "confidence": "assumed",
+   "confidence_note": "Assumed: hits reach three of the ten small ones at a time, and the damage counts for the boss even if some survive. The weak state then lasts 10 s.",
+   "phases": {
+    "start": {"res": {"other": 3.1, "dendro": 4.35}, "meters": [
+     {"size": 38.0, "count": "hits", "weights": {"pyro": 0.5, "electro": 0.5, "other": 0.0}, "rate": 1.0, "do": {"to": "split"}}
+    ]},
+    "split": {"res": {"other": 0.1, "dendro": 1.35, "anemo": -0.4}, "take": 3.0, "seconds": 22.0, "after": {"to": "start"}, "meters": [
+     {"size": 0.3333333333333333, "count": "damage", "do": {"lose": 0.2, "to": "weak"}}
+    ]},
+    "weak": {"res": {"other": 0.1, "dendro": 1.35, "anemo": -0.4}, "seconds": 10.0, "after": {"to": "start"}}
+   }
+  },
+  "Fireblade": {
+   "name": "Battle-Hardened Fireblade Shock Trooper: Forlorn Hope",
+   "versions": ["6.0", "6.3"],
+   "hp": 17195518.0,
+   "source": "https://www.stygian.moe/boss/battle-hardened-fireblade-shock (read 2026-12-22)",
+   "confidence": "assumed",
+   "confidence_note": "Assumed: the shield repairs 1% of Max HP per second, stopping for 3 s after an Electro-Charged or Lunar-Charged hit; 12 s weakened and 20 s before the next shields. The Energy each layer gives back is not counted.",
+   "phases": {
+    "start": {"res": {"other": 0.1, "physical": -0.2}, "seconds": 5.0, "after": {"to": "shield"}},
+    "shield": {"res": {"other": 0.7, "electro": 0.1, "physical": 0.4}, "take": 0.0, "meters": [
+     {"size": 0.045, "count": "damage", "weights": {"electro_charged": 7.0, "lunar_charged": 3.0, "other": 1.0}, "layers": 3, "rate": -0.01, "pause": {"of": ["electro_charged", "lunar_charged"], "s": 3.0}, "do": {"lose": 0.06, "to": "weak"}}
+    ]},
+    "weak": {"res": {"other": -0.4, "physical": -0.7}, "seconds": 12.0, "after": {"to": "open"}},
+    "open": {"res": {"other": 0.1, "electro": -0.5, "physical": -0.2}, "seconds": 20.0, "after": {"to": "shield"}}
+   }
+  },
+  "Baptist": {
+   "name": "Iniquitous Baptist: Resonant Wrath",
+   "versions": ["6.2"],
+   "hp": 10902915.0,
+   "source": "https://www.stygian.moe/boss/iniquitous-baptist (read 2026-12-22)",
+   "confidence": "assumed",
+   "confidence_note": "Assumed: 12 s stunned after the third shield. Its RES stays at 10% while stunned because no other value is published.",
+   "phases": {
+    "start": {"res": {"other": 0.1}, "take": 0.0, "meters": [
+     {"size": 12.0, "count": "gauge", "weights": {"pyro": 1.0, "cryo": 1.0, "dendro": 1.0, "hydro": 1.0, "anemo": 0.5, "geo": 0.5, "other": 0.0}, "do": {"back": {"electro": 0.0, "other": 0.5}, "cap": 0.125, "to": "gap 1"}}
+    ]},
+    "gap 1": {"res": {"other": 0.1}, "seconds": 4.0, "after": {"to": "pyro ward"}},
+    "pyro ward": {"res": {"other": 0.1}, "take": 0.0, "meters": [
+     {"size": 18.0, "count": "gauge", "weights": {"hydro": 2.0, "electro": 1.0, "cryo": 0.5, "geo": 0.5, "other": 0.0, "anemo": 0.5}, "do": {"back": {"pyro": 0.0, "other": 0.5}, "cap": 0.125, "to": "gap 2"}}
+    ]},
+    "gap 2": {"res": {"other": 0.1}, "seconds": 4.0, "after": {"to": "hydro ward"}},
+    "hydro ward": {"res": {"other": 0.1}, "take": 0.0, "meters": [
+     {"size": 18.0, "count": "gauge", "weights": {"dendro": 2.0, "cryo": 1.0, "electro": 1.0, "pyro": 0.5, "anemo": 0.5, "geo": 0.5, "other": 0.0}, "do": {"back": {"hydro": 0.0, "other": 0.5}, "cap": 0.125, "to": "stunned"}}
+    ]},
+    "stunned": {"res": {"other": 0.1}, "seconds": 12.0, "after": {"to": "start"}}
+   }
+  },
+  "Iktomisaurus": {
+   "name": "Battle-Hardened Iktomisaurus: Frostbound Resolve",
+   "versions": ["6.2"],
+   "hp": 7972064.0,
+   "source": "https://www.stygian.moe/boss/battle-hardened-iktomisaurus (read 2026-12-22)",
+   "confidence": "assumed",
+   "confidence_note": "Assumed: the shield comes 5 s in and again 20 s after it breaks. The Cryo devices, the vortexes and the extra fall damage are not counted, so real fights go faster.",
+   "phases": {
+    "start": {"res": {"other": 0.7, "cryo": 1.1}, "seconds": 5.0, "after": {"to": "ward"}},
+    "ward": {"res": {"other": 0.7, "cryo": 1.1}, "take": 0.0, "meters": [
+     {"size": 24.0, "count": "gauge", "weights": {"pyro": 2.0, "electro": 1.0, "hydro": 1.0, "anemo": 0.5, "geo": 0.5, "other": 0.0}, "do": {"lose": 0.1, "back": 0.5, "cap": 0.25, "to": "open"}}
+    ]},
+    "open": {"res": {"other": 0.7, "cryo": 1.1}, "seconds": 20.0, "after": {"to": "ward"}}
+   }
+  },
+  "Field Generator": {
+   "name": "Experimental Field Generator: Extreme Potential",
+   "versions": ["6.2"],
+   "hp": 23020735.0,
+   "source": "https://www.stygian.moe/boss/experimental-field-generator (read 2026-12-22)",
+   "confidence": "assumed",
+   "confidence_note": "The +600% ATK for attacking from high up in its low-gravity field is not counted, so plunging teams do much better than this in a real fight.",
+   "phases": {
+    "start": {"res": {"other": 0.1, "geo": 0.7}}
+   }
+  },
+  "Lightkeeper": {
+   "name": "Battle-Hardened Lightkeeper: Mourning Echoes",
+   "versions": ["6.1"],
+   "hp": 8109043.0,
+   "source": "https://www.stygian.moe/boss/battle-hardened-lightkeeper (read 2026-12-22)",
+   "confidence": "assumed",
+   "confidence_note": "Its first HP bar must be emptied before damage lowers its Max HP. Assumed: that state lasts 15 s. The Exiles it heals from are not counted.",
+   "phases": {
+    "start": {"res": {"other": 0.1}, "take": 0.0, "meters": [
+     {"size": "hp", "count": "damage", "do": {"to": "grief"}}
+    ]},
+    "grief": {"res": {"other": 0.1}, "take": 0.65, "seconds": 15.0, "after": {"to": "start"}, "teams": {"ascendant": {"take": 0.9}}}
+   }
+  },
+  "Drake": {
+   "name": "Aeonblight Drake: Annihilation Configuration",
+   "versions": ["6.0"],
+   "hp": 13909262.0,
+   "source": "https://www.stygian.moe/boss/aeonblight-drake (read 2026-12-22)",
+   "confidence": "assumed",
+   "confidence_note": "At 75%, 50% and 25% HP it gains 200% RES to the element that hurt it most. Assumed: it stays on the ground.",
+   "locks": {"at": [0.75, 0.5, 0.25], "absorb": 2.0},
+   "phases": {
+    "start": {"res": {"other": 0.1, "physical": 0.7}}
+   }
+  },
+  "Rock Crab": {
+   "name": "Battle-Scarred Rock Crab: One Million Blasts",
+   "versions": ["6.0"],
+   "hp": 10053991.0,
+   "source": "https://www.stygian.moe/boss/battle-scarred-rock-crab (read 2026-12-22)",
+   "confidence": "assumed",
+   "confidence_note": "Only Bloom, Hyperbloom and Lunar-Bloom can break its shield. Assumed: one seed can be turned per second, 12 s weakened and 18 s before the next shield.",
+   "phases": {
+    "start": {"res": {"other": 0.1}, "take": 0.0, "meters": [
+     {"size": 6.0, "count": "hits", "weights": {"bloom": 1.0, "other": 0.0}, "every": 1.0, "each": {"times": 5.0, "cap": 1500000.0}, "do": {"to": "weak"}}
+    ]},
+    "weak": {"res": {"other": -0.3}, "seconds": 12.0, "after": {"to": "open"}},
+    "open": {"res": {"other": 0.1}, "seconds": 18.0, "after": {"to": "start"}}
+   }
+  },
+  "Tent Tortoise": {
+   "name": "Battle-Hardened Tent Tortoise: Thunderous Aegis",
+   "versions": ["5.8"],
+   "hp": 13283708.0,
+   "source": "https://www.stygian.moe/boss/battle-hardened-tent-tortoise (read 2026-12-22)",
+   "confidence": "assumed",
+   "confidence_note": "Breaking its Electro shield deals large damage to it, but the amount is not published, so it is not counted. Assumed: 12 s stunned.",
+   "phases": {
+    "start": {"res": {"other": 0.1, "physical": 0.5, "electro": 0.7}, "meters": [
+     {"size": 30.0, "count": "hits", "weights": 3.0, "rate": -4.0, "do": {"to": "ward"}}
+    ]},
+    "ward": {"res": {"other": 0.1, "physical": 0.5, "electro": 0.7}, "take": 0.0, "meters": [
+     {"size": 32.0, "count": "gauge", "weights": {"pyro": 1.0, "cryo": 1.0, "dendro": 1.0, "hydro": 1.0, "anemo": 0.5, "geo": 0.5, "other": 0.0}, "do": {"to": "open"}}
+    ]},
+    "open": {"res": {"other": 0.1, "physical": 0.5, "electro": 0.7}, "seconds": 12.0, "after": {"to": "start"}}
+   }
+  },
+  "Pipilpan": {
+   "name": "Battle-Hardened Pipilpan Idol: Hundred Deceptions",
+   "versions": ["5.8"],
+   "hp": 10200307.0,
+   "source": "https://www.stygian.moe/boss/battle-hardened-pipilpan-idol (read 2026-12-22)",
+   "confidence": "assumed",
+   "confidence_note": "Hat HP is the middle of the published 36-40%. Assumed: the right hat is hit from the start, 12 s weakened and 18 s before it hides again.",
+   "phases": {
+    "start": {"res": {"other": 0.1}, "seconds": 5.0, "after": {"to": "hat"}},
+    "hat": {"res": {"other": 1.35, "hydro": 0.1, "electro": 0.1}, "take": 0.0, "meters": [
+     {"size": 0.38, "count": "damage", "weights": {"electro_charged": 4.0, "lunar_charged": 4.0, "other": 1.0}, "bonus": {"of": ["electro_charged", "lunar_charged"], "every": 5, "amount": 0.095}, "do": {"back": {"electro_charged": 4.0, "lunar_charged": 4.0, "hydro": 1.0, "electro": 1.0, "other": 0.12}, "cap": 0.456, "to": "weak"}}
+    ]},
+    "weak": {"res": {"other": -0.9}, "seconds": 12.0, "after": {"to": "open"}},
+    "open": {"res": {"other": 0.1}, "seconds": 18.0, "after": {"to": "hat"}}
+   }
+  },
+  "Lava Dragon": {
+   "name": "Lava Dragon Statue: Blazing Flame",
+   "versions": ["5.7"],
+   "hp": 11183934.0,
+   "source": "https://www.stygian.moe/boss/lava-dragon (read 2026-12-22)",
+   "confidence": "community",
+   "confidence_note": "Published throughout. The lasting Pyro it carries in the second state does not change reactions here.",
+   "phases": {
+    "start": {"res": {"other": 2.0}, "meters": [
+     {"size": 1.0, "count": "hits", "weights": {"pyro": 0.02, "other": 0.0}, "per_unit": {"pyro": 0.032}, "do": {"to": "molten"}}
+    ]},
+    "molten": {"res": {"other": 0.45, "pyro": 2.0}, "meters": [
+     {"size": 1.0, "count": "hits", "weights": {"pyro": 0.01, "hydro": -0.22, "cryo": -0.22, "other": 0.0}, "per_unit": {"pyro": 0.016}, "do": {"lose_left": 0.15, "to": "weak"}},
+     {"size": 0.5, "count": "hits", "weights": {"pyro": 0.01, "hydro": -0.22, "cryo": -0.22, "other": 0.0}, "per_unit": {"pyro": 0.016}, "do": {"lose_left": 0.15}}
+    ]},
+    "weak": {"res": {"other": 0.1}, "seconds": 17.0, "after": {"to": "start"}}
+   }
+  }
+ }
+}
