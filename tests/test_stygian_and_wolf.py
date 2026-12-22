@@ -213,13 +213,14 @@ def test_wolf_res_tables_break_time_and_evaluate():
     assert broken['anemo'] == pytest.approx(-0.20)
     assert broken['other'] == pytest.approx(-0.60)
 
-    # Cryo and Hydro swirls do NOT damage the shield; Pyro deals 2U, Electro deals 1U.
+    # Cryo and Hydro swirls do NOT damage the shield; with 1U per Swirl, Pyro deals 2U and Electro 1U.
+    unit = wolf.Wolf(swirl_u=1.0, shield_start_s=0.0)
     swirls = [(1.0, 'cryo'), (2.0, 'hydro')] * 30
-    assert wolf.break_time(swirls) is None
+    assert wolf.break_time(swirls, unit) is None
     swirls_pyro = [(float(i), 'pyro') for i in range(1, 13)]
-    assert wolf.break_time(swirls_pyro) == pytest.approx(12.0)
+    assert wolf.break_time(swirls_pyro, unit) == pytest.approx(12.0)
     swirls_elec = [(float(i), 'electro') for i in range(1, 25)]
-    assert wolf.break_time(swirls_elec) == pytest.approx(24.0)
+    assert wolf.break_time(swirls_elec, unit) == pytest.approx(24.0)
 
     # No-break evaluation yields zero damage and kill=None.
     t = np.array([5.0, 15.0, 20.0])
@@ -229,9 +230,25 @@ def test_wolf_res_tables_break_time_and_evaluate():
     no_br = wolf.evaluate(t, d_n, d_b, pa, [(1.0, 'cryo')], b=wolf.Wolf(hp=5_000.0))
     assert no_br['kill'] is None and no_br['share'] == 0.0 and no_br['converted'] == 0.0
 
-    # Break at t=12 converts 60% of Pyro/Anemo pre-break damage (capped at 40% HP), then uses broken RES for 13 s.
-    res = wolf.evaluate(t, d_n, d_b, pa, swirls_pyro, b=wolf.Wolf(hp=4_000.0))
+    # Break at t=12 converts 60% of Pyro/Anemo pre-break damage (capped at 40% HP), then uses broken RES for 12 s.
+    res = wolf.evaluate(t, d_n, d_b, pa, swirls_pyro, b=wolf.Wolf(hp=4_000.0, swirl_u=1.0, shield_start_s=0.0))
     assert res['break_s'] == pytest.approx(12.0)
     assert res['converted'] == pytest.approx(600.0)
     assert res['kill'] == pytest.approx(20.0)
     assert res['share'] == pytest.approx(1.0)
+
+
+def test_wolf_defaults_follow_the_stygian_moe_guide():
+    """12 s weak window, the shield goes up at 5 s, and nine Electro Swirls (or five Pyro) break it."""
+    b = wolf.Wolf()
+    assert b.break_res_s == pytest.approx(12.0)
+    assert b.shield_start_s == pytest.approx(5.0)
+    nine = [(6.0 + i, 'electro') for i in range(9)]
+    assert wolf.break_time(nine) == pytest.approx(14.0)
+    assert wolf.break_time(nine[:8]) is None
+    # A Swirl before the shield goes up does not count.
+    early = [(1.7, 'electro')] + nine[:8]
+    assert wolf.break_time(early) is None
+    pyro = [(10.0 + i, 'pyro') for i in range(5)]
+    assert wolf.break_time(pyro) == pytest.approx(14.0)
+    assert wolf.break_time(pyro[:4]) is None
