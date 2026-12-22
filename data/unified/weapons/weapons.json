@@ -1612,7 +1612,7 @@
    },
    "refinement": 1,
    "confidence": "community",
-   "confidence_note": "meropide.cn weapon page (R1 text; Lv90 base 542 (541.83), CRIT DMG 88.2%), retrieved 2026-11-24; passive text agrees with genshin.gg. CRIT Rate +8% always; EM +80 for 12 s after an Elemental Skill (Secret of Lies). Left out: Moon of Truth (CRIT DMG +24% for 4 s after dealing Lunar-Bloom DMG) and the +50% when both are active, since Stellar teams deal no Lunar-Bloom DMG.",
+   "confidence_note": "meropide.cn weapon page (R1 text; Lv90 base 542 (541.83), CRIT DMG 88.2%), retrieved 2026-11-24; passive text agrees with genshin.gg. CRIT Rate +8% always; EM +80 for 12 s after an Elemental Skill (Secret of Lies); Moon of Truth (CRIT DMG +24% for 4 s after Lunar-Bloom DMG) and the +50% boost when both are active are modelled in rules.",
    "rules": [
     {
      "stat": "cd",

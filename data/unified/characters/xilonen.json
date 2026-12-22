@@ -153,7 +153,7 @@
   "buffs": [
    {"stat": "res", "value": 0.36, "to": "self", "el": "geo", "while": ["nightsoul"], "group": "skill", "below": 2},
    {"stat": "res", "value": 0.36, "to": "self", "el": "geo", "while": ["geo", "!nightsoul"], "group": "skill", "below": 2},
-   {"stat": "res", "value": 0.36, "to": "self", "el": "geo", "while": "!never", "group": "skill", "cons": 2},
+   {"stat": "res", "value": 0.36, "to": "self", "el": "geo", "group": "skill", "cons": 2},
    {"stat": "res", "value": 0.36, "to": "self", "el": "pyro", "while": "samples", "group": "skill", "count": "pyro", "at_least": 1},
    {"stat": "res", "value": 0.36, "to": "self", "el": "hydro", "while": "samples", "group": "skill", "count": "hydro", "at_least": 1},
    {"stat": "res", "value": 0.36, "to": "self", "el": "cryo", "while": "samples", "group": "skill", "count": "cryo", "at_least": 1},

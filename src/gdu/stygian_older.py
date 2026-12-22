@@ -188,9 +188,12 @@ class Fight:
         for meter in self.meters:
             meter['damage'] = self.damage(meter['spec']['res']) if 'res' in meter['spec'] else self.now
 
-    def absorb(self, more):
+    def absorb(self, more, keep=False):
         winner = max(self.tally, key=self.tally.get, default=None)
-        self.extra = {} if winner is None else {winner: IMMUNE if more == 'immune' else more}
+        if not keep:
+            self.extra = {}
+        if winner is not None:
+            self.extra[winner] = IMMUNE if more == 'immune' else more
         self.tally = {}
 
     def lose(self, amount, t):
@@ -198,7 +201,7 @@ class Fight:
             return
         if self.locks and self.hp - amount <= self.locks[0]:
             amount = self.hp - self.locks.pop(0)
-            self.absorb(self.boss['locks']['absorb'])
+            self.absorb(self.boss['locks']['absorb'], keep=True)
             self.refresh()
         self.hp -= amount
         self.dealt += amount
@@ -227,13 +230,13 @@ class Fight:
     # ---- one hit -------------------------------------------------------------------
     def fill(self, meter, i, t):
         spec = meter['spec']
-        since = t - self.clock
         if 'rate' in spec:
+            start = max(self.clock, meter['paused'])
+            if t > start:
+                meter['fill'] = max(0., meter['fill'] + spec['rate'] * (t - start))
             pause = spec.get('pause')
             if pause and any(self.kinds[k][i] for k in pause['of']):
                 meter['paused'] = t + pause['s']
-            if t >= meter['paused']:
-                meter['fill'] = max(0., meter['fill'] + spec['rate'] * since)
         if 'nightsoul' in spec:
             meter['fill'] += self.nightsoul_progress(spec['nightsoul'], t) - self.nightsoul_progress(spec['nightsoul'], self.clock)
         weight = meter['weights'][i]
@@ -248,8 +251,8 @@ class Fight:
                 meter['by'][name] = meter['by'].get(name, 0.) + (1 / 3 if name in self.records else 1.)
                 meter['fill'] = meter['by'][name]
         else:
-            meter['fill'] += weight * {'damage': damage, 'hits': 1., 'gauge': self.units[i]}[spec['count']]
-        meter['fill'] += spec.get('per_unit', {}).get(self.names[i], 0.) * self.units[i]
+            meter['fill'] = max(0., meter['fill'] + weight * {'damage': damage, 'hits': 1., 'gauge': self.units[i]}[spec['count']])
+        meter['fill'] = max(0., meter['fill'] + spec.get('per_unit', {}).get(self.names[i], 0.) * self.units[i])
         if 'bonus' in spec and any(self.kinds[k][i] for k in spec['bonus']['of']):
             meter['seen'] += 1
             if meter['seen'] % spec['bonus']['every'] == 0:
@@ -259,37 +262,50 @@ class Fight:
         if weight and 'each' in spec:
             self.lose(min(spec['each']['times'] * damage, spec['each']['cap'] / self.boss['hp']), t)
 
+    def _trigger_meter(self, meter, i, t):
+        spec = meter['spec']
+        back = meter['back']
+        if spec['count'] == 'record':
+            self.records.append(self.names[i])
+        meter['layers'] -= 1
+        meter['fill'] = 0.
+        meter['back'] = 0.
+        done = meter['layers'] <= 0
+        if 'again_s' in spec:
+            meter['ready'] = t + spec['again_s']
+        elif done:
+            meter['ready'] = np.inf
+        return self.apply(spec['do'], t, back, leave=done)
+
     def hit(self, i, t):
         damage = self.now[i]
         name = self.names[i]
-        self.tally[name] = self.tally.get(name, 0.) + damage
+        if not self.kinds['physical'][i]:
+            self.tally[name] = self.tally.get(name, 0.) + damage
         self.lose(damage * self.take[i], t)
-        for meter in list(self.meters):
-            if t < meter['ready']:
+        current = self.meters
+        for meter in list(current):
+            if self.meters is not current or t < meter['ready']:
                 continue
             self.fill(meter, i, t)
             if meter['fill'] < meter['size'] - 1e-9:
                 continue
-            spec = meter['spec']
-            back = meter['back']
-            if spec['count'] == 'record':
-                self.records.append(self.names[i])
-            meter['layers'] -= 1
-            meter['fill'] = 0.
-            meter['back'] = 0.
-            done = meter['layers'] <= 0
-            if 'again_s' in spec:
-                meter['ready'] = t + spec['again_s']
-            elif done:
-                meter['ready'] = np.inf
-            if self.apply(spec['do'], t, back, leave=done):
+            if self._trigger_meter(meter, i, t):
                 return
+            # A cut outcome can finish an earlier meter on the same hit.
+            for other in list(current):
+                if self.meters is not current:
+                    return
+                if t >= other['ready'] and other['fill'] >= other['size'] - 1e-9:
+                    if self._trigger_meter(other, i, t):
+                        return
 
     def timers(self, t):
         """End every phase whose time is up by t."""
         while self.deadline <= t and self.kill is None:
             when = self.deadline
             self.deadline = np.inf
+            self.clock = when
             self.apply(self.phase.get('after', {}), when)
 
     def run(self):

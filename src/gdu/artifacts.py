@@ -100,7 +100,7 @@ def _set_window(tl, name, key, p4, a):
 
 
 # Sets with conditional CRIT Rate, which changes how often Favonius procs.
-CRIT_SETS = ('DDS', 'Starspark', 'SP', 'RW', 'MH', 'BS', 'OC')
+CRIT_SETS = ('DDS', 'Starspark', 'SP', 'RW', 'MH', 'BS', 'OC', 'NotSU')
 
 
 def set_crit_bonus(tl: Timeline, name: str, key: str, *, hit=None, normals=()):
@@ -136,6 +136,13 @@ def set_crit_bonus(tl: Timeline, name: str, key: str, *, hit=None, normals=()):
         return p4['witch_cr'] * _set_window(tl, name, key, p4, a)
     if key == 'OC':
         return p4['cr'] * _set_window(tl, name, key, p4, a)
+    if key == 'NotSU' and hit is not None:
+        moonsigns = getattr(tl, 'moonsigns', 2 if getattr(tl, 'ascendant', False) else 0)
+        if not moonsigns:
+            return 0.
+        lunar = [x for x, _, rxn in getattr(tl, 'mixed_reactions', ())
+                 if rxn.startswith('lunar_') and any(s <= x < e for s, e, who in tl.on_field if who == name)]
+        return .15 * min(2, moonsigns) if any(0. < a['t'] - x <= 4. for x in reversed(lunar)) else 0.
     return 0.
 
 

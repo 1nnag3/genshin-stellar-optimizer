@@ -46,7 +46,6 @@ def with_er(tl, er: Dict[str, float]) -> Optional[object]:
     """The same fight with other ER values, or None when it needs a new simulation."""
     if not tl.er_replayable:
         return None
-    old = tl.er_profile
     capacity = tl.energy_capacity
     state = dict(capacity) if tl.scenario.start_full_energy else dict.fromkeys(capacity, 0.)
     checks = {}

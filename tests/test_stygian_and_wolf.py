@@ -201,7 +201,9 @@ def test_stygian_kill_times_runs_all_registered_bosses():
     ctx = FightContext(members, default_plan(members), BASELINE)
     gear = initial_gear(ctx)
     ev = ctx.ev(gear)
-    out = stygian.kill_times(ev, gear, limit=120.0)
+    current = stygian.kill_times(ev, gear, limit=120.0)
+    assert set(current) == set(stygian.CURRENT_BOSSES)
+    out = stygian.kill_times(ev, gear, limit=120.0, older=True)
     assert set(out) == set(stygian.BOSSES)
     for name, row in out.items():
         assert 0.0 <= row['hp_share'] <= 1.0, name

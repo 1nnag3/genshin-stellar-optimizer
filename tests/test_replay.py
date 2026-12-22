@@ -86,3 +86,23 @@ def test_er_replay_gives_up_when_a_burst_changes():
     fight = ctx.ev(opt.initial_gear(ctx)).tl
     assert with_er(fight, dict.fromkeys(fight.er_profile, .1)) is None
     assert with_er(fight, fight.er_profile).energy_events == fight.energy_events
+
+
+def test_fight_memory_does_not_leak_weapon_er_bonus():
+    members = sorted((Member(n, c) for n, c in TEAMS['Keqing']), key=lambda m: m.name)
+    plan = standard_plan(members)
+    p_fleuve = {m.name: (1.5, 'Fleuve Cendre Ferryman' if m.name == 'Keqing' else 'Favonius Lance', .5, '') for m in members}
+    p_iron = {m.name: (1.5, 'Iron Sting' if m.name == 'Keqing' else 'Favonius Lance', .5, '') for m in members}
+    memory = FightMemory()
+    simulate(members, plan, BASELINE, p_fleuve, memory)
+    _same(simulate(members, plan, BASELINE, p_iron, memory), simulate(members, plan, BASELINE, p_iron))
+
+
+def test_ayato_energy_condition_disables_er_replay():
+    from dataclasses import replace
+
+    members = sorted([Member('Ayato', 0), Member('Bennett', 6), Member('Xiangling', 6), Member('Kazuha', 0)], key=lambda m: m.name)
+    profile = {m.name: (1.2 if m.name == 'Ayato' else 2.5, 'Favonius Sword', .5, '') for m in members}
+    tl = simulate(members, standard_plan(members), replace(BASELINE, start_full_energy=False), profile)
+    assert not tl.er_replayable
+    assert with_er(tl, {n: 1.5 if n == 'Ayato' else 2.5 for n in profile}) is None

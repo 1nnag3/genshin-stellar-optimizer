@@ -83,6 +83,7 @@
   "rank": 2,
   "field_s": 9.0,
   "stay": "kanka",
+  "er_sensitive": true,
   "turn": ["burst", "skill"],
   "loop": ["slash"],
   "actions": {

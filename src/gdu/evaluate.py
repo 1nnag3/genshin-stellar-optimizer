@@ -327,14 +327,22 @@ class TeamEval:
             b = base[n]
             eff_base = (b['base'] + a['mavuika_c2_base_atk']) if (n == 'Mavuika' and 'mavuika_c2_base_atk' in a) else b['base']
             x['atk'] = eff_base * (1 + x['atk_pct']) + x['flat']
-            if n in ('Sandrone', 'CMC'):
-                x['em'] += np.minimum(160., .08 * x['atk'])
-            x['special'] = 1 + np.minimum(.30, np.maximum(0, x['atk'] - 1000) * .00015) if n == 'Odette' else np.ones(N)
             if gear[i].weapon == 'Finale of the Deep' and ('Vody' in out or 'Alyosha' in out or 'Xianyun' in out or 'Bennett' in out or 'Escoffier' in out or ('Furina' in out and tl.members['Furina'].cons >= 6)):
                 x['atk'] += finale_flat_atk(tl, n, t, x['hp'], self.scenario)
+        before_atk = {n: (out[n]['atk_pct'], out[n]['flat']) for n in tl.names}
         passives.apply_team_rules(tl, holders, out, after_atk=True)
         if tl.scripted:
             kit_buffs.add_scaled(tl, out, ('atk', 'cr'))
+        for i, n in enumerate(tl.names):
+            x = out[n]
+            old_pct, old_flat = before_atk[n]
+            if x['atk_pct'] is not old_pct or x['flat'] is not old_flat:
+                b = base[n]
+                eff_base = (b['base'] + a['mavuika_c2_base_atk']) if (n == 'Mavuika' and 'mavuika_c2_base_atk' in a) else b['base']
+                x['atk'] = x['atk'] + eff_base * (x['atk_pct'] - old_pct) + (x['flat'] - old_flat)
+            if n in ('Sandrone', 'CMC'):
+                x['em'] += np.minimum(160., .08 * x['atk'])
+            x['special'] = 1 + np.minimum(.30, np.maximum(0, x['atk'] - 1000) * .00015) if n == 'Odette' else np.ones(N)
         if 'Danica' in out and tl.members['Danica'].cons >= 6:
             cfg = character('Danica')
             c6 = cfg['constellations']
@@ -578,7 +586,7 @@ class TeamEval:
                     elemental += base[n].get(label.lower(), 0.) * (a['element'] == element)
             elemental += base[n]['phys'] * (a['element'] == NEUTRAL)
             elemental += base[n]['burst_dmg'] * (a['group'] == 2) + a['p_far_bonus'][i] * (a['element'] == ANEMO)
-            if g.artifact_set == 'EoSF' and 'p_er_bonus' in a:
+            if g.artifact_set == 'EoSF' and np.ndim(x['er']):
                 effect = artifacts()['sets']['EoSF']['piece4']
                 cap, scale = effect['burst_dmg_cap'], effect['burst_dmg_per_er']
                 dynamic_emblem = np.minimum(cap, scale * x['er']) - min(cap, scale * base[n]['er'])

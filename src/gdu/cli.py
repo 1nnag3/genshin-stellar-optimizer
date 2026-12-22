@@ -93,6 +93,8 @@ def _cmd_check(ns):
             'bosses': P.boss_times(build, older=True) if build and ns.all_bosses else scored['bosses'],
             'diagnostics': diag,
         }
+        if ns.all_bosses and not build:
+            payload['note'] = 'Older Stygian bosses are not available for preset standalone simulators in equipped mode.'
     else:
         generic = ns.mode == 'generic'
         account = P.load_account()
@@ -155,6 +157,8 @@ def _cmd_check(ns):
         real = '-' if row['real'] is None else f"{row['real']:.1f}s"
         share = '-' if row['share'] is None else f"{row['share'] * 100:.0f}%"
         print(f"  {row['version']:5s} {row['boss']:34s} {row['verdict']:8s} model={model:7s} est={real:7s} hp={share}")
+    if payload.get('note'):
+        print(f"Note: {payload['note']}")
     if payload.get('diagnostics'):
         diag = payload['diagnostics']
         print(f"Missed Bursts: {diag['total_missed']}")

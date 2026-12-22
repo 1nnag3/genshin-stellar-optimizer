@@ -600,6 +600,7 @@ BOSSES = {
     'Derivative': derivative,
     'Devourer': devourer,
 }
+CURRENT_BOSSES = tuple(BOSSES)
 BOSSES.update({key: partial(score_older, key) for key in older_bosses()})
 HP = {
     'Pioneer': Pioneer.hp,
@@ -617,10 +618,14 @@ HP = {
 HP.update({key: boss['hp'] for key, boss in older_bosses().items()})
 
 
-def kill_times(ev, gear, limit=120.):
-    """Kill time per boss, or None when the boss survives the limit (with the share of HP dealt)."""
+def kill_times(ev, gear, limit=120., *, older=False):
+    """Kill time per boss, or None when the boss survives the limit (with the share of HP dealt).
+
+    Scores the current Dire bosses by default; pass older=True to include gdu.stygian_older.
+    """
+    keys = list(BOSSES) if older else [k for k in BOSSES if k in CURRENT_BOSSES]
     out = {}
-    for k, f in BOSSES.items():
-        r = f(ev, gear, limit=limit)
+    for k in keys:
+        r = BOSSES[k](ev, gear, limit=limit)
         out[k] = dict(kill=r['kill'], hp_share=min(1., r['damage'] / HP[k]))
     return out

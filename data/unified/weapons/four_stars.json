@@ -11,9 +11,9 @@
   {
    "name": "Prototype Rancour", "type": "sword", "star": 4, "base": 565, "sub": ["phys", 0.345], "class": "craftable",
    "rules": [
-    {"stat": "atk", "value": [0.04, 0.05, 0.06, 0.07, 0.08], "on": ["normal_hit", "charged_hit"], "duration": 6, "stacks": 4, "icd": 0.3}
+    {"stat": "atk", "value": [0.04, 0.05, 0.06, 0.07, 0.08], "on": ["normal_hit", "charged_hit"], "duration": 6, "stacks": 4, "icd": 0.3},
+    {"stat": "def_pct", "value": [0.04, 0.05, 0.06, 0.07, 0.08], "on": ["normal_hit", "charged_hit"], "duration": 6, "stacks": 4, "icd": 0.3}
    ],
-   "not_modelled": "The DEF bonus is left out because no kit here scales with DEF.",
    "source": "Gachabase weapon page (ID 11406), retrieved 2026-12-21. How it is obtained: meropide.cn, 2026-12-21.", "confidence": "verified_live"
   },
   {
@@ -115,8 +115,9 @@
   },
   {
    "name": "Flute of Ezpitzal", "type": "sword", "star": 4, "base": 454, "sub": ["def_pct", 0.69], "class": "craftable",
-   "rules": [],
-   "not_modelled": "The DEF bonus is left out because no kit here scales with DEF.",
+   "rules": [
+    {"stat": "def_pct", "value": [0.16, 0.2, 0.24, 0.28, 0.32], "on": "skill_cast", "duration": 15}
+   ],
    "source": "Gachabase weapon page (ID 11431), retrieved 2026-12-21. How it is obtained: meropide.cn, 2026-12-21.", "confidence": "verified_live"
   },
   {
@@ -169,9 +170,9 @@
   {
    "name": "Whiteblind", "type": "claymore", "star": 4, "base": 510, "sub": ["def_pct", 0.517], "class": "craftable",
    "rules": [
-    {"stat": "atk", "value": [0.06, 0.075, 0.09, 0.105, 0.12], "on": ["normal_hit", "charged_hit"], "duration": 6, "stacks": 4, "icd": 0.5}
+    {"stat": "atk", "value": [0.06, 0.075, 0.09, 0.105, 0.12], "on": ["normal_hit", "charged_hit"], "duration": 6, "stacks": 4, "icd": 0.5},
+    {"stat": "def_pct", "value": [0.06, 0.075, 0.09, 0.105, 0.12], "on": ["normal_hit", "charged_hit"], "duration": 6, "stacks": 4, "icd": 0.5}
    ],
-   "not_modelled": "The DEF bonus is left out because no kit here scales with DEF.",
    "source": "Gachabase weapon page (ID 12407), retrieved 2026-12-21. How it is obtained: meropide.cn, 2026-12-21.", "confidence": "verified_live"
   },
   {
@@ -403,8 +404,9 @@
   },
   {
    "name": "Footprint of the Rainbow", "type": "polearm", "star": 4, "base": 510, "sub": ["def_pct", 0.517], "class": "craftable",
-   "rules": [],
-   "not_modelled": "The DEF bonus is left out because no kit here scales with DEF.",
+   "rules": [
+    {"stat": "def_pct", "value": [0.16, 0.2, 0.24, 0.28, 0.32], "on": "skill_cast", "duration": 15}
+   ],
    "source": "Gachabase weapon page (ID 13431), retrieved 2026-12-21. How it is obtained: meropide.cn, 2026-12-21.", "confidence": "verified_live"
   },
   {

@@ -162,7 +162,14 @@ def strength(tl, name, buff):
     if 'elements' in buff:
         out *= len({ELEMENT[n] for n in tl.names}) >= buff['elements']
     if 'uses' in buff:
-        out = first_uses(tl, name, _as_list(buff['while'])[0], out, buff['uses'])
+        eligible = np.ones(len(t), dtype=bool)
+        if buff['stat'] not in ENEMY:
+            eligible = np.zeros(len(t), dtype=bool)
+            for i in range(len(tl.names)):
+                eligible |= (a['owner'] == i) & (receives(tl, name, buff, i) > 0.)
+        if buff['stat'] == 'reaction_add' and 'lunar' in a:
+            eligible &= a['kind'] != LUNAR_REACTION
+        out = first_uses(tl, name, _as_list(buff['while'])[0], out * eligible, buff['uses'])
     if 'group' in buff:
         out *= talent_ratio(character(name), buff['group'], tl.members[name].cons, _levels(tl, name))
     return out
@@ -179,7 +186,8 @@ def first_uses(tl, name, window, live, uses):
     """Keep only the first hits in each opening of a window, for buffs that are used up."""
     t = tl.arrays['t']
     out = np.zeros(len(t))
-    for start, end in tl.windows.get((name, window), ()):
+    key = tuple(window.split(':')) if window.startswith('team:') else (name, window)
+    for start, end in tl.windows.get(key, ()):
         rows = np.flatnonzero((live > 0.) & (t >= start) & (t <= end))[:uses]
         out[rows] = live[rows]
     return out

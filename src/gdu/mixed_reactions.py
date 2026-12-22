@@ -81,6 +81,7 @@ class MixedAura:
         self.burning = False
         self.extra = ()
         self.partner = None
+        self.partners = {}
         self.cryo_owners = set()
         self.next_crystallize = -1e9
 
@@ -97,7 +98,11 @@ class MixedAura:
     @property
     def rate(self):
         front = self.element
-        return 0. if front is None else self.rates.get(front, 0.)
+        if front is None:
+            return 0.
+        if front == 'dendro' and 'dendro' not in self.gauges:
+            return self.rates.get('quicken', 0.)
+        return self.rates.get(front, 0.)
 
     def held(self, element):
         """Gauge of one element. Quicken counts as Dendro for whatever reacts with it."""
@@ -163,9 +168,9 @@ class MixedAura:
         self.partner = None
         found = getattr(self, f'_on_{element}')(units, owner, freezeable)
         names = [name for name, _ in found]
-        partners = dict(found)
+        self.partners = dict(found)
         main = next((name for name in names if name not in CATALYZE), names[0] if names else None)
-        self.partner = partners.get(main)
+        self.partner = self.partners.get(main)
         names.remove(main) if main else None
         self.extra = tuple(names)
         contributors = ()
@@ -176,9 +181,10 @@ class MixedAura:
     def _amplify(self, element, units):
         for (trigger, aura), (name, gauge) in AMPLIFY.items():
             if trigger == element and self.held(aura) > 0.:
+                spent = min(units, self.held(aura) / gauge)
                 self.take(aura, gauge * units)
-                return [(name, aura)]
-        return []
+                return [(name, aura)], max(0., units - spent)
+        return [], units
 
     def _on_anemo(self, units, owner, freezeable):
         found = [(f'swirl_{e}', e) for e in SWIRLABLE if self.held(e) > 0.]
@@ -199,48 +205,56 @@ class MixedAura:
         return [('lunar_crystallize' if lunar else f'crystallize_{element}', element)]
 
     def _on_pyro(self, units, owner, freezeable):
-        found = self._amplify('pyro', units)
-        if self.held('electro') > 0.:
-            self.take('electro', units)
+        found, rem = self._amplify('pyro', units)
+        if rem > 1e-9 and self.held('electro') > 0.:
+            spent = min(rem, self.held('electro'))
+            self.take('electro', rem)
+            rem = max(0., rem - spent)
             found.append(('overloaded', 'electro'))
-        if self.held('dendro') > 0.:
+        if rem > 1e-9 and self.held('dendro') > 0.:
             if not self.burning:
                 found.append(('burning', 'dendro'))
-            self.attach('pyro', units, owner)
+            self.attach('pyro', rem, owner)
             self.burning = True
         elif not found:
             self.attach('pyro', units, owner)
         return found
 
     def _on_cryo(self, units, owner, freezeable):
-        found = self._amplify('cryo', units)
+        found, rem = self._amplify('cryo', units)
         if found:
             return found
-        if self.held('electro') > 0.:
-            self.take('electro', units)
+        if rem > 1e-9 and self.held('electro') > 0.:
+            spent = min(rem, self.held('electro'))
+            self.take('electro', rem)
+            rem = max(0., rem - spent)
             found.append(('superconduct', 'electro'))
-        if self.held('hydro') > 0.:
-            self.take('hydro', units)
+        if rem > 1e-9 and self.held('hydro') > 0.:
+            self.take('hydro', rem)
             if freezeable:
-                self.attach('cryo', units, owner)
+                self.attach('cryo', rem, owner)
             found.append(('freeze', 'hydro'))
         if not found:
             self.attach('cryo', units, owner)
         return found
 
     def _on_hydro(self, units, owner, freezeable):
-        found = self._amplify('hydro', units)
+        found, rem = self._amplify('hydro', units)
         if found:
             return found
-        if self.held('cryo') > 0.:
+        if rem > 1e-9 and self.held('cryo') > 0.:
+            spent = min(rem, self.held('cryo'))
             if not freezeable:
-                self.take('cryo', units)
+                self.take('cryo', rem)
+            rem = max(0., rem - spent)
             found.append(('freeze', 'cryo'))
-        if self.held('dendro') > 0.:
-            self.take('dendro', .5 * units)
+        if rem > 1e-9 and self.held('dendro') > 0.:
+            spent = min(rem, self.held('dendro') / .5)
+            self.take('dendro', .5 * rem)
+            rem = max(0., rem - spent)
             found.append((self._bloom(), 'dendro'))
-        if self.held('electro') > 0.:
-            self.attach('hydro', units, owner)
+        if rem > 1e-9 and self.held('electro') > 0.:
+            self.attach('hydro', rem, owner)
             found.append(('lunar_charged' if 'charged' in self.lunar else 'electro_charged', 'electro'))
         elif not found:
             self.attach('hydro', units, owner)
@@ -256,7 +270,8 @@ class MixedAura:
             return found + [('superconduct', 'cryo')]
         if 'dendro' in self.gauges:
             used = min(units, self.gauges['dendro'])
-            self.take('dendro', used)
+            self.gauges['dendro'] -= used
+            self._clean()
             self._quicken(used, owner)
             found.append(('quicken', 'dendro'))
             return found + self._quicken_beside_hydro()
@@ -320,8 +335,9 @@ class MixedReactionEvents:
         self.harmony_names = set()
         self.dew_until = -1e9
         self.dew_live = False
-        moonsigns = sum(bool(character(n).get('script', {}).get('moonsign')) for n in self.names)
-        self.ascendant = moonsigns >= 2
+        self.moonsigns = sum(bool(character(n).get('script', {}).get('moonsign')) for n in self.names)
+        self.ascendant = self.moonsigns >= 2
+        self.tl.moonsigns = self.moonsigns
         self.tl.ascendant = self.ascendant
         if self.ascendant:
             self.team_window('ascendant', 0., self.tl.fight)
@@ -454,7 +470,7 @@ class MixedReactionEvents:
     def lunar_hit(self, label, element, multiplier, kind, names):
         """A Lunar reaction hit shared by everyone who supplied an element."""
         names = tuple(n for n in self.names if n in names)
-        if not names:
+        if not names or self.now >= self.tl.fight:
             return
         self.add_reaction_hit(self.now, names[0], LUNAR_REACTION, element, multiplier, names)
         self.tl.rows[-1].update(lunar=LUNAR_CODE[kind], label=label)
@@ -514,8 +530,10 @@ class MixedReactionEvents:
 
 def team_buffs(tl):
     """(character, buff) for elemental resonance and the Moonsign blessing, in the format of gdu.kit_buffs."""
+    if not tl.names:
+        return
     elements = [ELEMENT[n] for n in tl.names]
-    first = tl.scripted[0]
+    first = tl.names[0]
     if elements.count(GEO) >= 2:
         yield first, {'stat': 'dmg', 'value': .15, 'to': 'active', 'while': 'shielded'}
         yield first, {'stat': 'res', 'value': .2, 'el': 'geo', 'while': 'shielded'}
@@ -578,7 +596,8 @@ def catalyze_damage(tl, x):
 def moon_sets(tl, gear, stats):
     """Night of the Sky's Unveiling and Silken Moon's Serenade. Their effects are shared, and copies don't stack."""
     t = tl.arrays['t']
-    grade = 2. if tl.ascendant else 1.
+    moonsigns = getattr(tl, 'moonsigns', 2 if tl.ascendant else 0)
+    grade = 2. if moonsigns >= 2 else 1. if moonsigns == 1 else 0.
     lunar = np.array(sorted(x for x, _, reaction in tl.mixed_reactions if reaction.startswith('lunar_')))
     intent = np.zeros(len(t), dtype=bool)
     devotion = np.zeros(len(t), dtype=bool)

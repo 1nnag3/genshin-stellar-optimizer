@@ -93,6 +93,30 @@ def place_of(name, key):
     return tuple(key.split(':')) if key.startswith('team:') else (name, key)
 
 
+def _uses_energy_state(kit) -> bool:
+    """Whether this script reads Energy directly, spends partial Energy, or scales flat Energy by ER."""
+    if kit.get('er_sensitive'):
+        return True
+
+    def cond_reads_energy(cond):
+        parts = cond if isinstance(cond, list) else [cond]
+        return any(part.lstrip('!').startswith(('energy>=', 'energy<')) for part in parts)
+
+    for action in kit.get('actions', {}).values():
+        if any(cond_reads_energy(ch['if']) for ch in action.get('cd_if', ())):
+            return True
+        for effect in action.get('do', ()):
+            if 'spend' in effect or 'er_x' in effect or ('if' in effect and cond_reads_energy(effect['if'])):
+                return True
+    for trigger in kit.get('on', ()):
+        if 'if' in trigger and cond_reads_energy(trigger['if']):
+            return True
+        for effect in trigger.get('do', ()):
+            if 'spend' in effect or 'er_x' in effect or ('if' in effect and cond_reads_energy(effect['if'])):
+                return True
+    return False
+
+
 class ScriptedActions:
     def script_init(self):
         names = [n for n in self.names if n in scripted_names()]
@@ -116,7 +140,7 @@ class ScriptedActions:
             for k, trigger in enumerate(kit.get('on', ())):
                 if self.script_allowed(trigger, cons):
                     self.script_triggers.append((n, k, trigger))
-            if kit.get('er_sensitive'):
+            if _uses_energy_state(kit):
                 self.tl.er_replayable = False
 
     @staticmethod
@@ -269,8 +293,17 @@ class ScriptedActions:
             self.script_event(f"{effect['cast']}_cast", name)
         elif 'hasten' in effect:
             place = name, effect['hasten']
-            if place in self.cooldown_ready:
-                self.cooldown_ready[place] -= effect.get('by', 1e3)
+            by = effect.get('by')
+            if place in self.script_charges:
+                if by is None:
+                    self.script_charges.pop(place, None)
+                    if place in self.cooldown_ready:
+                        self.cooldown_ready[place] = t
+                else:
+                    self.script_charges[place] = [x - by for x in self.script_charges[place]]
+                    self.cooldown_ready[place] = min(self.script_charges[place])
+            elif place in self.cooldown_ready:
+                self.cooldown_ready[place] -= 1e3 if by is None else by
         elif 'spend' in effect:
             if self.ledger:
                 self.ledger.spend(t, name, min(effect['spend'], self.energy[name]))

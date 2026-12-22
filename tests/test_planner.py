@@ -181,3 +181,31 @@ def test_older_bosses_are_listed_only_on_request():
     every = E.boss_times(build, older=True)
     assert [row['boss'] for row in every] == [*usual, *older_bosses()]
     assert not [row for row in every if row['verdict'] == 'not available']
+
+
+def test_optimizer_allowed_sets_include_dendro_lunar_and_handoff_sets():
+    from gdu.optimizer import HANDOFF_SETS, allowed_sets
+    from gdu.rotation import BASELINE
+
+    assert {'DM', 'SMS'} <= HANDOFF_SETS
+    assert 'DM' in allowed_sets('Zhongli', BASELINE)
+    assert 'SMS' in allowed_sets('Sucrose', BASELINE)
+    assert 'FoPL' in allowed_sets('Thoma', BASELINE)
+    assert 'UR' in allowed_sets('Xiangling', BASELINE)
+    assert 'CG' in allowed_sets('Klee', BASELINE)
+    assert 'CG' not in allowed_sets('Bennett', BASELINE)
+
+
+def test_dedicated_hardcoded_carries_keep_field_while_hybrids_support_scripted_carries():
+    from gdu.rotation import Member, standard_plan
+
+    # Dedicated hardcoded carries keep field time over scripted carries; hybrid sub-DPS let scripted carries lead.
+    hu_tao_team = [Member('Hu Tao', 0), Member('Arlecchino', 0), Member('Yelan', 0), Member('Zhongli', 0)]
+    assert standard_plan(hu_tao_team).carry_mode == 'Hu Tao'
+    assert E.carry_start_plan(hu_tao_team).carry_mode == 'Hu Tao'
+    kinich_team = [Member('Kinich', 0), Member('Mavuika', 0), Member('Emilie', 0), Member('Bennett', 6)]
+    assert standard_plan(kinich_team).carry_mode == 'Kinich'
+    assert E.carry_start_plan(kinich_team).carry_mode == 'Kinich'
+    arle_team = [Member('Arlecchino', 0), Member('Yelan', 0), Member('Bennett', 6), Member('Zhongli', 0)]
+    assert standard_plan(arle_team).carry_mode == 'Arlecchino'
+    assert E.carry_start_plan(arle_team).carry_mode == 'Arlecchino'

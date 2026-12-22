@@ -369,13 +369,14 @@ SETS_BY_ELEMENT = {
     HYDRO: ['HotF', 'ES', 'GT', 'WT', 'MH', 'Scroll', 'ToM', 'NO', 'ATK2', 'GD', 'INS', 'EoSF'],
     PYRO: ['HotF', 'ES', 'WT', 'GT', 'Scroll', 'OC', 'ATK2', 'NO', 'ToM', 'GD', 'MH', 'INS', 'EoSF'],
     GEO: ['ES', 'GT', 'Scroll', 'ToM', 'NO', 'HotF', 'ATK2', 'GD', 'INS', 'EoSF'],
-    DENDRO: ['ES', 'GT', 'Scroll', 'ToM', 'NO', 'HotF', 'ATK2', 'GD', 'INS', 'EoSF'],
+    DENDRO: ['DM', 'ES', 'GT', 'Scroll', 'ToM', 'NO', 'HotF', 'ATK2', 'GD', 'INS', 'EoSF'],
 }
 # Sets that suit only some kits: attackers, plungers, shielded or HP-losing characters. None means any element. The search ranks
 # all of them once per character and keeps the best few (_set_shortlist). Left out: four-star sets, whose lower stats cost more
 # than their bonuses bring, and sets whose bonus does nothing in this engine.
 EXTRA_SETS = {
     'Glad': None, 'SR': None, 'EoO': None, 'RB': None, 'TS': None, 'LW': None, 'Verm': None, 'VG': None, 'LNO': None, 'AP': None,
+    'DM': None, 'SMS': None, 'NotSU': None, 'AMM': None, 'FoPL': None, 'UR': None, 'FHW': None, 'PF': None, 'CG': None,
     'HoD': HYDRO, 'ND': HYDRO, 'CW': PYRO, 'DPC': ANEMO, 'FDG': CRYO, 'NW': GEO, 'HOD': GEO,
 }
 # Starting points for these kits. The search can change the set and all three main stats.
@@ -721,7 +722,7 @@ def _weapon_pool(sc, member):
 
 
 # Shared team buffs and Viridescent Venerer's resistance reduction.
-HANDOFF_SETS = frozenset(('HotF', 'ToM', 'NO', 'INS', 'ES', 'VV'))
+HANDOFF_SETS = frozenset(('HotF', 'ToM', 'NO', 'INS', 'ES', 'VV', 'DM', 'SMS'))
 
 
 def allowed_sets(name, scenario):
@@ -729,9 +730,12 @@ def allowed_sets(name, scenario):
     sets = list(SETS_BY_ELEMENT[ELEMENT[name]]) + (['RW'] if scenario.account else [])
     wtype = character(name)['weapon_type']
     for key, element in EXTRA_SETS.items():
+        if key == 'CG' and name not in HEXEREI:
+            continue
         rules = artifacts()['sets'][key].get('rules', ())
         if element in (None, ELEMENT[name]) and all(wtype in rule.get('weapons', (wtype,)) for rule in rules):
-            sets.append(key)
+            if key not in sets:
+                sets.append(key)
     # The set a scripted character is known for, and the Natlan sets, are tried whatever the character's element is.
     known = [character(name)['gear']['set']] if name in scripted_names() else []
     if has_nightsoul(name):

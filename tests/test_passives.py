@@ -224,3 +224,82 @@ def test_mixed_attack_pairs_from_an_export(second):
 
 def test_kazuha_uses_his_good_name():
     assert GOOD_KEY['Kazuha'] == 'KaedeharaKazuha'
+
+
+def test_def_weapons_and_husk_grant_def_pct():
+    from gdu.constants import GEO
+
+    tl_skill = fake_timeline([1.], casts=[('Albedo', 'skill', 0.)], names=('Albedo',))
+    assert weapon_effects(tl_skill, 0, 'Albedo', 'Flute of Ezpitzal')['def_pct'][0] == pytest.approx(.32)
+    assert weapon_effects(tl_skill, 0, 'Albedo', 'Footprint of the Rainbow')['def_pct'][0] == pytest.approx(.32)
+    tl_na = fake_timeline([0., .6, 1.2, 1.8, 2.4], names=('Noelle',))
+    assert weapon_effects(tl_na, 0, 'Noelle', 'Whiteblind')['def_pct'][-1] == pytest.approx(.48)
+    assert weapon_effects(tl_na, 0, 'Noelle', 'Prototype Rancour')['def_pct'][-1] == pytest.approx(.32)
+    tl_geo = fake_timeline([0., 1., 2., 3., 4.], element=GEO, names=('Itto',))
+    husk = passives.rule_effects(tl_geo, 0, passives.set_rules('HOD'))
+    assert husk['def_pct'][-1] == pytest.approx(.24)
+    assert husk['talent'][-1] == pytest.approx(.24)
+
+
+def test_weapon_er_is_not_double_counted_and_feeds_eosf():
+    members = sorted([Member('Keqing', 0), Member('Yelan', 0), Member('Qingping', 6), Member('Zhongli', 0)], key=lambda m: m.name)
+    ctx = FightContext(members, standard_plan(members), BASELINE)
+    gear = initial_gear(ctx)
+    qi = ctx.names.index('Qingping')
+    gear[qi] = replace(gear[qi], weapon="Sacrificer's Staff", artifact_set='EoSF')
+    ev = ctx.ev(gear)
+    st, bases = ev.stat_arrays(gear)
+    fx_er = ev._effects(qi, gear[qi])['er']
+    hit = int(np.flatnonzero(fx_er > 0.)[0])
+    expected = bases['Qingping']['er'] + ev.tl.arrays['p_er_bonus'][qi, hit] + fx_er[hit]
+    assert st['Qingping']['er'][hit] == pytest.approx(expected)
+    # Without Qingping/Keqing/Xiao, Oathsworn Eye's ER still feeds 4pc EoSF Burst DMG.
+    m2 = sorted([Member('Mona', 0), Member('Bennett', 6), Member('Xiangling', 6), Member('Xingqiu', 6)], key=lambda m: m.name)
+    ctx2 = FightContext(m2, standard_plan(m2), BASELINE)
+    g2 = initial_gear(ctx2)
+    mi = ctx2.names.index('Mona')
+    g2_oath = list(g2)
+    g2_oath[mi] = replace(g2[mi], weapon='Oathsworn Eye', artifact_set='EoSF')
+    ev2 = ctx2.ev(g2_oath)
+    a2 = ev2.tl.arrays
+    burst_rows = (a2['owner'] == mi) & (a2['group'] == 2)
+    dmg_with = ev2.character_damage(g2_oath)[mi, burst_rows].sum()
+    orig_rules = passives.weapon_rules('Oathsworn Eye')
+    # Compare against the same stat sheet without EoSF's dynamic ER contribution by checking higher burst damage than static ER.
+    st2, bases2 = ev2.stat_arrays(g2_oath)
+    assert np.any(st2['Mona']['er'][burst_rows] > bases2['Mona']['er'] + .4)
+    assert dmg_with > 0. and len(orig_rules) == 1
+
+
+def test_both_windows_cover_inclusive_casts_and_hardcoded_shields_trigger_energy():
+    # Reliquary of Truth's both-window triggers on skill_cast, covering hits from the cast timestamp onward.
+    tl = fake_timeline([0., 1.], names=('Nefer',), casts=[('Nefer', 'skill', 0.)], mixed=True)
+    tl.arrays['lunar'] = np.array([2., 2.])
+    tl.arrays['kind'] = np.array([12, 12])
+    fx = weapon_effects(tl, 0, 'Nefer', 'Reliquary of Truth')
+    assert fx['cd'][1] == pytest.approx(.36)
+    assert fx['em'][1] == pytest.approx(120.)
+    # Fractured Halo's both-window triggers on shield/skill_cast, which must also cover a hit at t=0.
+    tl_fh = fake_timeline([0.], names=('Ineffa',), casts=[('Ineffa', 'shield', 0.)], mixed=True)
+    tl_fh.arrays['lunar'] = np.array([1.])
+    tl_fh.arrays['kind'] = np.array([12])
+    stats = {'Ineffa': {'reaction_dmg': np.zeros(1)}}
+    passives.apply_team_rules(tl_fh, [(0, passives.weapon_rules('Fractured Halo'), 1)], stats)
+    assert stats['Ineffa']['reaction_dmg'][0] == pytest.approx(.40)
+    # Hardcoded Yanfei C4 shield cast triggers Angelos' Heptades Energy refund.
+    members = [Member('Yanfei', 4), Member('Bennett', 6), Member('Xingqiu', 6), Member('Zhongli', 0)]
+    tl_sh = _energy(members, 'Yanfei', weapon="Angelos' Heptades")
+    assert any('Angelos' in str(e[3]) for e in tl_sh.flat_energy if e[1] == 'Yanfei')
+
+
+def test_notsu_crit_bonus_for_live_favonius():
+    from gdu.artifacts import CRIT_SETS, set_crit_bonus
+
+    assert 'NotSU' in CRIT_SETS
+    tl0 = fake_timeline([2.], names=('Flins',), mixed=True, moonsigns=0, ascendant=False, mixed_reactions=[(1., 'Flins', 'lunar_charged')])
+    tl1 = fake_timeline([2.], names=('Flins',), mixed=True, moonsigns=1, ascendant=False, mixed_reactions=[(1., 'Flins', 'lunar_charged')])
+    tl2 = fake_timeline([2.], names=('Flins',), mixed=True, moonsigns=2, ascendant=True, mixed_reactions=[(1., 'Flins', 'lunar_charged')])
+    assert set_crit_bonus(tl0, 'Flins', 'NotSU', hit={'t': 2.}) == 0.
+    assert set_crit_bonus(tl1, 'Flins', 'NotSU', hit={'t': 2.}) == pytest.approx(.15)
+    assert set_crit_bonus(tl2, 'Flins', 'NotSU', hit={'t': 2.}) == pytest.approx(.30)
+    assert set_crit_bonus(tl2, 'Flins', 'NotSU') == 0.

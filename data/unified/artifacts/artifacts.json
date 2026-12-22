@@ -642,7 +642,6 @@
    "rules": [
     {"special": "husk", "value": 0.06, "stacks": 4, "duration": 6}
    ],
-   "not_modelled": "The DEF bonus is left out because no kit here scales with DEF.",
    "source": "Gachabase artifact page, retrieved 2026-12-21",
    "confidence": "verified_live"
   },

@@ -444,8 +444,9 @@ def rule_stacks(tl, i, rule, r) -> np.ndarray:
     if 'hexerei' in rule and condition(tl, i, 'hexerei').any():
         amount = amount * rule['hexerei']
     for part in rule.get('both', ()):
-        starts = [(x, 1) for on in _as_list(part['on']) for x in trigger_times(tl, i, on)]
-        amount = amount * stack_counts(sorted(starts), t, part['duration'], 1)
+        ons = _as_list(part['on'])
+        starts = [(x, 1) for on in ons for x in trigger_times(tl, i, on)]
+        amount = amount * stack_counts(sorted(starts), t, part['duration'], 1, inclusive=set(ons) <= INCLUSIVE)
     for when in _as_list(rule.get('when', [])):
         amount = amount * condition(tl, i, when)
     if 'count' in rule:
@@ -641,6 +642,7 @@ def _husk(tl, i, rule, r, out):
         gains.extend(np.arange(previous + 3., start, 3.))
         previous = end
     stacks = stack_counts([(x, 1) for x in sorted(gains)], a['t'], rule['duration'], rule['stacks'], 'decay')
+    out['def_pct'] += rule['value'] * stacks
     out['talent'] += rule['value'] * stacks * (a['element'] == GEO)
 
 

@@ -415,24 +415,21 @@ def carry_start_plan(mem):
     """The usual plan of a team led by anyone but Sandrone or Vesna."""
     from gdu.rotation import carry_plan, honor_plan, mitya_plan, scripted_carry
     names = [m.name for m in mem]
-    strong = scripted_carry(names, 'carry', low=5)
-    if strong:
-        return carry_plan(mem, strong)
     if 'Mizuki' in names:
         from gdu.rotation import mizuki_plan
         return mizuki_plan(mem)
-    if 'Mitya' in names:
-        return mitya_plan(mem)
-    for c in ('Wriothesley', 'Cyno', 'Ayaka'):
+    for c in ('Wriothesley', 'Cyno', 'Ayaka', *LIYUE_CARRIES):
         if c in names:
             return carry_plan(mem, c)
-    if 'Tsaritsa' in names:
-        return honor_plan(mem)
-    for carry in LIYUE_CARRIES:
-        if carry in names:
-            return carry_plan(mem, carry)
     if any(m.name == 'Pingmo' and m.cons >= 6 for m in mem):
         return carry_plan(mem, 'Pingmo')
+    strong = scripted_carry(names, 'carry', low=5)
+    if strong:
+        return carry_plan(mem, strong)
+    if 'Mitya' in names:
+        return mitya_plan(mem)
+    if 'Tsaritsa' in names:
+        return honor_plan(mem)
     if 'Mavuika' in names:
         return carry_plan(mem, 'Mavuika')
     if 'CMC' in names:
@@ -856,14 +853,17 @@ def generic_saved():
 
 
 def _generic_plan(mem):
-    from gdu.rotation import default_plan, honor_plan, mitya_plan, scripted_carry
+    from gdu.rotation import default_plan, honor_plan, mitya_plan, mizuki_plan, scripted_carry
     names = [m.name for m in mem]
     if 'Sandrone' in names or 'Vesna' in names:
         return default_plan(mem)
+    if 'Mizuki' in names:
+        return mizuki_plan(mem)
+    if any(n in names for n in ('Wriothesley', 'Cyno', 'Ayaka', *LIYUE_CARRIES)):
+        return carry_start_plan(mem)
     if scripted_carry(names, 'carry', low=5):
         return carry_start_plan(mem)
     carry = next((c for c in GENERIC_CARRIES if c in names), None)
-    from gdu.rotation import mizuki_plan
     return {'Tsaritsa': honor_plan, 'Mitya': mitya_plan, 'Mizuki': mizuki_plan}.get(carry, carry_start_plan)(mem)
 
 
