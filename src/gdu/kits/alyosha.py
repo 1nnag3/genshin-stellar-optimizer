@@ -53,6 +53,7 @@ class AlyoshaActions:
         self.add_hit(t, "Alyosha", "Hunting Field", TALENT, ELECTRO, "burst", mv_atk=self.mv("Alyosha", "field"), apply_tag="aly_q")
         self.add_hit(t + 0.1, "Alyosha", "Tugarin", TALENT, ELECTRO, "burst", mv_atk=self.mv("Alyosha", "tugarin"), apply_tag="aly_tug")
         self.tl.casts.append(("Alyosha", "heal", t + 0.1))
+        self.push(t + 0.1, self.passive_heal, "Alyosha")
         self.push(t + 0.1, self.aly_apply_mark, t + 0.1, True)
         if self.members["Alyosha"].cons >= 2:
             self.push(t + 0.1, self.aly_apply_mark, t + 0.1, False)

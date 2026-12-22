@@ -76,6 +76,12 @@ def character(name: str) -> dict:
 
 
 @lru_cache(maxsize=None)
+def has_nightsoul(name: str) -> bool:
+    """Whether the character can enter Nightsoul's Blessing, which also lets the party trigger Nightsoul Bursts."""
+    return name == "Mavuika" or bool(character(name).get("script", {}).get("nightsoul"))
+
+
+@lru_cache(maxsize=None)
 def weapons() -> dict:
     return _load(DATA / "weapons" / "weapons.json")
 

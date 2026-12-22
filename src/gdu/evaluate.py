@@ -14,6 +14,7 @@ from .weapons import (
     casts,
     finale_flat_atk,
     freedom_sworn_mask,
+    refinement_in,
     refinement_scale,
     sacrificial_jade_mask,
     weapon_data,
@@ -21,7 +22,7 @@ from .weapons import (
     weapon_static,
     window_mask,
 )
-from . import favonius
+from . import favonius, mixed_reactions, passives
 from .damage import stellar_hit, talent_hit, crit_multiplier, res_multiplier, def_multiplier
 from .kits.yelan import yelan_hp_bonuses
 
@@ -175,6 +176,30 @@ class TeamEval:
             self._char_cache[key] = {k: w[k] + s[k] for k in w}
         return self._char_cache[key]
 
+    def _rules(self, g):
+        """The (rules, refinement) pairs from this gear's weapon and artifact sets."""
+        key = 'rules', g.weapon, g.artifact_set, tuple(g.mixed_pairs)
+        if key not in self._char_cache:
+            pairs = ((passives.weapon_rules(g.weapon), refinement_in(g.weapon, self.scenario)),
+                     (passives.set_rules(g.artifact_set, g.mixed_pairs), 1))
+            self._char_cache[key] = [pair for pair in pairs if pair[0]]
+        return self._char_cache[key]
+
+    def _extra_hits(self, gear, stats, base, resistances, out):
+        """Add weapon and set damage procs to the hits that triggered them (see gdu.passives)."""
+        a = self.tl.arrays
+        for i, (n, g) in enumerate(zip(self.tl.names, gear)):
+            x = stats[n]
+            key = 'extra hits', i, g.weapon, g.artifact_set
+            if key not in self._char_cache:
+                self._char_cache[key] = [hit for rules, r in self._rules(g) for hit in passives.proc_hits(self.tl, i, rules, r)]
+            for rows, share, scale in self._char_cache[key]:
+                crit = crit_multiplier(base[n]['cr'] + a['p_cr'][i][rows], base[n]['cd'] + a['p_cd'][i][rows])
+                damage = x[scale][rows] * share * (1. + base[n]['phys']) * crit * TALENT_DEF_MULT
+                for j, res in enumerate(resistances):
+                    enemy = np.broadcast_to(np.asarray(res, dtype=float), a['p_res'].shape)[i, rows]
+                    np.add.at(out[j, i], rows, damage * res_multiplier(enemy))
+
     def stat_arrays(self, gear):
         tl = self.tl
         a = tl.arrays
@@ -206,7 +231,7 @@ class TeamEval:
             x['atk_pct'] += pyro_resonance
             x['flat'] = b['flat'] + fx['flat']
             x['hp_pct'] = np.full(N, b['hp_pct'] + hydro_resonance)
-            x['hp_pct'] += yelan_party_hp + (yelan_hp if n == 'Yelan' else 0.)
+            x['hp_pct'] += yelan_party_hp + (yelan_hp if n == 'Yelan' else 0.) + fx['hp_pct']
             x['stellar'] = a['p_stellar'][i] + fx['stellar'] + teamfx['stellar']
             x['stellar'] += np.where(a['reaction'] == 1, fx['sw_only_stellar'], fx['sc_only_stellar'])
             x['stellar_cd'] = a['p_stellar_cd'][i] + fx['stellar_cd']
@@ -215,6 +240,8 @@ class TeamEval:
                 x['talent'] = x['talent'] + teamfx.get('es_enlightened', 0.)
             x['common'] = a['p_common'][i] + fx['common']
             x['er'] = b['er'] + a['p_er_bonus'][i] if 'p_er_bonus' in a else b['er']
+            if self._rules(g):
+                x['er'] = x['er'] + fx['er']
             x['base'] = b['base']
             apply_pre_hp_weapon_stats(tl, n, g.weapon, x, self.scenario, t)
             if n == 'Vody':
@@ -234,8 +261,14 @@ class TeamEval:
                 x['hp_pct'] += window_mask(t, casts(tl, n, 'burst'), c4['c4_hp_duration_s']) * c4['c4_hp_pct']
             if n == 'Furina' and 'furina_c2_hp' in a:
                 x['hp_pct'] += a['furina_c2_hp']
+            x['def_pct'] = b['def_pct'] + fx['def_pct']
+            x['def'] = character(n)['base'].get('def', 0.) * (1. + x['def_pct']) + b['def_flat']
             x['hp'] = b['hp_base'] * (1 + x['hp_pct']) + b['hp_flat']
             apply_post_hp_weapon_stats(tl, i, g.weapon, x['er'], x, self.scenario, t)
+            for rules, r in self._rules(g):
+                passives.late_effects(tl, i, rules, r, x)
+            for key in ('overload_dmg', 'superconduct_dmg', 'amp_dmg', 'add_atk', 'add_def', 'add_hp', 'add_em', 'reaction_dmg', 'reaction_cr', 'reaction_cd'):
+                x[key] = x.get(key, 0.) + fx[key]
             if n == 'Hu Tao':
                 cfg = character(n)
                 x['flat'] += np.minimum(a['p_hu_tao_atk_ratio'][i] * x['hp'], cfg['skill']['atk_bonus_cap'] * b['base'])
@@ -272,6 +305,8 @@ class TeamEval:
             for i, n in enumerate(tl.names):
                 out[n]['flat'] += a['p_bennett_field'][i] * ben_base
         apply_team_weapon_effects(tl, gear, out, self.scenario, t)
+        holders = [(i, rules, r) for i, g in enumerate(gear) for rules, r in self._rules(g)]
+        passives.apply_party_rules(tl, holders, out)
         for i, n in enumerate(tl.names):
             x = out[n]
             b = base[n]
@@ -458,7 +493,7 @@ class TeamEval:
         out = np.zeros((len(resistances), len(tl.names), N))
         ordinary, direct, swirl, reaction = self._hit_masks
         has_reaction = reaction.any()
-        transformative = (a['kind'] == SUPERCONDUCT) | (a['kind'] == OVERLOADED)
+        transformative = np.isin(a['kind'], TRANSFORMATIVE)
         amplify = a.get('amplify')
         defense = (a.get('pingmo_def_shred', 0.) + a.get('xianyun_def_shred', 0.)
                    + a.get('mavuika_def_shred', 0.) + a.get('ayaka_def_shred', 0.))
@@ -493,7 +528,7 @@ class TeamEval:
             if g.artifact_stats is not None:
                 for element, label in ELEMENT_NAMES.items():
                     elemental += base[n].get(label.lower(), 0.) * (a['element'] == element)
-                elemental += base[n]['phys'] * (a['element'] == NEUTRAL)
+            elemental += base[n]['phys'] * (a['element'] == NEUTRAL)
             elemental += base[n]['burst_dmg'] * (a['group'] == 2) + a['p_far_bonus'][i] * (a['element'] == ANEMO)
             if g.artifact_set == 'EoSF' and 'p_er_bonus' in a:
                 effect = artifacts()['sets']['EoSF']['piece4']
@@ -529,6 +564,7 @@ class TeamEval:
             ordinary_add = add + quill * 140.
             if 'Pingmo' in stats:
                 ordinary_add += pingmo_add * own
+            ordinary_add = ordinary_add + x['add_atk'] * x['atk'] + x['add_def'] * x['def'] + x['add_hp'] * x['hp'] + x['add_em'] * x['em']
             if n == 'Hu Tao' and 'hu_tao_add_atk' in a:
                 ordinary_add = ordinary_add + (a['hu_tao_add_atk'] * x['atk'] + a['hu_tao_add_hp'] * x['hp']) * own
             talent_cr = x['cr']
@@ -605,7 +641,7 @@ class TeamEval:
                 # The triggering Charged Attack and the resulting Blazing Eye use separate crit rolls.
                 d[:, self._yanfei_eye] *= np.clip(x['cr'] + c2_crit + trigger_c6_crit, 0.0, 1.0)[self._yanfei_eye]
             if amplify is not None:
-                d *= np.where(amplify > 0., amplify * (1. + 2.78 * x['em'] / (x['em'] + 1400.)), 1.)
+                d *= np.where(amplify > 0., amplify * (1. + 2.78 * x['em'] / (x['em'] + 1400.) + x['amp_dmg']), 1.)
             out[:, i, ordinary[i]] = d[:, ordinary[i]]
             q = quill * 260.
             if s.quill_special:
@@ -640,15 +676,14 @@ class TeamEval:
                 out[:, i, swirl[i]] = sw[swirl[i]] * res[:, swirl[i]]
             transformed = own & transformative
             if transformed.any():
-                em = x['em'][transformed]
-                dmg = a['mult'][transformed] * 1446.85 * (1 + 16 * em / (em + 2000))
-                out[:, i, transformed] = dmg * res[:, transformed]
+                out[:, i, transformed] = mixed_reactions.transformative_damage(tl, x, res, transformed)
         if has_reaction:
             for j, reaction_vals in enumerate(np.stack(vals, axis=1)):
                 if exact_swirl:
                     out[j][:, reaction] = expected_swirl_contributions(reaction_vals, np.array(swirl_cr), np.array(swirl_cd))
                 else:
                     out[j][:, reaction] = reaction_vals * swirl_rank_weights(reaction_vals)
+        self._extra_hits(gear, stats, base, resistances, out)
         out[:, :, ~self.mask] = 0.
         return out
 

@@ -72,3 +72,7 @@ ELEMENT_NAMES = {
     GEO: 'Geo',
     DENDRO: 'Dendro',
 }
+
+# Characters who become Hexerei after their Witch's Homework (assumed done). Two of them in a team unlock their extra bonuses.
+# Source: "Witch's Eve Rite" passives on https://gi.gachabase.net, read 2026-12-21.
+HEXEREI = ('Venti', 'Klee', 'Albedo', 'Mona', 'Fischl', 'Razor', 'Sucrose', 'Durin', 'Varka', 'Lohen', 'Prune', 'Nicole')

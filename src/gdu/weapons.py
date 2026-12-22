@@ -5,6 +5,7 @@ from typing import Dict, List, Optional
 
 import numpy as np
 
+from . import passives
 from .data import character, is_liyue, weapons as _weapons
 from .rotation import ATTACK_TYPE, CRYO, ELEMENT, GROUP, PYRO, STELLAR, TALENT, ELECTRO, NEUTRAL, PINGMO_SIGNATURE, ZHONGLI_SIGNATURE, Timeline
 
@@ -162,6 +163,15 @@ def refinement(weapon: dict) -> int:
     return 5 if weapon["star"] in (3, 4) else 1
 
 
+def refinement_in(weapon_name: str, scenario) -> int:
+    """The refinement in use: the account's copy in account mode, otherwise the one the data describes."""
+    if scenario is not None and getattr(scenario, "account", False):
+        own = owned_weapons().get(weapon_name)
+        if own:
+            return own
+    return refinement(weapon_data(weapon_name))
+
+
 def alternatives_for(name: str, allow_battle_pass: bool = True) -> List[str]:
     """Generic-mode pool for a character (no signatures)."""
     wtype = character(name)["weapon_type"]
@@ -277,7 +287,8 @@ SKILL_ABILITIES = ("skill", "coda", "windborne")
 
 
 def zero_effects(n: int) -> Dict[str, np.ndarray]:
-    return {k: np.zeros(n) for k in ("atk", "flat", "em", "cr", "cd", "stellar", "stellar_cd", "sc_only_stellar", "sw_only_stellar", "common", "talent")}
+    keys = ("atk", "flat", "em", "cr", "cd", "stellar", "stellar_cd", "sc_only_stellar", "sw_only_stellar", "common", "talent")
+    return {k: np.zeros(n) for k in (*keys, *passives.RULE_STATS)}
 
 
 def sub_full_energy_mask(tl: Timeline, name: str, times: np.ndarray) -> np.ndarray:

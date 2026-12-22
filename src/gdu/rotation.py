@@ -18,6 +18,7 @@ from typing import Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
 
+from . import passives
 from .data import character, enlightenment, enlightenment_alignments, frame, frames, mechanics, talent, HOLDERS, talent_ratio
 from .reactions import Aura, ICD, Polestar, StellarVortex, ReactionEvents
 from .energy import EnergyLedger
@@ -42,6 +43,11 @@ ENERGY_WEAPONS = {
 # Cashflow Supervision is here because its ATK SPD changes Wriothesley's timeline.
 ENERGY_WEAPONS |= {'Cashflow Supervision', 'Beyond the Chrysalis', 'Exaiphanes Blade', 'Amenoma Kageuchi', 'Prototype Amber', 'Sacrificial Greatsword', 'Fleuve Cendre Ferryman'}
 
+PASSIVE_SETS = passives.simulated_sets()
+# Which attack hit a passive hears about. Anything else in the Normal Attack group counts as a Normal Attack.
+ATTACK_HIT = {ATTACK_TYPE['charged']: 'charged_hit', ATTACK_TYPE['plunge']: 'plunge_hit'}
+# Aura column of the hit table: 0 for none, otherwise the element's code plus one.
+AURA_CODE = {None: 0., **{name.lower(): code + 1. for code, name in ELEMENT_NAMES.items()}}
 
 WHEN_AVAILABLE = -1   # Plan.q_every: Burst whenever the Energy is there (the player's rule, 2026-11-27)
 
@@ -259,6 +265,7 @@ class Timeline:
         self.actions = []
         self.freeze_times: List[float] = []
         self.other_triggers: Dict[str, List[float]] = {}
+        self.hp_losses: Dict[str, List[float]] = {}
         # What gdu.replay needs to redo the Energy with other ER values.
         self.energy_capacity: Dict[str, float] = {}
         self.energy_checks: List[Tuple[int, str, float, bool]] = []
@@ -266,6 +273,10 @@ class Timeline:
         # Each character's Swirl triggers, ordinary and Stellar (Sunny Morning Sleep-In counts both).
         self.swirl_triggers: Dict[str, List[float]] = {}
         self.scroll_reactions: List[Tuple[float, str, str, str, bool]] = []
+        # Reactions of gdu.mixed_reactions, as (time, character, reaction).
+        self.mixed_reactions: List[Tuple[float, str, str]] = []
+        self.mixed = False
+        self.ascendant = False
         self.nightsoul_windows: Dict[str, List[Tuple[float, float]]] = {}
         self.nightsoul_consume: Dict[str, List[float]] = {}
 
@@ -296,7 +307,7 @@ class Timeline:
             'vody_active', 'vody_heal', 'vody_horn', 'wandering', 'active_owner',
             'a1_factor', 'glimpse', 'val_ratio', 'suc_share', 'suc_c6',
             'miz_dd', 'miz_c1', 'esc_c2',
-            'attack_type',
+            'attack_type', 'aura',
         }
         if 'Pingmo' in self.names:
             keys.update(('pingmo_quill', 'pingmo_c6', 'pingmo_panorama', 'pingmo_def_shred'))
@@ -425,9 +436,14 @@ class Simulator(ReactionEvents):
         self.fav_credit = {n: 0. for n in self.names}
         self.fav_starspark_normals = {}
         self.weapon_stacks = {n: [] for n in self.names}
+        self.passive_rules = self._simulated_passives(scenario)
+        self.passive_symbols = {n: [] for n in self.names}
+        self.passive_er = {}
+        self.passive_last = {}
         if self.ledger:
             self.tl.energy_capacity = dict(self.ledger.capacity)
-            self.tl.er_replayable = True
+            # A passive that spends Energy pays an amount that depends on the ER.
+            self.tl.er_replayable = not any(rule.get('cost') for rows in self.passive_rules.values() for rule, _, _ in rows)
         self.chrysalis_stage = 0
         self.effects = {}
         self.weapon_refinements = {}
@@ -653,6 +669,13 @@ class Simulator(ReactionEvents):
                 self.push(t, self.enlightenment_cast, name)
             if self.energy is not None and self.weapon.get(name) in ('Amenoma Kageuchi', 'Prototype Amber'):
                 self.push(t, self.weapon_cast_hook, name, ability)
+            if self.passive_rules:
+                if ability in ('skill', 'coda', 'windborne'):
+                    self.push(t, self.passive_event, name, 'skill_cast')
+                elif ability == 'burst':
+                    self.push(t, self.passive_event, name, 'burst_cast')
+                elif ability == 'heal':
+                    self.push(t, self.passive_heal, name)
             if self.weapon.get(name) == 'Fleuve Cendre Ferryman' and ability in ('skill', 'coda', 'windborne'):
                 self.fleuve_er_until[name] = t + 5.0
             if ability == 'heal' and 'Furina' in self.members and name not in ('Bennett', 'Furina', 'Hu Tao'):
@@ -673,6 +696,8 @@ class Simulator(ReactionEvents):
             self.furina_trigger_endless_waltz(t)
         if abs(new - old) > 1e-9:
             self.tl.hp_changes.setdefault(target, []).append(t)
+            if new < old:
+                self.tl.hp_losses.setdefault(target, []).append(t)
             if 'Furina' in self.members:
                 self.furina_on_hp_change(new - old, t)
 
@@ -1238,6 +1263,8 @@ class Simulator(ReactionEvents):
                 element = PYRO
                 apply_tag = apply_tag or f'{name}_bennett_infusion'
         self._cur = (name, label, kind)
+        aura_left = self.aura.gauge - self.aura.rate * (t - self.aura.t)
+        prior = self.aura.element if self.aura.element and aura_left > 0. else None
         state = self._snapshot_state(t, element)
         states = self._hit_states(t, name, label, kind, element, (mv_atk, mv_em, mult), state)
         self._cur = None
@@ -1268,6 +1295,7 @@ class Simulator(ReactionEvents):
             label=f"{name}: {label}", mv_atk=mv_atk, mv_em=mv_em, mult=mult, toast=0.0,
             reaction=float(swirl_damage),
             active_owner=self.owner_id.get(state[0], -1),
+            aura=AURA_CODE[prior],
             **snap,
         )
         row['val_ratio'] = self.val_directive(t, name, label, kind, element)
@@ -1341,7 +1369,96 @@ class Simulator(ReactionEvents):
             bonus += self.xiao_offfield_er(name, t)
         if t < self.fleuve_er_until.get(name, -float('inf')):
             bonus += 0.32
+        for value, count, until in self.passive_er.get(name, {}).values():
+            if t <= until:
+                bonus += value * count
         return bonus
+
+    def _simulated_passives(self, scenario):
+        """Rules from gdu.passives that change Energy or ER, as (rule, refinement, tag) per character."""
+        if self.energy is None:
+            return {}
+        from . import passives
+        from .weapons import refinement_in
+
+        out = {}
+        for n in self.names:
+            weapon = self.weapon.get(n)
+            rows = []
+            if weapon:
+                r = refinement_in(weapon, scenario)
+                rows += [(rule, r, f'{weapon} {k}') for k, rule in enumerate(passives.simulated(passives.weapon_rules(weapon)))]
+            aset = self.artifact_profile.get(n)
+            if aset in PASSIVE_SETS:
+                rows += [(rule, 1, f'{aset} {k}') for k, rule in enumerate(passives.simulated(passives.set_rules(aset)))]
+            if rows:
+                out[n] = rows
+        return out
+
+    def passive_heal(self, healer):
+        """Tell healing passives who healed and who was healed."""
+        from .passives import healing_reach
+
+        healed = {healer}
+        reach = healing_reach(healer)
+        if reach == 'party':
+            healed.update(self.names)
+        elif reach == 'active':
+            healed.add(self.active_char(self.now))
+        for n in self.passive_rules:
+            if n == healer:
+                self.passive_event(n, 'heals')
+            if n in healed:
+                self.passive_event(n, 'healed')
+            if n in healed or n == healer:
+                self.passive_symbols[n].append(self.now)
+
+    def passive_event(self, name, trigger):
+        """Pay out one character's Energy and ER passives for this trigger."""
+        from .passives import at_refinement
+
+        t = self.now
+        self.passive_last[name, trigger] = t
+        for rule, r, tag in self.passive_rules.get(name, ()):
+            triggers = rule['on'] if isinstance(rule['on'], list) else [rule['on']]
+            if trigger not in triggers:
+                continue
+            icd = at_refinement(rule.get('icd', 0.), r)
+            if t - self.proc_last.get((name, tag), -1e9) < icd - 1e-9:
+                continue
+            if 'within' in rule and t - self.passive_last.get((name, rule['within']['on']), -1e9) > rule['within']['duration']:
+                continue
+            if rule.get('stat') == 'er':
+                _, count, until = self.passive_er.setdefault(name, {}).get(tag, (0., 0, -1e9))
+                count = min(rule.get('stacks', 1), count + 1 if t <= until else 1)
+                self.passive_er[name][tag] = (at_refinement(rule['value'], r), count, t + rule['duration'])
+                self.proc_last[(name, tag)] = t
+                continue
+            amount = at_refinement(rule['energy'], r)
+            if rule.get('special') == 'symbols':
+                held = min(3, sum(t - x <= 30. for x in self.passive_symbols[name]))
+                if not held:
+                    continue
+                self.passive_symbols[name] = []
+                amount *= held
+            if rule.get('needs') and self.energy[name] < rule['needs']:
+                continue
+            self.proc_last[(name, tag)] = t
+            if 'log' in rule:
+                self.tl.resource_events.append(dict(t=t, character=name, resource=rule['log'], value=1))
+            if rule.get('cost'):
+                self.add_flat(t, name, -min(rule['cost'], self.energy[name]), tag)
+            targets = self.names if rule.get('to') in ('others', 'bow_catalyst') else [name]
+            for target in targets:
+                if rule.get('to') == 'others' and target == name:
+                    continue
+                if rule.get('to') == 'bow_catalyst' and character(target)['weapon_type'] not in ('bow', 'catalyst'):
+                    continue
+                for delay in rule.get('delays', [0.]):
+                    if delay:
+                        self.push(t + delay, self.add_flat, t + delay, target, amount, tag)
+                    elif amount:
+                        self.add_flat(t, target, amount, tag)
 
     def gain_energy(self, name: str, base: float, source: str, is_particle: bool):
         """Add energy, capped at the Burst cost. Flat energy ignores Energy Recharge."""
@@ -1366,6 +1483,8 @@ class Simulator(ReactionEvents):
             value = 2. if element == NEUTRAL else general["particle_energy"]["same"] if ELEMENT[n] == element else general["particle_energy"]["other"]
             factor = 1.0 if n == holder else general["off_field_particle_multiplier_4p"]
             self.gain_energy(n, count * value * factor, source, True)
+        for n in self.passive_rules:
+            self.passive_event(n, 'particle_gain')
 
     def proc_ready(self, name, tag, icd, t):
         if t - self.proc_last.get((name, tag), -1e9) >= icd:
@@ -1452,6 +1571,16 @@ class Simulator(ReactionEvents):
         """At R5, Favonius generates three neutral particles on an on-field CRIT hit, with a six-second cooldown."""
         if self.energy is None:
             return
+        if name in self.passive_rules:
+            if group == 'skill':
+                self.passive_event(name, 'skill_hit')
+            elif group == 'na' and hit is not None:
+                self.passive_event(name, ATTACK_HIT.get(hit.get('attack_type', 0.), 'normal_hit'))
+            reactions = self.tl.scroll_reactions
+            if reactions and reactions[-1][:2] == (t, name):
+                pair = set(reactions[-1][2:4])
+                if 'geo' in pair or pair == {'electro', 'hydro'}:
+                    self.passive_event(name, 'charged_or_crystallize')
         weapon = self.weapon.get(name)
         if not weapon:
             return

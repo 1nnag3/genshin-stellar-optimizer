@@ -136,7 +136,7 @@ class PyroLiyueActions:
         self.ht_hp = min(1.0, hp)
         if before == self.ht_hp:
             return
-        self.hp_change(name, t)
+        self.hp_change(name, t, loss=self.ht_hp < before)
         if 'Furina' in self.members:
             self.furina_on_hp_change(self.ht_hp - before, t)
         if before <= p['rouge_low_hp_threshold'] < self.ht_hp:

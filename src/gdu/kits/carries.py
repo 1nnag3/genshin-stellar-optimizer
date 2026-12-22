@@ -11,6 +11,7 @@ from ..data import frame
 class CarryActions:
     def init_carries(self):
         self.tl.hp_changes = {}
+        self.tl.hp_losses = {}
         self._cur = None
         self._hx = None
         # Wriothesley
@@ -68,8 +69,10 @@ class CarryActions:
         finally:
             self._hx = None
 
-    def hp_change(self, name, t):
+    def hp_change(self, name, t, loss=True):
         self.tl.hp_changes.setdefault(name, []).append(t)
+        if loss:
+            self.tl.hp_losses.setdefault(name, []).append(t)
 
     def carry_buffs(self, name, t, element, on_field, ssc):
         """Additive snapshot terms from these carries' states, for whoever is hit-owner or buff holder at t."""
@@ -114,7 +117,7 @@ class CarryActions:
     def wr_change_hp(self, t, delta):
         before = self.wr_hp
         self.wr_hp = min(1.0, self.wr_hp + delta)
-        self.hp_change('Wriothesley', t)
+        self.hp_change('Wriothesley', t, loss=delta < 0.)
         if not self.wr_cash or t - self.wr_cash[-1] >= .3 - 1e-9:
             self.wr_cash.append(t)
         if t <= self.wr_cp_until:
