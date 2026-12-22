@@ -12,10 +12,11 @@ from .characters import Allocation
 from .constants import *
 from .data import character
 from .evaluate import Gear, TeamEval, base_stats, optimize_char_rolls, optimize_rolls
-from .artifacts import budget, four_star_scales, roll_value
+from .artifacts import CRIT_SETS, budget, four_star_scales, roll_value
 from .weapons import weapons_for, account_weapons, signature_of
 from .energy import burst_income, burst_summary
 from .owned import search_cache
+from .replay import FightMemory, with_er
 
 
 @dataclass
@@ -115,14 +116,57 @@ def _timeline(cons, pkey, scenario, profile):
     if key in team:
         team.move_to_end(key)
         return team[key]
-    tl = team[key] = simulate([Member(n, c, s) for n, c, s in cons], plan_from_key(pkey), scenario, dict(profile))
+    tl = _same_fight(team, key)
+    if tl is None:
+        talents_key = tuple(levels for _, levels in account_key)
+        memory = _memory((tkey, pkey, scenario, talents_key))
+        tl = simulate([Member(n, c, s) for n, c, s in cons], plan_from_key(pkey), scenario, dict(profile), memory)
+    team[key] = tl
     if len(team) > TEAM_CACHE:
         team.popitem(last=False)
     return tl
 
 
+# Fights that may differ only in ER are redone from their Energy record (gdu.replay). The newest few are tried.
+ER_REPLAYS = 6
+_MEMORIES = OrderedDict()
+
+
+def _same_fight(team, key):
+    """A cached fight redone with this ER, when nothing but ER changed and every Burst keeps its outcome."""
+    pkey, scenario, profile, account_key = key
+    er = {name: values[0] for name, values in profile}
+    rest = tuple(values[1:] for _, values in profile)
+    tried = 0
+    for (pkey2, scenario2, profile2, account2), tl in reversed(team.items()):
+        if pkey2 != pkey or account2 != account_key or scenario2 != scenario:
+            continue
+        if tuple(values[1:] for _, values in profile2) != rest:
+            continue
+        replayed = with_er(tl, er)
+        if replayed is not None:
+            return replayed
+        tried += 1
+        if tried == ER_REPLAYS:
+            break
+    return None
+
+
+def _memory(key):
+    """The hit memory for one team, plan and scenario. Two are kept, for paired moves."""
+    memory = _MEMORIES.get(key)
+    if memory is None:
+        memory = _MEMORIES[key] = FightMemory()
+        while len(_MEMORIES) > 2:
+            _MEMORIES.popitem(last=False)
+    else:
+        _MEMORIES.move_to_end(key)
+    return memory
+
+
 def _timeline_clear():
     _TEAMS.clear()
+    _MEMORIES.clear()
 _timeline.cache_clear = _timeline_clear
 
 
@@ -174,7 +218,8 @@ class FightContext:
             b = base_stats(name, g, self.holder, self.roll_budget)
             weapon = g.weapon if g.weapon in ENERGY_WEAPONS else None
             cr = round(b['cr'], 6) if weapon and weapon.startswith('Favonius') else 0.
-            aset = g.artifact_set if (cr or g.artifact_set == 'Scroll') else ''
+            matters = (cr and g.artifact_set in CRIT_SETS) or g.artifact_set == 'Scroll'
+            aset = g.artifact_set if matters else ''
             if 'Scroll' in g.mixed_pairs:
                 aset = 'Scroll'  # Only the 2pc refund affects the event queue.
             values = (round(b['er'], 6), weapon, cr, aset)
@@ -246,6 +291,9 @@ C1_BEAM_PLANS = (list(LOCKED_C1_BEAMS),) if LOCKED_C1_BEAMS else C1_FREE_BEAM_PL
 SINGLE_COPY_WEAPONS = {'Exaiphanes Blade'}
 # Weapons per member and sweep that get a full artifact rebuild, besides the held one and Favonius.
 WEAPON_REBUILDS = 3
+# Weapons and sets per member that survive a quick look without refitted rolls. Measured 2026-12-22 on 32 characters in eight
+# teams: the best refitted weapon was always in the quick top three, and the refitted top three were always in the quick top eight.
+QUICK_KEEP = 8
 # How far behind the best build an alternative start may be after one sweep and still be searched further.
 ALT_START_MARGIN = .03
 
@@ -787,11 +835,38 @@ def _weapon_trial(ctx, gear, i, weapon, fields, *, deep=False):
     return score, best
 
 
+def _quick_scores(ctx, gear, i, field, options):
+    """Score each option on the current artifacts and rolls, with either CRIT circlet."""
+    out = {}
+    for option in options:
+        out[option] = (-1., 0.)
+        for circlet in dict.fromkeys((gear[i].circlet, 'cr', 'cd')):
+            trial = list(gear)
+            trial[i] = replace(gear[i], **{field: option, 'circlet': circlet})
+            if ctx.scenario.require_bursts and ctx.profile_key(trial) != ctx.profile_key(gear):
+                trial = _rebalance(ctx, trial)
+            out[option] = max(out[option], _score_build(ctx, trial))
+    return out
+
+
+def _set_shortlist(ctx, gear, i, fields, ranking):
+    """The slot options with only the sets worth trying: the best quick scores, team-buff sets and the current one."""
+    sets = dict(fields).get('artifact_set', ())
+    if len(sets) <= QUICK_KEEP:
+        return fields
+    if ('sets', i) not in ranking:
+        scores = _quick_scores(ctx, gear, i, 'artifact_set', sets)
+        ranking['sets', i] = set(sorted(sets, key=scores.get, reverse=True)[:QUICK_KEEP])
+    keep = ranking['sets', i] | HANDOFF_SETS | {gear[i].artifact_set}
+    return [(field, [x for x in options if x in keep] if field == 'artifact_set' else options) for field, options in fields]
+
+
 def _weapon_shortlist(ctx, gear, i, legal, fields, ranking):
     """Weapons worth a full artifact rebuild for this member, best estimate first.
 
-    Screen each weapon on the current artifacts with refitted rolls and either
-    CRIT circlet, since a weapon's own CRIT stat often flips that choice. The
+    Take a quick look at every weapon, then screen the best of them on the current
+    artifacts with refitted rolls and either CRIT circlet, since a weapon's own
+    CRIT stat often flips that choice. The
     held weapon and Favonius always stay: Favonius pays for teammates, whose
     artifacts the screen leaves alone. ranking keeps the screen's order for the
     rest of this gear search, until a teammate takes or frees a weapon.
@@ -801,8 +876,10 @@ def _weapon_shortlist(ctx, gear, i, legal, fields, ranking):
     key = i, tuple(legal)
     if key not in ranking:
         circlets = [x for x in dict(fields)['circlet'] if x in ('cr', 'cd')]
-        screened = {w: _weapon_trial(ctx, gear, i, w, [('circlet', circlets)])[0] for w in legal}
-        ranking[key] = sorted(legal, key=screened.get, reverse=True)
+        quick = _quick_scores(ctx, gear, i, 'weapon', legal)
+        order = sorted(legal, key=quick.get, reverse=True)
+        screened = {w: _weapon_trial(ctx, gear, i, w, [('circlet', circlets)])[0] for w in order[:QUICK_KEEP]}
+        ranking[key] = sorted(screened, key=screened.get, reverse=True) + order[QUICK_KEEP:]
     ranked = ranking[key]
     keep = ranked[:WEAPON_REBUILDS]
     return [w for w in ranked if w in keep or w == gear[i].weapon or w.startswith('Favonius')]
@@ -895,13 +972,14 @@ def search_gear(ctx, gear, sweeps=6, rolled=False, *, fixed_weapons=None, set_op
                 raise ValueError(f'No legal weapon available for {ctx.names[i]}')
             winner = gear
             top = score if gear[i].weapon in legal else (-1., 0.)
-            for weapon in _weapon_shortlist(ctx, gear, i, legal, fields[i], ranking):
-                value, trial = _weapon_trial(ctx, gear, i, weapon, fields[i])
+            slots = _set_shortlist(ctx, gear, i, fields[i], ranking)
+            for weapon in _weapon_shortlist(ctx, gear, i, legal, slots, ranking):
+                value, trial = _weapon_trial(ctx, gear, i, weapon, slots)
                 if value > top:
                     top, winner = value, trial
             if deep:
                 # The extra roll fits rarely reorder weapons, so only the leader gets them.
-                value, trial = _weapon_trial(ctx, winner, i, winner[i].weapon, fields[i], deep=True)
+                value, trial = _weapon_trial(ctx, winner, i, winner[i].weapon, slots, deep=True)
                 if value > top:
                     top, winner = value, trial
             if winner is not gear:

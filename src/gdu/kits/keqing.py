@@ -25,7 +25,7 @@ class KeqingActions:
         t = self.keqing_start_skill(t)
         self.drive(t)
         wants_q = self.q_this_cycle(NAME, cycle)
-        can_q = self.energy is None or self.energy[NAME] >= cfg['energy_cost'] - 1e-9
+        can_q = self.can_afford(NAME)
         when = self.try_burst(NAME, t, max_wait=0.) if wants_q and can_q else None
         if when is not None:
             self.push(when, self.keqing_start_burst)

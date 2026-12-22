@@ -47,6 +47,7 @@ python -m pytest -n 8 -q                 # full suite including slow optimizatio
 | `src/gdu/weapons.py`, `artifacts.py`, `constants.py`, `data.py` | Weapon/artifact passives, refinement scaling, data loaders, and `write_json_atomic` |
 | `src/gdu/kits/` | One module per character's actions plus `registry.py` (`register_kit`, `KIT_BY_NAME`, `bind_kits`, `init_kits`, `turn_method`, `base_ranks`) |
 | `src/gdu/owned.py`, `account.py`, `equipped.py` | Account roster/weapons/refinement-aware copy counts (`import_good`, `override`, `search_cache`, `copies_from_good`), gold costs & team rules, GOOD loadout parsing |
+| `src/gdu/replay.py` | Exact shortcuts that keep gear searches fast: `with_er` redoes only the Energy when ER changes, `FightMemory` reuses hit buffs. `tests/test_replay.py` compares both with full simulations |
 | `src/gdu/translation.py`, `artifact_dp.py` | **Preferred real-artifact fitter:** freeze paid theory targets (`freeze_theory`), check stock (`ArtifactInventory`), and allocate distinct GOOD pieces across one or more simultaneous teams (`translate_artifacts`, `replay_artifacts`, `optimise_from_theory(..., fixed_weapons=...)`) |
 | `src/gdu/inventory.py`, `artifact_gap.py`, `upgrades.py` | Single-team joint real-artifact search (`optimise_joint` / `optimise`, `rotation_only`), real vs. theory-optimal artifact gap (`artifact_gap.compare`), and upgrade advisor (`project_piece`, `rank_leveling_candidates`, `rank_talent_upgrades`, `rank_elixir_crafts`, `optimal_level_policy`) |
 | `src/gdu/splits.py` | Disjoint multi-team Stygian Dire split evaluator & fitter (`TeamSpec`, `parse_team_spec`, `evaluate_split`) combining Stellar (`gdu.rotation`) and specialized (`gdu.teams`) teams with zero shared characters, pieces, or over-allocated weapons |
@@ -96,6 +97,7 @@ Without an import, Account mode falls back to Generic weapons so a fresh checkou
 - **Default plan rules (`gdu.account`):** every team has a healer or shielder; limited characters are capped at C2; simultaneous teams share no characters and no single-copy weapons (`weapon_copies_available`).
 - **Weapons:** refinement scaling uses `SCALING_KEYS` and `REFINEMENT_R1` in `weapons.py`.
 - **Calibration:** real clear time ≈ model kill time × `calibration.overhead(team_type)`, from `data/account/calibration.json` (1.0× without one). Public calibration data stays in `calibration.py`.
+- **Search speed:** a gear search first takes a quick look at every weapon and set, then fits only the best `optimizer.QUICK_KEEP`, so longer lists stay cheap. Kits must ask `self.can_afford(name)` instead of reading `self.energy`, or replayed fights can be wrong.
 - **Searches** use 8 worker processes at below-normal priority (`gdu.unified_pipeline.lower_priority`). Don't kill other Python processes on the machine.
 
 ## Code style

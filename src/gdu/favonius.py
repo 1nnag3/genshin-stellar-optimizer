@@ -4,7 +4,7 @@ Compute the probability of funding each dependent Burst, with independent hit
 rolls and a separate cooldown per weapon. No file input or output.
 """
 from collections import defaultdict
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from math import inf
 
 from .energy import burst_income
@@ -20,6 +20,9 @@ class Opportunity:
     # This also orders pickups and Burst requests with identical timestamps.
     before_event: int
     energy: dict[str, float]
+    # The same Energy before ER, and the part that comes from temporary ER. gdu.replay uses them for other ER values.
+    base: dict[str, float] = field(default_factory=dict)
+    bonus: dict[str, float] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)

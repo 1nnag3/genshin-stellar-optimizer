@@ -17,7 +17,7 @@ class BennettActions:
         cfg = self.cfg[NAME]
         tm = cfg['timings']
         want_q = self.q_this_cycle(NAME, cycle)
-        can_q_now = want_q and (self.energy is None or self.energy[NAME] >= cfg['energy_cost'] - 1e-9)
+        can_q_now = want_q and self.can_afford(NAME)
         if can_q_now:
             when = self.try_burst(NAME, t)
             if when is not None:

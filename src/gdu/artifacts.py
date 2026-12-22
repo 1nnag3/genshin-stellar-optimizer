@@ -92,9 +92,13 @@ def _set_window(tl, name, key, p4, a):
     return window_mask(t, starts, duration)
 
 
+# Sets with conditional CRIT Rate, which changes how often Favonius procs.
+CRIT_SETS = ('DDS', 'Starspark', 'SP', 'RW', 'MH', 'BS', 'OC')
+
+
 def set_crit_bonus(tl: Timeline, name: str, key: str, *, hit=None, normals=()):
     """Apply the same set conditions to a live Favonius hit and to damage after the fight."""
-    if key not in ('DDS', 'Starspark', 'SP', 'RW', 'MH', 'BS', 'OC'):
+    if key not in CRIT_SETS:
         return 0.
     p4 = _artifacts()['sets'][key]['piece4']
     a = tl.arrays if hit is None else hit

@@ -252,7 +252,7 @@ class ReactionEvents:
         if t >= self.tl.fight:
             return
         state = self._snapshot_state(t, element)
-        participants = [self.snapshot(n, t, element, state, record_sources=n == owner) for n in self.names]
+        participants = self._hit_states(t, owner, REACTION_LABELS[kind], kind, element, (mult, tuple(contributors)), state)
         for i, n in enumerate(self.names):
             participants[i]['quill'] = self.consume_quill(n, t, kind, element) if n in contributors else 0.
         owner_idx = self.owner_id[owner]

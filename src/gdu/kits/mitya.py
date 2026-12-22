@@ -30,7 +30,7 @@ class MityaActions:
         def can_burst(cur_t):
             if self.cooldown_ready.get((n, "burst"), -1e9) > cur_t or cur_t >= self.tl.fight:
                 return False
-            return self.energy is None or self.energy[n] >= cfg["energy_cost"] - 1e-9
+            return self.can_afford(n)
 
         def cast_hold(cur_t):
             cur_t = spend_for(c1_b, cur_t)

@@ -31,7 +31,7 @@ class EnergyLedger:
         before = self.state[name]
         incoming = amount * (self.er[name] + er_bonus if particle else 1.)
         self.state[name] = min(self.capacity[name], before + incoming)
-        event = dict(t=t, character=name, event='particle' if particle else 'refund', source=source,
+        event = dict(t=t, character=name, event='particle' if particle else 'refund', source=source, base=amount,
                      before=before, amount=incoming, after=self.state[name], wasted=before + incoming - self.state[name])
         if particle and er_bonus:
             event['er_bonus_energy'] = amount * er_bonus

@@ -43,7 +43,7 @@ class XiaoActions:
         if not wants_q:
             return t
         self.drive(t)
-        if self.energy is not None and self.energy[n] < cfg['energy_cost']:
+        if not self.can_afford(n, slack=0.):
             # Wait for the prefunnel particles to arrive (up to ~1.1s for a single Skill) before Bursting.
             wait_to = t + timing['energy_wait_s'] * self.ts
             if first_e_t is not None:

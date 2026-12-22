@@ -22,6 +22,7 @@ from .data import character, enlightenment, enlightenment_alignments, frame, fra
 from .reactions import Aura, ICD, Polestar, StellarVortex, ReactionEvents
 from .energy import EnergyLedger
 from .favonius import Opportunity
+from .replay import FightMemory
 from .constants import *
 from .kits import base_ranks, bind_kits, init_kits, turn_method
 
@@ -258,13 +259,29 @@ class Timeline:
         self.actions = []
         self.freeze_times: List[float] = []
         self.other_triggers: Dict[str, List[float]] = {}
+        # What gdu.replay needs to redo the Energy with other ER values.
+        self.energy_capacity: Dict[str, float] = {}
+        self.energy_checks: List[Tuple[int, str, float, bool]] = []
+        self.er_replayable = False
         # Each character's Swirl triggers, ordinary and Stellar (Sunny Morning Sleep-In counts both).
         self.swirl_triggers: Dict[str, List[float]] = {}
         self.scroll_reactions: List[Tuple[float, str, str, str, bool]] = []
         self.nightsoul_windows: Dict[str, List[Tuple[float, float]]] = {}
         self.nightsoul_consume: Dict[str, List[float]] = {}
 
-    def finalize(self):
+    def finalize(self, memory=None, key=None):
+        """Turn the recorded rows into arrays, or share the arrays of an identical fight held in memory."""
+        self.window = (0.0, self.fight)
+        if memory is not None and key in memory.tables:
+            self.arrays, self.labels, self.contributors = memory.tables[key]
+            self.rows = []
+            return
+        self._build_table()
+        self.rows = []
+        if memory is not None:
+            memory.remember_table(key, (self.arrays, self.labels, self.contributors))
+
+    def _build_table(self):
         keys = {
             "t", "owner", "kind", "element", "group", "mv_atk", "mv_em", "mult", "toast", "onfield",
             "in_field", "react", "polestar", "stellar", "atk", "dan_ratio", "dan_cap", "em", "cr", "cd", "stellar_cd",
@@ -341,9 +358,7 @@ class Timeline:
         for j, key in enumerate(pkeys):
             self.arrays['p_' + key] = np.ascontiguousarray(table[:, :, j].T)
         # Damage counts from the first hit until the fight window ends.
-        self.window = (0.0, self.fight)
         self.arrays["steady"] = (self.arrays["t"] < self.fight).astype(float)
-        self.rows = []
 
     @property
     def duration(self) -> float:
@@ -371,6 +386,7 @@ class Simulator(ReactionEvents):
         plan: Plan,
         scenario: Scenario = BASELINE,
         energy_profile: Optional[Dict[str, tuple]] = None,
+        memory: Optional[FightMemory] = None,
     ):
         """Profiles contain ER and weapon, optionally Favonius CR, set and C6 Mizuki's EM.
 
@@ -401,10 +417,17 @@ class Simulator(ReactionEvents):
             self.ledger.state.update(self.ledger.capacity)
         if self.ledger:
             self.energy = self.ledger.state
+        # Seeded Favonius rolls share a random stream with kits, so those fights are always simulated in full.
+        self.memory = memory if scenario.fav_mode == 'credit' else None
+        self.history = 0
+        self.history_casts = 0
         self.rng = {n: np.random.default_rng(scenario.seed + sum((i + 1) * ord(x) for i, x in enumerate(n))) for n in self.names}
         self.fav_credit = {n: 0. for n in self.names}
         self.fav_starspark_normals = {}
         self.weapon_stacks = {n: [] for n in self.names}
+        if self.ledger:
+            self.tl.energy_capacity = dict(self.ledger.capacity)
+            self.tl.er_replayable = True
         self.chrysalis_stage = 0
         self.effects = {}
         self.weapon_refinements = {}
@@ -1155,6 +1178,40 @@ class Simulator(ReactionEvents):
             s['miz_dd'] = miz_dd
         return s
 
+    def can_afford(self, name, slack=1e-9):
+        """Whether the character has the Energy for their Burst now. Kits must ask here, so that gdu.replay sees the answer."""
+        if self.energy is None:
+            return True
+        needed = self.cfg[name]['energy_cost'] - slack
+        passed = self.energy[name] >= needed
+        self.tl.energy_checks.append((len(self.ledger.events), name, needed, passed))
+        return passed
+
+    def _hit_states(self, t, name, label, kind, element, multipliers, state):
+        """Everyone's buffs for this hit, from memory if the fight so far has been seen before.
+
+        Buffs depend only on earlier casts, hits and time on field. Gear matters solely by changing those, except for the
+        temporary ER from weapons, which is read again each time.
+        """
+        if self.memory is not None:
+            casts = tuple(self.tl.casts[self.history_casts:])
+            self.history_casts += len(casts)
+            turn = None
+            if self.onfield_segments:
+                a, b, who = self.onfield_segments[-1]
+                turn = len(self.onfield_segments), a, min(b, t), who
+            self.history = hash((self.history, t, name, label, kind, element, multipliers, casts, turn))
+            states = self.memory.recall(self.history)
+            if states is not None:
+                for n, s in zip(self.names, states):
+                    if 'er_bonus' in s:
+                        s['er_bonus'] = self.er_bonus(n, t)
+                return states
+        states = [self.snapshot(n, t, element, state, record_sources=n == name) for n in self.names]
+        if self.memory is not None:
+            self.memory.remember(self.history, states)
+        return states
+
     # === Hit Recording ========================================================
     def add_hit(self, t, name, label, kind, element, group, mv_atk=0.0, mv_em=0.0, mult=1.0, extra=None, apply_tag=None):
         """Record one damage instance and process its element application.
@@ -1182,7 +1239,7 @@ class Simulator(ReactionEvents):
                 apply_tag = apply_tag or f'{name}_bennett_infusion'
         self._cur = (name, label, kind)
         state = self._snapshot_state(t, element)
-        states = [self.snapshot(n, t, element, state, record_sources=n == name) for n in self.names]
+        states = self._hit_states(t, name, label, kind, element, (mv_atk, mv_em, mult), state)
         self._cur = None
         owner_idx = self.owner_id[name]
         if name == 'Ganyu' and getattr(self, '_ganyu_burst_snap_override', None) is not None:
@@ -1335,9 +1392,11 @@ class Simulator(ReactionEvents):
         off = mechanics()['general']['off_field_particle_multiplier_4p']
         # The same three neutral particles and recipient multipliers as receive_particle.
         base = 3. * 2. * self.sc.particle_factor
-        amounts = {n: base * (1. if active == n else off) * (self.er[n] + self.er_bonus(n, self.now))
-                   for n in self.names}
-        self.tl.favonius_hits.append(Opportunity(name, t, chance, cooldown, len(self.ledger.events), amounts))
+        shares = {n: base * (1. if active == n else off) for n in self.names}
+        extra = {n: self.er_bonus(n, self.now) for n in self.names}
+        amounts = {n: share * (self.er[n] + extra[n]) for n, share in shares.items()}
+        bonus = {n: share * extra[n] for n, share in shares.items()}
+        self.tl.favonius_hits.append(Opportunity(name, t, chance, cooldown, len(self.ledger.events), amounts, shares, bonus))
 
     def _favonius_hit(self, t, name, hit):
         """Use the hit's own buff snapshot for both live particles and reliability."""
@@ -1467,7 +1526,7 @@ class Simulator(ReactionEvents):
         # Energy is checked before any waiting. A character without the energy moves on at once,
         # and the rotation never has to step back to a time already simulated.
         self.drive(t)
-        if ready > t and self.energy is not None and self.energy[name] + 1e-8 < self.cfg[name]['energy_cost']:
+        if ready > t and not self.can_afford(name, slack=1e-8):
             self.ledger.spend(t, name)
             self.tl.burst_missed.append((t, name))
             return None
@@ -1718,7 +1777,9 @@ class Simulator(ReactionEvents):
         self.tl.when_available = {n for n, v in self.plan.q_every.items() if v == WHEN_AVAILABLE}
         self.tl.er_profile = dict(self.er)   # each character's ER in this fight (gdu.evaluate.TeamEval.counted_misses)
         self.tl.end_energy = dict(self.energy or {})
-        self.tl.finalize()
+        # The same history and closing casts always give the same hit table.
+        closing = tuple(self.tl.casts[self.history_casts:])
+        self.tl.finalize(self.memory, (self.history, closing, len(self.tl.rows)))
         return self.tl
 
     def drive(self, until):
@@ -1841,6 +1902,7 @@ def standard_plan(members: Sequence[Member]) -> Plan:
     return burst_when_ready(plan)
 
 
-def simulate(members: Sequence[Member], plan: Optional[Plan] = None, scenario: Scenario = BASELINE, energy_profile: Optional[Dict] = None) -> Timeline:
+def simulate(members: Sequence[Member], plan: Optional[Plan] = None, scenario: Scenario = BASELINE, energy_profile: Optional[Dict] = None,
+             memory: Optional[FightMemory] = None) -> Timeline:
     plan = plan or default_plan(members)
-    return Simulator(members, plan, scenario, energy_profile).run()
+    return Simulator(members, plan, scenario, energy_profile, memory).run()
