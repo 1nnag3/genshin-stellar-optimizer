@@ -1,0 +1,722 @@
+{
+ "_policy": "Four-star weapons whose passives are rules read by gdu.passives. Lists of five are R1 to R5. gdu.data.weapons() adds these to the alternatives in weapons.json. The excluded passives are explained in not_modelled.",
+ "alternatives": [
+  {
+   "name": "Royal Longsword", "type": "sword", "star": 4, "base": 510, "sub": ["atk_pct", 0.413], "class": "starglitter_shop",
+   "rules": [
+    {"special": "royal", "value": [0.08, 0.1, 0.12, 0.14, 0.16]}
+   ],
+   "source": "Gachabase weapon page (ID 11404), retrieved 2026-12-21. How it is obtained: meropide.cn, 2026-12-21.", "confidence": "verified_live"
+  },
+  {
+   "name": "Prototype Rancour", "type": "sword", "star": 4, "base": 565, "sub": ["phys", 0.345], "class": "craftable",
+   "rules": [
+    {"stat": "atk", "value": [0.04, 0.05, 0.06, 0.07, 0.08], "on": ["normal_hit", "charged_hit"], "duration": 6, "stacks": 4, "icd": 0.3}
+   ],
+   "not_modelled": "The DEF bonus is left out because no kit here scales with DEF.",
+   "source": "Gachabase weapon page (ID 11406), retrieved 2026-12-21. How it is obtained: meropide.cn, 2026-12-21.", "confidence": "verified_live"
+  },
+  {
+   "name": "Iron Sting", "type": "sword", "star": 4, "base": 510, "sub": ["em", 165], "class": "craftable",
+   "rules": [
+    {"stat": "talent", "value": [0.06, 0.075, 0.09, 0.105, 0.12], "on": "elemental_hit", "duration": 6, "stacks": 2, "icd": 1}
+   ],
+   "source": "Gachabase weapon page (ID 11407), retrieved 2026-12-21. How it is obtained: meropide.cn, 2026-12-21.", "confidence": "verified_live"
+  },
+  {
+   "name": "The Black Sword", "type": "sword", "star": 4, "base": 510, "sub": ["cr", 0.276], "class": "battle_pass",
+   "rules": [
+    {"stat": "talent", "value": [0.2, 0.25, 0.3, 0.35, 0.4], "hits": ["normal", "charged"]}
+   ],
+   "source": "Gachabase weapon page (ID 11409), retrieved 2026-12-21. How it is obtained: meropide.cn, 2026-12-21.", "confidence": "verified_live"
+  },
+  {
+   "name": "The Alley Flash", "type": "sword", "star": 4, "base": 620, "sub": ["em", 55], "class": "weapon_banner_4star", "refinement": 1,
+   "rules": [
+    {"stat": "talent", "value": [0.12, 0.15, 0.18, 0.21, 0.24]}
+   ],
+   "not_modelled": "Assumes the wielder is not hit. Taking damage turns the bonus off for 5 s.",
+   "source": "Gachabase weapon page (ID 11410), retrieved 2026-12-21. How it is obtained: meropide.cn, 2026-12-21.", "confidence": "verified_live"
+  },
+  {
+   "name": "Sword of Descension", "type": "sword", "star": 4, "base": 440, "sub": ["atk_pct", 0.352], "class": "platform_exclusive",
+   "rules": [],
+   "not_modelled": "Works only on PlayStation.",
+   "source": "Gachabase weapon page (ID 11412), retrieved 2026-12-21. How it is obtained: meropide.cn, 2026-12-21.", "confidence": "verified_live"
+  },
+  {
+   "name": "Festering Desire", "type": "sword", "star": 4, "base": 510, "sub": ["er", 0.459], "class": "past_event_4star",
+   "rules": [
+    {"stat": "talent", "value": [0.16, 0.2, 0.24, 0.28, 0.32], "hits": ["skill"]},
+    {"stat": "cr", "value": [0.06, 0.075, 0.09, 0.105, 0.12], "hits": ["skill"]}
+   ],
+   "source": "Gachabase weapon page (ID 11413), retrieved 2026-12-21. How it is obtained: meropide.cn, 2026-12-21.", "confidence": "verified_live"
+  },
+  {
+   "name": "Cinnabar Spindle", "type": "sword", "star": 4, "base": 454, "sub": ["def_pct", 0.69], "class": "past_event_4star",
+   "rules": [
+    {"stat": "add_def", "value": [0.4, 0.5, 0.6, 0.7, 0.8], "hits": ["skill"], "every": 1.5}
+   ],
+   "source": "Gachabase weapon page (ID 11415), retrieved 2026-12-21. How it is obtained: meropide.cn, 2026-12-21.", "confidence": "verified_live"
+  },
+  {
+   "name": "Kagotsurube Isshin", "type": "sword", "star": 4, "base": 510, "sub": ["atk_pct", 0.413], "class": "story_reward", "refinement": 1,
+   "rules": [
+    {"proc": 1.8, "on": ["normal_hit", "charged_hit", "plunge_hit"], "icd": 8},
+    {"stat": "atk", "value": 0.15, "on": ["normal_hit", "charged_hit", "plunge_hit"], "duration": 8, "icd": 8}
+   ],
+   "source": "Gachabase weapon page (ID 11416), retrieved 2026-12-21. How it is obtained: meropide.cn, 2026-12-21.", "confidence": "verified_live"
+  },
+  {
+   "name": "Xiphos' Moonlight", "type": "sword", "star": 4, "base": 510, "sub": ["em", 165], "class": "weapon_banner_4star", "refinement": 1,
+   "rules": [
+    {"special": "em_to_er", "value": [0.00036, 0.00045, 0.00054, 0.00063, 0.00072]}
+   ],
+   "not_modelled": "The 30% share of the ER bonus for the party is left out.",
+   "source": "Gachabase weapon page (ID 11418), retrieved 2026-12-21. How it is obtained: meropide.cn, 2026-12-21.", "confidence": "verified_live"
+  },
+  {
+   "name": "Toukabou Shigure", "type": "sword", "star": 4, "base": 510, "sub": ["em", 165], "class": "past_event_4star",
+   "rules": [
+    {"stat": "talent", "value": [0.16, 0.2, 0.24, 0.28, 0.32], "on": "hit", "duration": 10, "icd": 15}
+   ],
+   "source": "Gachabase weapon page (ID 11422), retrieved 2026-12-21. How it is obtained: meropide.cn, 2026-12-21.", "confidence": "verified_live"
+  },
+  {
+   "name": "Wolf-Fang", "type": "sword", "star": 4, "base": 510, "sub": ["cr", 0.276], "class": "battle_pass",
+   "rules": [
+    {"stat": "talent", "value": [0.16, 0.2, 0.24, 0.28, 0.32], "hits": ["skill", "burst"]},
+    {"stat": "cr", "value": [0.02, 0.025, 0.03, 0.035, 0.04], "hits": ["skill"], "on": "skill_hit", "duration": 10, "stacks": 4, "icd": 0.1},
+    {"stat": "cr", "value": [0.02, 0.025, 0.03, 0.035, 0.04], "hits": ["burst"], "on": "burst_hit", "duration": 10, "stacks": 4, "icd": 0.1}
+   ],
+   "source": "Gachabase weapon page (ID 11424), retrieved 2026-12-21. How it is obtained: meropide.cn, 2026-12-21.", "confidence": "verified_live"
+  },
+  {
+   "name": "The Dockhand's Assistant", "type": "sword", "star": 4, "base": 510, "sub": ["hp_pct", 0.413], "class": "weapon_banner_4star", "refinement": 1,
+   "rules": [
+    {"special": "symbols", "em": [40, 50.0, 60.0, 70.0, 80]},
+    {"special": "symbols", "on": ["skill_cast", "burst_cast"], "energy": [2, 2.5, 3.0, 3.5, 4], "icd": 15, "delays": [2]}
+   ],
+   "source": "Gachabase weapon page (ID 11427), retrieved 2026-12-21. How it is obtained: meropide.cn, 2026-12-21.", "confidence": "verified_live"
+  },
+  {
+   "name": "Sword of Narzissenkreuz", "type": "sword", "star": 4, "base": 510, "sub": ["atk_pct", 0.413], "class": "story_reward",
+   "rules": [
+    {"proc": [1.6, 2.0, 2.4, 2.8, 3.2], "on": ["normal_hit", "charged_hit", "plunge_hit"], "icd": 12}
+   ],
+   "not_modelled": "Characters with an Arkhe (Furina, Neuvillette) do not trigger it.",
+   "source": "Gachabase weapon page (ID 11428), retrieved 2026-12-21. How it is obtained: meropide.cn, 2026-12-21.", "confidence": "verified_live"
+  },
+  {
+   "name": "Sturdy Bone", "type": "sword", "star": 4, "base": 565, "sub": ["atk_pct", 0.276], "class": "weapon_banner_4star", "refinement": 1,
+   "rules": [],
+   "not_modelled": "The bonus needs a sprint, which the rotations do not use.",
+   "source": "Gachabase weapon page (ID 11430), retrieved 2026-12-21. How it is obtained: meropide.cn, 2026-12-21.", "confidence": "verified_live"
+  },
+  {
+   "name": "Flute of Ezpitzal", "type": "sword", "star": 4, "base": 454, "sub": ["def_pct", 0.69], "class": "craftable",
+   "rules": [],
+   "not_modelled": "The DEF bonus is left out because no kit here scales with DEF.",
+   "source": "Gachabase weapon page (ID 11431), retrieved 2026-12-21. How it is obtained: meropide.cn, 2026-12-21.", "confidence": "verified_live"
+  },
+  {
+   "name": "Calamity of Eshu", "type": "sword", "star": 4, "base": 565, "sub": ["atk_pct", 0.276], "class": "past_event_4star",
+   "rules": [
+    {"stat": "talent", "value": [0.2, 0.25, 0.3, 0.35, 0.4], "hits": ["normal", "charged"], "when": "shielded"},
+    {"stat": "cr", "value": [0.08, 0.1, 0.12, 0.14, 0.16], "hits": ["normal", "charged"], "when": "shielded"}
+   ],
+   "source": "Gachabase weapon page (ID 11432), retrieved 2026-12-21. How it is obtained: meropide.cn, 2026-12-21.", "confidence": "verified_live"
+  },
+  {
+   "name": "Serenity's Call", "type": "sword", "star": 4, "base": 454, "sub": ["er", 0.613], "class": "craftable",
+   "rules": [
+    {"stat": "hp_pct", "value": [0.16, 0.2, 0.24, 0.28, 0.32], "on": "reaction", "duration": 12},
+    {"stat": "hp_pct", "value": [0.16, 0.2, 0.24, 0.28, 0.32], "on": "reaction", "duration": 12, "when": "ascendant"}
+   ],
+   "source": "Gachabase weapon page (ID 11433), retrieved 2026-12-21. How it is obtained: meropide.cn, 2026-12-21.", "confidence": "verified_live"
+  },
+  {
+   "name": "Moonweaver's Dawn", "type": "sword", "star": 4, "base": 565, "sub": ["atk_pct", 0.276], "class": "weapon_banner_4star", "refinement": 1,
+   "rules": [
+    {"stat": "talent", "value": [0.2, 0.25, 0.3, 0.35, 0.4], "hits": ["burst"]},
+    {"stat": "talent", "value": [0.16, 0.2, 0.24, 0.28, 0.32], "hits": ["burst"], "count": "energy_up_to_60"},
+    {"stat": "talent", "value": [0.28, 0.35, 0.42, 0.49, 0.56], "hits": ["burst"], "count": "energy_up_to_40"}
+   ],
+   "source": "Gachabase weapon page (ID 11434), retrieved 2026-12-21. How it is obtained: meropide.cn, 2026-12-21.", "confidence": "verified_live"
+  },
+  {
+   "name": "The Bell", "type": "claymore", "star": 4, "base": 510, "sub": ["hp_pct", 0.413], "class": "standard",
+   "rules": [
+    {"stat": "talent", "value": [0.12, 0.15, 0.18, 0.21, 0.24], "when": "shielded"}
+   ],
+   "not_modelled": "Its own shield needs damage taken, so only shields from the team count.",
+   "source": "Gachabase weapon page (ID 12402), retrieved 2026-12-21. How it is obtained: meropide.cn, 2026-12-21.", "confidence": "verified_live"
+  },
+  {
+   "name": "Royal Greatsword", "type": "claymore", "star": 4, "base": 565, "sub": ["atk_pct", 0.276], "class": "starglitter_shop",
+   "rules": [
+    {"special": "royal", "value": [0.08, 0.1, 0.12, 0.14, 0.16]}
+   ],
+   "source": "Gachabase weapon page (ID 12404), retrieved 2026-12-21. How it is obtained: meropide.cn, 2026-12-21.", "confidence": "verified_live"
+  },
+  {
+   "name": "Rainslasher", "type": "claymore", "star": 4, "base": 510, "sub": ["em", 165], "class": "standard",
+   "rules": [
+    {"stat": "talent", "value": [0.2, 0.24, 0.28, 0.32, 0.36], "aura": ["hydro", "electro"]}
+   ],
+   "source": "Gachabase weapon page (ID 12405), retrieved 2026-12-21. How it is obtained: meropide.cn, 2026-12-21.", "confidence": "verified_live"
+  },
+  {
+   "name": "Whiteblind", "type": "claymore", "star": 4, "base": 510, "sub": ["def_pct", 0.517], "class": "craftable",
+   "rules": [
+    {"stat": "atk", "value": [0.06, 0.075, 0.09, 0.105, 0.12], "on": ["normal_hit", "charged_hit"], "duration": 6, "stacks": 4, "icd": 0.5}
+   ],
+   "not_modelled": "The DEF bonus is left out because no kit here scales with DEF.",
+   "source": "Gachabase weapon page (ID 12407), retrieved 2026-12-21. How it is obtained: meropide.cn, 2026-12-21.", "confidence": "verified_live"
+  },
+  {
+   "name": "Serpent Spine", "type": "claymore", "star": 4, "base": 510, "sub": ["cr", 0.276], "class": "battle_pass",
+   "rules": [
+    {"stat": "talent", "value": [0.06, 0.07, 0.08, 0.09, 0.1], "on": "on_field_4s", "stacks": 5}
+   ],
+   "not_modelled": "Assumes the wielder is not hit. Each hit taken costs a stack.",
+   "source": "Gachabase weapon page (ID 12409), retrieved 2026-12-21. How it is obtained: meropide.cn, 2026-12-21.", "confidence": "verified_live"
+  },
+  {
+   "name": "Lithic Blade", "type": "claymore", "star": 4, "base": 510, "sub": ["atk_pct", 0.413], "class": "weapon_banner_4star", "refinement": 1,
+   "rules": [
+    {"stat": "atk", "value": [0.07, 0.08, 0.09, 0.1, 0.11], "count": "liyue", "max_count": 4},
+    {"stat": "cr", "value": [0.03, 0.04, 0.05, 0.06, 0.07], "count": "liyue", "max_count": 4}
+   ],
+   "source": "Gachabase weapon page (ID 12410), retrieved 2026-12-21. How it is obtained: meropide.cn, 2026-12-21.", "confidence": "verified_live"
+  },
+  {
+   "name": "Snow-Tombed Starsilver", "type": "claymore", "star": 4, "base": 565, "sub": ["phys", 0.345], "class": "craftable",
+   "rules": [
+    {"proc": [0.8, 0.95, 1.1, 1.25, 1.4], "cryo_proc": [2.0, 2.4, 2.8, 3.2, 3.6], "on": ["normal_hit", "charged_hit"], "icd": 10, "chance": [0.6, 0.7, 0.8, 0.9, 1.0]}
+   ],
+   "source": "Gachabase weapon page (ID 12411), retrieved 2026-12-21. How it is obtained: meropide.cn, 2026-12-21.", "confidence": "verified_live"
+  },
+  {
+   "name": "Luxurious Sea-Lord", "type": "claymore", "star": 4, "base": 454, "sub": ["atk_pct", 0.551], "class": "past_event_4star",
+   "rules": [
+    {"stat": "talent", "value": [0.12, 0.15, 0.18, 0.21, 0.24], "hits": ["burst"]},
+    {"proc": [1.0, 1.25, 1.5, 1.75, 2.0], "on": "burst_hit", "icd": 15}
+   ],
+   "source": "Gachabase weapon page (ID 12412), retrieved 2026-12-21. How it is obtained: meropide.cn, 2026-12-21.", "confidence": "verified_live"
+  },
+  {
+   "name": "Katsuragikiri Nagamasa", "type": "claymore", "star": 4, "base": 510, "sub": ["er", 0.459], "class": "craftable",
+   "rules": [
+    {"stat": "talent", "value": [0.06, 0.075, 0.09, 0.105, 0.12], "hits": ["skill"]},
+    {"on": "skill_hit", "energy": [3, 3.5, 4, 4.5, 5], "cost": 3, "icd": 10, "delays": [2, 4, 6]}
+   ],
+   "source": "Gachabase weapon page (ID 12414), retrieved 2026-12-21. How it is obtained: meropide.cn, 2026-12-21.", "confidence": "verified_live"
+  },
+  {
+   "name": "Akuoumaru", "type": "claymore", "star": 4, "base": 510, "sub": ["atk_pct", 0.413], "class": "weapon_banner_4star", "refinement": 1,
+   "rules": [
+    {"stat": "talent", "value": [0.0012, 0.0015, 0.0018, 0.0021, 0.0024], "count": "party_energy", "cap": [0.4, 0.5, 0.6, 0.7, 0.8], "hits": ["burst"]}
+   ],
+   "source": "Gachabase weapon page (ID 12416), retrieved 2026-12-21. How it is obtained: meropide.cn, 2026-12-21.", "confidence": "verified_live"
+  },
+  {
+   "name": "Forest Regalia", "type": "claymore", "star": 4, "base": 565, "sub": ["er", 0.306], "class": "craftable",
+   "rules": [
+    {"stat": "em", "value": [60.0, 75.0, 90.0, 105.0, 120.0], "on": "reaction:dendro", "duration": 12, "icd": 20, "when": "on_field"}
+   ],
+   "not_modelled": "Assumed: the wielder picks the leaf up when they are on field. Leaves for teammates are left out.",
+   "source": "Gachabase weapon page (ID 12417), retrieved 2026-12-21. How it is obtained: meropide.cn, 2026-12-21.", "confidence": "verified_live"
+  },
+  {
+   "name": "Mailed Flower", "type": "claymore", "star": 4, "base": 565, "sub": ["em", 110], "class": "past_event_4star",
+   "rules": [
+    {"stat": "atk", "value": [0.12, 0.15, 0.18, 0.21, 0.24], "on": ["skill_hit", "reaction"], "duration": 8},
+    {"stat": "em", "value": [48, 60.0, 72.0, 84.0, 96], "on": ["skill_hit", "reaction"], "duration": 8}
+   ],
+   "source": "Gachabase weapon page (ID 12418), retrieved 2026-12-21. How it is obtained: meropide.cn, 2026-12-21.", "confidence": "verified_live"
+  },
+  {
+   "name": "Talking Stick", "type": "claymore", "star": 4, "base": 565, "sub": ["cr", 0.184], "class": "battle_pass",
+   "rules": [],
+   "not_modelled": "The bonus needs an element applied to the wielder, which is not tracked.",
+   "source": "Gachabase weapon page (ID 12424), retrieved 2026-12-21. How it is obtained: meropide.cn, 2026-12-21.", "confidence": "verified_live"
+  },
+  {
+   "name": "\"Ultimate Overlord's Mega Magic Sword\"", "type": "claymore", "star": 4, "base": 565, "sub": ["er", 0.306], "class": "past_event_4star",
+   "rules": [
+    {"stat": "atk", "value": [0.12, 0.15, 0.18, 0.21, 0.24]},
+    {"stat": "atk", "value": [0.12, 0.15, 0.18, 0.21, 0.24]}
+   ],
+   "not_modelled": "Assumes every Melusine has been helped.",
+   "source": "Gachabase weapon page (ID 12426), retrieved 2026-12-21. How it is obtained: meropide.cn, 2026-12-21.", "confidence": "verified_live"
+  },
+  {
+   "name": "Portable Power Saw", "type": "claymore", "star": 4, "base": 454, "sub": ["hp_pct", 0.551], "class": "weapon_banner_4star", "refinement": 1,
+   "rules": [
+    {"special": "symbols", "em": [40, 50.0, 60.0, 70.0, 80]},
+    {"special": "symbols", "on": ["skill_cast", "burst_cast"], "energy": [2, 2.5, 3.0, 3.5, 4], "icd": 15, "delays": [2]}
+   ],
+   "source": "Gachabase weapon page (ID 12427), retrieved 2026-12-21. How it is obtained: meropide.cn, 2026-12-21.", "confidence": "verified_live"
+  },
+  {
+   "name": "Fruitful Hook", "type": "claymore", "star": 4, "base": 565, "sub": ["atk_pct", 0.276], "class": "weapon_banner_4star", "refinement": 1,
+   "rules": [
+    {"stat": "cr", "value": [0.16, 0.2, 0.24, 0.28, 0.32], "hits": ["plunge"]},
+    {"stat": "talent", "value": [0.16, 0.2, 0.24, 0.28, 0.32], "hits": ["normal", "charged", "plunge"], "on": "plunge_hit", "duration": 10}
+   ],
+   "source": "Gachabase weapon page (ID 12430), retrieved 2026-12-21. How it is obtained: meropide.cn, 2026-12-21.", "confidence": "verified_live"
+  },
+  {
+   "name": "Earth Shaker", "type": "claymore", "star": 4, "base": 565, "sub": ["atk_pct", 0.276], "class": "craftable",
+   "rules": [
+    {"stat": "talent", "value": [0.16, 0.2, 0.24, 0.28, 0.32], "hits": ["skill"], "on": "party_pyro_reaction", "duration": 8}
+   ],
+   "source": "Gachabase weapon page (ID 12431), retrieved 2026-12-21. How it is obtained: meropide.cn, 2026-12-21.", "confidence": "verified_live"
+  },
+  {
+   "name": "Flame-Forged Insight", "type": "claymore", "star": 4, "base": 510, "sub": ["em", 165], "class": "past_event_4star",
+   "rules": [
+    {"stat": "em", "value": [60, 75.0, 90.0, 105.0, 120], "on": "charged_or_crystallize", "duration": 15, "icd": 15},
+    {"on": "charged_or_crystallize", "energy": [12, 15.0, 18.0, 21.0, 24], "icd": 15}
+   ],
+   "not_modelled": "Counts only reactions triggered by the wielder. The text does not say whether allies count.",
+   "source": "Gachabase weapon page (ID 12432), retrieved 2026-12-21. How it is obtained: meropide.cn, 2026-12-21.", "confidence": "verified_live"
+  },
+  {
+   "name": "Master Key", "type": "claymore", "star": 4, "base": 454, "sub": ["er", 0.613], "class": "craftable",
+   "rules": [
+    {"stat": "em", "value": [60.0, 75.0, 90.0, 105.0, 120.0], "on": "reaction", "duration": 12},
+    {"stat": "em", "value": [60.0, 75.0, 90.0, 105.0, 120.0], "on": "reaction", "duration": 12, "when": "ascendant"}
+   ],
+   "source": "Gachabase weapon page (ID 12433), retrieved 2026-12-21. How it is obtained: meropide.cn, 2026-12-21.", "confidence": "verified_live"
+  },
+  {
+   "name": "Dragon's Bane", "type": "polearm", "star": 4, "base": 454, "sub": ["em", 221], "class": "standard",
+   "rules": [
+    {"stat": "talent", "value": [0.2, 0.24, 0.28, 0.32, 0.36], "aura": ["hydro", "pyro"]}
+   ],
+   "source": "Gachabase weapon page (ID 13401), retrieved 2026-12-21. How it is obtained: meropide.cn, 2026-12-21.", "confidence": "verified_live"
+  },
+  {
+   "name": "Crescent Pike", "type": "polearm", "star": 4, "base": 565, "sub": ["phys", 0.345], "class": "craftable",
+   "rules": [
+    {"proc": [0.2, 0.25, 0.3, 0.35, 0.4], "on": ["normal_hit", "charged_hit"], "within": {"on": "particle", "duration": 5}}
+   ],
+   "source": "Gachabase weapon page (ID 13403), retrieved 2026-12-21. How it is obtained: meropide.cn, 2026-12-21.", "confidence": "verified_live"
+  },
+  {
+   "name": "Blackcliff Pole", "type": "polearm", "star": 4, "base": 510, "sub": ["cd", 0.551], "class": "starglitter_shop",
+   "rules": [],
+   "not_modelled": "The bonus needs a kill, which a boss fight never gives.",
+   "source": "Gachabase weapon page (ID 13404), retrieved 2026-12-21. How it is obtained: meropide.cn, 2026-12-21.", "confidence": "verified_live"
+  },
+  {
+   "name": "Deathmatch", "type": "polearm", "star": 4, "base": 454, "sub": ["cr", 0.368], "class": "battle_pass",
+   "rules": [
+    {"stat": "atk", "value": [0.24, 0.3, 0.36, 0.42, 0.48]}
+   ],
+   "not_modelled": "Single-target value. Against two or more enemies it is lower.",
+   "source": "Gachabase weapon page (ID 13405), retrieved 2026-12-21. How it is obtained: meropide.cn, 2026-12-21.", "confidence": "verified_live"
+  },
+  {
+   "name": "Lithic Spear", "type": "polearm", "star": 4, "base": 565, "sub": ["atk_pct", 0.276], "class": "weapon_banner_4star", "refinement": 1,
+   "rules": [
+    {"stat": "atk", "value": [0.07, 0.08, 0.09, 0.1, 0.11], "count": "liyue", "max_count": 4},
+    {"stat": "cr", "value": [0.03, 0.04, 0.05, 0.06, 0.07], "count": "liyue", "max_count": 4}
+   ],
+   "source": "Gachabase weapon page (ID 13406), retrieved 2026-12-21. How it is obtained: meropide.cn, 2026-12-21.", "confidence": "verified_live"
+  },
+  {
+   "name": "Royal Spear", "type": "polearm", "star": 4, "base": 565, "sub": ["atk_pct", 0.276], "class": "starglitter_shop",
+   "rules": [
+    {"special": "royal", "value": [0.08, 0.1, 0.12, 0.14, 0.16]}
+   ],
+   "source": "Gachabase weapon page (ID 13408), retrieved 2026-12-21. How it is obtained: meropide.cn, 2026-12-21.", "confidence": "verified_live"
+  },
+  {
+   "name": "Dragonspine Spear", "type": "polearm", "star": 4, "base": 454, "sub": ["phys", 0.69], "class": "craftable",
+   "rules": [
+    {"proc": [0.8, 0.95, 1.1, 1.25, 1.4], "cryo_proc": [2.0, 2.4, 2.8, 3.2, 3.6], "on": ["normal_hit", "charged_hit"], "icd": 10, "chance": [0.6, 0.7, 0.8, 0.9, 1.0]}
+   ],
+   "source": "Gachabase weapon page (ID 13409), retrieved 2026-12-21. How it is obtained: meropide.cn, 2026-12-21.", "confidence": "verified_live"
+  },
+  {
+   "name": "Kitain Cross Spear", "type": "polearm", "star": 4, "base": 565, "sub": ["em", 110], "class": "craftable",
+   "rules": [
+    {"stat": "talent", "value": [0.06, 0.075, 0.09, 0.105, 0.12], "hits": ["skill"]},
+    {"on": "skill_hit", "energy": [3, 3.5, 4, 4.5, 5], "cost": 3, "icd": 10, "delays": [2, 4, 6]}
+   ],
+   "source": "Gachabase weapon page (ID 13414), retrieved 2026-12-21. How it is obtained: meropide.cn, 2026-12-21.", "confidence": "verified_live"
+  },
+  {
+   "name": "Wavebreaker's Fin", "type": "polearm", "star": 4, "base": 620, "sub": ["atk_pct", 0.138], "class": "weapon_banner_4star", "refinement": 1,
+   "rules": [
+    {"stat": "talent", "value": [0.0012, 0.0015, 0.0018, 0.0021, 0.0024], "count": "party_energy", "cap": [0.4, 0.5, 0.6, 0.7, 0.8], "hits": ["burst"]}
+   ],
+   "source": "Gachabase weapon page (ID 13416), retrieved 2026-12-21. How it is obtained: meropide.cn, 2026-12-21.", "confidence": "verified_live"
+  },
+  {
+   "name": "Moonpiercer", "type": "polearm", "star": 4, "base": 565, "sub": ["em", 110], "class": "craftable",
+   "rules": [
+    {"stat": "atk", "value": [0.16, 0.2, 0.24, 0.28, 0.32], "on": "reaction:dendro", "duration": 12, "icd": 20, "when": "on_field"}
+   ],
+   "not_modelled": "Assumed: the wielder picks the leaf up when they are on field. Leaves for teammates are left out.",
+   "source": "Gachabase weapon page (ID 13417), retrieved 2026-12-21. How it is obtained: meropide.cn, 2026-12-21.", "confidence": "verified_live"
+  },
+  {
+   "name": "Missive Windspear", "type": "polearm", "star": 4, "base": 510, "sub": ["atk_pct", 0.413], "class": "past_event_4star",
+   "rules": [
+    {"stat": "atk", "value": [0.12, 0.15, 0.18, 0.21, 0.24], "on": "reaction", "duration": 10},
+    {"stat": "em", "value": [48, 60.0, 72.0, 84.0, 96], "on": "reaction", "duration": 10}
+   ],
+   "source": "Gachabase weapon page (ID 13419), retrieved 2026-12-21. How it is obtained: meropide.cn, 2026-12-21.", "confidence": "verified_live"
+  },
+  {
+   "name": "Ballad of the Fjords", "type": "polearm", "star": 4, "base": 510, "sub": ["cr", 0.276], "class": "battle_pass",
+   "rules": [
+    {"stat": "em", "value": [120, 150.0, 180.0, 210.0, 240], "count": "elements", "at_least": 3}
+   ],
+   "source": "Gachabase weapon page (ID 13424), retrieved 2026-12-21. How it is obtained: meropide.cn, 2026-12-21.", "confidence": "verified_live"
+  },
+  {
+   "name": "Rightful Reward", "type": "polearm", "star": 4, "base": 565, "sub": ["hp_pct", 0.276], "class": "craftable",
+   "rules": [
+    {"on": "healed", "energy": [8, 10.0, 12.0, 14.0, 16], "icd": 10}
+   ],
+   "source": "Gachabase weapon page (ID 13425), retrieved 2026-12-21. How it is obtained: meropide.cn, 2026-12-21.", "confidence": "verified_live"
+  },
+  {
+   "name": "Dialogues of the Desert Sages", "type": "polearm", "star": 4, "base": 510, "sub": ["hp_pct", 0.413], "class": "past_event_4star",
+   "rules": [
+    {"on": "heals", "energy": [8, 10.0, 12.0, 14.0, 16], "icd": 10}
+   ],
+   "source": "Gachabase weapon page (ID 13426), retrieved 2026-12-21. How it is obtained: meropide.cn, 2026-12-21.", "confidence": "verified_live"
+  },
+  {
+   "name": "Mountain-Bracing Bolt", "type": "polearm", "star": 4, "base": 565, "sub": ["er", 0.306], "class": "weapon_banner_4star", "refinement": 1,
+   "rules": [
+    {"stat": "talent", "value": [0.12, 0.15, 0.18, 0.21, 0.24], "hits": ["skill"]},
+    {"stat": "talent", "value": [0.12, 0.15, 0.18, 0.21, 0.24], "hits": ["skill"], "on": "other_skill_cast", "duration": 8}
+   ],
+   "source": "Gachabase weapon page (ID 13430), retrieved 2026-12-21. How it is obtained: meropide.cn, 2026-12-21.", "confidence": "verified_live"
+  },
+  {
+   "name": "Footprint of the Rainbow", "type": "polearm", "star": 4, "base": 510, "sub": ["def_pct", 0.517], "class": "craftable",
+   "rules": [],
+   "not_modelled": "The DEF bonus is left out because no kit here scales with DEF.",
+   "source": "Gachabase weapon page (ID 13431), retrieved 2026-12-21. How it is obtained: meropide.cn, 2026-12-21.", "confidence": "verified_live"
+  },
+  {
+   "name": "Tamayuratei no Ohanashi", "type": "polearm", "star": 4, "base": 565, "sub": ["er", 0.306], "class": "past_event_4star",
+   "rules": [
+    {"stat": "atk", "value": [0.2, 0.25, 0.3, 0.35, 0.4], "on": "skill_cast", "duration": 10}
+   ],
+   "source": "Gachabase weapon page (ID 13432), retrieved 2026-12-21. How it is obtained: meropide.cn, 2026-12-21.", "confidence": "verified_live"
+  },
+  {
+   "name": "Prospector's Shovel", "type": "polearm", "star": 4, "base": 510, "sub": ["atk_pct", 0.413], "class": "craftable",
+   "rules": [
+    {"stat": "reaction_dmg", "value": [0.48, 0.6, 0.72, 0.84, 0.96], "reactions": ["electro_charged"]},
+    {"stat": "reaction_dmg", "value": [0.12, 0.15, 0.18, 0.21, 0.24], "reactions": ["lunar_charged"]},
+    {"stat": "reaction_dmg", "value": [0.12, 0.15, 0.18, 0.21, 0.24], "reactions": ["lunar_charged"], "when": "ascendant"}
+   ],
+   "source": "Gachabase weapon page (ID 13433), retrieved 2026-12-21. How it is obtained: meropide.cn, 2026-12-21.", "confidence": "verified_live"
+  },
+  {
+   "name": "Sacrificer's Staff", "type": "polearm", "star": 4, "base": 620, "sub": ["cr", 0.092], "class": "weapon_banner_4star", "refinement": 1,
+   "rules": [
+    {"stat": "atk", "value": [0.08, 0.1, 0.12, 0.14, 0.16], "on": "skill_hit", "duration": 6, "stacks": 3},
+    {"stat": "er", "value": [0.06, 0.075, 0.09, 0.105, 0.12], "on": "skill_hit", "duration": 6, "stacks": 3}
+   ],
+   "source": "Gachabase weapon page (ID 13434), retrieved 2026-12-21. How it is obtained: meropide.cn, 2026-12-21.", "confidence": "verified_live"
+  },
+  {
+   "name": "Royal Grimoire", "type": "catalyst", "star": 4, "base": 565, "sub": ["atk_pct", 0.276], "class": "starglitter_shop",
+   "rules": [
+    {"special": "royal", "value": [0.08, 0.1, 0.12, 0.14, 0.16]}
+   ],
+   "source": "Gachabase weapon page (ID 14404), retrieved 2026-12-21. How it is obtained: meropide.cn, 2026-12-21.", "confidence": "verified_live"
+  },
+  {
+   "name": "Solar Pearl", "type": "catalyst", "star": 4, "base": 510, "sub": ["cr", 0.276], "class": "battle_pass",
+   "rules": [
+    {"stat": "talent", "value": [0.2, 0.25, 0.3, 0.35, 0.4], "hits": ["skill", "burst"], "on": "normal_hit", "duration": 6},
+    {"stat": "talent", "value": [0.2, 0.25, 0.3, 0.35, 0.4], "hits": ["normal"], "on": ["skill_hit", "burst_hit"], "duration": 6}
+   ],
+   "source": "Gachabase weapon page (ID 14405), retrieved 2026-12-21. How it is obtained: meropide.cn, 2026-12-21.", "confidence": "verified_live"
+  },
+  {
+   "name": "Mappa Mare", "type": "catalyst", "star": 4, "base": 565, "sub": ["em", 110], "class": "craftable",
+   "rules": [
+    {"stat": "talent", "value": [0.08, 0.1, 0.12, 0.14, 0.16], "hits": ["elemental"], "on": "reaction", "duration": 10, "stacks": 2}
+   ],
+   "source": "Gachabase weapon page (ID 14407), retrieved 2026-12-21. How it is obtained: meropide.cn, 2026-12-21.", "confidence": "verified_live"
+  },
+  {
+   "name": "Wine and Song", "type": "catalyst", "star": 4, "base": 565, "sub": ["er", 0.306], "class": "weapon_banner_4star", "refinement": 1,
+   "rules": [],
+   "not_modelled": "The ATK bonus needs a sprint, which the rotations do not use.",
+   "source": "Gachabase weapon page (ID 14410), retrieved 2026-12-21. How it is obtained: meropide.cn, 2026-12-21.", "confidence": "verified_live"
+  },
+  {
+   "name": "Frostbearer", "type": "catalyst", "star": 4, "base": 510, "sub": ["atk_pct", 0.413], "class": "craftable",
+   "rules": [
+    {"proc": [0.8, 0.95, 1.1, 1.25, 1.4], "cryo_proc": [2.0, 2.4, 2.8, 3.2, 3.6], "on": ["normal_hit", "charged_hit"], "icd": 10, "chance": [0.6, 0.7, 0.8, 0.9, 1.0]}
+   ],
+   "source": "Gachabase weapon page (ID 14412), retrieved 2026-12-21. How it is obtained: meropide.cn, 2026-12-21.", "confidence": "verified_live"
+  },
+  {
+   "name": "Dodoco Tales", "type": "catalyst", "star": 4, "base": 454, "sub": ["atk_pct", 0.551], "class": "past_event_4star",
+   "rules": [
+    {"stat": "talent", "value": [0.16, 0.2, 0.24, 0.28, 0.32], "hits": ["charged"], "on": "normal_hit", "duration": 6},
+    {"stat": "atk", "value": [0.08, 0.1, 0.12, 0.14, 0.16], "on": "charged_hit", "duration": 6}
+   ],
+   "source": "Gachabase weapon page (ID 14413), retrieved 2026-12-21. How it is obtained: meropide.cn, 2026-12-21.", "confidence": "verified_live"
+  },
+  {
+   "name": "Hakushin Ring", "type": "catalyst", "star": 4, "base": 565, "sub": ["er", 0.306], "class": "craftable",
+   "rules": [
+    {"stat": "talent", "value": [0.1, 0.125, 0.15, 0.175, 0.2], "on": "electro_reaction", "duration": 6, "to": "party", "recipients": "same_element", "source": "Hakushin Ring"}
+   ],
+   "source": "Gachabase weapon page (ID 14414), retrieved 2026-12-21. How it is obtained: meropide.cn, 2026-12-21.", "confidence": "verified_live"
+  },
+  {
+   "name": "Oathsworn Eye", "type": "catalyst", "star": 4, "base": 565, "sub": ["atk_pct", 0.276], "class": "past_event_4star",
+   "rules": [
+    {"stat": "er", "value": [0.24, 0.3, 0.36, 0.42, 0.48], "on": "skill_cast", "duration": 10}
+   ],
+   "source": "Gachabase weapon page (ID 14415), retrieved 2026-12-21. How it is obtained: meropide.cn, 2026-12-21.", "confidence": "verified_live"
+  },
+  {
+   "name": "Fruit of Fulfillment", "type": "catalyst", "star": 4, "base": 510, "sub": ["er", 0.459], "class": "craftable",
+   "rules": [
+    {"stat": "em", "value": [24, 27, 30, 33, 36], "on": "reaction", "duration": 6, "stacks": 5, "icd": 0.3, "timer": "decay"},
+    {"stat": "atk", "value": -0.05, "on": "reaction", "duration": 6, "stacks": 5, "icd": 0.3, "timer": "decay"}
+   ],
+   "source": "Gachabase weapon page (ID 14417), retrieved 2026-12-21. How it is obtained: meropide.cn, 2026-12-21.", "confidence": "verified_live"
+  },
+  {
+   "name": "Flowing Purity", "type": "catalyst", "star": 4, "base": 565, "sub": ["atk_pct", 0.276], "class": "craftable",
+   "rules": [
+    {"stat": "talent", "value": [0.08, 0.1, 0.12, 0.14, 0.16], "hits": ["elemental"], "on": "skill_cast", "duration": 15, "icd": 10},
+    {"special": "bond", "hp_share": 0.24, "value": [0.02, 0.025, 0.03, 0.035, 0.04], "cap": [0.12, 0.15, 0.18, 0.21, 0.24], "icd": 10, "duration": 15}
+   ],
+   "source": "Gachabase weapon page (ID 14425), retrieved 2026-12-21. How it is obtained: meropide.cn, 2026-12-21.", "confidence": "verified_live"
+  },
+  {
+   "name": "Ballad of the Boundless Blue", "type": "catalyst", "star": 4, "base": 565, "sub": ["er", 0.306], "class": "past_event_4star",
+   "rules": [
+    {"stat": "talent", "value": [0.08, 0.1, 0.12, 0.14, 0.16], "hits": ["normal"], "on": ["normal_hit", "charged_hit"], "duration": 6, "stacks": 3, "icd": 0.3},
+    {"stat": "talent", "value": [0.06, 0.075, 0.09, 0.105, 0.12], "hits": ["charged"], "on": ["normal_hit", "charged_hit"], "duration": 6, "stacks": 3, "icd": 0.3}
+   ],
+   "source": "Gachabase weapon page (ID 14426), retrieved 2026-12-21. How it is obtained: meropide.cn, 2026-12-21.", "confidence": "verified_live"
+  },
+  {
+   "name": "Ash-Graven Drinking Horn", "type": "catalyst", "star": 4, "base": 510, "sub": ["hp_pct", 0.413], "class": "past_event_4star",
+   "rules": [
+    {"proc": [0.4, 0.5, 0.6, 0.7, 0.8], "scale": "hp", "on": "hit", "icd": 15}
+   ],
+   "source": "Gachabase weapon page (ID 14427), retrieved 2026-12-21. How it is obtained: meropide.cn, 2026-12-21.", "confidence": "verified_live"
+  },
+  {
+   "name": "Waveriding Whirl", "type": "catalyst", "star": 4, "base": 454, "sub": ["er", 0.613], "class": "weapon_banner_4star", "refinement": 1,
+   "rules": [
+    {"stat": "hp_pct", "value": [0.2, 0.25, 0.3, 0.35, 0.4], "on": "skill_cast", "duration": 10, "icd": 15},
+    {"stat": "hp_pct", "value": [0.12, 0.15, 0.18, 0.21, 0.24], "on": "skill_cast", "duration": 10, "icd": 15, "count": "hydro", "max_count": 2}
+   ],
+   "source": "Gachabase weapon page (ID 14430), retrieved 2026-12-21. How it is obtained: meropide.cn, 2026-12-21.", "confidence": "verified_live"
+  },
+  {
+   "name": "Ring of Yaxche", "type": "catalyst", "star": 4, "base": 510, "sub": ["hp_pct", 0.413], "class": "craftable",
+   "rules": [
+    {"stat": "talent", "value": [0.006, 0.007, 0.008, 0.009, 0.01], "per_1000_hp": true, "cap": [0.16, 0.2, 0.24, 0.28, 0.32], "hits": ["normal"], "on": "skill_cast", "duration": 10}
+   ],
+   "source": "Gachabase weapon page (ID 14431), retrieved 2026-12-21. How it is obtained: meropide.cn, 2026-12-21.", "confidence": "verified_live"
+  },
+  {
+   "name": "Etherlight Spindlelute", "type": "catalyst", "star": 4, "base": 510, "sub": ["er", 0.459], "class": "past_event_4star",
+   "rules": [
+    {"stat": "em", "value": [100, 125.0, 150.0, 175.0, 200], "on": "skill_cast", "duration": 20}
+   ],
+   "source": "Gachabase weapon page (ID 14432), retrieved 2026-12-21. How it is obtained: meropide.cn, 2026-12-21.", "confidence": "verified_live"
+  },
+  {
+   "name": "Blackmarrow Lantern", "type": "catalyst", "star": 4, "base": 454, "sub": ["em", 221], "class": "craftable",
+   "rules": [
+    {"stat": "reaction_dmg", "value": [0.48, 0.6, 0.72, 0.84, 0.96], "reactions": ["bloom"]},
+    {"stat": "reaction_dmg", "value": [0.12, 0.15, 0.18, 0.21, 0.24], "reactions": ["lunar_bloom"]},
+    {"stat": "reaction_dmg", "value": [0.12, 0.15, 0.18, 0.21, 0.24], "reactions": ["lunar_bloom"], "when": "ascendant"}
+   ],
+   "source": "Gachabase weapon page (ID 14433), retrieved 2026-12-21. How it is obtained: meropide.cn, 2026-12-21.", "confidence": "verified_live"
+  },
+  {
+   "name": "Royal Bow", "type": "bow", "star": 4, "base": 510, "sub": ["atk_pct", 0.413], "class": "starglitter_shop",
+   "rules": [
+    {"special": "royal", "value": [0.08, 0.1, 0.12, 0.14, 0.16]}
+   ],
+   "source": "Gachabase weapon page (ID 15404), retrieved 2026-12-21. How it is obtained: meropide.cn, 2026-12-21.", "confidence": "verified_live"
+  },
+  {
+   "name": "Rust", "type": "bow", "star": 4, "base": 510, "sub": ["atk_pct", 0.413], "class": "standard",
+   "rules": [
+    {"stat": "talent", "value": [0.4, 0.5, 0.6, 0.7, 0.8], "hits": ["normal"]},
+    {"stat": "talent", "value": -0.1, "hits": ["charged"]}
+   ],
+   "source": "Gachabase weapon page (ID 15405), retrieved 2026-12-21. How it is obtained: meropide.cn, 2026-12-21.", "confidence": "verified_live"
+  },
+  {
+   "name": "Prototype Crescent", "type": "bow", "star": 4, "base": 510, "sub": ["atk_pct", 0.413], "class": "craftable",
+   "rules": [],
+   "not_modelled": "The bonus needs weak-point hits, which are not assumed.",
+   "source": "Gachabase weapon page (ID 15406), retrieved 2026-12-21. How it is obtained: meropide.cn, 2026-12-21.", "confidence": "verified_live"
+  },
+  {
+   "name": "Compound Bow", "type": "bow", "star": 4, "base": 454, "sub": ["phys", 0.69], "class": "craftable",
+   "rules": [
+    {"stat": "atk", "value": [0.04, 0.05, 0.06, 0.07, 0.08], "on": ["normal_hit", "charged_hit"], "duration": 6, "stacks": 4, "icd": 0.3}
+   ],
+   "not_modelled": "The Normal ATK SPD bonus is left out.",
+   "source": "Gachabase weapon page (ID 15407), retrieved 2026-12-21. How it is obtained: meropide.cn, 2026-12-21.", "confidence": "verified_live"
+  },
+  {
+   "name": "The Viridescent Hunt", "type": "bow", "star": 4, "base": 510, "sub": ["cr", 0.276], "class": "battle_pass",
+   "rules": [
+    {"proc": [3.2, 4.0, 4.8, 5.6, 6.4], "on": ["normal_hit", "charged_hit"], "icd": [14, 13, 12, 11, 10], "chance": 0.5}
+   ],
+   "not_modelled": "The Cyclone hits 8 times (every 0.5 s for 4 s). All of it is added at once.",
+   "source": "Gachabase weapon page (ID 15409), retrieved 2026-12-21. How it is obtained: meropide.cn, 2026-12-21.", "confidence": "verified_live"
+  },
+  {
+   "name": "Alley Hunter", "type": "bow", "star": 4, "base": 565, "sub": ["atk_pct", 0.276], "class": "weapon_banner_4star", "refinement": 1,
+   "rules": [
+    {"special": "alley_hunter", "value": [0.02, 0.025, 0.03, 0.035, 0.04], "cap": [0.2, 0.25, 0.3, 0.35, 0.4]}
+   ],
+   "source": "Gachabase weapon page (ID 15410), retrieved 2026-12-21. How it is obtained: meropide.cn, 2026-12-21.", "confidence": "verified_live"
+  },
+  {
+   "name": "Fading Twilight", "type": "bow", "star": 4, "base": 565, "sub": ["er", 0.306], "class": "past_event_4star",
+   "rules": [
+    {"special": "fading_twilight", "states": [[0.06, 0.075, 0.09, 0.105, 0.12], [0.1, 0.125, 0.15, 0.175, 0.2], [0.14, 0.175, 0.21, 0.245, 0.28]], "icd": 7}
+   ],
+   "source": "Gachabase weapon page (ID 15411), retrieved 2026-12-21. How it is obtained: meropide.cn, 2026-12-21.", "confidence": "verified_live"
+  },
+  {
+   "name": "Mitternachts Waltz", "type": "bow", "star": 4, "base": 510, "sub": ["phys", 0.517], "class": "weapon_banner_4star", "refinement": 1,
+   "rules": [
+    {"stat": "talent", "value": [0.2, 0.25, 0.3, 0.35, 0.4], "hits": ["skill"], "on": "normal_hit", "duration": 5},
+    {"stat": "talent", "value": [0.2, 0.25, 0.3, 0.35, 0.4], "hits": ["normal"], "on": "skill_hit", "duration": 5}
+   ],
+   "source": "Gachabase weapon page (ID 15412), retrieved 2026-12-21. How it is obtained: meropide.cn, 2026-12-21.", "confidence": "verified_live"
+  },
+  {
+   "name": "Windblume Ode", "type": "bow", "star": 4, "base": 510, "sub": ["em", 165], "class": "past_event_4star",
+   "rules": [
+    {"stat": "atk", "value": [0.16, 0.2, 0.24, 0.28, 0.32], "on": "skill_cast", "duration": 6}
+   ],
+   "source": "Gachabase weapon page (ID 15413), retrieved 2026-12-21. How it is obtained: meropide.cn, 2026-12-21.", "confidence": "verified_live"
+  },
+  {
+   "name": "Predator", "type": "bow", "star": 4, "base": 510, "sub": ["atk_pct", 0.413], "class": "platform_exclusive",
+   "rules": [],
+   "not_modelled": "Works only on PlayStation.",
+   "source": "Gachabase weapon page (ID 15415), retrieved 2026-12-21. How it is obtained: meropide.cn, 2026-12-21.", "confidence": "verified_live"
+  },
+  {
+   "name": "Mouun's Moon", "type": "bow", "star": 4, "base": 565, "sub": ["atk_pct", 0.276], "class": "weapon_banner_4star", "refinement": 1,
+   "rules": [
+    {"stat": "talent", "value": [0.0012, 0.0015, 0.0018, 0.0021, 0.0024], "count": "party_energy", "cap": [0.4, 0.5, 0.6, 0.7, 0.8], "hits": ["burst"]}
+   ],
+   "source": "Gachabase weapon page (ID 15416), retrieved 2026-12-21. How it is obtained: meropide.cn, 2026-12-21.", "confidence": "verified_live"
+  },
+  {
+   "name": "King's Squire", "type": "bow", "star": 4, "base": 454, "sub": ["atk_pct", 0.551], "class": "craftable",
+   "rules": [
+    {"stat": "em", "value": [60, 80, 100, 120, 140], "within": {"on": ["skill_cast", "burst_cast"], "duration": 12, "icd": 20, "leaves": true}},
+    {"proc": [1.0, 1.2, 1.4, 1.6, 1.8], "ends": {"on": ["skill_cast", "burst_cast"], "duration": 12, "icd": 20, "leaves": true}}
+   ],
+   "source": "Gachabase weapon page (ID 15417), retrieved 2026-12-21. How it is obtained: meropide.cn, 2026-12-21.", "confidence": "verified_live"
+  },
+  {
+   "name": "End of the Line", "type": "bow", "star": 4, "base": 510, "sub": ["er", 0.459], "class": "fishing",
+   "rules": [
+    {"proc": [0.8, 1.0, 1.2, 1.4, 1.6], "on": "hit", "icd": 2, "max_hits": 3, "within": {"on": "skill_cast", "duration": 15, "icd": 12}}
+   ],
+   "source": "Gachabase weapon page (ID 15418), retrieved 2026-12-21. How it is obtained: meropide.cn, 2026-12-21.", "confidence": "verified_live"
+  },
+  {
+   "name": "Ibis Piercer", "type": "bow", "star": 4, "base": 565, "sub": ["atk_pct", 0.276], "class": "past_event_4star",
+   "rules": [
+    {"stat": "em", "value": [40, 50.0, 60.0, 70.0, 80], "on": "charged_hit", "duration": 6, "stacks": 2, "icd": 0.5}
+   ],
+   "source": "Gachabase weapon page (ID 15419), retrieved 2026-12-21. How it is obtained: meropide.cn, 2026-12-21.", "confidence": "verified_live"
+  },
+  {
+   "name": "Scion of the Blazing Sun", "type": "bow", "star": 4, "base": 565, "sub": ["cr", 0.184], "class": "battle_pass",
+   "rules": [
+    {"proc": [0.6, 0.75, 0.9, 1.05, 1.2], "on": "charged_hit", "icd": 10},
+    {"stat": "talent", "value": [0.28, 0.35, 0.42, 0.49, 0.56], "hits": ["charged"], "on": "charged_hit", "duration": 10, "icd": 10}
+   ],
+   "source": "Gachabase weapon page (ID 15424), retrieved 2026-12-21. How it is obtained: meropide.cn, 2026-12-21.", "confidence": "verified_live"
+  },
+  {
+   "name": "Song of Stillness", "type": "bow", "star": 4, "base": 510, "sub": ["atk_pct", 0.413], "class": "craftable",
+   "rules": [
+    {"stat": "talent", "value": [0.16, 0.2, 0.24, 0.28, 0.32], "on": "healed", "duration": 8}
+   ],
+   "source": "Gachabase weapon page (ID 15425), retrieved 2026-12-21. How it is obtained: meropide.cn, 2026-12-21.", "confidence": "verified_live"
+  },
+  {
+   "name": "Cloudforged", "type": "bow", "star": 4, "base": 510, "sub": ["em", 165], "class": "past_event_4star",
+   "rules": [
+    {"stat": "em", "value": [40, 50.0, 60.0, 70.0, 80], "on": "burst_cast", "duration": 18, "stacks": 2}
+   ],
+   "source": "Gachabase weapon page (ID 15426), retrieved 2026-12-21. How it is obtained: meropide.cn, 2026-12-21.", "confidence": "verified_live"
+  },
+  {
+   "name": "Range Gauge", "type": "bow", "star": 4, "base": 565, "sub": ["atk_pct", 0.276], "class": "weapon_banner_4star", "refinement": 1,
+   "rules": [
+    {"special": "symbols", "atk": [0.03, 0.04, 0.05, 0.06, 0.07], "talent": [0.07, 0.085, 0.1, 0.115, 0.13]}
+   ],
+   "source": "Gachabase weapon page (ID 15427), retrieved 2026-12-21. How it is obtained: meropide.cn, 2026-12-21.", "confidence": "verified_live"
+  },
+  {
+   "name": "Flower-Wreathed Feathers", "type": "bow", "star": 4, "base": 510, "sub": ["atk_pct", 0.413], "class": "weapon_banner_4star", "refinement": 1,
+   "rules": [
+    {"stat": "talent", "value": [0.06, 0.075, 0.09, 0.105, 0.12], "hits": ["charged"], "on": "charged_hit", "duration": 10, "stacks": 6, "gain": 3}
+   ],
+   "not_modelled": "Assumed: each aimed shot builds 3 stacks, about 1.5 s of aiming.",
+   "source": "Gachabase weapon page (ID 15430), retrieved 2026-12-21. How it is obtained: meropide.cn, 2026-12-21.", "confidence": "inferred"
+  },
+  {
+   "name": "Chain Breaker", "type": "bow", "star": 4, "base": 565, "sub": ["atk_pct", 0.276], "class": "craftable",
+   "rules": [
+    {"stat": "atk", "value": [0.048, 0.06, 0.072, 0.084, 0.096], "count": "natlan_or_other_element"},
+    {"stat": "em", "value": [24, 30.0, 36.0, 42.0, 48], "count": "natlan_or_other_element", "at_least": 3}
+   ],
+   "source": "Gachabase weapon page (ID 15431), retrieved 2026-12-21. How it is obtained: meropide.cn, 2026-12-21.", "confidence": "verified_live"
+  },
+  {
+   "name": "Sequence of Solitude", "type": "bow", "star": 4, "base": 510, "sub": ["hp_pct", 0.413], "class": "past_event_4star",
+   "rules": [
+    {"proc": [0.4, 0.5, 0.6, 0.7, 0.8], "scale": "hp", "on": "hit", "icd": 15}
+   ],
+   "source": "Gachabase weapon page (ID 15432), retrieved 2026-12-21. How it is obtained: meropide.cn, 2026-12-21.", "confidence": "verified_live"
+  },
+  {
+   "name": "Snare Hook", "type": "bow", "star": 4, "base": 454, "sub": ["er", 0.613], "class": "craftable",
+   "rules": [
+    {"stat": "em", "value": [60.0, 75.0, 90.0, 105.0, 120.0], "on": "reaction", "duration": 12},
+    {"stat": "em", "value": [60.0, 75.0, 90.0, 105.0, 120.0], "on": "reaction", "duration": 12, "when": "ascendant"}
+   ],
+   "source": "Gachabase weapon page (ID 15433), retrieved 2026-12-21. How it is obtained: meropide.cn, 2026-12-21.", "confidence": "verified_live"
+  },
+  {
+   "name": "Rainbow Serpent's Rain Bow", "type": "bow", "star": 4, "base": 510, "sub": ["er", 0.459], "class": "past_event_4star",
+   "rules": [
+    {"stat": "atk", "value": [0.28, 0.35, 0.42, 0.49, 0.56], "on": "offfield_hit", "duration": 8}
+   ],
+   "source": "Gachabase weapon page (ID 15434), retrieved 2026-12-21. How it is obtained: meropide.cn, 2026-12-21.", "confidence": "verified_live"
+  }
+ ]
+}

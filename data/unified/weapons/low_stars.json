@@ -1,0 +1,758 @@
+{
+ "_policy": "One-, two- and three-star weapons, with passives as rules read by gdu.passives. gdu.data.weapons() adds these to the alternatives in weapons.json. Generic searches skip them. Imported accounts can use them.",
+ "alternatives": [
+  {
+   "name": "Dull Blade",
+   "type": "sword",
+   "star": 1,
+   "base": 185,
+   "sub": [
+    "none",
+    0.0
+   ],
+   "class": "low_star",
+   "rules": [],
+   "not_modelled": "Has no passive.",
+   "source": "Gachabase weapon page (ID 11101), retrieved 2026-12-21.",
+   "confidence": "verified_live"
+  },
+  {
+   "name": "Waster Greatsword",
+   "type": "claymore",
+   "star": 1,
+   "base": 185,
+   "sub": [
+    "none",
+    0.0
+   ],
+   "class": "low_star",
+   "rules": [],
+   "not_modelled": "Has no passive.",
+   "source": "Gachabase weapon page (ID 12101), retrieved 2026-12-21.",
+   "confidence": "verified_live"
+  },
+  {
+   "name": "Beginner's Protector",
+   "type": "polearm",
+   "star": 1,
+   "base": 185,
+   "sub": [
+    "none",
+    0.0
+   ],
+   "class": "low_star",
+   "rules": [],
+   "not_modelled": "Has no passive.",
+   "source": "Gachabase weapon page (ID 13101), retrieved 2026-12-21.",
+   "confidence": "verified_live"
+  },
+  {
+   "name": "Apprentice's Notes",
+   "type": "catalyst",
+   "star": 1,
+   "base": 185,
+   "sub": [
+    "none",
+    0.0
+   ],
+   "class": "low_star",
+   "rules": [],
+   "not_modelled": "Has no passive.",
+   "source": "Gachabase weapon page (ID 14101), retrieved 2026-12-21.",
+   "confidence": "verified_live"
+  },
+  {
+   "name": "Hunter's Bow",
+   "type": "bow",
+   "star": 1,
+   "base": 185,
+   "sub": [
+    "none",
+    0.0
+   ],
+   "class": "low_star",
+   "rules": [],
+   "not_modelled": "Has no passive.",
+   "source": "Gachabase weapon page (ID 15101), retrieved 2026-12-21.",
+   "confidence": "verified_live"
+  },
+  {
+   "name": "Silver Sword",
+   "type": "sword",
+   "star": 2,
+   "base": 243,
+   "sub": [
+    "none",
+    0.0
+   ],
+   "class": "low_star",
+   "rules": [],
+   "not_modelled": "Has no passive.",
+   "source": "Gachabase weapon page (ID 11201), retrieved 2026-12-21.",
+   "confidence": "verified_live"
+  },
+  {
+   "name": "Old Merc's Pal",
+   "type": "claymore",
+   "star": 2,
+   "base": 243,
+   "sub": [
+    "none",
+    0.0
+   ],
+   "class": "low_star",
+   "rules": [],
+   "not_modelled": "Has no passive.",
+   "source": "Gachabase weapon page (ID 12201), retrieved 2026-12-21.",
+   "confidence": "verified_live"
+  },
+  {
+   "name": "Iron Point",
+   "type": "polearm",
+   "star": 2,
+   "base": 243,
+   "sub": [
+    "none",
+    0.0
+   ],
+   "class": "low_star",
+   "rules": [],
+   "not_modelled": "Has no passive.",
+   "source": "Gachabase weapon page (ID 13201), retrieved 2026-12-21.",
+   "confidence": "verified_live"
+  },
+  {
+   "name": "Pocket Grimoire",
+   "type": "catalyst",
+   "star": 2,
+   "base": 243,
+   "sub": [
+    "none",
+    0.0
+   ],
+   "class": "low_star",
+   "rules": [],
+   "not_modelled": "Has no passive.",
+   "source": "Gachabase weapon page (ID 14201), retrieved 2026-12-21.",
+   "confidence": "verified_live"
+  },
+  {
+   "name": "Seasoned Hunter's Bow",
+   "type": "bow",
+   "star": 2,
+   "base": 243,
+   "sub": [
+    "none",
+    0.0
+   ],
+   "class": "low_star",
+   "rules": [],
+   "not_modelled": "Has no passive.",
+   "source": "Gachabase weapon page (ID 15201), retrieved 2026-12-21.",
+   "confidence": "verified_live"
+  },
+  {
+   "name": "Cool Steel",
+   "type": "sword",
+   "star": 3,
+   "base": 401,
+   "sub": [
+    "atk_pct",
+    0.352
+   ],
+   "class": "low_star",
+   "rules": [
+    {
+     "stat": "talent",
+     "value": [
+      0.12,
+      0.15,
+      0.18,
+      0.21,
+      0.24
+     ],
+     "aura": [
+      "hydro",
+      "cryo"
+     ]
+    }
+   ],
+   "source": "Gachabase weapon page (ID 11301), retrieved 2026-12-21.",
+   "confidence": "verified_live"
+  },
+  {
+   "name": "Traveler's Handy Sword",
+   "type": "sword",
+   "star": 3,
+   "base": 448,
+   "sub": [
+    "def_pct",
+    0.293
+   ],
+   "class": "low_star",
+   "rules": [],
+   "not_modelled": "Only heals, so it adds no damage.",
+   "source": "Gachabase weapon page (ID 11303), retrieved 2026-12-21.",
+   "confidence": "verified_live"
+  },
+  {
+   "name": "Dark Iron Sword",
+   "type": "sword",
+   "star": 3,
+   "base": 401,
+   "sub": [
+    "em",
+    141.0
+   ],
+   "class": "low_star",
+   "rules": [
+    {
+     "stat": "atk",
+     "value": [
+      0.2,
+      0.25,
+      0.3,
+      0.35,
+      0.4
+     ],
+     "on": "electro_reaction_no_geo",
+     "duration": 12
+    }
+   ],
+   "source": "Gachabase weapon page (ID 11304), retrieved 2026-12-21.",
+   "confidence": "verified_live"
+  },
+  {
+   "name": "Fillet Blade",
+   "type": "sword",
+   "star": 3,
+   "base": 401,
+   "sub": [
+    "atk_pct",
+    0.352
+   ],
+   "class": "low_star",
+   "rules": [
+    {
+     "proc": [
+      2.4,
+      2.8,
+      3.2,
+      3.6,
+      4.0
+     ],
+     "on": "hit",
+     "chance": 0.5,
+     "icd": [
+      15,
+      14,
+      13,
+      12,
+      11
+     ]
+    }
+   ],
+   "source": "Gachabase weapon page (ID 11305), retrieved 2026-12-21.",
+   "confidence": "verified_live"
+  },
+  {
+   "name": "Skyrider Sword",
+   "type": "sword",
+   "star": 3,
+   "base": 354,
+   "sub": [
+    "er",
+    0.521
+   ],
+   "class": "low_star",
+   "rules": [
+    {
+     "stat": "atk",
+     "value": [
+      0.12,
+      0.15,
+      0.18,
+      0.21,
+      0.24
+     ],
+     "on": "burst_cast",
+     "duration": 15
+    }
+   ],
+   "source": "Gachabase weapon page (ID 11306), retrieved 2026-12-21.",
+   "confidence": "verified_live"
+  },
+  {
+   "name": "Ferrous Shadow",
+   "type": "claymore",
+   "star": 3,
+   "base": 401,
+   "sub": [
+    "hp_pct",
+    0.352
+   ],
+   "class": "low_star",
+   "rules": [],
+   "not_modelled": "Needs low HP, and the simulator keeps characters healthy.",
+   "source": "Gachabase weapon page (ID 12301), retrieved 2026-12-21.",
+   "confidence": "verified_live"
+  },
+  {
+   "name": "Bloodtainted Greatsword",
+   "type": "claymore",
+   "star": 3,
+   "base": 354,
+   "sub": [
+    "em",
+    187.0
+   ],
+   "class": "low_star",
+   "rules": [
+    {
+     "stat": "talent",
+     "value": [
+      0.12,
+      0.15,
+      0.18,
+      0.21,
+      0.24
+     ],
+     "aura": [
+      "pyro",
+      "electro"
+     ]
+    }
+   ],
+   "source": "Gachabase weapon page (ID 12302), retrieved 2026-12-21.",
+   "confidence": "verified_live"
+  },
+  {
+   "name": "White Iron Greatsword",
+   "type": "claymore",
+   "star": 3,
+   "base": 401,
+   "sub": [
+    "def_pct",
+    0.439
+   ],
+   "class": "low_star",
+   "rules": [],
+   "not_modelled": "Needs a kill, which never happens against a single boss.",
+   "source": "Gachabase weapon page (ID 12303), retrieved 2026-12-21.",
+   "confidence": "verified_live"
+  },
+  {
+   "name": "Quartz",
+   "type": "claymore",
+   "star": 3,
+   "base": 401,
+   "sub": [
+    "em",
+    141.0
+   ],
+   "class": "low_star",
+   "rules": [
+    {
+     "stat": "atk",
+     "value": [
+      0.2,
+      0.25,
+      0.3,
+      0.35,
+      0.4
+     ],
+     "on": "pyro_reaction_no_geo",
+     "duration": 12
+    }
+   ],
+   "source": "Gachabase weapon page (ID 12304), retrieved 2026-12-21.",
+   "confidence": "verified_live"
+  },
+  {
+   "name": "Debate Club",
+   "type": "claymore",
+   "star": 3,
+   "base": 401,
+   "sub": [
+    "atk_pct",
+    0.352
+   ],
+   "class": "low_star",
+   "rules": [
+    {
+     "proc": [
+      0.6,
+      0.75,
+      0.9,
+      1.05,
+      1.2
+     ],
+     "on": [
+      "normal_hit",
+      "charged_hit"
+     ],
+     "icd": 3,
+     "within": {
+      "on": "skill_cast",
+      "duration": 15
+     }
+    }
+   ],
+   "source": "Gachabase weapon page (ID 12305), retrieved 2026-12-21.",
+   "confidence": "verified_live"
+  },
+  {
+   "name": "Skyrider Greatsword",
+   "type": "claymore",
+   "star": 3,
+   "base": 401,
+   "sub": [
+    "phys",
+    0.439
+   ],
+   "class": "low_star",
+   "rules": [
+    {
+     "stat": "atk",
+     "value": [
+      0.06,
+      0.07,
+      0.08,
+      0.09,
+      0.1
+     ],
+     "on": [
+      "normal_hit",
+      "charged_hit"
+     ],
+     "duration": 6,
+     "stacks": 4,
+     "icd": 0.5
+    }
+   ],
+   "source": "Gachabase weapon page (ID 12306), retrieved 2026-12-21.",
+   "confidence": "verified_live"
+  },
+  {
+   "name": "White Tassel",
+   "type": "polearm",
+   "star": 3,
+   "base": 401,
+   "sub": [
+    "cr",
+    0.234
+   ],
+   "class": "low_star",
+   "rules": [
+    {
+     "stat": "talent",
+     "value": [
+      0.24,
+      0.3,
+      0.36,
+      0.42,
+      0.48
+     ],
+     "hits": [
+      "normal"
+     ]
+    }
+   ],
+   "source": "Gachabase weapon page (ID 13301), retrieved 2026-12-21.",
+   "confidence": "verified_live"
+  },
+  {
+   "name": "Halberd",
+   "type": "polearm",
+   "star": 3,
+   "base": 448,
+   "sub": [
+    "atk_pct",
+    0.235
+   ],
+   "class": "low_star",
+   "rules": [
+    {
+     "proc": [
+      1.6,
+      2.0,
+      2.4,
+      2.8,
+      3.2
+     ],
+     "on": "normal_hit",
+     "icd": 10
+    }
+   ],
+   "source": "Gachabase weapon page (ID 13302), retrieved 2026-12-21.",
+   "confidence": "verified_live"
+  },
+  {
+   "name": "Black Tassel",
+   "type": "polearm",
+   "star": 3,
+   "base": 354,
+   "sub": [
+    "hp_pct",
+    0.469
+   ],
+   "class": "low_star",
+   "rules": [],
+   "not_modelled": "Only works on slimes.",
+   "source": "Gachabase weapon page (ID 13303), retrieved 2026-12-21.",
+   "confidence": "verified_live"
+  },
+  {
+   "name": "The Flagstaff",
+   "type": "polearm",
+   "star": 3,
+   "base": 189,
+   "sub": [
+    "none",
+    0.0
+   ],
+   "class": "unreleased",
+   "rules": [],
+   "not_modelled": "Needs a kill, which never happens against a single boss. The weapon is unreleased.",
+   "source": "Gachabase weapon page (ID 13304), retrieved 2026-12-21.",
+   "confidence": "verified_live"
+  },
+  {
+   "name": "Magic Guide",
+   "type": "catalyst",
+   "star": 3,
+   "base": 354,
+   "sub": [
+    "em",
+    187.0
+   ],
+   "class": "low_star",
+   "rules": [
+    {
+     "stat": "talent",
+     "value": [
+      0.12,
+      0.15,
+      0.18,
+      0.21,
+      0.24
+     ],
+     "aura": [
+      "hydro",
+      "electro"
+     ]
+    }
+   ],
+   "source": "Gachabase weapon page (ID 14301), retrieved 2026-12-21.",
+   "confidence": "verified_live"
+  },
+  {
+   "name": "Otherworldly Story",
+   "type": "catalyst",
+   "star": 3,
+   "base": 401,
+   "sub": [
+    "er",
+    0.39
+   ],
+   "class": "low_star",
+   "rules": [],
+   "not_modelled": "Only heals, so it adds no damage.",
+   "source": "Gachabase weapon page (ID 14303), retrieved 2026-12-21.",
+   "confidence": "verified_live"
+  },
+  {
+   "name": "Emerald Orb",
+   "type": "catalyst",
+   "star": 3,
+   "base": 448,
+   "sub": [
+    "em",
+    94.0
+   ],
+   "class": "low_star",
+   "rules": [
+    {
+     "stat": "atk",
+     "value": [
+      0.2,
+      0.25,
+      0.3,
+      0.35,
+      0.4
+     ],
+     "on": "hydro_reaction_no_geo",
+     "duration": 12
+    }
+   ],
+   "source": "Gachabase weapon page (ID 14304), retrieved 2026-12-21.",
+   "confidence": "verified_live"
+  },
+  {
+   "name": "Twin Nephrite",
+   "type": "catalyst",
+   "star": 3,
+   "base": 448,
+   "sub": [
+    "cr",
+    0.156
+   ],
+   "class": "low_star",
+   "rules": [],
+   "not_modelled": "Needs a kill, which never happens against a single boss.",
+   "source": "Gachabase weapon page (ID 14305), retrieved 2026-12-21.",
+   "confidence": "verified_live"
+  },
+  {
+   "name": "Amber Bead",
+   "type": "catalyst",
+   "star": 3,
+   "base": 401,
+   "sub": [
+    "em",
+    141.0
+   ],
+   "class": "unreleased",
+   "rules": [
+    {
+     "stat": "talent",
+     "value": [
+      0.06,
+      0.075,
+      0.09,
+      0.105,
+      0.12
+     ],
+     "hits": [
+      "elemental"
+     ],
+     "on": "normal_hit",
+     "duration": 6,
+     "stacks": 2
+    }
+   ],
+   "confidence_note": "In the game files, but no way to obtain it is known.",
+   "source": "Gachabase weapon page (ID 14306), retrieved 2026-12-21.",
+   "confidence": "verified_live"
+  },
+  {
+   "name": "Raven Bow",
+   "type": "bow",
+   "star": 3,
+   "base": 448,
+   "sub": [
+    "em",
+    94.0
+   ],
+   "class": "low_star",
+   "rules": [
+    {
+     "stat": "talent",
+     "value": [
+      0.12,
+      0.15,
+      0.18,
+      0.21,
+      0.24
+     ],
+     "aura": [
+      "hydro",
+      "pyro"
+     ]
+    }
+   ],
+   "source": "Gachabase weapon page (ID 15301), retrieved 2026-12-21.",
+   "confidence": "verified_live"
+  },
+  {
+   "name": "Sharpshooter's Oath",
+   "type": "bow",
+   "star": 3,
+   "base": 401,
+   "sub": [
+    "cd",
+    0.469
+   ],
+   "class": "low_star",
+   "rules": [],
+   "not_modelled": "Needs weak-spot hits, which are not assumed.",
+   "source": "Gachabase weapon page (ID 15302), retrieved 2026-12-21.",
+   "confidence": "verified_live"
+  },
+  {
+   "name": "Recurve Bow",
+   "type": "bow",
+   "star": 3,
+   "base": 354,
+   "sub": [
+    "hp_pct",
+    0.469
+   ],
+   "class": "low_star",
+   "rules": [],
+   "not_modelled": "Needs a kill, which never happens against a single boss.",
+   "source": "Gachabase weapon page (ID 15303), retrieved 2026-12-21.",
+   "confidence": "verified_live"
+  },
+  {
+   "name": "Slingshot",
+   "type": "bow",
+   "star": 3,
+   "base": 354,
+   "sub": [
+    "cr",
+    0.312
+   ],
+   "class": "low_star",
+   "rules": [
+    {
+     "stat": "talent",
+     "value": [
+      0.36,
+      0.42,
+      0.48,
+      0.54,
+      0.6
+     ],
+     "hits": [
+      "normal",
+      "charged"
+     ]
+    }
+   ],
+   "confidence_note": "Assumes every shot lands within 0.3 s, which means standing close to the boss.",
+   "source": "Gachabase weapon page (ID 15304), retrieved 2026-12-21.",
+   "confidence": "assumed"
+  },
+  {
+   "name": "Messenger",
+   "type": "bow",
+   "star": 3,
+   "base": 448,
+   "sub": [
+    "cd",
+    0.312
+   ],
+   "class": "low_star",
+   "rules": [],
+   "not_modelled": "Needs weak-spot hits, which are not assumed.",
+   "source": "Gachabase weapon page (ID 15305), retrieved 2026-12-21.",
+   "confidence": "verified_live"
+  },
+  {
+   "name": "Ebony Bow",
+   "type": "bow",
+   "star": 3,
+   "base": 401,
+   "sub": [
+    "atk_pct",
+    0.352
+   ],
+   "class": "low_star",
+   "rules": [],
+   "not_modelled": "Only works on Ruin machines.",
+   "source": "Gachabase weapon page (ID 15306), retrieved 2026-12-21.",
+   "confidence": "verified_live"
+  }
+ ]
+}
