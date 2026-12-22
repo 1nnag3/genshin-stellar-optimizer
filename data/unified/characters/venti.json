@@ -1,0 +1,126 @@
+{
+ "name": "Venti",
+ "element": "anemo",
+ "weapon_type": "bow",
+ "rarity": 5,
+ "region": "Mondstadt",
+ "source": "Stats, multipliers and passives: in-game text on https://gi.gachabase.net/characters/10000022 (read 2026-12-21). Frames, gauges, application sequences and particles: gcsim measurements, https://github.com/genshinsim/gcsim/tree/main/internal/characters/venti",
+ "confidence": "community",
+ "confidence_note": "The 15 Energy for teammates of the absorbed element, and the matching C6 RES loss, are left out. Stygian bosses cannot be pulled in, so every tick is assumed to land. ",
+ "base": {
+  "hp": 10531,
+  "atk": 263,
+  "def": 669
+ },
+ "ascension": {
+  "stat": "er",
+  "value": 0.32
+ },
+ "energy_cost": 60,
+ "burst_cd": 15.0,
+ "signature": "Elegy for the End",
+ "gear": {
+  "weapon": "Favonius Warbow",
+  "set": "VV",
+  "sands": "em",
+  "goblet": "em",
+  "circlet": "em",
+  "scales": "em"
+ },
+ "talents_lv10": {
+  "na_1a": 0.4029,
+  "na_1b": 0.4029,
+  "na_2": 0.8772,
+  "na_3": 1.0353,
+  "na_4a": 0.5151,
+  "na_4b": 0.5151,
+  "na_5": 1.0013,
+  "na_6": 1.4025,
+  "e_dmg": 4.968,
+  "q_dot": 0.6768,
+  "q_additional_elemental_dmg": 0.3384
+ },
+ "talent_group": {
+  "na_1a": "na",
+  "na_1b": "na",
+  "na_2": "na",
+  "na_3": "na",
+  "na_4a": "na",
+  "na_4b": "na",
+  "na_5": "na",
+  "na_6": "na",
+  "e_dmg": "skill",
+  "q_dot": "burst",
+  "q_additional_elemental_dmg": "burst"
+ },
+ "labels": {
+  "na_1a": "Normal 1 (a)",
+  "na_1b": "Normal 1 (b)",
+  "na_2": "Normal 2",
+  "na_3": "Normal 3",
+  "na_4a": "Normal 4 (a)",
+  "na_4b": "Normal 4 (b)",
+  "na_5": "Normal 5",
+  "na_6": "Normal 6",
+  "e_dmg": "Skill",
+  "q_dot": "Burst: dot",
+  "q_additional_elemental_dmg": "Burst: additional elemental"
+ },
+ "constellations": {
+  "c3_target": "burst",
+  "c5_target": "skill"
+ },
+ "passives": {},
+ "script": {
+  "role": "support",
+  "rank": 5,
+  "turn": ["burst", "skill"],
+  "actions": {
+   "skill": {
+    "ability": "skill",
+    "s": 0.367,
+    "cd": 6,
+    "do": [
+     {"hit": "e_dmg", "at": 0.85, "u": 2},
+     {"particles": 3, "at": 0.85},
+     {"open": "c2", "s": 10, "at": 0.85, "cons": 2},
+     {"open": "c4", "s": 10, "at": 0.0, "cons": 4}
+    ]
+   },
+   "burst": {
+    "ability": "burst",
+    "s": 1.55,
+    "do": [
+     {"hit": "q_dot", "at": 1.767, "every": 0.4, "times": 20, "icd": "q"},
+     {"open": "eye", "s": 8, "at": 1.767},
+     {"hit": "q_additional_elemental_dmg", "at": 2.967, "every": 0.4, "times": 15, "icd": "qa", "el": "absorb"},
+     {"open": "c4", "s": 10, "at": 0.0, "cons": 4},
+     {"energy": 15, "at": 9.767}
+    ]
+   },
+   "normal": {
+    "s": 4.2,
+    "do": [
+     {"hit": "na_1a", "at": 0.283, "el": "phys"},
+     {"hit": "na_1b", "at": 0.45, "el": "phys"},
+     {"hit": "na_2", "at": 0.817, "el": "phys"},
+     {"hit": "na_3", "at": 1.6, "el": "phys"},
+     {"hit": "na_4a", "at": 1.933, "el": "phys"},
+     {"hit": "na_4b", "at": 2.15, "el": "phys"},
+     {"hit": "na_5", "at": 2.483, "el": "phys"},
+     {"hit": "na_6", "at": 3.383, "el": "phys"}
+    ]
+   }
+  },
+  "icds": {"q": [1000000, 1.0], "qa": [1000000, 1.0]},
+  "on": [{"on": "reaction", "reactions": ["swirl", "stellar_swirl"], "if": ["eye", "hexerei"], "do": [{"open": "hex", "s": 4, "at": 0.0}]}],
+  "buffs": [
+   {"stat": "dmg", "value": 0.5, "to": "active", "while": "hex"},
+   {"stat": "mult", "value": 0.35, "to": "self", "hits": ["burst"], "while": "hex"},
+   {"stat": "res", "value": 0.24, "to": "self", "el": ["anemo", "phys"], "while": "c2", "cons": 2},
+   {"stat": "dmg", "value": 0.25, "to": "active", "el": "anemo", "while": "c4", "cons": 4},
+   {"stat": "res", "value": 0.2, "to": "self", "el": "anemo", "while": "eye", "cons": 6},
+   {"stat": "cd", "value": 1.0, "to": "self", "while": "eye", "cons": 6}
+  ]
+ }
+}

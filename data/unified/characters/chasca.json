@@ -1,0 +1,736 @@
+{
+ "name": "Chasca",
+ "element": "anemo",
+ "weapon_type": "bow",
+ "rarity": 5,
+ "region": "Natlan",
+ "source": "Stats, multipliers and passives: in-game text on https://gi.gachabase.net/characters/10000104 (read 2026-12-21). Frames, gauges, application sequences and particles: gcsim measurements, https://github.com/genshinsim/gcsim/tree/main/internal/characters/chasca",
+ "confidence": "community",
+ "confidence_note": "Full six-shell volleys for the ten seconds her Nightsoul points last. Chances to convert the second and third shell are counted as averages. At C6 every charged volley is followed by an instant one, once every 3 s.",
+ "base": {
+  "hp": 9797,
+  "atk": 347,
+  "def": 615
+ },
+ "ascension": {
+  "stat": "cr",
+  "value": 0.192
+ },
+ "energy_cost": 60,
+ "burst_cd": 15.0,
+ "signature": "Astral Vulture's Crimson Plumage",
+ "gear": {
+  "weapon": "Favonius Warbow",
+  "set": "OC",
+  "sands": "atk_pct",
+  "goblet": "atk_pct",
+  "circlet": "cr",
+  "scales": "atk"
+ },
+ "talents_lv10": {
+  "na_1": 0.948991,
+  "na_2": 0.881399,
+  "na_3": 0.587044,
+  "na_4": 0.503421,
+  "e_resonance_dmg": 1.08,
+  "e_shadowhunt_shell_dmg": 0.8784,
+  "e_shining_shadowhunt_shell_dmg": 2.998296,
+  "q_galesplitting_soulseeker_shell_dmg": 1.584,
+  "q_soulseeker_shell_dmg": 1.8612,
+  "q_radiant_soulseeker_shell_dmg": 3.7224,
+  "c2_blast": 4.0,
+  "c4_blast": 4.0
+ },
+ "talent_group": {
+  "na_1": "na",
+  "na_2": "na",
+  "na_3": "na",
+  "na_4": "na",
+  "e_resonance_dmg": "skill",
+  "e_shadowhunt_shell_dmg": "skill",
+  "e_shining_shadowhunt_shell_dmg": "skill",
+  "q_galesplitting_soulseeker_shell_dmg": "burst",
+  "q_soulseeker_shell_dmg": "burst",
+  "q_radiant_soulseeker_shell_dmg": "burst",
+  "c2_blast": "none",
+  "c4_blast": "none"
+ },
+ "labels": {
+  "na_1": "Normal 1",
+  "na_2": "Normal 2",
+  "na_3": "Normal 3",
+  "na_4": "Normal 4",
+  "e_resonance_dmg": "Skill: resonance",
+  "e_shadowhunt_shell_dmg": "Skill: shadowhunt shell",
+  "e_shining_shadowhunt_shell_dmg": "Skill: shining shadowhunt shell",
+  "q_galesplitting_soulseeker_shell_dmg": "Burst: galesplitting soulseeker shell",
+  "q_soulseeker_shell_dmg": "Burst: soulseeker shell",
+  "q_radiant_soulseeker_shell_dmg": "Burst: radiant soulseeker shell",
+  "c2_blast": "C2 blast",
+  "c4_blast": "C4 blast"
+ },
+ "constellations": {
+  "c5_target": "burst",
+  "c3_target": "skill"
+ },
+ "passives": {},
+ "script": {
+  "role": "carry",
+  "rank": 1,
+  "nightsoul": true,
+  "field_s": 12.5,
+  "stay": "nightsoul",
+  "carry_turn": ["burst", "skill"],
+  "turn": ["burst", "skill"],
+  "loop": [{"do": "volley", "below": 6}, {"do": "volley6", "cons": 6}],
+  "actions": {
+   "skill": {
+    "ability": "skill",
+    "s": 0.1,
+    "cd": 6.5,
+    "do": [
+     {"hit": "e_resonance_dmg", "at": 0.05},
+     {"particles": 5, "at": 0.167},
+     {"open": "nightsoul", "s": 10, "at": 0.05},
+     {"open": "r1", "s": 11, "at": 0.05, "if": "phec_types>=1"},
+     {"open": "r2", "s": 11, "at": 0.05, "if": "phec_types>=2"},
+     {"open": "r3", "s": 11, "at": 0.05, "if": "phec_types>=3"},
+     {"open": "r2", "s": 11, "at": 0.05, "cons": 2, "if": "phec_types>=1"},
+     {"open": "r3", "s": 11, "at": 0.05, "cons": 2, "if": "phec_types>=2"}
+    ]
+   },
+   "volley": {
+    "s": 2.3,
+    "do": [
+     {
+      "hit": "e_shining_shadowhunt_shell_dmg",
+      "at": 2.05,
+      "type": "charged",
+      "group": "na",
+      "icd": "shine",
+      "el": "phec3",
+      "label": "Shining Shell",
+      "if": "phec>=3"
+     },
+     {"hit": "e_shadowhunt_shell_dmg", "at": 2.05, "type": "charged", "group": "na", "icd": "shell", "if": "phec<3"},
+     {
+      "hit": "e_shining_shadowhunt_shell_dmg",
+      "at": 2.1,
+      "type": "charged",
+      "group": "na",
+      "icd": "shine",
+      "el": "phec2",
+      "label": "Shining Shell",
+      "if": "phec>=2"
+     },
+     {"hit": "e_shadowhunt_shell_dmg", "at": 2.1, "type": "charged", "group": "na", "icd": "shell", "if": "phec<2"},
+     {
+      "hit": "e_shining_shadowhunt_shell_dmg",
+      "at": 2.15,
+      "type": "charged",
+      "group": "na",
+      "icd": "shine",
+      "el": "phec1",
+      "label": "Shining Shell",
+      "if": "phec>=1"
+     },
+     {"hit": "e_shadowhunt_shell_dmg", "at": 2.15, "type": "charged", "group": "na", "icd": "shell", "if": "phec<1"},
+     {"hit": "e_shadowhunt_shell_dmg", "at": 2.2, "type": "charged", "group": "na", "icd": "shell", "if": "phec<1"},
+     {
+      "hit": "e_shining_shadowhunt_shell_dmg",
+      "at": 2.2,
+      "type": "charged",
+      "group": "na",
+      "icd": "shine",
+      "el": "phec1",
+      "label": "Shining Shell",
+      "x": 0.333,
+      "if": ["phec_types>=1", "phec_types<2"],
+      "below": 1
+     },
+     {
+      "hit": "e_shadowhunt_shell_dmg",
+      "at": 2.2,
+      "type": "charged",
+      "group": "na",
+      "icd": "shell",
+      "x": 0.667,
+      "if": ["phec_types>=1", "phec_types<2"],
+      "below": 1
+     },
+     {
+      "hit": "e_shining_shadowhunt_shell_dmg",
+      "at": 2.2,
+      "type": "charged",
+      "group": "na",
+      "icd": "shine",
+      "el": "phec1",
+      "label": "Shining Shell",
+      "x": 0.666,
+      "if": ["phec_types>=1", "phec_types<2"],
+      "cons": 1
+     },
+     {
+      "hit": "e_shadowhunt_shell_dmg",
+      "at": 2.2,
+      "type": "charged",
+      "group": "na",
+      "icd": "shell",
+      "x": 0.334,
+      "if": ["phec_types>=1", "phec_types<2"],
+      "cons": 1
+     },
+     {
+      "hit": "e_shining_shadowhunt_shell_dmg",
+      "at": 2.2,
+      "type": "charged",
+      "group": "na",
+      "icd": "shine",
+      "el": "phec1",
+      "label": "Shining Shell",
+      "x": 0.667,
+      "if": ["phec_types>=2", "phec_types<3"],
+      "below": 1
+     },
+     {
+      "hit": "e_shadowhunt_shell_dmg",
+      "at": 2.2,
+      "type": "charged",
+      "group": "na",
+      "icd": "shell",
+      "x": 0.333,
+      "if": ["phec_types>=2", "phec_types<3"],
+      "below": 1
+     },
+     {
+      "hit": "e_shining_shadowhunt_shell_dmg",
+      "at": 2.2,
+      "type": "charged",
+      "group": "na",
+      "icd": "shine",
+      "el": "phec1",
+      "label": "Shining Shell",
+      "x": 1.0,
+      "if": ["phec_types>=2", "phec_types<3"],
+      "cons": 1
+     },
+     {
+      "hit": "e_shining_shadowhunt_shell_dmg",
+      "at": 2.2,
+      "type": "charged",
+      "group": "na",
+      "icd": "shine",
+      "el": "phec1",
+      "label": "Shining Shell",
+      "x": 1.0,
+      "if": ["phec_types>=3"],
+      "below": 1
+     },
+     {
+      "hit": "e_shining_shadowhunt_shell_dmg",
+      "at": 2.2,
+      "type": "charged",
+      "group": "na",
+      "icd": "shine",
+      "el": "phec1",
+      "label": "Shining Shell",
+      "x": 1.0,
+      "if": ["phec_types>=3"],
+      "cons": 1
+     },
+     {"hit": "e_shadowhunt_shell_dmg", "at": 2.25, "type": "charged", "group": "na", "icd": "shell", "below": 1},
+     {"hit": "e_shadowhunt_shell_dmg", "at": 2.25, "type": "charged", "group": "na", "icd": "shell", "if": "phec<1", "cons": 1},
+     {
+      "hit": "e_shining_shadowhunt_shell_dmg",
+      "at": 2.25,
+      "type": "charged",
+      "group": "na",
+      "icd": "shine",
+      "el": "phec1",
+      "label": "Shining Shell",
+      "x": 0.666,
+      "if": ["phec_types>=1", "phec_types<2"],
+      "cons": 1
+     },
+     {
+      "hit": "e_shadowhunt_shell_dmg",
+      "at": 2.25,
+      "type": "charged",
+      "group": "na",
+      "icd": "shell",
+      "x": 0.334,
+      "if": ["phec_types>=1", "phec_types<2"],
+      "cons": 1
+     },
+     {
+      "hit": "e_shining_shadowhunt_shell_dmg",
+      "at": 2.25,
+      "type": "charged",
+      "group": "na",
+      "icd": "shine",
+      "el": "phec1",
+      "label": "Shining Shell",
+      "x": 1.0,
+      "if": ["phec_types>=2", "phec_types<3"],
+      "cons": 1
+     },
+     {
+      "hit": "e_shining_shadowhunt_shell_dmg",
+      "at": 2.25,
+      "type": "charged",
+      "group": "na",
+      "icd": "shine",
+      "el": "phec1",
+      "label": "Shining Shell",
+      "x": 1.0,
+      "if": ["phec_types>=3"],
+      "cons": 1
+     },
+     {"hit": "e_shadowhunt_shell_dmg", "at": 2.3, "type": "charged", "group": "na", "icd": "shell"},
+     {"hit": "c2_blast", "at": 2.083, "type": "charged", "group": "na", "el": "phec1", "cons": 2, "if": "phec>=1"}
+    ]
+   },
+   "volley6": {
+    "s": 3.0,
+    "do": [
+     {
+      "hit": "e_shining_shadowhunt_shell_dmg",
+      "at": 1.633,
+      "type": "charged",
+      "group": "na",
+      "icd": "shine",
+      "el": "phec3",
+      "label": "Shining Shell",
+      "if": "phec>=3"
+     },
+     {"hit": "e_shadowhunt_shell_dmg", "at": 1.633, "type": "charged", "group": "na", "icd": "shell", "if": "phec<3"},
+     {
+      "hit": "e_shining_shadowhunt_shell_dmg",
+      "at": 1.683,
+      "type": "charged",
+      "group": "na",
+      "icd": "shine",
+      "el": "phec2",
+      "label": "Shining Shell",
+      "if": "phec>=2"
+     },
+     {"hit": "e_shadowhunt_shell_dmg", "at": 1.683, "type": "charged", "group": "na", "icd": "shell", "if": "phec<2"},
+     {
+      "hit": "e_shining_shadowhunt_shell_dmg",
+      "at": 1.733,
+      "type": "charged",
+      "group": "na",
+      "icd": "shine",
+      "el": "phec1",
+      "label": "Shining Shell",
+      "if": "phec>=1"
+     },
+     {"hit": "e_shadowhunt_shell_dmg", "at": 1.733, "type": "charged", "group": "na", "icd": "shell", "if": "phec<1"},
+     {"hit": "e_shadowhunt_shell_dmg", "at": 1.783, "type": "charged", "group": "na", "icd": "shell", "if": "phec<1"},
+     {
+      "hit": "e_shining_shadowhunt_shell_dmg",
+      "at": 1.783,
+      "type": "charged",
+      "group": "na",
+      "icd": "shine",
+      "el": "phec1",
+      "label": "Shining Shell",
+      "x": 0.333,
+      "if": ["phec_types>=1", "phec_types<2"],
+      "below": 1
+     },
+     {
+      "hit": "e_shadowhunt_shell_dmg",
+      "at": 1.783,
+      "type": "charged",
+      "group": "na",
+      "icd": "shell",
+      "x": 0.667,
+      "if": ["phec_types>=1", "phec_types<2"],
+      "below": 1
+     },
+     {
+      "hit": "e_shining_shadowhunt_shell_dmg",
+      "at": 1.783,
+      "type": "charged",
+      "group": "na",
+      "icd": "shine",
+      "el": "phec1",
+      "label": "Shining Shell",
+      "x": 0.666,
+      "if": ["phec_types>=1", "phec_types<2"],
+      "cons": 1
+     },
+     {
+      "hit": "e_shadowhunt_shell_dmg",
+      "at": 1.783,
+      "type": "charged",
+      "group": "na",
+      "icd": "shell",
+      "x": 0.334,
+      "if": ["phec_types>=1", "phec_types<2"],
+      "cons": 1
+     },
+     {
+      "hit": "e_shining_shadowhunt_shell_dmg",
+      "at": 1.783,
+      "type": "charged",
+      "group": "na",
+      "icd": "shine",
+      "el": "phec1",
+      "label": "Shining Shell",
+      "x": 0.667,
+      "if": ["phec_types>=2", "phec_types<3"],
+      "below": 1
+     },
+     {
+      "hit": "e_shadowhunt_shell_dmg",
+      "at": 1.783,
+      "type": "charged",
+      "group": "na",
+      "icd": "shell",
+      "x": 0.333,
+      "if": ["phec_types>=2", "phec_types<3"],
+      "below": 1
+     },
+     {
+      "hit": "e_shining_shadowhunt_shell_dmg",
+      "at": 1.783,
+      "type": "charged",
+      "group": "na",
+      "icd": "shine",
+      "el": "phec1",
+      "label": "Shining Shell",
+      "x": 1.0,
+      "if": ["phec_types>=2", "phec_types<3"],
+      "cons": 1
+     },
+     {
+      "hit": "e_shining_shadowhunt_shell_dmg",
+      "at": 1.783,
+      "type": "charged",
+      "group": "na",
+      "icd": "shine",
+      "el": "phec1",
+      "label": "Shining Shell",
+      "x": 1.0,
+      "if": ["phec_types>=3"],
+      "below": 1
+     },
+     {
+      "hit": "e_shining_shadowhunt_shell_dmg",
+      "at": 1.783,
+      "type": "charged",
+      "group": "na",
+      "icd": "shine",
+      "el": "phec1",
+      "label": "Shining Shell",
+      "x": 1.0,
+      "if": ["phec_types>=3"],
+      "cons": 1
+     },
+     {"hit": "e_shadowhunt_shell_dmg", "at": 1.833, "type": "charged", "group": "na", "icd": "shell", "below": 1},
+     {"hit": "e_shadowhunt_shell_dmg", "at": 1.833, "type": "charged", "group": "na", "icd": "shell", "if": "phec<1", "cons": 1},
+     {
+      "hit": "e_shining_shadowhunt_shell_dmg",
+      "at": 1.833,
+      "type": "charged",
+      "group": "na",
+      "icd": "shine",
+      "el": "phec1",
+      "label": "Shining Shell",
+      "x": 0.666,
+      "if": ["phec_types>=1", "phec_types<2"],
+      "cons": 1
+     },
+     {
+      "hit": "e_shadowhunt_shell_dmg",
+      "at": 1.833,
+      "type": "charged",
+      "group": "na",
+      "icd": "shell",
+      "x": 0.334,
+      "if": ["phec_types>=1", "phec_types<2"],
+      "cons": 1
+     },
+     {
+      "hit": "e_shining_shadowhunt_shell_dmg",
+      "at": 1.833,
+      "type": "charged",
+      "group": "na",
+      "icd": "shine",
+      "el": "phec1",
+      "label": "Shining Shell",
+      "x": 1.0,
+      "if": ["phec_types>=2", "phec_types<3"],
+      "cons": 1
+     },
+     {
+      "hit": "e_shining_shadowhunt_shell_dmg",
+      "at": 1.833,
+      "type": "charged",
+      "group": "na",
+      "icd": "shine",
+      "el": "phec1",
+      "label": "Shining Shell",
+      "x": 1.0,
+      "if": ["phec_types>=3"],
+      "cons": 1
+     },
+     {"hit": "e_shadowhunt_shell_dmg", "at": 1.883, "type": "charged", "group": "na", "icd": "shell"},
+     {"hit": "c2_blast", "at": 1.667, "type": "charged", "group": "na", "el": "phec1", "cons": 2, "if": "phec>=1"},
+     {"open": "c6", "s": 0.6, "at": 2.1},
+     {
+      "hit": "e_shining_shadowhunt_shell_dmg",
+      "at": 2.167,
+      "type": "charged",
+      "group": "na",
+      "icd": "shine",
+      "el": "phec3",
+      "label": "Shining Shell",
+      "if": "phec>=3"
+     },
+     {"hit": "e_shadowhunt_shell_dmg", "at": 2.167, "type": "charged", "group": "na", "icd": "shell", "if": "phec<3"},
+     {
+      "hit": "e_shining_shadowhunt_shell_dmg",
+      "at": 2.183,
+      "type": "charged",
+      "group": "na",
+      "icd": "shine",
+      "el": "phec2",
+      "label": "Shining Shell",
+      "if": "phec>=2"
+     },
+     {"hit": "e_shadowhunt_shell_dmg", "at": 2.183, "type": "charged", "group": "na", "icd": "shell", "if": "phec<2"},
+     {
+      "hit": "e_shining_shadowhunt_shell_dmg",
+      "at": 2.2,
+      "type": "charged",
+      "group": "na",
+      "icd": "shine",
+      "el": "phec1",
+      "label": "Shining Shell",
+      "if": "phec>=1"
+     },
+     {"hit": "e_shadowhunt_shell_dmg", "at": 2.2, "type": "charged", "group": "na", "icd": "shell", "if": "phec<1"},
+     {"hit": "e_shadowhunt_shell_dmg", "at": 2.217, "type": "charged", "group": "na", "icd": "shell", "if": "phec<1"},
+     {
+      "hit": "e_shining_shadowhunt_shell_dmg",
+      "at": 2.217,
+      "type": "charged",
+      "group": "na",
+      "icd": "shine",
+      "el": "phec1",
+      "label": "Shining Shell",
+      "x": 0.333,
+      "if": ["phec_types>=1", "phec_types<2"],
+      "below": 1
+     },
+     {
+      "hit": "e_shadowhunt_shell_dmg",
+      "at": 2.217,
+      "type": "charged",
+      "group": "na",
+      "icd": "shell",
+      "x": 0.667,
+      "if": ["phec_types>=1", "phec_types<2"],
+      "below": 1
+     },
+     {
+      "hit": "e_shining_shadowhunt_shell_dmg",
+      "at": 2.217,
+      "type": "charged",
+      "group": "na",
+      "icd": "shine",
+      "el": "phec1",
+      "label": "Shining Shell",
+      "x": 0.666,
+      "if": ["phec_types>=1", "phec_types<2"],
+      "cons": 1
+     },
+     {
+      "hit": "e_shadowhunt_shell_dmg",
+      "at": 2.217,
+      "type": "charged",
+      "group": "na",
+      "icd": "shell",
+      "x": 0.334,
+      "if": ["phec_types>=1", "phec_types<2"],
+      "cons": 1
+     },
+     {
+      "hit": "e_shining_shadowhunt_shell_dmg",
+      "at": 2.217,
+      "type": "charged",
+      "group": "na",
+      "icd": "shine",
+      "el": "phec1",
+      "label": "Shining Shell",
+      "x": 0.667,
+      "if": ["phec_types>=2", "phec_types<3"],
+      "below": 1
+     },
+     {
+      "hit": "e_shadowhunt_shell_dmg",
+      "at": 2.217,
+      "type": "charged",
+      "group": "na",
+      "icd": "shell",
+      "x": 0.333,
+      "if": ["phec_types>=2", "phec_types<3"],
+      "below": 1
+     },
+     {
+      "hit": "e_shining_shadowhunt_shell_dmg",
+      "at": 2.217,
+      "type": "charged",
+      "group": "na",
+      "icd": "shine",
+      "el": "phec1",
+      "label": "Shining Shell",
+      "x": 1.0,
+      "if": ["phec_types>=2", "phec_types<3"],
+      "cons": 1
+     },
+     {
+      "hit": "e_shining_shadowhunt_shell_dmg",
+      "at": 2.217,
+      "type": "charged",
+      "group": "na",
+      "icd": "shine",
+      "el": "phec1",
+      "label": "Shining Shell",
+      "x": 1.0,
+      "if": ["phec_types>=3"],
+      "below": 1
+     },
+     {
+      "hit": "e_shining_shadowhunt_shell_dmg",
+      "at": 2.217,
+      "type": "charged",
+      "group": "na",
+      "icd": "shine",
+      "el": "phec1",
+      "label": "Shining Shell",
+      "x": 1.0,
+      "if": ["phec_types>=3"],
+      "cons": 1
+     },
+     {"hit": "e_shadowhunt_shell_dmg", "at": 2.233, "type": "charged", "group": "na", "icd": "shell", "below": 1},
+     {"hit": "e_shadowhunt_shell_dmg", "at": 2.233, "type": "charged", "group": "na", "icd": "shell", "if": "phec<1", "cons": 1},
+     {
+      "hit": "e_shining_shadowhunt_shell_dmg",
+      "at": 2.233,
+      "type": "charged",
+      "group": "na",
+      "icd": "shine",
+      "el": "phec1",
+      "label": "Shining Shell",
+      "x": 0.666,
+      "if": ["phec_types>=1", "phec_types<2"],
+      "cons": 1
+     },
+     {
+      "hit": "e_shadowhunt_shell_dmg",
+      "at": 2.233,
+      "type": "charged",
+      "group": "na",
+      "icd": "shell",
+      "x": 0.334,
+      "if": ["phec_types>=1", "phec_types<2"],
+      "cons": 1
+     },
+     {
+      "hit": "e_shining_shadowhunt_shell_dmg",
+      "at": 2.233,
+      "type": "charged",
+      "group": "na",
+      "icd": "shine",
+      "el": "phec1",
+      "label": "Shining Shell",
+      "x": 1.0,
+      "if": ["phec_types>=2", "phec_types<3"],
+      "cons": 1
+     },
+     {
+      "hit": "e_shining_shadowhunt_shell_dmg",
+      "at": 2.233,
+      "type": "charged",
+      "group": "na",
+      "icd": "shine",
+      "el": "phec1",
+      "label": "Shining Shell",
+      "x": 1.0,
+      "if": ["phec_types>=3"],
+      "cons": 1
+     },
+     {"hit": "e_shadowhunt_shell_dmg", "at": 2.25, "type": "charged", "group": "na", "icd": "shell"},
+     {"hit": "c2_blast", "at": 2.2, "type": "charged", "group": "na", "el": "phec1", "cons": 2, "if": "phec>=1"}
+    ]
+   },
+   "burst": {
+    "ability": "burst",
+    "s": 1.85,
+    "do": [
+     {"hit": "q_galesplitting_soulseeker_shell_dmg", "at": 1.6},
+     {"hit": "q_radiant_soulseeker_shell_dmg", "at": 1.717, "el": "phec1", "icd": "q", "if": "phec>=1"},
+     {"hit": "q_soulseeker_shell_dmg", "at": 1.717, "icd": "q", "if": "phec<1"},
+     {"energy": 1.5, "at": 1.717, "cons": 4, "if": "phec>=1"},
+     {"hit": "q_radiant_soulseeker_shell_dmg", "at": 2.317, "el": "phec1", "icd": "q", "if": "phec>=1"},
+     {"hit": "q_soulseeker_shell_dmg", "at": 2.317, "icd": "q", "if": "phec<1"},
+     {"energy": 1.5, "at": 2.317, "cons": 4, "if": "phec>=1"},
+     {"hit": "q_radiant_soulseeker_shell_dmg", "at": 2.45, "el": "phec2", "icd": "q", "if": "phec>=2"},
+     {"hit": "q_soulseeker_shell_dmg", "at": 2.45, "icd": "q", "if": "phec<2"},
+     {"energy": 1.5, "at": 2.45, "cons": 4, "if": "phec>=2"},
+     {"hit": "q_radiant_soulseeker_shell_dmg", "at": 2.55, "el": "phec2", "icd": "q", "if": "phec>=2"},
+     {"hit": "q_soulseeker_shell_dmg", "at": 2.55, "icd": "q", "if": "phec<2"},
+     {"energy": 1.5, "at": 2.55, "cons": 4, "if": "phec>=2"},
+     {"hit": "q_radiant_soulseeker_shell_dmg", "at": 2.617, "el": "phec3", "icd": "q", "if": "phec>=3"},
+     {"hit": "q_soulseeker_shell_dmg", "at": 2.617, "icd": "q", "if": "phec<3"},
+     {"energy": 1.5, "at": 2.617, "cons": 4, "if": "phec>=3"},
+     {"hit": "q_radiant_soulseeker_shell_dmg", "at": 2.667, "el": "phec3", "icd": "q", "if": "phec>=3"},
+     {"hit": "q_soulseeker_shell_dmg", "at": 2.667, "icd": "q", "if": "phec<3"},
+     {"energy": 1.5, "at": 2.667, "cons": 4, "if": "phec>=3"},
+     {"hit": "c4_blast", "at": 1.733, "type": "charged", "group": "na", "el": "phec1", "cons": 4, "if": "phec>=1"}
+    ]
+   },
+   "normal": {
+    "s": 2.417,
+    "do": [
+     {"hit": "na_1", "at": 0.167, "el": "phys"},
+     {"hit": "na_2", "at": 0.417, "el": "phys"},
+     {"hit": "na_3", "at": 0.833, "el": "phys"},
+     {"hit": "na_3", "at": 0.933, "el": "phys"},
+     {"hit": "na_4", "at": 1.85, "el": "phys"},
+     {"hit": "na_4", "at": 1.883, "el": "phys"},
+     {"hit": "na_4", "at": 1.917, "el": "phys"}
+    ]
+   }
+  },
+  "on": [
+   {
+    "on": "nightsoul_burst",
+    "by": "party",
+    "do": [
+     {
+      "hit": "e_shining_shadowhunt_shell_dmg",
+      "at": 0.5,
+      "x": 1.5,
+      "el": "phec1",
+      "type": "charged",
+      "group": "na",
+      "if": "phec>=1",
+      "label": "Burning Shot"
+     },
+     {"hit": "e_shadowhunt_shell_dmg", "at": 0.5, "x": 1.5, "type": "charged", "group": "na", "if": "phec<1", "label": "Burning Shot"}
+    ]
+   }
+  ],
+  "buffs": [
+   {"stat": "dmg", "value": 0.15, "to": "self", "labels": ["Shining Shell"], "while": "r1"},
+   {"stat": "dmg", "value": 0.2, "to": "self", "labels": ["Shining Shell"], "while": "r2"},
+   {"stat": "dmg", "value": 0.3, "to": "self", "labels": ["Shining Shell"], "while": "r3"},
+   {"stat": "cd", "value": 1.2, "to": "self", "labels": ["Shining Shell", "Skill: shadowhunt shell"], "while": "c6", "cons": 6}
+  ]
+ }
+}

@@ -1,0 +1,94 @@
+{
+ "name": "Traveler Anemo",
+ "element": "anemo",
+ "weapon_type": "sword",
+ "rarity": 5,
+ "region": "Traveler",
+ "good_key": "TravelerAnemo",
+ "source": "Stats, multipliers and passives: in-game text on https://gi.gachabase.net/characters/10000007 (read 2026-12-21). Frames, gauges, application sequences and particles: gcsim measurements, https://github.com/genshinsim/gcsim/tree/main/internal/characters/traveler_common_anemo",
+ "confidence": "community",
+ "confidence_note": "The C6 RES loss for the absorbed element is left out. C2 ER is left out. Normal Attack timing is assumed (0.4 s per hit): no measurement was found in a readable form.",
+ "base": {
+  "hp": 10875,
+  "atk": 212,
+  "def": 683
+ },
+ "ascension": {
+  "stat": "atk_pct",
+  "value": 0.24
+ },
+ "energy_cost": 60,
+ "burst_cd": 15.0,
+ "gear": {
+  "weapon": "Favonius Sword",
+  "set": "VV",
+  "sands": "em",
+  "goblet": "em",
+  "circlet": "em",
+  "scales": "em"
+ },
+ "talents_lv10": {
+  "na_1": 0.8789,
+  "na_2": 0.8585,
+  "na_3": 1.0472,
+  "na_4": 1.1526,
+  "na_5": 1.3991,
+  "e_max_storm_dmg": 3.456,
+  "q_tornado_dmg": 1.4544,
+  "q_additional_elemental_dmg": 0.4464
+ },
+ "talent_group": {
+  "na_1": "na",
+  "na_2": "na",
+  "na_3": "na",
+  "na_4": "na",
+  "na_5": "na",
+  "e_max_storm_dmg": "skill",
+  "q_tornado_dmg": "burst",
+  "q_additional_elemental_dmg": "burst"
+ },
+ "labels": {
+  "na_1": "Normal 1",
+  "na_2": "Normal 2",
+  "na_3": "Normal 3",
+  "na_4": "Normal 4",
+  "na_5": "Normal 5",
+  "e_max_storm_dmg": "Skill: max storm",
+  "q_tornado_dmg": "Burst: tornado",
+  "q_additional_elemental_dmg": "Burst: additional elemental"
+ },
+ "constellations": {
+  "c3_target": "burst",
+  "c5_target": "skill"
+ },
+ "passives": {},
+ "script": {
+  "free_cons": 6,
+  "role": "support",
+  "rank": 5,
+  "turn": ["burst", "skill"],
+  "actions": {
+   "skill": {"ability": "skill", "s": 1.233, "cd": 5, "do": [{"hit": "e_max_storm_dmg", "at": 0.567}, {"particles": 2, "at": 0.567}]},
+   "burst": {
+    "ability": "burst",
+    "s": 1.667,
+    "do": [
+     {"hit": "q_tornado_dmg", "at": 1.6, "every": 0.5, "times": 9, "icd": "q"},
+     {"hit": "q_additional_elemental_dmg", "at": 1.667, "every": 0.5, "times": 9, "u": 2, "el": "absorb"},
+     {"open": "c6", "s": 8, "at": 1.6, "cons": 6}
+    ]
+   },
+   "normal": {
+    "s": 2.0,
+    "do": [
+     {"hit": "na_1", "at": 0.233, "el": "phys"},
+     {"hit": "na_2", "at": 0.633, "el": "phys"},
+     {"hit": "na_3", "at": 1.033, "el": "phys"},
+     {"hit": "na_4", "at": 1.433, "el": "phys"},
+     {"hit": "na_5", "at": 1.833, "el": "phys"}
+    ]
+   }
+  },
+  "buffs": [{"stat": "res", "value": 0.2, "to": "self", "el": "anemo", "while": "c6", "cons": 6}]
+ }
+}

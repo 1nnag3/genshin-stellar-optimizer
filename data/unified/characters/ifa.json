@@ -1,0 +1,119 @@
+{
+ "name": "Ifa",
+ "element": "anemo",
+ "weapon_type": "catalyst",
+ "rarity": 4,
+ "region": "Natlan",
+ "source": "Stats, multipliers and passives: in-game text on https://gi.gachabase.net/characters/10000113 (read 2026-12-21). Frames, gauges, application sequences and particles: gcsim measurements, https://github.com/genshinsim/gcsim/tree/main/internal/characters/ifa",
+ "confidence": "community",
+ "confidence_note": "His Swirl bonus uses an average of 40 Nightsoul points. The much smaller Stellar Swirl bonus and C2 are left out. Beside another carry he fires three shots and swaps out.",
+ "base": {
+  "hp": 10081,
+  "atk": 178,
+  "def": 605
+ },
+ "ascension": {
+  "stat": "em",
+  "value": 96
+ },
+ "energy_cost": 60,
+ "burst_cd": 15.0,
+ "gear": {
+  "weapon": "Favonius Codex",
+  "set": "VV",
+  "sands": "em",
+  "goblet": "em",
+  "circlet": "em",
+  "scales": "em"
+ },
+ "talents_lv10": {
+  "na_1": 0.96493,
+  "na_2": 0.85441,
+  "na_3": 1.345651,
+  "e_tonicshot_dmg": 2.40048,
+  "q_skill_dmg": 9.15264,
+  "q_sedation_mark_dmg": 1.96128,
+  "c6_shot": 1.2
+ },
+ "talent_group": {
+  "na_1": "na",
+  "na_2": "na",
+  "na_3": "na",
+  "e_tonicshot_dmg": "skill",
+  "q_skill_dmg": "burst",
+  "q_sedation_mark_dmg": "burst",
+  "c6_shot": "none"
+ },
+ "labels": {
+  "na_1": "Normal 1",
+  "na_2": "Normal 2",
+  "na_3": "Normal 3",
+  "e_tonicshot_dmg": "Skill: tonicshot",
+  "q_skill_dmg": "Burst",
+  "q_sedation_mark_dmg": "Burst: sedation mark",
+  "c6_shot": "C6 shot"
+ },
+ "constellations": {
+  "c5_target": "burst",
+  "c3_target": "skill"
+ },
+ "passives": {},
+ "script": {
+  "free_cons": 6,
+  "role": "driver",
+  "rank": 3,
+  "nightsoul": true,
+  "protects": true,
+  "heals": "party",
+  "field_s": 9.0,
+  "stay": "nightsoul",
+  "carry_turn": ["burst", "skill"],
+  "turn": ["skill", "three", "burst"],
+  "loop": ["shot"],
+  "actions": {
+   "skill": {"ability": "skill", "s": 0.517, "cd": 7.5, "do": [{"open": "nightsoul", "s": 10, "at": 0.05}]},
+   "shot": {
+    "s": 0.9,
+    "do": [
+     {"hit": "e_tonicshot_dmg", "at": 0.083, "type": "normal", "group": "na", "icd": "na"},
+     {"heal": 1, "at": 0.083},
+     {"hit": "c6_shot", "at": 0.133, "type": "normal", "group": "na", "icd": "na", "x": 0.5, "cons": 6}
+    ]
+   },
+   "three": {
+    "s": 2.7,
+    "do": [
+     {"hit": "e_tonicshot_dmg", "at": 0.083, "type": "normal", "group": "na", "icd": "na"},
+     {"heal": 1, "at": 0.083},
+     {"hit": "c6_shot", "at": 0.133, "type": "normal", "group": "na", "icd": "na", "x": 0.5, "cons": 6},
+     {"hit": "e_tonicshot_dmg", "at": 0.983, "type": "normal", "group": "na", "icd": "na"},
+     {"heal": 1, "at": 0.983},
+     {"hit": "c6_shot", "at": 1.033, "type": "normal", "group": "na", "icd": "na", "x": 0.5, "cons": 6},
+     {"hit": "e_tonicshot_dmg", "at": 1.883, "type": "normal", "group": "na", "icd": "na"},
+     {"heal": 1, "at": 1.883},
+     {"hit": "c6_shot", "at": 1.933, "type": "normal", "group": "na", "icd": "na", "x": 0.5, "cons": 6}
+    ]
+   },
+   "burst": {
+    "ability": "burst",
+    "s": 1.317,
+    "do": [
+     {"hit": "q_skill_dmg", "at": 0.683, "u": 1},
+     {"hit": "q_sedation_mark_dmg", "at": 1.317, "el": "absorb"},
+     {"open": "c4", "s": 15, "at": 0.683, "cons": 4}
+    ]
+   },
+   "normal": {"s": 2.083, "do": [{"hit": "na_1", "at": 0.167, "icd": "na"}, {"hit": "na_2", "at": 0.467, "icd": "na"}, {"hit": "na_3", "at": 1.283, "icd": "na"}]}
+  },
+  "on": [
+   {"on": "normal", "by": "self", "if": "nightsoul", "icd": 7.0, "do": [{"particles": 4, "at": 0.0}]},
+   {"on": "normal", "by": "self", "if": "nightsoul", "icd": 8.0, "cons": 1, "do": [{"energy": 6, "at": 0.0}]},
+   {"on": "nightsoul_burst", "by": "party", "do": [{"open": "a4", "s": 10, "at": 0.0}]}
+  ],
+  "buffs": [
+   {"stat": "swirl_dmg", "value": 0.6, "to": "party", "while": "nightsoul"},
+   {"stat": "em", "value": 80, "to": "self", "while": "a4"},
+   {"stat": "em", "value": 100, "to": "self", "while": "c4", "cons": 4}
+  ]
+ }
+}

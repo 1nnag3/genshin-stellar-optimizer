@@ -1,0 +1,108 @@
+{
+ "name": "Sayu",
+ "element": "anemo",
+ "weapon_type": "claymore",
+ "rarity": 4,
+ "region": "Inazuma",
+ "source": "Stats, multipliers and passives: in-game text on https://gi.gachabase.net/characters/10000053 (read 2026-12-21). Frames, gauges, application sequences and particles: gcsim measurements, https://github.com/genshinsim/gcsim/tree/main/internal/characters/sayu",
+ "confidence": "community",
+ "confidence_note": "Tap Skill. Below C1 the Daruma is assumed to attack rather than heal.",
+ "base": {
+  "hp": 11854,
+  "atk": 244,
+  "def": 745
+ },
+ "ascension": {
+  "stat": "em",
+  "value": 96
+ },
+ "energy_cost": 80,
+ "burst_cd": 20.0,
+ "gear": {
+  "weapon": "Favonius Greatsword",
+  "set": "VV",
+  "sands": "em",
+  "goblet": "em",
+  "circlet": "em",
+  "scales": "em"
+ },
+ "talents_lv10": {
+  "na_1": 1.428,
+  "na_2": 1.411,
+  "na_3a": 0.8585,
+  "na_3b": 0.8585,
+  "na_4": 1.9397,
+  "e_fuufuu_windwheel_dmg": 0.648,
+  "e_fuufuu_whirlwind_kick_dmg": 2.8512,
+  "q_skill_activation_dmg": 2.1024,
+  "q_muji_muji_daruma_dmg": 0.936
+ },
+ "talent_group": {
+  "na_1": "na",
+  "na_2": "na",
+  "na_3a": "na",
+  "na_3b": "na",
+  "na_4": "na",
+  "e_fuufuu_windwheel_dmg": "skill",
+  "e_fuufuu_whirlwind_kick_dmg": "skill",
+  "q_skill_activation_dmg": "burst",
+  "q_muji_muji_daruma_dmg": "burst"
+ },
+ "labels": {
+  "na_1": "Normal 1",
+  "na_2": "Normal 2",
+  "na_3a": "Normal 3 (a)",
+  "na_3b": "Normal 3 (b)",
+  "na_4": "Normal 4",
+  "e_fuufuu_windwheel_dmg": "Skill: fuufuu windwheel",
+  "e_fuufuu_whirlwind_kick_dmg": "Skill: fuufuu whirlwind kick",
+  "q_skill_activation_dmg": "Burst: skill activation",
+  "q_muji_muji_daruma_dmg": "Burst: muji muji daruma"
+ },
+ "constellations": {
+  "c3_target": "burst",
+  "c5_target": "skill"
+ },
+ "passives": {},
+ "script": {
+  "protects": true,
+  "free_cons": 6,
+  "role": "support",
+  "rank": 5,
+  "heals": "active",
+  "turn": ["burst", "skill"],
+  "actions": {
+   "skill": {
+    "ability": "skill",
+    "s": 0.7,
+    "cd": 6,
+    "do": [{"hit": "e_fuufuu_windwheel_dmg", "at": 0.117, "icd": "roll"}, {"hit": "e_fuufuu_whirlwind_kick_dmg", "at": 0.417}, {"particles": 2, "at": 0.417}]
+   },
+   "burst": {
+    "ability": "burst",
+    "s": 1.067,
+    "do": [
+     {"hit": "q_skill_activation_dmg", "at": 0.2},
+     {"heal": 1, "at": 0.2},
+     {"hit": "q_muji_muji_daruma_dmg", "at": 2.417, "every": 1.5, "times": 7, "icd": "q"},
+     {"heal": 1, "at": 2.417, "every": 1.5, "times": 7}
+    ]
+   },
+   "normal": {
+    "s": 3.45,
+    "do": [
+     {"hit": "na_1", "at": 0.383, "el": "phys"},
+     {"hit": "na_2", "at": 1.083, "el": "phys"},
+     {"hit": "na_3a", "at": 1.633, "el": "phys"},
+     {"hit": "na_3b", "at": 1.833, "el": "phys"},
+     {"hit": "na_4", "at": 2.85, "el": "phys"}
+    ]
+   }
+  },
+  "on": [
+   {"on": "reaction", "by": "self", "reactions": ["swirl_", "stellar_swirl"], "icd": 2.0, "do": [{"heal": 1, "at": 0.0}]},
+   {"on": "reaction", "by": "self", "reactions": ["swirl_", "stellar_swirl"], "icd": 2.0, "cons": 4, "if": "onfield", "do": [{"energy": 1.2, "at": 0.0}]}
+  ],
+  "buffs": [{"stat": "add", "value": {"of": "em", "x": 0.002, "cap": 4.0, "times": "atk"}, "to": "self", "labels": ["Burst: muji muji daruma"], "cons": 6}]
+ }
+}

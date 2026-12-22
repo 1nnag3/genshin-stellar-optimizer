@@ -1,0 +1,121 @@
+{
+ "name": "Lynette",
+ "element": "anemo",
+ "weapon_type": "sword",
+ "rarity": 4,
+ "region": "Fontaine",
+ "source": "Stats, multipliers and passives: in-game text on https://gi.gachabase.net/characters/10000083 (read 2026-12-21). Frames, gauges, application sequences and particles: gcsim measurements, https://github.com/genshinsim/gcsim/tree/main/internal/characters/lynette",
+ "confidence": "community",
+ "base": {
+  "hp": 12397,
+  "atk": 232,
+  "def": 712
+ },
+ "ascension": {
+  "stat": "elemental",
+  "value": 0.24
+ },
+ "energy_cost": 70,
+ "burst_cd": 18.0,
+ "gear": {
+  "weapon": "Favonius Sword",
+  "set": "VV",
+  "sands": "atk_pct",
+  "goblet": "elemental",
+  "circlet": "cr",
+  "scales": "atk"
+ },
+ "talents_lv10": {
+  "na_1": 0.851615,
+  "na_2": 0.743495,
+  "na_3a": 0.5508,
+  "na_3b": 0.426836,
+  "na_4": 1.248395,
+  "e_enigma_thrust_dmg": 4.824,
+  "e_surging_blade_dmg": 0.5616,
+  "q_skill_dmg": 1.4976,
+  "q_bogglecat_box_dmg": 0.9216,
+  "q_vivid_shot_dmg": 0.8208
+ },
+ "talent_group": {
+  "na_1": "na",
+  "na_2": "na",
+  "na_3a": "na",
+  "na_3b": "na",
+  "na_4": "na",
+  "e_enigma_thrust_dmg": "skill",
+  "e_surging_blade_dmg": "skill",
+  "q_skill_dmg": "burst",
+  "q_bogglecat_box_dmg": "burst",
+  "q_vivid_shot_dmg": "burst"
+ },
+ "labels": {
+  "na_1": "Normal 1",
+  "na_2": "Normal 2",
+  "na_3a": "Normal 3 (a)",
+  "na_3b": "Normal 3 (b)",
+  "na_4": "Normal 4",
+  "e_enigma_thrust_dmg": "Skill: enigma thrust",
+  "e_surging_blade_dmg": "Skill: surging blade",
+  "q_skill_dmg": "Burst",
+  "q_bogglecat_box_dmg": "Burst: bogglecat box",
+  "q_vivid_shot_dmg": "Burst: vivid shot"
+ },
+ "constellations": {
+  "c3_target": "burst",
+  "c5_target": "skill"
+ },
+ "passives": {},
+ "script": {
+  "free_cons": 6,
+  "role": "support",
+  "rank": 5,
+  "heals": "self",
+  "turn": ["burst", "skill"],
+  "actions": {
+   "skill": {
+    "ability": "skill",
+    "s": 0.7,
+    "cd": 12,
+    "cd_cons": [{"cons": 4, "charges": 2}],
+    "do": [
+     {"hit": "e_enigma_thrust_dmg", "at": 0.467},
+     {"hit": "e_surging_blade_dmg", "at": 0.967, "u": 0},
+     {"particles": 4, "at": 0.467},
+     {"heal": 1, "at": 0.467},
+     {"open": "c6", "s": 6, "at": 0.467, "cons": 6}
+    ]
+   },
+   "burst": {
+    "ability": "burst",
+    "s": 0.717,
+    "do": [
+     {"hit": "q_skill_dmg", "at": 0.3, "icd": "q"},
+     {"hit": "q_bogglecat_box_dmg", "at": 1.467, "every": 0.983, "times": 12, "icd": "q"},
+     {"hit": "q_vivid_shot_dmg", "at": 2.833, "every": 2.233, "times": 5, "icd": "vivid", "el": "absorb"},
+     {"hit": "q_vivid_shot_dmg", "at": 2.867, "every": 2.233, "times": 5, "icd": "vivid", "cons": 2, "el": "absorb"},
+     {"open": "a1", "s": 10, "at": 0.3},
+     {"open": "box", "s": 12, "at": 1.0}
+    ]
+   },
+   "normal": {
+    "s": 2.25,
+    "do": [
+     {"hit": "na_1", "at": 0.283, "el": "phys"},
+     {"hit": "na_2", "at": 0.617, "el": "phys"},
+     {"hit": "na_3a", "at": 1.05, "el": "phys"},
+     {"hit": "na_3b", "at": 1.183, "el": "phys"},
+     {"hit": "na_4", "at": 1.733, "el": "phys"}
+    ]
+   }
+  },
+  "buffs": [
+   {"stat": "atk_pct", "value": 0.08, "to": "party", "while": "a1"},
+   {"stat": "dmg", "value": 0.15, "to": "self", "hits": ["burst"], "while": "box"},
+   {"stat": "dmg", "value": 0.2, "to": "self", "el": "anemo", "while": "c6", "cons": 6},
+   {"stat": "atk_pct", "value": 0.04, "to": "party", "while": "a1", "elements": 2},
+   {"stat": "atk_pct", "value": 0.04, "to": "party", "while": "a1", "elements": 3},
+   {"stat": "atk_pct", "value": 0.04, "to": "party", "while": "a1", "elements": 4}
+  ]
+ }
+}

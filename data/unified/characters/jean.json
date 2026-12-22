@@ -1,0 +1,99 @@
+{
+ "name": "Jean",
+ "element": "anemo",
+ "weapon_type": "sword",
+ "rarity": 5,
+ "region": "Mondstadt",
+ "source": "Stats, multipliers and passives: in-game text on https://gi.gachabase.net/characters/10000003 (read 2026-12-21). Frames, gauges, application sequences and particles: gcsim measurements, https://github.com/genshinsim/gcsim/tree/main/internal/characters/jean",
+ "confidence": "community",
+ "confidence_note": "One field entry hit is counted. Extra Swirls from standing at the edge of her field are not. C2 ATK SPD is left out.",
+ "base": {
+  "hp": 14695,
+  "atk": 239,
+  "def": 769
+ },
+ "ascension": {
+  "stat": "heal",
+  "value": 0.2215
+ },
+ "energy_cost": 80,
+ "burst_cd": 20.0,
+ "gear": {
+  "weapon": "Favonius Sword",
+  "set": "VV",
+  "sands": "atk_pct",
+  "goblet": "elemental",
+  "circlet": "cr",
+  "scales": "atk"
+ },
+ "talents_lv10": {
+  "na_1": 0.9554,
+  "na_2": 0.901,
+  "na_3": 1.1917,
+  "na_4": 1.3022,
+  "na_5": 1.5657,
+  "e_skill_dmg": 5.256,
+  "q_burst_dmg": 7.6464,
+  "q_field_entering_exiting_dmg": 1.4112
+ },
+ "talent_group": {
+  "na_1": "na",
+  "na_2": "na",
+  "na_3": "na",
+  "na_4": "na",
+  "na_5": "na",
+  "e_skill_dmg": "skill",
+  "q_burst_dmg": "burst",
+  "q_field_entering_exiting_dmg": "burst"
+ },
+ "labels": {
+  "na_1": "Normal 1",
+  "na_2": "Normal 2",
+  "na_3": "Normal 3",
+  "na_4": "Normal 4",
+  "na_5": "Normal 5",
+  "e_skill_dmg": "Skill",
+  "q_burst_dmg": "Burst: burst",
+  "q_field_entering_exiting_dmg": "Burst: field entering exiting"
+ },
+ "constellations": {
+  "c3_target": "burst",
+  "c5_target": "skill"
+ },
+ "passives": {},
+ "script": {
+  "protects": true,
+  "free_cons": 0,
+  "role": "driver",
+  "rank": 5,
+  "heals": "party",
+  "turn": ["burst", "skill"],
+  "loop": ["skill", "normal"],
+  "actions": {
+   "skill": {"ability": "skill", "s": 0.75, "cd": 6, "do": [{"hit": "e_skill_dmg", "at": 0.35, "u": 2}, {"particles": 2.67, "at": 0.35}]},
+   "burst": {
+    "ability": "burst",
+    "s": 1.467,
+    "do": [
+     {"hit": "q_burst_dmg", "at": 0.667, "u": 2},
+     {"heal": 1, "at": 0.667},
+     {"open": "field", "s": 10.5, "at": 0.667},
+     {"heal": 1, "at": 1.667, "every": 1.0, "times": 10},
+     {"hit": "q_field_entering_exiting_dmg", "at": 0.667},
+     {"energy": 16, "at": 0.667}
+    ]
+   },
+   "normal": {
+    "s": 2.933,
+    "do": [
+     {"hit": "na_1", "at": 0.217, "el": "phys"},
+     {"hit": "na_2", "at": 0.467, "el": "phys"},
+     {"hit": "na_3", "at": 0.883, "el": "phys"},
+     {"hit": "na_4", "at": 1.683, "el": "phys"},
+     {"hit": "na_5", "at": 2.217, "el": "phys"}
+    ]
+   }
+  },
+  "buffs": [{"stat": "res", "value": 0.4, "to": "self", "el": "anemo", "while": "field", "cons": 4}]
+ }
+}

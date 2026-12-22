@@ -1,0 +1,140 @@
+{
+ "name": "Wanderer",
+ "element": "anemo",
+ "weapon_type": "catalyst",
+ "rarity": 5,
+ "region": "Sumeru",
+ "source": "Stats, multipliers and passives: in-game text on https://gi.gachabase.net/characters/10000075 (read 2026-12-21). Frames, gauges, application sequences and particles: gcsim measurements, https://github.com/genshinsim/gcsim/tree/main/internal/characters/wanderer",
+ "confidence": "community",
+ "confidence_note": "His Skill bonus from a contacted element is given whenever the team has a Pyro (ATK) or Cryo (CRIT Rate) character. Hydro, Electro and C4 are left out. A4 arrows are assumed every 1.9 s, their average. The Burst is used with no points left (full C2 bonus). One particle per 2 s of hits. The Skill share of his Normals does not grow with C5. Normal Attack timing is assumed (0.4 s per hit): no measurement was found in a readable form.",
+ "base": {
+  "hp": 10164,
+  "atk": 328,
+  "def": 607
+ },
+ "ascension": {
+  "stat": "cr",
+  "value": 0.192
+ },
+ "energy_cost": 60,
+ "burst_cd": 15.0,
+ "signature": "Tulaytullah's Remembrance",
+ "gear": {
+  "weapon": "Favonius Codex",
+  "set": "DPC",
+  "sands": "atk_pct",
+  "goblet": "elemental",
+  "circlet": "cr",
+  "scales": "atk"
+ },
+ "talents_lv10": {
+  "na_1": 1.3583,
+  "na_2": 1.2852,
+  "na_3a": 0.9418,
+  "na_3b": 0.9418,
+  "e_skill_dmg": 1.7136,
+  "q_skill_dmg": 2.6496,
+  "a4_arrow": 0.35,
+  "c1_arrow": 0.6
+ },
+ "talent_group": {
+  "na_1": "na",
+  "na_2": "na",
+  "na_3a": "na",
+  "na_3b": "na",
+  "e_skill_dmg": "skill",
+  "q_skill_dmg": "burst",
+  "a4_arrow": "none",
+  "c1_arrow": "none"
+ },
+ "labels": {
+  "na_1": "Normal 1",
+  "na_2": "Normal 2",
+  "na_3a": "Normal 3 (a)",
+  "na_3b": "Normal 3 (b)",
+  "e_skill_dmg": "Skill",
+  "q_skill_dmg": "Burst",
+  "a4_arrow": "A4 arrow",
+  "c1_arrow": "C1 arrow"
+ },
+ "constellations": {
+  "c3_target": "burst",
+  "c5_target": "skill"
+ },
+ "passives": {},
+ "script": {
+  "role": "carry",
+  "rank": 2,
+  "field_s": 12.0,
+  "stay": "wind",
+  "carry_turn": ["skill"],
+  "turn": ["burst"],
+  "loop": [{"do": "wind", "below": 1}, {"do": "wind_fast", "cons": 1}],
+  "finish": ["burst"],
+  "actions": {
+   "wind": {
+    "s": 1.683,
+    "do": [
+     {"hit": "na_1", "at": 0.333, "icd": "na", "x": 1.5372, "label": "Kuugo: Fushoudan"},
+     {"hit": "na_1", "x": 0.61488, "el": "anemo", "icd": "na", "cons": 6, "label": "Kuugo: Fushoudan", "at": 0.35},
+     {"hit": "na_2", "at": 0.633, "icd": "na", "x": 1.5372, "label": "Kuugo: Fushoudan"},
+     {"hit": "na_2", "x": 0.61488, "el": "anemo", "icd": "na", "cons": 6, "label": "Kuugo: Fushoudan", "at": 0.65},
+     {"hit": "na_3a", "at": 1.4, "icd": "na", "x": 1.5372, "label": "Kuugo: Fushoudan"},
+     {"hit": "na_3a", "x": 0.61488, "el": "anemo", "icd": "na", "cons": 6, "label": "Kuugo: Fushoudan", "at": 1.417},
+     {"hit": "na_3b", "at": 1.533, "icd": "na", "x": 1.5372, "label": "Kuugo: Fushoudan"},
+     {"hit": "na_3b", "x": 0.61488, "el": "anemo", "icd": "na", "cons": 6, "label": "Kuugo: Fushoudan", "at": 1.55}
+    ]
+   },
+   "wind_fast": {
+    "s": 1.53,
+    "do": [
+     {"hit": "na_1", "at": 0.303, "icd": "na", "x": 1.5372, "label": "Kuugo: Fushoudan"},
+     {"hit": "na_1", "x": 0.61488, "el": "anemo", "icd": "na", "cons": 6, "label": "Kuugo: Fushoudan", "at": 0.32},
+     {"hit": "na_2", "at": 0.576, "icd": "na", "x": 1.5372, "label": "Kuugo: Fushoudan"},
+     {"hit": "na_2", "x": 0.61488, "el": "anemo", "icd": "na", "cons": 6, "label": "Kuugo: Fushoudan", "at": 0.593},
+     {"hit": "na_3a", "at": 1.273, "icd": "na", "x": 1.5372, "label": "Kuugo: Fushoudan"},
+     {"hit": "na_3a", "x": 0.61488, "el": "anemo", "icd": "na", "cons": 6, "label": "Kuugo: Fushoudan", "at": 1.29},
+     {"hit": "na_3b", "at": 1.394, "icd": "na", "x": 1.5372, "label": "Kuugo: Fushoudan"},
+     {"hit": "na_3b", "x": 0.61488, "el": "anemo", "icd": "na", "cons": 6, "label": "Kuugo: Fushoudan", "at": 1.411}
+    ]
+   },
+   "skill": {
+    "ability": "skill",
+    "s": 0.467,
+    "cd": 16,
+    "do": [{"hit": "e_skill_dmg", "at": 0.033}, {"open": "wind", "s": 10, "at": 0.083}, {"open": "a1", "s": 10, "at": 0.083}]
+   },
+   "burst": {
+    "ability": "burst",
+    "s": 1.683,
+    "do": [
+     {"hit": "q_skill_dmg", "at": 1.533, "every": 0.1, "times": 5, "icd": "q", "below": 2},
+     {"hit": "q_skill_dmg", "at": 1.533, "every": 0.1, "times": 5, "icd": "q", "dmg": 2.0, "cons": 2}
+    ]
+   },
+   "normal": {
+    "s": 1.2,
+    "do": [
+     {"hit": "na_1", "at": 0.233, "icd": "na"},
+     {"hit": "na_2", "at": 0.633, "icd": "na"},
+     {"hit": "na_3a", "at": 1.033, "icd": "na"},
+     {"hit": "na_3b", "at": 1.067, "icd": "na"}
+    ]
+   }
+  },
+  "on": [
+   {
+    "on": "normal",
+    "by": "self",
+    "if": "wind",
+    "icd": 1.9,
+    "do": [{"hit": "a4_arrow", "at": 0.167, "n": 4, "icd": "a4", "below": 1}, {"hit": "c1_arrow", "at": 0.167, "n": 4, "icd": "a4", "cons": 1}]
+   },
+   {"on": "normal", "by": "self", "if": "wind", "icd": 2.0, "do": [{"particles": 1, "at": 0.0}]}
+  ],
+  "buffs": [
+   {"stat": "atk_pct", "value": 0.3, "to": "self", "while": "a1", "count": "pyro", "at_least": 1},
+   {"stat": "cr", "value": 0.2, "to": "self", "while": "a1", "count": "cryo", "at_least": 1}
+  ]
+ }
+}

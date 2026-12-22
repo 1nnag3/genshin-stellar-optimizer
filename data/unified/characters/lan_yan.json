@@ -1,0 +1,111 @@
+{
+ "name": "Lan Yan",
+ "element": "anemo",
+ "weapon_type": "catalyst",
+ "rarity": 4,
+ "region": "Liyue",
+ "source": "Stats, multipliers and passives: in-game text on https://gi.gachabase.net/characters/10000108 (read 2026-12-21). Frames, gauges, application sequences and particles: gcsim measurements, https://github.com/genshinsim/gcsim/tree/main/internal/characters/lanyan",
+ "confidence": "community",
+ "confidence_note": "The extra absorbed-element part of the rings is left out: its share is not in the saved text.",
+ "base": {
+  "hp": 9244,
+  "atk": 251,
+  "def": 580
+ },
+ "ascension": {
+  "stat": "atk_pct",
+  "value": 0.24
+ },
+ "energy_cost": 60,
+ "burst_cd": 15.0,
+ "gear": {
+  "weapon": "Favonius Codex",
+  "set": "VV",
+  "sands": "em",
+  "goblet": "em",
+  "circlet": "em",
+  "scales": "em"
+ },
+ "talents_lv10": {
+  "na_1": 0.74592,
+  "na_2a": 0.367416,
+  "na_2b": 0.449064,
+  "na_3a": 0.48456,
+  "na_3b": 0.48456,
+  "na_4": 1.16208,
+  "e_feathermoon_ring_dmg": 1.732608,
+  "q_skill_dmg": 4.339152
+ },
+ "talent_group": {
+  "na_1": "na",
+  "na_2a": "na",
+  "na_2b": "na",
+  "na_3a": "na",
+  "na_3b": "na",
+  "na_4": "na",
+  "e_feathermoon_ring_dmg": "skill",
+  "q_skill_dmg": "burst"
+ },
+ "labels": {
+  "na_1": "Normal 1",
+  "na_2a": "Normal 2 (a)",
+  "na_2b": "Normal 2 (b)",
+  "na_3a": "Normal 3 (a)",
+  "na_3b": "Normal 3 (b)",
+  "na_4": "Normal 4",
+  "e_feathermoon_ring_dmg": "Skill: feathermoon ring",
+  "q_skill_dmg": "Burst"
+ },
+ "constellations": {
+  "c5_target": "burst",
+  "c3_target": "skill"
+ },
+ "passives": {},
+ "script": {
+  "protects": true,
+  "free_cons": 6,
+  "role": "support",
+  "rank": 5,
+  "turn": ["skill", "burst"],
+  "actions": {
+   "skill": {
+    "ability": "skill",
+    "s": 1.333,
+    "cd": 16,
+    "cd_cons": [{"cons": 6, "charges": 2}],
+    "do": [
+     {"hit": "e_feathermoon_ring_dmg", "at": 0.667, "times": 2, "every": 0.4, "icd": "e"},
+     {"hit": "e_feathermoon_ring_dmg", "at": 1.5, "times": 1, "icd": "e", "cons": 1},
+     {"particles": 3, "at": 0.667},
+     {"open": "shield", "s": 12.5, "at": 0.3}
+    ]
+   },
+   "burst": {
+    "ability": "burst",
+    "s": 1.25,
+    "do": [
+     {"hit": "q_skill_dmg", "at": 0.5, "icd": "q", "u": 2},
+     {"hit": "q_skill_dmg", "at": 0.767, "icd": "q", "u": 2},
+     {"hit": "q_skill_dmg", "at": 0.85, "icd": "q", "u": 2},
+     {"open": "c4", "s": 12, "at": 0.5, "cons": 4}
+    ]
+   },
+   "normal": {
+    "s": 3.033,
+    "do": [
+     {"hit": "na_1", "at": 0.183, "icd": "na"},
+     {"hit": "na_2a", "at": 0.617, "icd": "na"},
+     {"hit": "na_2b", "at": 0.95, "icd": "na"},
+     {"hit": "na_3a", "at": 1.35, "icd": "na"},
+     {"hit": "na_3b", "at": 1.45, "icd": "na"},
+     {"hit": "na_4", "at": 2.65, "icd": "na"}
+    ]
+   }
+  },
+  "buffs": [
+   {"stat": "add", "value": {"of": "em", "x": 3.09}, "to": "self", "hits": ["skill"]},
+   {"stat": "add", "value": {"of": "em", "x": 7.74}, "to": "self", "hits": ["burst"]},
+   {"stat": "em", "value": 60, "to": "party", "while": "c4", "cons": 4}
+  ]
+ }
+}

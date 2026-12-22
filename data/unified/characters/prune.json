@@ -1,0 +1,136 @@
+{
+ "name": "Prune",
+ "element": "anemo",
+ "weapon_type": "catalyst",
+ "rarity": 4,
+ "region": "Mondstadt",
+ "source": "Stats, multipliers and passives: in-game text on https://gi.gachabase.net/characters/10000132 (read 2026-12-21). Frames, gauges, application sequences and particles: gcsim measurements, https://github.com/genshinsim/gcsim/tree/main/internal/characters/prune",
+ "confidence": "community",
+ "confidence_note": "Her rally bonus is counted for every other party member who keeps it. The hit moments of the Skill are assumed. The 30% ATK for a Hexerei character who triggers Swirl is left out.",
+ "base": {
+  "hp": 9679,
+  "atk": 221,
+  "def": 580
+ },
+ "ascension": {
+  "stat": "atk_pct",
+  "value": 0.24
+ },
+ "energy_cost": 70,
+ "burst_cd": 18.0,
+ "gear": {
+  "weapon": "Favonius Codex",
+  "set": "VV",
+  "sands": "atk_pct",
+  "goblet": "atk_pct",
+  "circlet": "atk_pct",
+  "scales": "atk"
+ },
+ "talents_lv10": {
+  "na_1": 0.875174,
+  "na_2": 0.869054,
+  "na_3": 1.223582,
+  "e_ring_a_ding_ding_hexhunter_chime_dmg": 3.01392,
+  "e_clang_clang_witch_tribution_comes_dmg": 3.68208,
+  "q_skill_dmg": 1.74528,
+  "q_witchlure_bell_dmg": 1.26792,
+  "a1_hammer": 1.5,
+  "c4_ricochet": 0.8
+ },
+ "talent_group": {
+  "na_1": "na",
+  "na_2": "na",
+  "na_3": "na",
+  "e_ring_a_ding_ding_hexhunter_chime_dmg": "skill",
+  "e_clang_clang_witch_tribution_comes_dmg": "skill",
+  "q_skill_dmg": "burst",
+  "q_witchlure_bell_dmg": "burst",
+  "a1_hammer": "none",
+  "c4_ricochet": "none"
+ },
+ "labels": {
+  "na_1": "Normal 1",
+  "na_2": "Normal 2",
+  "na_3": "Normal 3",
+  "e_ring_a_ding_ding_hexhunter_chime_dmg": "Skill: ring a ding ding hexhunter chime",
+  "e_clang_clang_witch_tribution_comes_dmg": "Skill: clang clang witch tribution comes",
+  "q_skill_dmg": "Burst",
+  "q_witchlure_bell_dmg": "Burst: witchlure bell",
+  "a1_hammer": "A1 hammer",
+  "c4_ricochet": "C4 ricochet"
+ },
+ "constellations": {
+  "c3_target": "burst",
+  "c5_target": "skill"
+ },
+ "passives": {},
+ "script": {
+  "free_cons": 6,
+  "role": "support",
+  "rank": 4,
+  "turn": ["skill", {"do": "convert", "if": "swirled"}, "burst"],
+  "actions": {
+   "skill": {
+    "ability": "skill",
+    "s": 0.683,
+    "cd": 15,
+    "do": [
+     {"hit": "e_ring_a_ding_ding_hexhunter_chime_dmg", "at": 0.5, "label": "Chime"},
+     {"particles": 5, "at": 0.5},
+     {"open": "chime", "s": 0.3, "at": 0.483}
+    ]
+   },
+   "convert": {
+    "s": 1.117,
+    "do": [
+     {"hit": "e_clang_clang_witch_tribution_comes_dmg", "at": 0.667, "el": "absorb"},
+     {"hit": "c4_ricochet", "at": 0.967, "el": "absorb", "u": 0, "cons": 4},
+     {"open": "rally", "s": 5, "at": 0.667},
+     {"energy": 2, "at": 0.667, "cons": 1},
+     {"close": "swirled", "at": 0.0}
+    ]
+   },
+   "burst": {
+    "ability": "burst",
+    "s": 1.183,
+    "do": [
+     {"hit": "q_skill_dmg", "at": 0.567},
+     {"open": "bell", "s": 13.6, "at": 0.95, "below": 6},
+     {"open": "bell", "s": 17.6, "at": 0.95, "cons": 6},
+     {"open": "c2", "s": 13.6, "at": 0.95, "cons": 2, "below": 6},
+     {"open": "c2", "s": 17.6, "at": 0.95, "cons": 6},
+     {"hit": "q_witchlure_bell_dmg", "at": 2.283, "every": 1.95, "times": 6, "below": 6},
+     {"hit": "q_witchlure_bell_dmg", "at": 2.283, "every": 1.95, "times": 8, "cons": 6}
+    ]
+   },
+   "normal": {"s": 2.25, "do": [{"hit": "na_1", "at": 0.317, "icd": "na"}, {"hit": "na_2", "at": 0.783, "icd": "na"}, {"hit": "na_3", "at": 1.9, "icd": "na"}]}
+  },
+  "on": [
+   {"on": "reaction", "by": "self", "reactions": ["swirl", "stellar_swirl"], "if": "chime", "do": [{"open": "swirled", "s": 6, "at": 0.0}]},
+   {
+    "on": "reaction",
+    "by": "self",
+    "reactions": ["swirl", "stellar_swirl"],
+    "if": ["bell", "!chime"],
+    "icd": 1.2,
+    "do": [
+     {"hit": "a1_hammer", "at": 0.2, "el": "absorb", "u": 0},
+     {"hit": "c4_ricochet", "at": 0.5, "el": "absorb", "u": 0, "cons": 4},
+     {"open": "rally", "s": 5, "at": 0.2},
+     {"energy": 2, "at": 0.2, "cons": 1},
+     {"open": "c2n", "s": 12, "at": 0.2, "cons": 2}
+    ]
+   },
+   {"on": "reaction", "by": "others", "if": ["rally", "hexerei"], "icd": 0.5, "do": [{"open": "hex", "s": 5, "at": 0.0}]},
+   {"on": "reaction", "by": "others", "if": "rally", "icd": 0.5, "cons": 6, "do": [{"open": "c6", "s": 5, "at": 0.0}]}
+  ],
+  "buffs": [
+   {"stat": "dmg", "value": {"of": "atk", "x": 0.00025, "over": 2000, "cap": 0.5}, "to": "others", "while": "rally"},
+   {"stat": "atk_pct", "value": 0.6, "to": "self", "while": "hex"},
+   {"stat": "atk_pct", "value": 0.1, "to": "self", "while": "c2", "cons": 2},
+   {"stat": "atk_pct", "value": 0.05, "to": "self", "while": ["c2n", "c2"], "stacks": 6, "cons": 2},
+   {"stat": "flat", "value": 350, "to": "self", "while": "c6", "cons": 6},
+   {"stat": "flat", "value": 350, "to": "active", "while": ["c6", "offfield"], "cons": 6}
+  ]
+ }
+}

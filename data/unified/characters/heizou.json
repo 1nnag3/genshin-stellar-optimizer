@@ -1,0 +1,131 @@
+{
+ "name": "Heizou",
+ "element": "anemo",
+ "weapon_type": "catalyst",
+ "rarity": 4,
+ "region": "Inazuma",
+ "good_key": "ShikanoinHeizou",
+ "source": "Stats, multipliers and passives: in-game text on https://gi.gachabase.net/characters/10000059 (read 2026-12-21). Frames, gauges, application sequences and particles: gcsim measurements, https://github.com/genshinsim/gcsim/tree/main/internal/characters/heizou",
+ "confidence": "community",
+ "confidence_note": "One iris on a single boss. C6 counts a full four stacks. C1 gives its stack after each Skill, and its ATK SPD is left out.",
+ "base": {
+  "hp": 10657,
+  "atk": 225,
+  "def": 684
+ },
+ "ascension": {
+  "stat": "elemental",
+  "value": 0.24
+ },
+ "energy_cost": 40,
+ "burst_cd": 12.0,
+ "gear": {
+  "weapon": "Favonius Codex",
+  "set": "VV",
+  "sands": "atk_pct",
+  "goblet": "elemental",
+  "circlet": "cr",
+  "scales": "atk"
+ },
+ "talents_lv10": {
+  "na_1": 0.674525,
+  "na_2": 0.663336,
+  "na_3": 0.91908,
+  "na_4a": 0.266083,
+  "na_4b": 0.292694,
+  "na_4c": 0.345917,
+  "e_skill_dmg": 4.09536,
+  "e_declension_dmg_bonus": 1.02384,
+  "e_conviction_dmg_bonus": 2.04768,
+  "q_fudou_style_vacuum_slugger_dmg": 5.664384,
+  "q_windmuster_iris_dmg": 0.386208
+ },
+ "talent_group": {
+  "na_1": "na",
+  "na_2": "na",
+  "na_3": "na",
+  "na_4a": "na",
+  "na_4b": "na",
+  "na_4c": "na",
+  "e_skill_dmg": "skill",
+  "e_declension_dmg_bonus": "skill",
+  "e_conviction_dmg_bonus": "skill",
+  "q_fudou_style_vacuum_slugger_dmg": "burst",
+  "q_windmuster_iris_dmg": "burst"
+ },
+ "labels": {
+  "na_1": "Normal 1",
+  "na_2": "Normal 2",
+  "na_3": "Normal 3",
+  "na_4a": "Normal 4 (a)",
+  "na_4b": "Normal 4 (b)",
+  "na_4c": "Normal 4 (c)",
+  "e_skill_dmg": "Skill",
+  "e_declension_dmg_bonus": "Skill: declension bonus",
+  "e_conviction_dmg_bonus": "Skill: conviction bonus",
+  "q_fudou_style_vacuum_slugger_dmg": "Burst: fudou style vacuum slugger",
+  "q_windmuster_iris_dmg": "Burst: windmuster iris"
+ },
+ "constellations": {
+  "c5_target": "burst",
+  "c3_target": "skill"
+ },
+ "passives": {},
+ "script": {
+  "free_cons": 6,
+  "role": "driver",
+  "rank": 5,
+  "turn": ["burst", "skill"],
+  "loop": ["skill", "normal"],
+  "actions": {
+   "normal": {
+    "s": 1.967,
+    "do": [
+     {"hit": "na_1", "at": 0.2, "icd": "na"},
+     {"hit": "na_2", "at": 0.55, "icd": "na"},
+     {"hit": "na_3", "at": 0.967, "icd": "na"},
+     {"hit": "na_4a", "at": 1.583, "icd": "na"},
+     {"hit": "na_4b", "at": 1.683, "icd": "na"},
+     {"hit": "na_4c", "at": 1.817, "icd": "na"}
+    ]
+   },
+   "skill": {
+    "ability": "skill",
+    "s": 0.65,
+    "cd": 10,
+    "do": [
+     {"hit": ["e_skill_dmg", "e_conviction_dmg_bonus"], "at": 0.333, "u": 2, "if": "dec>=4", "plus": [["e_declension_dmg_bonus", "dec"]]},
+     {"hit": "e_skill_dmg", "at": 0.333, "u": 2, "if": "dec<4", "plus": [["e_declension_dmg_bonus", "dec"]]},
+     {"particles": 2.5, "at": 0.333},
+     {"open": "a4", "s": 10, "at": 0.333},
+     {"clear": "dec", "at": 0.4},
+     {"count": "dec", "at": 0.5, "max": 4, "cons": 1}
+    ]
+   },
+   "burst": {
+    "ability": "burst",
+    "s": 1.183,
+    "do": [
+     {"hit": "q_fudou_style_vacuum_slugger_dmg", "at": 0.567},
+     {"hit": "q_windmuster_iris_dmg", "at": 1.233, "el": "absorb"},
+     {"energy": 9, "at": 1.233, "cons": 4}
+    ]
+   }
+  },
+  "on": [
+   {
+    "on": "reaction",
+    "by": "active",
+    "reactions": ["swirl_", "stellar_swirl"],
+    "icd": 0.1,
+    "if": "onfield",
+    "do": [{"count": "dec", "at": 0.0, "max": 4}]
+   }
+  ],
+  "buffs": [
+   {"stat": "em", "value": 80, "to": "others", "while": "a4"},
+   {"stat": "cr", "value": 0.16, "to": "self", "labels": ["Skill"], "cons": 6},
+   {"stat": "cd", "value": 0.32, "to": "self", "labels": ["Skill"], "cons": 6}
+  ]
+ }
+}

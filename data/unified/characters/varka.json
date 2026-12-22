@@ -1,0 +1,225 @@
+{
+ "name": "Varka",
+ "element": "anemo",
+ "weapon_type": "claymore",
+ "rarity": 5,
+ "region": "Mondstadt",
+ "source": "Stats, multipliers and passives: in-game text on https://gi.gachabase.net/characters/10000128 (read 2026-12-21). Frames, gauges, application sequences and particles: gcsim measurements, https://github.com/genshinsim/gcsim/tree/main/internal/characters/varka",
+ "confidence": "community",
+ "confidence_note": "Four Winds' Ascension starts on cooldown when he changes mode and is the version used. C6 follows it with one free Azure Devour. Swirls give one stack per second in all instead of one per character. C4 raises every element.",
+ "base": {
+  "hp": 12613,
+  "atk": 353,
+  "def": 795
+ },
+ "ascension": {
+  "stat": "cd",
+  "value": 0.384
+ },
+ "energy_cost": 60,
+ "burst_cd": 15.0,
+ "signature": "Gest of the Mighty Wolf",
+ "gear": {
+  "weapon": "Favonius Greatsword",
+  "set": "VV",
+  "sands": "atk_pct",
+  "goblet": "elemental",
+  "circlet": "cr",
+  "scales": "atk"
+ },
+ "talents_lv10": {
+  "na_1": 1.293972,
+  "na_2a": 0.474191,
+  "na_2b": 0.880641,
+  "na_3a": 0.641184,
+  "na_3b": 1.19077,
+  "na_4a": 1.09574,
+  "na_4b": 0.590014,
+  "na_5a": 1.378775,
+  "na_5b": 0.742417,
+  "e_skill_dmg": 5.0112,
+  "e_sturm_und_drang_1_hit_dmg": 1.617465,
+  "e_sturm_und_drang_2_hit_dmga": 0.592739,
+  "e_sturm_und_drang_2_hit_dmgb": 1.100801,
+  "e_sturm_und_drang_3_hit_dmga": 0.80148,
+  "e_sturm_und_drang_3_hit_dmgb": 1.488463,
+  "e_sturm_und_drang_4_hit_dmga": 1.369675,
+  "e_sturm_und_drang_4_hit_dmgb": 0.737517,
+  "e_sturm_und_drang_5_hit_dmga": 1.723469,
+  "e_sturm_und_drang_5_hit_dmgb": 0.928022,
+  "e_four_winds_ascension_dmga": 3.16368,
+  "e_four_winds_ascension_dmgb": 1.70352,
+  "e_azure_devour_dmga": 1.6848,
+  "e_azure_devour_dmgb": 0.9072,
+  "q_skill_1_hit_dmg": 6.06528,
+  "q_skill_2_hit_dmg": 3.26592,
+  "c2_strike": 8.0
+ },
+ "talent_group": {
+  "na_1": "na",
+  "na_2a": "na",
+  "na_2b": "na",
+  "na_3a": "na",
+  "na_3b": "na",
+  "na_4a": "na",
+  "na_4b": "na",
+  "na_5a": "na",
+  "na_5b": "na",
+  "e_skill_dmg": "skill",
+  "e_sturm_und_drang_1_hit_dmg": "skill",
+  "e_sturm_und_drang_2_hit_dmga": "skill",
+  "e_sturm_und_drang_2_hit_dmgb": "skill",
+  "e_sturm_und_drang_3_hit_dmga": "skill",
+  "e_sturm_und_drang_3_hit_dmgb": "skill",
+  "e_sturm_und_drang_4_hit_dmga": "skill",
+  "e_sturm_und_drang_4_hit_dmgb": "skill",
+  "e_sturm_und_drang_5_hit_dmga": "skill",
+  "e_sturm_und_drang_5_hit_dmgb": "skill",
+  "e_four_winds_ascension_dmga": "skill",
+  "e_four_winds_ascension_dmgb": "skill",
+  "e_azure_devour_dmga": "skill",
+  "e_azure_devour_dmgb": "skill",
+  "q_skill_1_hit_dmg": "burst",
+  "q_skill_2_hit_dmg": "burst",
+  "c2_strike": "none"
+ },
+ "labels": {
+  "na_1": "Normal 1",
+  "na_2a": "Normal 2 (a)",
+  "na_2b": "Normal 2 (b)",
+  "na_3a": "Normal 3 (a)",
+  "na_3b": "Normal 3 (b)",
+  "na_4a": "Normal 4 (a)",
+  "na_4b": "Normal 4 (b)",
+  "na_5a": "Normal 5 (a)",
+  "na_5b": "Normal 5 (b)",
+  "e_skill_dmg": "Skill",
+  "e_sturm_und_drang_1_hit_dmg": "Skill: sturm und drang 1 hit",
+  "e_sturm_und_drang_2_hit_dmga": "Skill: sturm und drang 2 hit (a)",
+  "e_sturm_und_drang_2_hit_dmgb": "Skill: sturm und drang 2 hit (b)",
+  "e_sturm_und_drang_3_hit_dmga": "Skill: sturm und drang 3 hit (a)",
+  "e_sturm_und_drang_3_hit_dmgb": "Skill: sturm und drang 3 hit (b)",
+  "e_sturm_und_drang_4_hit_dmga": "Skill: sturm und drang 4 hit (a)",
+  "e_sturm_und_drang_4_hit_dmgb": "Skill: sturm und drang 4 hit (b)",
+  "e_sturm_und_drang_5_hit_dmga": "Skill: sturm und drang 5 hit (a)",
+  "e_sturm_und_drang_5_hit_dmgb": "Skill: sturm und drang 5 hit (b)",
+  "e_four_winds_ascension_dmga": "Skill: four winds ascension (a)",
+  "e_four_winds_ascension_dmgb": "Skill: four winds ascension (b)",
+  "e_azure_devour_dmga": "Skill: azure devour (a)",
+  "e_azure_devour_dmgb": "Skill: azure devour (b)",
+  "q_skill_1_hit_dmg": "Burst: skill 1 hit",
+  "q_skill_2_hit_dmg": "Burst: skill 2 hit",
+  "c2_strike": "C2 strike"
+ },
+ "constellations": {
+  "c5_target": "burst",
+  "c3_target": "skill"
+ },
+ "passives": {},
+ "script": {
+  "role": "carry",
+  "rank": 2,
+  "field_s": 14.5,
+  "stay": "sturm",
+  "carry_turn": ["skill", "burst"],
+  "turn": ["skill", "burst"],
+  "loop": [{"do": "devour", "if": "prog>=11", "cons": 6}, {"do": "winds", "if": "prog>=11", "below": 6}, "n5"],
+  "actions": {
+   "n5": {
+    "s": 3.667,
+    "do": [
+     {"hit": "e_sturm_und_drang_1_hit_dmg", "at": 0.317, "el": "phec_top", "icd": "ne", "group": "na"},
+     {"count": "prog", "at": 0.317, "max": 22, "if": ["hexerei", "red<15"]},
+     {"count": "red", "at": 0.317},
+     {"hit": "e_sturm_und_drang_2_hit_dmga", "at": 0.683, "el": "anemo", "icd": "nw", "group": "na"},
+     {"hit": "e_sturm_und_drang_2_hit_dmgb", "at": 0.85, "el": "phec_top", "icd": "ne", "group": "na"},
+     {"count": "prog", "at": 0.85, "max": 22, "if": ["hexerei", "red<15"]},
+     {"count": "red", "at": 0.85},
+     {"hit": "e_sturm_und_drang_3_hit_dmga", "at": 1.317, "el": "anemo", "icd": "nw", "group": "na"},
+     {"hit": "e_sturm_und_drang_3_hit_dmgb", "at": 1.583, "el": "phec_top", "icd": "ne", "group": "na"},
+     {"count": "prog", "at": 1.583, "max": 22, "if": ["hexerei", "red<15"]},
+     {"count": "red", "at": 1.583},
+     {"hit": "e_sturm_und_drang_4_hit_dmga", "at": 2.1, "el": "phec_top", "icd": "ne", "group": "na"},
+     {"hit": "e_sturm_und_drang_4_hit_dmgb", "at": 2.183, "el": "anemo", "icd": "nw", "group": "na"},
+     {"count": "prog", "at": 2.183, "max": 22, "if": ["hexerei", "red<15"]},
+     {"count": "red", "at": 2.183},
+     {"hit": "e_sturm_und_drang_5_hit_dmga", "at": 3.183, "el": "phec_top", "icd": "ne", "group": "na"},
+     {"hit": "e_sturm_und_drang_5_hit_dmgb", "at": 3.2, "el": "anemo", "icd": "nw", "group": "na"},
+     {"count": "prog", "at": 3.2, "max": 22, "if": ["hexerei", "red<15"]},
+     {"count": "red", "at": 3.2}
+    ]
+   },
+   "winds": {
+    "s": 0.917,
+    "do": [
+     {"count": "prog", "at": 0.0, "add": -11},
+     {"hit": "e_four_winds_ascension_dmga", "at": 0.567, "el": "phec_top", "label": "Four Winds' Ascension"},
+     {"hit": "e_four_winds_ascension_dmgb", "at": 0.717, "el": "anemo", "label": "Four Winds' Ascension"},
+     {"hit": "c2_strike", "at": 0.75, "cons": 2},
+     {"close": "first", "at": 0.9}
+    ]
+   },
+   "devour": {
+    "s": 1.983,
+    "do": [
+     {"count": "prog", "at": 0.0, "add": -11},
+     {"hit": "e_four_winds_ascension_dmga", "at": 0.567, "el": "phec_top", "label": "Four Winds' Ascension"},
+     {"hit": "e_four_winds_ascension_dmgb", "at": 0.717, "el": "anemo", "label": "Four Winds' Ascension"},
+     {"hit": "e_azure_devour_dmga", "at": 1.583, "el": "phec_top", "type": "charged", "group": "na", "n": 2, "gap": 0.33, "cons": 6},
+     {"hit": "e_azure_devour_dmgb", "at": 1.583, "el": "anemo", "type": "charged", "group": "na", "n": 2, "gap": 0.33, "cons": 6},
+     {"hit": "c2_strike", "at": 0.75},
+     {"hit": "c2_strike", "at": 1.95},
+     {"close": "first", "at": 0.9}
+    ]
+   },
+   "skill": {
+    "ability": "skill",
+    "s": 0.817,
+    "cd": 16,
+    "do": [
+     {"hit": "e_skill_dmg", "at": 0.667},
+     {"particles": 6, "at": 0.667},
+     {"open": "sturm", "s": 14.3, "at": 0.65},
+     {"clear": "prog", "at": 0.6},
+     {"clear": "red", "at": 0.6},
+     {"count": "prog", "at": 0.7, "add": 11, "max": 22, "cons": 1},
+     {"open": "first", "s": 14, "at": 0.7, "cons": 1},
+     {"count": "prog", "at": 1.15, "every": 0.5, "times": 28, "add": 0.5, "max": 22, "if": "sturm"}
+    ]
+   },
+   "burst": {"ability": "burst", "s": 2.267, "do": [{"hit": "q_skill_1_hit_dmg", "at": 1.867, "el": "phec_top"}, {"hit": "q_skill_2_hit_dmg", "at": 2.183}]},
+   "normal": {
+    "s": 3.667,
+    "do": [
+     {"hit": "na_1", "at": 0.317, "el": "phys"},
+     {"hit": "na_2a", "at": 0.683, "el": "phys"},
+     {"hit": "na_2b", "at": 0.85, "el": "phys"},
+     {"hit": "na_3a", "at": 1.317, "el": "phys"},
+     {"hit": "na_3b", "at": 1.583, "el": "phys"},
+     {"hit": "na_4a", "at": 2.1, "el": "phys"},
+     {"hit": "na_4b", "at": 2.183, "el": "phys"},
+     {"hit": "na_5a", "at": 3.183, "el": "phys"},
+     {"hit": "na_5b", "at": 3.2, "el": "phys"}
+    ]
+   }
+  },
+  "on": [
+   {"on": "reaction", "by": "party", "reactions": ["swirl", "stellar_swirl"], "icd": 1.0, "do": [{"open": "fang", "s": 8, "at": 0.0}]},
+   {"on": "reaction", "by": "self", "reactions": ["swirl", "stellar_swirl"], "cons": 4, "do": [{"open": "c4", "s": 10, "at": 0.0}]}
+  ],
+  "buffs": [
+   {"stat": "dmg", "value": {"of": "atk", "x": 0.0001, "cap": 0.25}, "to": "self"},
+   {"stat": "mult", "value": 0.4, "to": "self", "while": ["anemo>=2", "phec_same<2"], "hits": ["normal", "charged"]},
+   {"stat": "mult", "value": 0.4, "to": "self", "while": ["anemo>=2", "phec_same<2"], "labels": ["Four Winds' Ascension"]},
+   {"stat": "mult", "value": 0.4, "to": "self", "while": ["anemo<2", "phec_same>=2"], "hits": ["normal", "charged"]},
+   {"stat": "mult", "value": 0.4, "to": "self", "while": ["anemo<2", "phec_same>=2"], "labels": ["Four Winds' Ascension"]},
+   {"stat": "mult", "value": 1.2, "to": "self", "while": ["anemo>=2", "phec_same>=2"], "hits": ["normal", "charged"]},
+   {"stat": "mult", "value": 1.2, "to": "self", "while": ["anemo>=2", "phec_same>=2"], "labels": ["Four Winds' Ascension"]},
+   {"stat": "mult", "value": 1.0, "to": "self", "while": "first", "cons": 1, "labels": ["Four Winds' Ascension"]},
+   {"stat": "dmg", "value": 0.075, "to": "self", "while": "fang", "stacks": 4, "hits": ["normal", "charged"]},
+   {"stat": "dmg", "value": 0.075, "to": "self", "while": "fang", "stacks": 4, "labels": ["Four Winds' Ascension"]},
+   {"stat": "dmg", "value": 0.2, "to": "party", "el": ["anemo", "pyro", "hydro", "electro", "cryo"], "while": "c4", "cons": 4},
+   {"stat": "cd", "value": 0.2, "to": "self", "while": "fang", "stacks": 4, "cons": 6}
+  ]
+ }
+}

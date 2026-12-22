@@ -1,0 +1,149 @@
+{
+ "name": "Jahoda",
+ "element": "anemo",
+ "weapon_type": "bow",
+ "rarity": 4,
+ "region": "Nod-Krai",
+ "source": "Stats, multipliers and passives: in-game text on https://gi.gachabase.net/characters/10000124 (read 2026-12-21). Frames, gauges, application sequences and particles: gcsim measurements, https://github.com/genshinsim/gcsim/tree/main/internal/characters/jahoda",
+ "confidence": "community",
+ "confidence_note": "The flask is assumed to fill in about 2.5 s. Every element in the party strengthens her robots, as with C2. The faster attacks from Cryo are left out. The active character is assumed to stay above 70% HP.",
+ "base": {
+  "hp": 9646,
+  "atk": 223,
+  "def": 580
+ },
+ "ascension": {
+  "stat": "heal",
+  "value": 0.1846
+ },
+ "energy_cost": 70,
+ "burst_cd": 18.0,
+ "gear": {
+  "weapon": "Favonius Warbow",
+  "set": "VV",
+  "sands": "atk_pct",
+  "goblet": "elemental",
+  "circlet": "cr",
+  "scales": "atk"
+ },
+ "talents_lv10": {
+  "na_1": 0.823786,
+  "na_2": 0.380154,
+  "na_3": 1.012044,
+  "e_filled_treasure_flask_dmg": 3.816,
+  "e_meowball_dmg": 2.304,
+  "q_skill_dmg": 3.7296,
+  "q_purrsonal_coordinated_assistance_robot_dmg": 0.310795
+ },
+ "talent_group": {
+  "na_1": "na",
+  "na_2": "na",
+  "na_3": "na",
+  "e_filled_treasure_flask_dmg": "skill",
+  "e_meowball_dmg": "skill",
+  "q_skill_dmg": "burst",
+  "q_purrsonal_coordinated_assistance_robot_dmg": "burst"
+ },
+ "labels": {
+  "na_1": "Normal 1",
+  "na_2": "Normal 2",
+  "na_3": "Normal 3",
+  "e_filled_treasure_flask_dmg": "Skill: filled treasure flask",
+  "e_meowball_dmg": "Skill: meowball",
+  "q_skill_dmg": "Burst",
+  "q_purrsonal_coordinated_assistance_robot_dmg": "Burst: purrsonal coordinated assistance robot"
+ },
+ "constellations": {
+  "c3_target": "burst",
+  "c5_target": "skill"
+ },
+ "passives": {},
+ "script": {
+  "free_cons": 6,
+  "role": "support",
+  "rank": 4,
+  "moonsign": true,
+  "protects": true,
+  "turn": ["skill", "burst"],
+  "icds": {"bot": [4, 15.0]},
+  "actions": {
+   "skill": {
+    "ability": "skill",
+    "s": 2.5,
+    "cd": 15,
+    "do": [
+     {"hit": "e_filled_treasure_flask_dmg", "at": 2.417},
+     {"particles": 4, "at": 2.417},
+     {"hit": "e_meowball_dmg", "at": 4.533, "every": 1.9333333333333333, "times": 10, "el": "absorb", "if": "ascendant", "icd": "meow", "renew": true},
+     {
+      "hit": "e_meowball_dmg",
+      "at": 5.067,
+      "every": 1.9333333333333333,
+      "times": 10,
+      "x": 0.5,
+      "u": 0,
+      "el": "absorb",
+      "if": "ascendant",
+      "cons": 1,
+      "renew": true
+     },
+     {"energy": 2, "at": 4.533, "every": 3.87, "times": 5, "if": "ascendant", "renew": true},
+     {"open": "c6", "s": 20, "at": 2.417, "if": "ascendant", "cons": 6}
+    ]
+   },
+   "burst": {
+    "ability": "burst",
+    "s": 0.8,
+    "do": [
+     {"hit": "q_skill_dmg", "at": 0.717},
+     {
+      "hit": "q_purrsonal_coordinated_assistance_robot_dmg",
+      "at": 1.5,
+      "every": 2.3333333333333335,
+      "times": 5,
+      "icd": "bot",
+      "el": "absorb",
+      "label": "Robot"
+     },
+     {
+      "hit": "q_purrsonal_coordinated_assistance_robot_dmg",
+      "at": 2.183,
+      "every": 2.3333333333333335,
+      "times": 5,
+      "icd": "bot",
+      "el": "absorb",
+      "label": "Robot"
+     },
+     {
+      "hit": "q_purrsonal_coordinated_assistance_robot_dmg",
+      "at": 2.867,
+      "every": 2.3333333333333335,
+      "times": 5,
+      "icd": "bot",
+      "el": "absorb",
+      "if": ["electro>=1"],
+      "label": "Robot"
+     },
+     {"heal": 1, "at": 0.917, "every": 1.45, "times": 8},
+     {"open": "a4", "s": 6, "at": 0.917, "every": 1.45, "times": 8},
+     {"energy": 8, "at": 1.5, "cons": 4}
+    ]
+   },
+   "normal": {
+    "s": 2.767,
+    "do": [
+     {"hit": "na_1", "at": 0.233, "el": "phys"},
+     {"hit": "na_2", "at": 0.75, "el": "phys"},
+     {"hit": "na_2", "at": 0.983, "el": "phys"},
+     {"hit": "na_3", "at": 1.967, "el": "phys"}
+    ]
+   }
+  },
+  "buffs": [
+   {"stat": "em", "value": 100, "to": "active", "while": "a4"},
+   {"stat": "mult", "value": 0.3, "to": "self", "labels": ["Robot"], "while": "pyro>=1"},
+   {"stat": "cr", "value": 0.05, "to": "moonsign", "while": "c6", "cons": 6},
+   {"stat": "cd", "value": 0.4, "to": "moonsign", "while": "c6", "cons": 6}
+  ]
+ }
+}
