@@ -27,13 +27,15 @@ A rule is a dict. Any number may be a list of five values, one per refinement (R
   weapons    Only for wielders of these weapon types. elements: only for wielders of these elements.
   hexerei    Multiply the value by this when the party has two Hexerei characters.
   both       A list of {"on", "duration"} windows that all have to be open.
+  team       Give it to the party, the active character or the others instead of the wielder. Copies don't stack. With "of" (hp, def
+             or atk) the value is multiplied by that stat of the wielder, up to cap.
   within     Only during another window, e.g. {"on": "burst_cast", "duration": 16, "leaves": true}.
   count      Multiply by a party count (see party_count), up to max_count. at_least makes it all or nothing.
   per_1000_hp  Multiply by the holder's Max HP in thousands, up to cap if there is one.
   proc       Deal extra Physical damage worth this share of ATK (or HP with "scale": "hp"). chance, every_hits and max_hits limit
              it. ends deals it when that window closes instead of on a trigger.
   energy     Restore this much Energy. to: self (default) or others. delays: seconds after the trigger. cost: Energy lost first.
-  special    A passive with its own function below.
+  special    A passive with its own function, below or in gdu.five_star_passives.
 
 Assumptions, because the in-game text doesn't settle them:
   - A bonus gained by hitting or reacting starts after that hit. A bonus gained by casting covers the cast's own hits.
@@ -480,7 +482,7 @@ def rule_effects(tl, i, rules, r=1) -> Dict[str, np.ndarray]:
                 _SPECIAL[rule['special']](tl, i, rule, r, out)
             continue
         # The simulator tracks ER for Energy. Here it only feeds passives that read ER.
-        if 'stat' not in rule or 'per_1000_hp' in rule or rule.get('to') == 'party':
+        if 'stat' not in rule or 'per_1000_hp' in rule or rule.get('to') == 'party' or 'team' in rule:
             continue
         bonus = at_refinement(rule['value'], r) * rule_stacks(tl, i, rule, r)
         if 'cap' in rule:
@@ -680,6 +682,13 @@ _SPECIAL = {
 SPECIAL_RULES = frozenset(_SPECIAL) | {'royal', 'bond', 'em_to_er'}
 
 
+def add_special(functions) -> None:
+    """Register passives written in another module."""
+    global SPECIAL_RULES
+    _SPECIAL.update(functions)
+    SPECIAL_RULES = SPECIAL_RULES | frozenset(functions)
+
+
 def apply_party_rules(tl, holders, stats) -> None:
     """Elemental DMG bonuses shared with the party. holders lists (character index, rules, refinement).
 
@@ -704,6 +713,43 @@ def apply_party_rules(tl, holders, stats) -> None:
         for name, x in stats.items():
             if not same_element[source, element] or ELEMENT[name] == ELEMENT_CODE[element]:
                 x['talent'] = x['talent'] + bonus
+
+
+def apply_team_rules(tl, holders, stats, after_atk=False) -> None:
+    """Bonuses a weapon gives to other characters ("team"). Those that grow with ATK wait until everyone's ATK is known."""
+    best = {}
+    for i, rules, r in holders:
+        for k, rule in enumerate(rules):
+            if 'team' not in rule or (rule.get('of') == 'atk') != after_atk:
+                continue
+            key = 'team rule', i, k, rule['source'], r
+            cache = tl.__dict__.setdefault('_team_rules', {})
+            if key not in cache:
+                cache[key] = at_refinement(rule['value'], r) * rule_stacks(tl, i, rule, r) * _filtered(tl, rule)
+            bonus = cache[key]
+            if 'of' in rule:
+                bonus = bonus * stats[tl.names[i]][rule['of']]
+                if 'cap' in rule:
+                    bonus = np.minimum(bonus, at_refinement(rule['cap'], r) * (cache[key] > 0.))
+            for j, name in enumerate(tl.names):
+                share = _team_share(tl, rule, i, j)
+                stat = 'atk_pct' if rule['stat'] == 'atk' else rule['stat']
+                place = name, stat, rule['source'], k
+                best[place] = np.maximum(best.get(place, 0.), bonus * share)
+    for (name, stat, _, _), bonus in best.items():
+        stats[name][stat] = stats[name][stat] + bonus
+
+
+def _team_share(tl, rule, i, j):
+    """How much of a team bonus character j gets from holder i, at each hit."""
+    active = tl.arrays['active_owner'] == j
+    if rule['team'] == 'active':
+        # Angelos' Heptades: Hexerei characters off field get half.
+        half = rule.get('offfield_hexerei', 0.) * (tl.names[j] in HEXEREI) * condition(tl, i, 'hexerei')
+        return np.where(active, 1., half)
+    if rule['team'] == 'active_others':
+        return active * float(i != j)
+    return float(rule['team'] == 'party' or i != j)
 
 
 def _shared_elements(tl, i, rule):
@@ -781,3 +827,8 @@ def set_rules(key, mixed_pairs=()) -> list:
 
 def simulated_sets() -> frozenset:
     return frozenset(k for k, v in artifacts()['sets'].items() if simulated(v.get('rules', ())))
+
+
+from .five_star_passives import SPECIAL as FIVE_STAR_SPECIAL  # noqa: E402  (it needs the functions above)
+
+add_special(FIVE_STAR_SPECIAL)

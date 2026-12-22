@@ -830,6 +830,25 @@ def _freedom_sworn_starts(tl, name):
     return starts
 
 
+def _broken_pines_starts(tl, i):
+    """Song of Broken Pines: four Sigils from Normal or Charged hits (one per 0.3 s) start the party buff, then none for 20 s."""
+    hits = np.sort(np.concatenate([passives.trigger_times(tl, i, on) for on in ('normal_hit', 'charged_hit')]))
+    starts = []
+    sigils = 0
+    last = -1e9
+    locked = -1e9
+    for x in hits:
+        if x < locked or x - last < .3 - 1e-9:
+            continue
+        last = x
+        sigils += 1
+        if sigils == 4:
+            starts.append(x)
+            sigils = 0
+            locked = x + 20.
+    return starts
+
+
 def freedom_sworn_mask(tl, name, t):
     return window_mask(t, _freedom_sworn_starts(tl, name), 12.)
 
@@ -964,6 +983,9 @@ def apply_team_weapon_effects(tl: Timeline, gear, out: dict, scenario, t: np.nda
             for start in _freedom_sworn_starts(tl, n):
                 millennial['atk_pct'].append((start, .20 * scale, 12.))
                 millennial['talent'].append((start, .16 * scale, 12.))
+        if g.weapon == 'Song of Broken Pines':
+            for start in _broken_pines_starts(tl, tl.names.index(n)):
+                millennial['atk_pct'].append((start, .20 * refinement_scale(g.weapon, scenario), 12.))
         if g.weapon == 'Symphonist of Scents':
             fx = account_effect(g.weapon, weapon_data(g.weapon)['effect'], scenario)
             dur = fx.get('heal_duration_s', 3.0)

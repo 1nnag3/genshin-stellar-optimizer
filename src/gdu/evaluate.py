@@ -315,6 +315,7 @@ class TeamEval:
         apply_team_weapon_effects(tl, gear, out, self.scenario, t)
         holders = [(i, rules, r) for i, g in enumerate(gear) for rules, r in self._rules(g)]
         passives.apply_party_rules(tl, holders, out)
+        passives.apply_team_rules(tl, holders, out)
         for i, n in enumerate(tl.names):
             x = out[n]
             b = base[n]
@@ -325,6 +326,7 @@ class TeamEval:
             x['special'] = 1 + np.minimum(.30, np.maximum(0, x['atk'] - 1000) * .00015) if n == 'Odette' else np.ones(N)
             if gear[i].weapon == 'Finale of the Deep' and ('Vody' in out or 'Alyosha' in out or 'Xianyun' in out or 'Bennett' in out or 'Escoffier' in out or ('Furina' in out and tl.members['Furina'].cons >= 6)):
                 x['atk'] += finale_flat_atk(tl, n, t, x['hp'], self.scenario)
+        passives.apply_team_rules(tl, holders, out, after_atk=True)
         if 'Danica' in out and tl.members['Danica'].cons >= 6:
             cfg = character('Danica')
             c6 = cfg['constellations']
