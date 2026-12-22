@@ -15,6 +15,9 @@ import json
 import os
 import re
 import sys
+from collections import Counter, defaultdict
+from contextlib import contextmanager
+from contextvars import ContextVar
 from pathlib import Path
 from typing import Dict, Tuple
 
@@ -35,7 +38,7 @@ def norm(s: str) -> str:
 def _read(path: Path) -> dict:
     for p in (path, path.with_name(path.stem + '.sample.json')):
         if p.exists():
-            return json.loads(p.read_text(encoding='utf-8'))
+            return json.loads(p.read_text(encoding='utf-8-sig'))
     return {}
 
 
@@ -45,6 +48,7 @@ _cache: Dict[str, tuple] = {}
 # Account-mode search. A long-running process that should notice outside edits (the Streamlit app) calls watch();
 # code that writes these files calls invalidate() so its own change shows at once.
 _watching = False
+_search_snapshot: ContextVar[dict | None] = ContextVar('owned_search_snapshot', default=None)
 
 
 def watch() -> None:
@@ -56,6 +60,10 @@ def watch() -> None:
 def invalidate() -> None:
     """Forget the cached account files and downstream engine caches so the next read sees updated talents/weapons."""
     _cache.clear()
+    _invalidate_engine()
+
+
+def _invalidate_engine() -> None:
     opt = sys.modules.get('gdu.optimizer')
     if opt is not None and hasattr(opt, '_timeline') and hasattr(opt._timeline, 'cache_clear'):
         opt._timeline.cache_clear()
@@ -64,22 +72,58 @@ def invalidate() -> None:
         wpn._REFINED_CACHE.clear()
 
 
-def _fresh(key: str) -> bool:
-    """True when key is cached and doesn't need checking (the process isn't watching)."""
-    return key in _cache and not _watching
+@contextmanager
+def search_cache():
+    """Pin watched account data for one search, including nested calls in this context.
+
+    Other app sessions continue to watch for changes. A later search checks the
+    files again. Unwatched worker processes already reuse their cached data.
+    """
+    if not _watching or _search_snapshot.get() is not None:
+        yield
+        return
+
+    snapshot = {}
+    token = _search_snapshot.set(snapshot)
+    try:
+        characters()
+        talents()
+        weapons()
+        weapon_copies()
+        copies_at_refinement()
+        yield
+    finally:
+        _search_snapshot.reset(token)
+        # Another session may have refreshed the account during this search.
+        # Retire any timelines built with the older snapshot after that refresh.
+        if any(_cache.get(key) is not entry for key, entry in snapshot.items()):
+            _invalidate_engine()
 
 
-def _cached(path: Path, build, suffix: str = ''):
+def _cached(path: Path, build, suffix: str = '', *, optional=False):
     """Re-read a file only when it changes (the app can import a new export while running)."""
     key = str(path) + suffix
-    if _fresh(key):
-        return _cache[key][1]
-    src = path if path.exists() else path.with_name(path.stem + '.sample.json')
-    stamp = (str(src), src.stat().st_mtime_ns, src.stat().st_size) if src.exists() else None
+    snapshot = _search_snapshot.get()
+    if snapshot is not None and key in snapshot:
+        return snapshot[key][1]
     hit = _cache.get(key)
-    if hit is None or hit[0] != stamp:
-        hit = (stamp, build(_read(path)))
-        _cache[key] = hit
+    if hit is None or _watching:
+        src = path if path.exists() else path.with_name(path.stem + '.sample.json')
+        stat = src.stat() if src.exists() else None
+        stamp = (str(src), stat.st_mtime_ns, stat.st_size) if stat else None
+        if hit is None or hit[0] != stamp:
+            if hit is not None:
+                _invalidate_engine()
+            try:
+                value = build(_read(path))
+            except (OSError, ValueError, TypeError, AttributeError):
+                if not optional:
+                    raise
+                value = {}
+            hit = (stamp, value)
+            _cache[key] = hit
+    if snapshot is not None:
+        snapshot[key] = hit
     return hit[1]
 
 
@@ -93,51 +137,110 @@ BUILT_LEVEL = 80
 
 def talents() -> Dict[str, Dict[str, int]]:
     """{character: {'na', 'skill', 'burst'}} base talent levels on the imported account (no constellation bonus)."""
-    if _fresh('talents'):
-        return dict(_cache['talents'][1])
-    src = ACCOUNT if ACCOUNT.exists() else ACCOUNT.with_name(ACCOUNT.stem + '.sample.json')
-    stamp = src.stat().st_mtime if src.exists() else None
-    hit = _cache.get('talents')
-    if hit is None or hit[0] != stamp:
-        hit = (stamp, {n: {k: int(v['talents'][k]) for k in ('na', 'skill', 'burst') if k in v['talents']}
-                       for n, v in _read(ACCOUNT).items() if isinstance(v, dict) and isinstance(v.get('talents'), dict)})
-        _cache['talents'] = hit
-    return dict(hit[1])
+    def build(data):
+        return {n: {k: int(v['talents'][k]) for k in ('na', 'skill', 'burst') if k in v['talents']}
+                for n, v in data.items() if isinstance(v, dict) and isinstance(v.get('talents'), dict)}
+
+    return dict(_cached(ACCOUNT, build, ':talents'))
 
 
 def _ref(v):
     return int(v['refinement']) if isinstance(v, dict) else int(v)
 
 
+def _weapon_stock(data):
+    """Decode both current and legacy owned_weapons.json records in a single read."""
+    refs = {}
+    totals = {}
+    eligible = {}
+    legacy = {}
+    for name, item in data.items():
+        rank = _ref(item)
+        count = int(item.get('copies', 1)) if isinstance(item, dict) else 1
+        refs[name] = rank
+        totals[name] = count
+        if count <= 1 or rank == 1:
+            eligible[name] = count
+        elif 'copies_at_refinement' in item:
+            eligible[name] = min(count, int(item['copies_at_refinement']))
+        else:
+            # Old imports only prove that one copy has the highest listed rank.
+            eligible[name] = 1
+            legacy[name] = (rank, count)
+    return refs, totals, eligible, legacy
+
+
 def weapons() -> Dict[str, int]:
-    """{weapon: highest owned refinement}. owned_weapons.json holds either a refinement or {"refinement", "copies"}."""
-    return dict(_cached(WEAPONS, lambda d: {str(k): _ref(v) for k, v in d.items()}))
+    """Highest owned refinement per weapon, used by every holder in Account mode."""
+    return dict(_cached(WEAPONS, _weapon_stock, ':stock')[0])
 
 
 def weapon_copies() -> Dict[str, int]:
-    """{weapon: copies owned}; 1 when the file doesn't say."""
-    return dict(_cached(WEAPONS, lambda d: {str(k): (int(v.get('copies', 1)) if isinstance(v, dict) else 1) for k, v in d.items()}, ':copies'))
+    """Total owned copies across all refinements for the account inventory."""
+    return dict(_cached(WEAPONS, _weapon_stock, ':stock')[1])
 
 
-def copies_from_good(good: dict) -> Dict[str, int]:
-    """{model weapon: copies} in a GOOD export."""
+def copies_at_refinement() -> Dict[str, int]:
+    """Count copies at each weapon's simulated rank, verifying older imports where possible.
+
+    A separately imported GOOD snapshot can be stale. Only use it for a legacy
+    weapon whose name, highest rank and total count all agree with the account.
+    """
+    _, _, eligible, legacy = _cached(WEAPONS, _weapon_stock, ':stock')
+    counts = eligible.copy()
+    if legacy:
+        path = WEAPONS.with_name('equipped_good.json')
+        saved = _cached(path, weapon_file, ':legacy_stock', optional=True)
+        for name, (rank, total) in legacy.items():
+            row = saved.get(name)
+            if row and row['refinement'] == rank and row['copies'] == total:
+                counts[name] = row['copies_at_refinement']
+    return counts
+
+
+def _good_weapons(good, min_level=0):
+    """Count each model weapon by refinement before reducing it to the account model."""
     from .data import weapons as weapon_table
     table = weapon_table()
     known = {norm(w['name']): w['name'] for w in table['alternatives']}
     known.update({norm(k): k for k in table['signature_weapons']})
-    out: Dict[str, int] = {}
+    out = defaultdict(Counter)
     for w in good.get('weapons', []):
         name = known.get(norm(str(w.get('key', ''))))
-        if name:
-            out[name] = out.get(name, 0) + 1
+        if not name or (min_level and int(w.get('level', 0)) < min_level):
+            continue
+        out[name][int(w.get('refinement', 1))] += 1
+    return out
+
+
+def copies_from_good(good: dict, *, min_level=0, refinements=None) -> Dict[str, int]:
+    """Count copies in a GOOD export, optionally requiring the level and refinement being simulated."""
+    stock = _good_weapons(good, min_level)
+    if refinements is None:
+        return {name: ranks.total() for name, ranks in stock.items()}
+    from .weapons import refinement, weapon_data
+
+    out = {}
+    for name, ranks in stock.items():
+        rank = refinements.get(name)
+        if rank is None:
+            # With no import the simulator uses the weapon data's own rank.
+            rank = refinement(weapon_data(name))
+        if ranks[rank]:
+            out[name] = ranks[rank]
     return out
 
 
 def weapon_file(good: dict) -> Dict[str, dict]:
-    """What the app writes to owned_weapons.json: refinement and copies for each model weapon in the export."""
-    _, refs, _ = from_good(good)
-    copies = copies_from_good(good)
-    return {w: {'refinement': r, 'copies': copies.get(w, 1)} for w, r in sorted(refs.items())}
+    """Save total inventory and counts at the highest refinement for simultaneous builds."""
+    out = {}
+    for name, ranks in sorted(_good_weapons(good).items()):
+        rank = max(ranks)
+        row = {'refinement': rank, 'copies': ranks.total()}
+        if row['copies'] > 1 and rank > 1:
+            row['copies_at_refinement'] = ranks[rank]
+        out[name] = row
+    return out
 
 
 def from_good(good: dict) -> Tuple[Dict[str, dict], Dict[str, int], list]:
@@ -146,15 +249,8 @@ def from_good(good: dict) -> Tuple[Dict[str, dict], Dict[str, int], list]:
     A character's signature counts as owned when any copy of it is in the export.
     """
     from .constants import ELEMENT
-    from .data import character, weapons as weapon_table
-    table = weapon_table()
-    known = {norm(w['name']): w['name'] for w in table['alternatives']}
-    known.update({norm(k): k for k in table['signature_weapons']})
-    owned_w: Dict[str, int] = {}
-    for w in good.get('weapons', []):
-        name = known.get(norm(str(w.get('key', ''))))
-        if name:
-            owned_w[name] = max(owned_w.get(name, 0), int(w.get('refinement', 1)))
+    from .data import character
+    owned_w = {name: max(ranks) for name, ranks in _good_weapons(good).items()}
     by_key = {norm(str(c.get('key', ''))): c for c in good.get('characters', [])}
     chars: Dict[str, dict] = {}
     missing = []
