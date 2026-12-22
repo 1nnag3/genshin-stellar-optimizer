@@ -3,8 +3,12 @@
 CRYO, ELECTRO, ANEMO, HYDRO, NEUTRAL = 0, 1, 2, 3, 4
 PYRO = 5
 GEO = 6
+DENDRO = 7
 TALENT, STELLAR, SWIRL_REACTION, VORTEX, ORDINARY_SWIRL, SUPERCONDUCT = 0, 1, 2, 3, 4, 5
 OVERLOADED = 6
+# Hits of gdu.mixed_reactions. LUNAR is a character's own Lunar hit, LUNAR_REACTION one shared by the contributors.
+BLOOM, HYPERBLOOM, BURGEON, BURNING, ELECTRO_CHARGED, LUNAR, LUNAR_REACTION = 7, 8, 9, 10, 11, 12, 13
+TRANSFORMATIVE = (SUPERCONDUCT, OVERLOADED, BLOOM, HYPERBLOOM, BURGEON, BURNING, ELECTRO_CHARGED)
 GROUP = {'na': 0, 'skill': 1, 'burst': 2, 'none': 3}  # 'none': damage with no NA/Skill/Burst tag
 ATTACK_TYPE = {'normal': 0, 'charged': 1, 'plunge': 2}
 
@@ -66,4 +70,5 @@ ELEMENT_NAMES = {
     NEUTRAL: 'Neutral',
     PYRO: 'Pyro',
     GEO: 'Geo',
+    DENDRO: 'Dendro',
 }

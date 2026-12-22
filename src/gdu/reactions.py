@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from .data import mechanics
 from .constants import *
+from .mixed_reactions import CRYSTALLIZE_S
 
 _TABLE = mechanics()["polestar_table"]
 HITS = _TABLE["hits"]
@@ -12,7 +13,8 @@ WINDOW = _TABLE["window_s"]
 REACTION_LABELS = {
     SWIRL_REACTION: 'Stellar Swirl trigger', VORTEX: 'Stellar Vortex',
     ORDINARY_SWIRL: 'Ordinary Swirl', SUPERCONDUCT: 'Superconduct',
-    OVERLOADED: 'Overloaded',
+    OVERLOADED: 'Overloaded', BLOOM: 'Bloom', HYPERBLOOM: 'Hyperbloom', BURGEON: 'Burgeon', BURNING: 'Burning',
+    ELECTRO_CHARGED: 'Electro-Charged', LUNAR_REACTION: 'Lunar reaction',
 }
 SWIRLABLE = ('cryo', 'electro', 'hydro', 'pyro')
 # KQM elemental gauge theory: triggering element, aura, reaction, damage and gauge multipliers.
@@ -64,6 +66,7 @@ class Aura:
         self.rate = 0.0
         self.t = 0.0
         self.cryo_owners = set()
+        self.next_crystallize = -1e9
 
     def _decay(self, t):
         if self.element is not None:
@@ -103,8 +106,9 @@ class Aura:
                 self.gauge = 0.
             return 'swirl_' + previous, contributors
         if element == 'geo':
-            if self.element not in SWIRLABLE:
+            if self.element not in SWIRLABLE or t < self.next_crystallize - 1e-9:
                 return None, ()
+            self.next_crystallize = t + CRYSTALLIZE_S
             previous = self.element
             self.consume(.5 * units)
             return 'crystallize_' + previous, ()
