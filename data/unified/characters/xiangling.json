@@ -6,9 +6,17 @@
  "game_id": 10000023,
  "signature": null,
  "source": "KQM TCL (https://library.keqingmains.com/characters/pyro/xiangling); Gachabase 10000023",
- "confidence": "verified_live: Lv90 stats, Lv10 multipliers, Guoba/Pyronado ICD and snapshotting verified; single-target Pyronado 1.2s stationary orbit interval.",
- "base": {"hp": 10875, "atk": 225, "def": 669},
- "ascension": {"stat": "em", "value": 96},
+ "confidence": "verified_live",
+ "confidence_note": "Lv90 stats, Lv10 multipliers, Guoba/Pyronado ICD and snapshotting verified; single-target Pyronado 1.2s stationary orbit interval.",
+ "base": {
+  "hp": 10875,
+  "atk": 225,
+  "def": 669
+ },
+ "ascension": {
+  "stat": "em",
+  "value": 96
+ },
  "energy_cost": 80,
  "burst_cd": 20.0,
  "skill_cd": 12.0,
@@ -49,23 +57,23 @@
   "first_orbit_delay_s": 0.6
  },
  "passives": {
-  "a4_chili_atk_pct": 0.10,
+  "a4_chili_atk_pct": 0.1,
   "a4_chili_duration_s": 10.0
  },
  "constellations": {
   "c1_pyro_res": 0.15,
   "c1_pyro_res_s": 6.0,
   "c3_target": "burst",
-  "c4_duration_bonus": 0.40,
+  "c4_duration_bonus": 0.4,
   "c5_target": "skill",
   "c6_pyro_dmg": 0.15
  },
  "timings": {
   "skill_s": 0.45,
   "burst_s": 1.05,
-  "swing_1_s": 0.30,
+  "swing_1_s": 0.3,
   "swing_2_s": 0.55,
-  "swing_3_s": 0.80
+  "swing_3_s": 0.8
  },
  "notes": "Pyronado snapshots ATK, CRIT, and DMG% on Swing 3; its revolving hits have no ICD (1U Pyro every 1.2s) and last 14s at C4. C6 (+15% Pyro DMG) activates after Swing 3 so it buffs teammates and subsequent Guoba casts without snapshotting onto the triggering Pyronado. Guoba snapshots at Breath 1, applies 1U Pyro with no ICD across 4 breaths (1 Pyro particle each), applies C1 -15% Pyro RES for 6s per hit, and drops the A4 +10% ATK chili pepper when expiring."
 }

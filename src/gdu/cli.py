@@ -228,6 +228,34 @@ def _cmd_split(ns):
             print(f"      move {move['character']} {move['slot']}: {move['set']} {move['main']} +{move['level']} from {move['from_']}")
 
 
+def _cmd_audit(ns):
+    from . import audit as AU
+
+    levels = list(ns.level or [])
+    if ns.beta:
+        levels.append('beta_datamine')
+    if ns.assumed:
+        levels.append('assumed')
+    team = [n.strip() for n in ns.team.split(',') if n.strip()] if ns.team else None
+    report = AU.audit_data(
+        levels=levels or None,
+        team=team,
+        include_verified=ns.all,
+        include_reference=ns.all,
+    )
+    if ns.json:
+        print(json.dumps(report, indent=2))
+        return
+    counts = ', '.join(f'{k}={v}' for k, v in report['counts_by_level'].items())
+    print(f"Data provenance audit ({report['total_tags']} tags: {counts})")
+    if report['invalid_levels']:
+        print(f"INVALID levels: {', '.join(report['invalid_levels'])}")
+    print(f"Findings ({len(report['findings'])}):")
+    for row in report['findings']:
+        note = f" -- {row['note']}" if row['note'] else ''
+        print(f"  [{row['confidence']:13s}] {row['file']}::{row['path']}{note}")
+
+
 def main(argv=None):
     raw = list(sys.argv[1:] if argv is None else argv)
     ap = argparse.ArgumentParser(prog='gdu', description='Genshin Stellar-team simulator and optimizer CLI')
@@ -272,6 +300,14 @@ def main(argv=None):
     spl.add_argument('--lock', action='append', default=[], help='Pin a Stellar weapon as Character=Weapon (repeatable)')
     spl.add_argument('--json', action='store_true', help='Print structured JSON output')
 
+    aud = sub.add_parser('audit', help='Audit data/unified/ confidence tags (beta, assumed, inferred, community)')
+    aud.add_argument('--team', default='', help='Comma-separated characters to scope the audit to')
+    aud.add_argument('--beta', action='store_true', help='Show beta_datamine entries')
+    aud.add_argument('--assumed', action='store_true', help='Show assumed entries')
+    aud.add_argument('--level', action='append', default=[], help='Filter by confidence level (repeatable)')
+    aud.add_argument('--all', action='store_true', help='Include verified_live and reference entries')
+    aud.add_argument('--json', action='store_true', help='Print structured JSON output')
+
     passthrough = {'best': 'best_team_by_gold.py', 'team': 'team_check.py', 'fit': 'fit_artifacts.py'}
     if raw and raw[0] in passthrough:
         _run([sys.executable, str(ROOT / 'scripts' / passthrough[raw[0]]), *_strip_sep(raw[1:])])
@@ -303,6 +339,8 @@ def main(argv=None):
         _cmd_upgrades(ns)
     elif ns.cmd == 'split':
         _cmd_split(ns)
+    elif ns.cmd == 'audit':
+        _cmd_audit(ns)
 
 
 if __name__ == '__main__':

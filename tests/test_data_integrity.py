@@ -121,3 +121,12 @@ def test_carry_ladder_allocations_skip_missing_signatures():
         if signature_of(n) is None:
             assert all(s is False for _, _, s in n_opts), n
         assert all(char_gold(*p) >= 0 for p in n_opts), n
+
+
+def test_unified_confidence_tags_use_canonical_levels():
+    from gdu.audit import CONFIDENCE_SET, audit_data
+
+    report = audit_data(include_verified=True, include_reference=True)
+    assert report['total_tags'] > 100
+    assert report['invalid_levels'] == []
+    assert set(report['counts_by_level']) <= CONFIDENCE_SET

@@ -17,7 +17,6 @@ dev = ["pytest", "pytest-xdist"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
-exclude = ["gdo", "gdo.*"]
 
 [tool.pytest.ini_options]
 pythonpath = ["src"]

@@ -4,9 +4,17 @@
  "weapon_type": "polearm",
  "rarity": 5,
  "source": "KQM TCL (https://library.keqingmains.com/shenhe/); level-10 character data (https://genshindb.com/characters/shenhe); 7.3.50 Gachabase transcription (https://www.reddit.com/r/Genshin_Impact_Leaks/comments/1yjqhsm/shenhe_buffs_via_gachabase/; https://gamesandchill.com/en/leaks/genshin-impact-7-4-leak-adds-hydro-icy-quills-to-shenhe-s-accord/)",
- "confidence": "Released stats, coefficients, particles and application rules verified; Enlightenment, Spirit Communion Seal and constellation revisions are beta; cast offsets and spacing within each Burst tick pair are assumed.",
- "base": {"hp": 12993, "atk": 304, "def": 830},
- "ascension": {"stat": "atk_pct", "value": 0.288},
+ "confidence": "beta_datamine",
+ "confidence_note": "Released stats, coefficients, particles and application rules verified; Enlightenment, Spirit Communion Seal and constellation revisions are beta; cast offsets and spacing within each Burst tick pair are assumed.",
+ "base": {
+  "hp": 12993,
+  "atk": 304,
+  "def": 830
+ },
+ "ascension": {
+  "stat": "atk_pct",
+  "value": 0.288
+ },
  "energy_cost": 80,
  "burst_cd": 20.0,
  "skill_cd": 15.0,
@@ -18,18 +26,66 @@
   "burst": 1.8144,
   "burst_tick": 0.59616
  },
- "talent_group": {"skill_tap": "skill", "skill_hold": "skill", "quill": "skill", "burst": "burst", "burst_tick": "burst"},
- "skill": {
-  "tap": {"cd": 10.0, "duration": 10.0, "quota": 5, "c1_extra_quota": 2, "particles": 3, "units": 1.0},
-  "hold": {"cd": 15.0, "duration": 15.0, "quota": 7, "c1_extra_quota": 3, "particles": 4, "units": 2.0}
+ "talent_group": {
+  "skill_tap": "skill",
+  "skill_hold": "skill",
+  "quill": "skill",
+  "burst": "burst",
+  "burst_tick": "burst"
  },
- "burst": {"duration": 12.0, "tick_interval": 2.0, "res_shred_by_level": [0.06, 0.07, 0.08, 0.09, 0.10, 0.11, 0.12, 0.13, 0.14, 0.15], "shred_linger_s": 2.0},
- "timings": {"tap_s": 0.45, "tap_hit_s": 0.20, "hold_s": 0.65, "hold_hit_s": 0.24, "burst_s": 0.93, "burst_hit_s": 0.42, "burst_pair_gap_s": 0.10},
- "passives": {"a1_cryo_dmg": 0.15, "a4_damage": 0.15, "grand_accord_atk": 0.30},
+ "skill": {
+  "tap": {
+   "cd": 10.0,
+   "duration": 10.0,
+   "quota": 5,
+   "c1_extra_quota": 2,
+   "particles": 3,
+   "units": 1.0
+  },
+  "hold": {
+   "cd": 15.0,
+   "duration": 15.0,
+   "quota": 7,
+   "c1_extra_quota": 3,
+   "particles": 4,
+   "units": 2.0
+  }
+ },
+ "burst": {
+  "duration": 12.0,
+  "tick_interval": 2.0,
+  "res_shred_by_level": [
+   0.06,
+   0.07,
+   0.08,
+   0.09,
+   0.1,
+   0.11,
+   0.12,
+   0.13,
+   0.14,
+   0.15
+  ],
+  "shred_linger_s": 2.0
+ },
+ "timings": {
+  "tap_s": 0.45,
+  "tap_hit_s": 0.2,
+  "hold_s": 0.65,
+  "hold_hit_s": 0.24,
+  "burst_s": 0.93,
+  "burst_hit_s": 0.42,
+  "burst_pair_gap_s": 0.1
+ },
+ "passives": {
+  "a1_cryo_dmg": 0.15,
+  "a4_damage": 0.15,
+  "grand_accord_atk": 0.3
+ },
  "constellations": {
   "c2_burst_extension_s": 6.0,
   "c2_cryo_cd": 0.15,
-  "c2_accord_damage": 0.60,
+  "c2_accord_damage": 0.6,
   "c3_target": "skill",
   "c4_damage_per_stack": 0.05,
   "c4_stack_cap": 50,
@@ -37,7 +93,7 @@
   "c4_crit_threshold": 10,
   "c4_crit_rate": 1.0,
   "c5_target": "burst",
-  "c6_quill_cd": 0.70
+  "c6_quill_cd": 0.7
  },
  "notes": "Shared-engine support rotation uses hold Skill, or tap Skill followed by Burst and hold Skill when C1 has two charges. Models hold Skill 2U, single-target quill quota, both hits per Burst tick pair, ATK snapshot for Burst periodic damage, and current source ATK for each quill. The 7.3.50 beta Spirit Communion Seal applies to all five damage categories from either use. Accord allows Hydro NA/CA/E/Q from Enlightened characters to consume the ordinary Icy Quill quota. The newly listed C2 60% is modeled as the total damage bonus during Accord. The provisional C6 Minor Rite +70% CRIT DMG applies to Icy Quill hits under Accord. Specialized-team Shenhe retains its existing released implementation."
 }

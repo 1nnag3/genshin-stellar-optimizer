@@ -6,9 +6,17 @@
  "game_id": 10000002,
  "signature": "Mistsplitter Reforged",
  "source": "KQM TCL (https://library.keqingmains.com/characters/cryo/kamisato-ayaka); Gachabase 10000002",
- "confidence": "verified_live: Lv90 stats, Lv10 multipliers (Hyouka 430.56%, Soumetsu 202.14% x19 + 303.21%), particles (4.5 avg), ICD, C1-C6, and Dash->N1->Q->E->N2C rotation verified.",
- "base": {"hp": 12858, "atk": 342, "def": 784},
- "ascension": {"stat": "cd", "value": 0.384},
+ "confidence": "verified_live",
+ "confidence_note": "Lv90 stats, Lv10 multipliers (Hyouka 430.56%, Soumetsu 202.14% x19 + 303.21%), particles (4.5 avg), ICD, C1-C6, and Dash->N1->Q->E->N2C rotation verified.",
+ "base": {
+  "hp": 12858,
+  "atk": 342,
+  "def": 784
+ },
+ "ascension": {
+  "stat": "cd",
+  "value": 0.384
+ },
  "energy_cost": 80,
  "burst_cd": 20.0,
  "skill_cd": 10.0,
@@ -46,35 +54,39 @@
  },
  "passives": {
   "dash_infusion_s": 5.0,
-  "a1_naca_dmg": 0.30,
+  "a1_naca_dmg": 0.3,
   "a1_duration_s": 6.0,
   "a4_cryo_dmg": 0.18,
   "a4_duration_s": 10.0
  },
  "constellations": {
   "c1_expected_cd_reduction_s": 0.15,
-  "c1_icd_s": 0.10,
+  "c1_icd_s": 0.1,
   "c2_mini_count": 2,
-  "c2_mini_scale": 0.20,
+  "c2_mini_scale": 0.2,
   "c3_target": "burst",
-  "c4_def_shred": 0.30,
+  "c4_def_shred": 0.3,
   "c4_duration_s": 6.0,
   "c5_target": "skill",
   "c6_ca_dmg": 2.98,
   "c6_cd_s": 10.0,
-  "c6_linger_s": 0.50
+  "c6_linger_s": 0.5
  },
  "timings": {
   "dash_s": 0.35,
-  "dash_hit_s": 0.30,
+  "dash_hit_s": 0.3,
   "n1_s": 0.25,
   "n1_hit_s": 0.18,
   "n2_hit_s": 0.43,
-  "ca_hit_offsets_s": [0.75, 0.80, 0.85],
+  "ca_hit_offsets_s": [
+   0.75,
+   0.8,
+   0.85
+  ],
   "n2c_s": 1.35,
-  "skill_s": 0.60,
+  "skill_s": 0.6,
   "skill_hit_s": 0.35,
-  "burst_s": 1.60,
+  "burst_s": 1.6,
   "burst_snapshot_s": 1.55,
   "burst_first_hit_s": 1.65
  },

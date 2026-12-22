@@ -49,6 +49,7 @@ Open this folder in Codex, Claude Code, or Gemini CLI. `AGENTS.md` documents the
 | `gdu fit <export.json> <Team1> [Team2 ...]` | Forwards to `scripts/fit_artifacts.py`: theory-first real artifact fitting across one or more simultaneous teams on `standard_plan` (`--reserve`, `--lock Char=Weapon`, `--full`, `--out`). |
 | `gdu upgrades <Team1> [Team2 ...]` | Ranks unlevelled 5★ GOOD pieces at expected +20 (`gdu.upgrades`), optional talent-to-10 gains (`--talents`), and greedy Sanctifying Elixir crafts (`--elixirs N`, `--json`). |
 | `gdu split <Team1=Boss1> [Team2=Boss2 ...]` | Evaluates or fits (`--fit`) a disjoint multi-team Stygian Dire split across any mix of Stellar teams and `gdu.teams` archetypes (`flins`, `mavuika`, `nefer`, `zibai`, `skirk`, `neuvillette`). |
+| `gdu audit [--team ...] [--beta] [--assumed]` | Audits canonical `confidence` tags (`verified_live`, `beta_datamine`, `community`, `inferred`, `assumed`, `reference`) across `data/unified/` (`--json`). |
 | `gdu best ...` | Forwards to `scripts/best_team_by_gold.py`: best protected team per carry at a gold budget. |
 | `gdu team ...` | Forwards to `scripts/team_check.py`: score and refine fixed team lists. |
 | `gdu test [--all]` | Runs the fast unit test suite (`-m "not slow"`), or the full suite with `--all`. |
@@ -130,12 +131,11 @@ For each wearer, a bounded dynamic program (`gdu.artifact_dp`) combines five slo
 ## Folder map
 
 ```
-├── src/gdu/             the simulator, optimizer, planner facade, CLI, and specialized teams (src/gdu/kits/ has one module per character)
-├── src/gdo/             the original Sandrone-only engine, kept for cross-checks
-├── data/unified/        kit, weapon, artifact, and mechanics data, each value labelled with its source and confidence
+├── src/gdu/             the simulator, optimizer, planner facade, CLI, audit tools, and specialized teams (src/gdu/kits/ has one module per character + registry)
+├── data/unified/        kit, weapon, artifact, and mechanics data, each labelled with source and canonical confidence level
 ├── data/account/        your imported account, GOOD exports, and saved builds (git-ignored; *.sample.json are tracked)
 ├── scripts/             general CLI tools: searches, artifact fitting, data re-scoring, benchmarks; see scripts/README.md
-├── tests/               the test suite (tests/legacy/ covers the original engine)
+├── tests/               the test suite
 ├── tools/               maintenance tools (split_statements.py layout-only reformatter)
 ├── studies/             your own local account studies (git-ignored)
 └── results/             study outputs (git-ignored)

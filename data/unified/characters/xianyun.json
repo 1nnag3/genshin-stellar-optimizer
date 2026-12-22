@@ -5,42 +5,95 @@
  "rarity": 5,
  "signature": "Crane's Echoing Call",
  "source": "KQM TCL (https://library.keqingmains.com/characters/anemo/xianyun); level-10 Gachabase (https://gi.gachabase.net/characters/10000093/xianyun/release/7.1.0/48533839); beta changes (https://gamesandchill.com/en/leaks/genshin-impact-7-4-leak-adds-xianyun-plunge-crit-dmg-and-resistance-shred/)",
- "confidence": "Released talent values, particles and application data verified; new passive and constellation values from the v7.3.50 leak; support animation timing and exact particle/Starwicker offsets assumed.",
- "base": {"hp": 10409, "atk": 335, "def": 573},
- "ascension": {"stat": "atk_pct", "value": 0.288},
+ "confidence": "beta_datamine",
+ "confidence_note": "Released talent values, particles and application data verified; new passive and constellation values from the v7.3.50 leak; support animation timing and exact particle/Starwicker offsets assumed.",
+ "base": {
+  "hp": 10409,
+  "atk": 335,
+  "def": 573
+ },
+ "ascension": {
+  "stat": "atk_pct",
+  "value": 0.288
+ },
  "energy_cost": 70,
  "burst_cd": 18.0,
  "skill_cd": 12.0,
- "talents_lv10": {"skill": 0.4464, "wave_1": 2.088, "wave_2": 2.664, "wave_3": 6.077, "burst": 1.944, "starwicker": 0.706},
- "talent_group": {"skill": "skill", "wave_1": "skill", "wave_2": "skill", "wave_3": "skill", "burst": "burst", "starwicker": "burst"},
- "timings": {"skill_hit_s": 0.12, "wave_hit_s": [0.65, 0.92, 1.20], "post_wave_s": 0.22, "burst_s": 1.17, "burst_hit_s": 0.76, "starwicker_hit_s": 0.03, "heal_interval_s": 2.5},
+ "talents_lv10": {
+  "skill": 0.4464,
+  "wave_1": 2.088,
+  "wave_2": 2.664,
+  "wave_3": 6.077,
+  "burst": 1.944,
+  "starwicker": 0.706
+ },
+ "talent_group": {
+  "skill": "skill",
+  "wave_1": "skill",
+  "wave_2": "skill",
+  "wave_3": "skill",
+  "burst": "burst",
+  "starwicker": "burst"
+ },
+ "timings": {
+  "skill_hit_s": 0.12,
+  "wave_hit_s": [
+   0.65,
+   0.92,
+   1.2
+  ],
+  "post_wave_s": 0.22,
+  "burst_s": 1.17,
+  "burst_hit_s": 0.76,
+  "starwicker_hit_s": 0.03,
+  "heal_interval_s": 2.5
+ },
  "skill_particles": 4,
- "burst": {"duration_s": 16.0, "assistance": 8},
+ "burst": {
+  "duration_s": 16.0,
+  "assistance": 8
+ },
  "passives": {
   "pinion_duration_s": 20.0,
-  "plunge_cr": [0.0, 0.04, 0.06, 0.08, 0.10],
-  "plunge_cd": [0.0, 0.28, 0.32, 0.36, 0.40],
+  "plunge_cr": [
+   0.0,
+   0.04,
+   0.06,
+   0.08,
+   0.1
+  ],
+  "plunge_cd": [
+   0.0,
+   0.28,
+   0.32,
+   0.36,
+   0.4
+  ],
   "plunge_icd_s": 0.4,
   "plunge_atk": 2.0,
   "plunge_cap": 9000,
   "extra_starwicker_interval": 2,
   "accord_burst_duration_s": 4.0,
-  "grand_accord_res_shred": 0.40,
+  "grand_accord_res_shred": 0.4,
   "grand_accord_shred_duration_s": 4.5
  },
  "constellations": {
   "c1_pinion_cd_s": 0.5,
   "c2_duration_s": 15.0,
-  "c2_atk": 0.20,
-  "c2_accord_atk": 0.50,
+  "c2_atk": 0.2,
+  "c2_accord_atk": 0.5,
   "c2_plunge_atk": 4.0,
   "c2_plunge_cap": 18000,
   "c3_target": "burst",
   "c4_heal_cd_s": 5.0,
   "c4_assistance_limit": 2,
   "c5_target": "skill",
-  "c6_wave_cd": [0.15, 0.35, 0.70],
-  "c6_def_shred": 0.30,
+  "c6_wave_cd": [
+   0.15,
+   0.35,
+   0.7
+  ],
+  "c6_def_shred": 0.3,
   "c6_duration_s": 16.0,
   "c6_skill_limit": 8
  },

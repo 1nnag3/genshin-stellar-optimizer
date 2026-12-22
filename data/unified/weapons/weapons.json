@@ -11,7 +11,10 @@
    "type": "catalyst",
    "star": 5,
    "base": 741,
-   "sub": ["atk_pct", 0.165],
+   "sub": [
+    "atk_pct",
+    0.165
+   ],
    "owner": "Xianyun",
    "refinement": 1,
    "effect": {
@@ -23,7 +26,8 @@
     "plunge_energy_cd_s": 0.7
    },
    "source": "https://library.keqingmains.com/equipment/weapons/catalysts",
-   "confidence": "Live KQM weapon table R1–R5."
+   "confidence": "verified_live",
+   "confidence_note": "Live KQM weapon table R1–R5."
   },
   "A Teaspoon of Transcendence": {
    "id": 12516,
@@ -182,7 +186,8 @@
     "energy_cooldown": 4,
     "reset_on_leave": true
    },
-   "confidence": "transcribed; conditional passives see unified handlers",
+   "confidence": "community",
+   "confidence_note": "transcribed; conditional passives see unified handlers",
    "owner": "Vesna",
    "refinement": 1
   },
@@ -205,7 +210,8 @@
     "frozen_or_swirl_boost_factor": 1.75,
     "boost_duration": 5
    },
-   "confidence": "transcribed; conditional passives see unified handlers",
+   "confidence": "community",
+   "confidence_note": "transcribed; conditional passives see unified handlers",
    "owner": "Vody",
    "refinement": 1
   },
@@ -271,7 +277,8 @@
     "burst_hit_s": 30.0
    },
    "source": "meropide (https://meropide.cn/chs/weapons/寝正月初晴/, read 2026-11-24): base ATK 541.83, EM 264.61; R1 +120 EM for 6 s after triggering Swirl or Stellar Swirl, +96 EM for 9 s after the Skill hits, +32 EM for 30 s after the Burst hits",
-   "confidence": "meropide",
+   "confidence": "community",
+   "confidence_note": "meropide",
    "note": "meropide: none of the effects trigger off-field, and the +120 EM counts for the Swirl / reaction Stellar Swirl (Anemo) that triggers it. Always R1 here (bought as a signature), so the keys are not in weapons.SCALING_KEYS. Only Stellar Swirl triggers are tracked as her reaction triggers (tl.triggers), so an ordinary Swirl doesn't start the 120 EM (minor, assumed)."
   },
   "Symphonist of Scents": {
@@ -290,7 +297,8 @@
     "heal_atk_pct": 0.32,
     "heal_duration_s": 3.0
    },
-   "confidence": "Fandom / meropide R1: +12% ATK, +12% ATK off-field, and +32% ATK for 3 s to wielder and healed character when healing (Burst party heal + 9 s A1 active heal)."
+   "confidence": "community",
+   "confidence_note": "Fandom / meropide R1: +12% ATK, +12% ATK off-field, and +32% ATK for 3 s to wielder and healed character when healing (Burst party heal + 9 s A1 active heal)."
   },
   "pingmo_sig": {
    "id": 13518,
@@ -304,9 +312,9 @@
    "owner": "Pingmo",
    "refinement": 1,
    "effect": {
-    "cast_atk_pct": 0.20,
+    "cast_atk_pct": 0.2,
     "melody_duration_s": 20.0,
-    "cadence_elemental": 0.20,
+    "cadence_elemental": 0.2,
     "cadence_elemental_refine_step": 0.07,
     "cadence_duration_s": 4.0,
     "cadence_icd_s": 2.0,
@@ -334,7 +342,8 @@
     "duration_s": 20.0
    },
    "source": "Gachabase 7.3.50 D49994921 (unnamed 7.4 beta polearm): https://gi.gachabase.net/weapons/13519/weapon-polearm/beta?lang=en",
-   "confidence": "beta_datamine: R1-R5 verified (16/20/24/28/32% HP; 0.7/0.875/1.05/1.225/1.4% DMG per 1,000 Max HP up to 28/35/42/49/56%, x1.5 if Liyue, 20s after Shield)"
+   "confidence": "beta_datamine",
+   "confidence_note": "beta_datamine: R1-R5 verified (16/20/24/28/32% HP; 0.7/0.875/1.05/1.225/1.4% DMG per 1,000 Max HP up to 28/35/42/49/56%, x1.5 if Liyue, 20s after Shield)"
   },
   "Splendor of Tranquil Waters": {
    "id": 11513,
@@ -356,7 +365,8 @@
     "icd_s": 0.2
    },
    "source": "Gachabase 11513; KQM TCL",
-   "confidence": "verified_live: +8% Skill DMG per own HP change (max 3) and +14% Max HP per ally HP change (max 2) for 6s at R1."
+   "confidence": "verified_live",
+   "confidence_note": "+8% Skill DMG per own HP change (max 3) and +14% Max HP per ally HP change (max 2) for 6s at R1."
   },
   "A Thousand Blazing Suns": {
    "id": 12514,
@@ -380,7 +390,8 @@
     "nightsoul_mult": 1.75
    },
    "source": "Gachabase 12514; KQM TCL",
-   "confidence": "verified_live: Scorching Brilliance (+20% CD, +28% ATK for 6s, +2s up to +6s on Elemental NA/CA, x1.75 in Nightsoul's Blessing, 10s CD) at R1."
+   "confidence": "verified_live",
+   "confidence_note": "Scorching Brilliance (+20% CD, +28% ATK for 6s, +2s up to +6s on Elemental NA/CA, x1.75 in Nightsoul's Blessing, 10s CD) at R1."
   },
   "Mistsplitter Reforged": {
    "id": 11509,
@@ -402,7 +413,8 @@
     "burst_duration_s": 10.0
    },
    "source": "Gachabase 11509; KQM TCL",
-   "confidence": "verified_live: +12% All Elemental DMG; 1/2/3 Mistsplitter's Emblem stacks grant +8/16/28% wearer-element DMG (5s on Elemental NA, 10s on Burst cast, and while Energy < 100%) at R1."
+   "confidence": "verified_live",
+   "confidence_note": "+12% All Elemental DMG; 1/2/3 Mistsplitter's Emblem stacks grant +8/16/28% wearer-element DMG (5s on Elemental NA, 10s on Burst cast, and while Energy < 100%) at R1."
   }
  },
  "alternatives": [
@@ -423,7 +435,8 @@
     "duration_s": 12.0
    },
    "source": "gachabase_beta weapon pages, retrieved 2026-11-05",
-   "confidence": "r5_inferred"
+   "confidence": "inferred",
+   "confidence_note": "r5_inferred"
   },
   {
    "name": "Forged by the Golden Melody",
@@ -445,7 +458,8 @@
     "contrapuntal_icd_s": 12.0
    },
    "source": "gachabase_beta weapon pages, retrieved 2026-11-05",
-   "confidence": "r5_inferred"
+   "confidence": "inferred",
+   "confidence_note": "r5_inferred"
   },
   {
    "name": "Tidal Shadow",
@@ -573,7 +587,8 @@
     "duration_s": 12.0
    },
    "source": "gachabase_beta weapon pages, retrieved 2026-11-05",
-   "confidence": "r5_inferred"
+   "confidence": "inferred",
+   "confidence_note": "r5_inferred"
   },
   {
    "name": "Finale of the Deep",
@@ -591,7 +606,8 @@
     "duration_s": 15.0
    },
    "source": "gachabase_beta weapon pages, retrieved 2026-11-05",
-   "confidence": "r5_inferred"
+   "confidence": "inferred",
+   "confidence_note": "r5_inferred"
   },
   {
    "name": "Amenoma Kageuchi",
@@ -652,7 +668,8 @@
     "onfield_atk_pct": 0.36
    },
    "source": "gachabase_beta weapon pages, retrieved 2026-11-05",
-   "confidence": "r5_inferred"
+   "confidence": "inferred",
+   "confidence_note": "r5_inferred"
   },
   {
    "name": "Blackcliff Longsword",
@@ -771,7 +788,8 @@
     "duration_s": 12.0
    },
    "source": "gachabase_beta weapon pages, retrieved 2026-11-05",
-   "confidence": "r5_inferred"
+   "confidence": "inferred",
+   "confidence_note": "r5_inferred"
   },
   {
    "name": "The Widsith",
@@ -812,7 +830,8 @@
     "icd_s": 12.0
    },
    "source": "gachabase_beta weapon pages, retrieved 2026-11-05",
-   "confidence": "r5_inferred"
+   "confidence": "inferred",
+   "confidence_note": "r5_inferred"
   },
   {
    "name": "Blackcliff Agate",
@@ -920,7 +939,8 @@
     "duration_s": 12.0
    },
    "source": "gachabase_beta weapon pages, retrieved 2026-11-05",
-   "confidence": "r5_inferred"
+   "confidence": "inferred",
+   "confidence_note": "r5_inferred"
   },
   {
    "name": "Jade Vista",
@@ -939,7 +959,8 @@
     "other_atk_pct": 0.24
    },
    "source": "gachabase_beta weapon pages, retrieved 2026-11-05",
-   "confidence": "r5_inferred"
+   "confidence": "inferred",
+   "confidence_note": "r5_inferred"
   },
   {
    "name": "Favonius Warbow",
@@ -1082,7 +1103,8 @@
     "energy_icd": 9.0
    },
    "source": "gachabase_beta weapon pages, retrieved 2026-11-05",
-   "confidence": "r5_inferred"
+   "confidence": "inferred",
+   "confidence_note": "r5_inferred"
   },
   {
    "name": "Frostbreath",
@@ -1102,7 +1124,8 @@
     "energy_icd": 16.0
    },
    "source": "gachabase_beta weapon pages, retrieved 2026-11-05",
-   "confidence": "r5_inferred"
+   "confidence": "inferred",
+   "confidence_note": "r5_inferred"
   },
   {
    "name": "Prototype Starglitter",
@@ -1194,7 +1217,8 @@
    "effect": {
     "conditional_cr": 0.28
    },
-   "confidence": "transcribed; conditional passives see unified handlers",
+   "confidence": "community",
+   "confidence_note": "transcribed; conditional passives see unified handlers",
    "class": "standard"
   },
   {
@@ -1207,7 +1231,8 @@
     0.352
    ],
    "effect": {},
-   "confidence": "transcribed; conditional passives see unified handlers",
+   "confidence": "community",
+   "confidence_note": "transcribed; conditional passives see unified handlers",
    "class": "standard"
   },
   {
@@ -1220,7 +1245,8 @@
     0.413
    ],
    "effect": {},
-   "confidence": "transcribed; conditional passives see unified handlers",
+   "confidence": "community",
+   "confidence_note": "transcribed; conditional passives see unified handlers",
    "class": "craftable"
   },
   {
@@ -1233,7 +1259,8 @@
     0.368
    ],
    "effect": {},
-   "confidence": "transcribed; conditional passives see unified handlers",
+   "confidence": "community",
+   "confidence_note": "transcribed; conditional passives see unified handlers",
    "class": "battle_pass"
   },
   {
@@ -1250,7 +1277,8 @@
     "swirl_atk_pct": 0.24
    },
    "refinement": 1,
-   "confidence": "Fandom R1 text; conditions outside this archetype are left out"
+   "confidence": "community",
+   "confidence_note": "Fandom R1 text; conditions outside this archetype are left out"
   },
   {
    "name": "Thundering Pulse",
@@ -1266,7 +1294,8 @@
     "atk_pct": 0.2
    },
    "refinement": 1,
-   "confidence": "Fandom R1 text; conditions outside this archetype are left out"
+   "confidence": "community",
+   "confidence_note": "Fandom R1 text; conditions outside this archetype are left out"
   },
   {
    "name": "Aqua Simulacra",
@@ -1283,7 +1312,8 @@
     "elemental": 0.2
    },
    "refinement": 1,
-   "confidence": "Fandom R1 text; conditions outside this archetype are left out"
+   "confidence": "community",
+   "confidence_note": "Fandom R1 text; conditions outside this archetype are left out"
   },
   {
    "name": "Starcaller's Watch",
@@ -1299,7 +1329,8 @@
     "em": 100
    },
    "refinement": 1,
-   "confidence": "Fandom R1 text; conditions outside this archetype are left out"
+   "confidence": "community",
+   "confidence_note": "Fandom R1 text; conditions outside this archetype are left out"
   },
   {
    "name": "Tome of the Eternal Flow",
@@ -1315,7 +1346,8 @@
     "hp_pct": 0.16
    },
    "refinement": 1,
-   "confidence": "Fandom R1 text; conditions outside this archetype are left out"
+   "confidence": "community",
+   "confidence_note": "Fandom R1 text; conditions outside this archetype are left out"
   },
   {
    "name": "Reliquary of Truth",
@@ -1333,7 +1365,8 @@
     "skill_em_duration_s": 12.0
    },
    "refinement": 1,
-   "confidence": "meropide.cn weapon page (R1 text; Lv90 base 542 (541.83), CRIT DMG 88.2%), retrieved 2026-11-24; passive text agrees with genshin.gg. CRIT Rate +8% always; EM +80 for 12 s after an Elemental Skill (Secret of Lies). Left out: Moon of Truth (CRIT DMG +24% for 4 s after dealing Lunar-Bloom DMG) and the +50% when both are active, since Stellar teams deal no Lunar-Bloom DMG."
+   "confidence": "community",
+   "confidence_note": "meropide.cn weapon page (R1 text; Lv90 base 542 (541.83), CRIT DMG 88.2%), retrieved 2026-11-24; passive text agrees with genshin.gg. CRIT Rate +8% always; EM +80 for 12 s after an Elemental Skill (Secret of Lies). Left out: Moon of Truth (CRIT DMG +24% for 4 s after dealing Lunar-Bloom DMG) and the +50% when both are active, since Stellar teams deal no Lunar-Bloom DMG."
   },
   {
    "name": "A Thousand Floating Dreams",
@@ -1351,7 +1384,8 @@
     "team_em": 40
    },
    "refinement": 1,
-   "confidence": "Fandom R1 text; conditions outside this archetype are left out"
+   "confidence": "community",
+   "confidence_note": "Fandom R1 text; conditions outside this archetype are left out"
   },
   {
    "name": "Bloodsoaked Ruins",
@@ -1365,7 +1399,8 @@
    "class": "limited_5star",
    "effect": {},
    "refinement": 1,
-   "confidence": "Fandom R1 text; conditions outside this archetype are left out"
+   "confidence": "community",
+   "confidence_note": "Fandom R1 text; conditions outside this archetype are left out"
   },
   {
    "name": "Fractured Halo",
@@ -1381,7 +1416,8 @@
     "cast_atk_pct": 0.24
    },
    "refinement": 1,
-   "confidence": "Fandom R1 text; conditions outside this archetype are left out"
+   "confidence": "community",
+   "confidence_note": "Fandom R1 text; conditions outside this archetype are left out"
   },
   {
    "name": "Engulfing Lightning",
@@ -1395,7 +1431,8 @@
    "class": "limited_5star",
    "effect": {},
    "refinement": 1,
-   "confidence": "Fandom R1 text; conditions outside this archetype are left out"
+   "confidence": "community",
+   "confidence_note": "Fandom R1 text; conditions outside this archetype are left out"
   },
   {
    "name": "Calamity Queller",
@@ -1411,7 +1448,8 @@
     "elemental": 0.12
    },
    "refinement": 1,
-   "confidence": "Fandom R1 text; conditions outside this archetype are left out"
+   "confidence": "community",
+   "confidence_note": "Fandom R1 text; conditions outside this archetype are left out"
   },
   {
    "name": "Staff of Homa",
@@ -1427,7 +1465,8 @@
     "hp_pct": 0.2
    },
    "refinement": 1,
-   "confidence": "Fandom R1 text; conditions outside this archetype are left out"
+   "confidence": "community",
+   "confidence_note": "Fandom R1 text; conditions outside this archetype are left out"
   },
   {
    "name": "Azurelight",
@@ -1446,7 +1485,8 @@
     "zero_energy_cd": 0.4
    },
    "refinement": 1,
-   "confidence": "R1 passive (Icy Veins / Sportskeeda, checked 2026-11-17): within 12 s after an Elemental Skill, ATK +24%; during that time, at 0 Energy, ATK +24% more and CRIT DMG +40%. Odette's Coda is her transformed Elemental Skill and counts as a Skill use."
+   "confidence": "community",
+   "confidence_note": "R1 passive (Icy Veins / Sportskeeda, checked 2026-11-17): within 12 s after an Elemental Skill, ATK +24%; during that time, at 0 Energy, ATK +24% more and CRIT DMG +40%. Odette's Coda is her transformed Elemental Skill and counts as a Skill use."
   },
   {
    "name": "Peak Patrol Song",
@@ -1460,7 +1500,8 @@
    "class": "limited_5star",
    "effect": {},
    "refinement": 1,
-   "confidence": "Fandom R1 text; conditions outside this archetype are left out"
+   "confidence": "community",
+   "confidence_note": "Fandom R1 text; conditions outside this archetype are left out"
   },
   {
    "name": "Freedom-Sworn",
@@ -1476,7 +1517,8 @@
     "elemental": 0.1
    },
    "refinement": 1,
-   "confidence": "Fandom R1 text; conditions outside this archetype are left out"
+   "confidence": "community",
+   "confidence_note": "Fandom R1 text; conditions outside this archetype are left out"
   },
   {
    "name": "Silver Light",
@@ -1495,7 +1537,8 @@
     "duration_s": 12.0
    },
    "source": "gachabase_live_7.3 (ID 11438, v7.1.0 Rev. 48533839)",
-   "confidence": "verified_live: R1 +52 EM / R5 +104 EM for 12 s after Elemental Skill use, max 2 independent stacks."
+   "confidence": "verified_live",
+   "confidence_note": "R1 +52 EM / R5 +104 EM for 12 s after Elemental Skill use, max 2 independent stacks."
   },
   {
    "name": "Blazing Lionfang",
@@ -1516,7 +1559,8 @@
     "switch_proc_cd_s": 14.0
    },
    "source": "gachabase_live_7.3 (ID 12438, v7.3.0 Rev. 49815652)",
-   "confidence": "verified_live: free 7.3 event 4-star claymore (Song of Our Covenant). R1 +20% ATK / 280% AoE, R5 +40% ATK / 560% AoE after >=5s off-field, canceled after >10s on-field, 14s proc CD. Switch-in proc omitted like other minor weapon procs."
+   "confidence": "verified_live",
+   "confidence_note": "free 7.3 event 4-star claymore (Song of Our Covenant). R1 +20% ATK / 280% AoE, R5 +40% ATK / 560% AoE after >=5s off-field, canceled after >10s on-field, 14s proc CD. Switch-in proc omitted like other minor weapon procs."
   },
   {
    "name": "Primordial Jade Cutter",
@@ -1534,7 +1578,8 @@
    },
    "refinement": 1,
    "source": "meropide.cn weapon page (https://meropide.cn/chs/weapons/磐岩结绿/, read 2026-11-26): base ATK 542 (541.83), CRIT Rate 44.1%",
-   "confidence": "meropide.cn R1 text: HP +20%, and ATK equal to 1.2% of the wielder's max HP (no condition or cap). Assumed: the max HP includes the weapon's own +20%, as for Staff of Homa."
+   "confidence": "assumed",
+   "confidence_note": "meropide.cn R1 text: HP +20%, and ATK equal to 1.2% of the wielder's max HP (no condition or cap). Assumed: the max HP includes the weapon's own +20%, as for Staff of Homa."
   },
   {
    "name": "Elegy for the End",
@@ -1557,7 +1602,8 @@
    },
    "refinement": 1,
    "source": "meropide.cn weapon page (https://meropide.cn/chs/weapons/终末嗟叹之诗/, read 2026-11-26): base ATK 608 (608.07), Energy Recharge 55.13%",
-   "confidence": "meropide.cn R1 text: EM +60 for the wielder; a Sigil of Remembrance when the wielder's Skill or Burst hits (at most once per 0.2 s, also off field); 4 Sigils give the party EM +100 and ATK +20% for 12 s, and no Sigils can be gained for 20 s after that. KQM testing confirms overlapping Millennial Movement bonuses of the same type use the most recent proc."
+   "confidence": "community",
+   "confidence_note": "meropide.cn R1 text: EM +60 for the wielder; a Sigil of Remembrance when the wielder's Skill or Burst hits (at most once per 0.2 s, also off field); 4 Sigils give the party EM +100 and ATK +20% for 12 s, and no Sigils can be gained for 20 s after that. KQM testing confirms overlapping Millennial Movement bonuses of the same type use the most recent proc."
   },
   {
    "name": "Breezeborne Refrain",
@@ -1577,7 +1623,8 @@
    "class": "weapon_banner_4star",
    "refinement": 1,
    "source": "gachabase_live_7.3 (ID 15437, v7.1.0 Rev. 48533839)",
-   "confidence": "verified_live: R1 +20% ER, 3 Skill/Burst hits (0.03s ICD) grant party +24% Stellar Glimmer DMG for 12s (R5: 40% ER / 48%). Weapon-banner exclusive."
+   "confidence": "verified_live",
+   "confidence_note": "R1 +20% ER, 3 Skill/Burst hits (0.03s ICD) grant party +24% Stellar Glimmer DMG for 12s (R5: 40% ER / 48%). Weapon-banner exclusive."
   },
   {
    "name": "New Bough",
@@ -1598,7 +1645,8 @@
    },
    "class": "weapon_banner_4star",
    "refinement": 1,
-   "confidence": "Gachabase v7.2.51 R1 text, retrieved 2026-11-09. Weapon-banner exclusive: allowed at R1 for the 8-gold targets only (user's rule)."
+   "confidence": "community",
+   "confidence_note": "Gachabase v7.2.51 R1 text, retrieved 2026-11-09. Weapon-banner exclusive: allowed at R1 for the 8-gold targets only (user's rule)."
   },
   {
    "name": "Winter's Heavy Heart",
@@ -1616,7 +1664,8 @@
    },
    "class": "weapon_banner_4star",
    "refinement": 1,
-   "confidence": "Gachabase v7.2.51 R1 text, retrieved 2026-11-09. Weapon-banner exclusive: allowed at R1 for the 8-gold targets only (user's rule)."
+   "confidence": "community",
+   "confidence_note": "Gachabase v7.2.51 R1 text, retrieved 2026-11-09. Weapon-banner exclusive: allowed at R1 for the 8-gold targets only (user's rule)."
   },
   {
    "name": "Dawning Frost",
@@ -1634,7 +1683,8 @@
    },
    "class": "weapon_banner_4star",
    "refinement": 1,
-   "confidence": "Gachabase v7.2.51 R1 text, retrieved 2026-11-09. Weapon-banner exclusive: allowed at R1 for the 8-gold targets only (user's rule)."
+   "confidence": "community",
+   "confidence_note": "Gachabase v7.2.51 R1 text, retrieved 2026-11-09. Weapon-banner exclusive: allowed at R1 for the 8-gold targets only (user's rule)."
   },
   {
    "name": "Wandering Evenstar",
@@ -1651,7 +1701,8 @@
    },
    "class": "weapon_banner_4star",
    "refinement": 1,
-   "confidence": "Gachabase v7.2.51 R1 text, retrieved 2026-11-09. Weapon-banner exclusive: allowed at R1 for the 8-gold targets only (user's rule)."
+   "confidence": "community",
+   "confidence_note": "Gachabase v7.2.51 R1 text, retrieved 2026-11-09. Weapon-banner exclusive: allowed at R1 for the 8-gold targets only (user's rule)."
   },
   {
    "name": "Makhaira Aquamarine",
@@ -1668,7 +1719,8 @@
    },
    "class": "weapon_banner_4star",
    "refinement": 1,
-   "confidence": "Gachabase v7.2.51 R1 text, retrieved 2026-11-09. Weapon-banner exclusive: allowed at R1 for the 8-gold targets only (user's rule)."
+   "confidence": "community",
+   "confidence_note": "Gachabase v7.2.51 R1 text, retrieved 2026-11-09. Weapon-banner exclusive: allowed at R1 for the 8-gold targets only (user's rule)."
   },
   {
    "name": "Sapwood Blade",
@@ -1682,7 +1734,8 @@
    "class": "craftable",
    "effect": {},
    "source": "KQM TCL, https://library.keqingmains.com/equipment/weapons/swords#sapwood-blade",
-   "confidence": "verified_live: craftable 4-star sword (565 Base ATK, 30.6% ER); Dendro-reaction Leaf of Consciousness EM passive has no trigger outside Dendro."
+   "confidence": "verified_live",
+   "confidence_note": "craftable 4-star sword (565 Base ATK, 30.6% ER); Dendro-reaction Leaf of Consciousness EM passive has no trigger outside Dendro."
   },
   {
    "name": "Fleuve Cendre Ferryman",
@@ -1700,7 +1753,8 @@
     "duration_s": 5.0
    },
    "source": "KQM TCL, https://library.keqingmains.com/equipment/weapons/swords#fleuve-cendre-ferryman",
-   "confidence": "verified_live: R5 fishing 4-star sword (+16% Skill CRIT Rate; +32% ER for 5s after casting Elemental Skill)."
+   "confidence": "verified_live",
+   "confidence_note": "R5 fishing 4-star sword (+16% Skill CRIT Rate; +32% ER for 5s after casting Elemental Skill)."
   }
  ],
  "excluded_examples": {

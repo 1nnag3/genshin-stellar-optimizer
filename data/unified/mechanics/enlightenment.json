@@ -1,24 +1,61 @@
 {
-  "source": "7.4 beta Enlightenment terms: https://gi.nanoka.cc/character/10000142; alignment roster via hxg: https://www.reddit.com/r/Genshin_Impact_Leaks/comments/1yjqw79/yin_and_yang_characters_via_hxg/",
-  "confidence": "beta_datamine_and_leak",
-  "grand_accord_window_s": 8.0,
-  "grand_accord_duration_s": 30.0,
-  "grand_accord_cd_s": 18.0,
-  "alignments": {
-    "Chongyun": ["yang"],
-    "Ganyu": ["yang"],
-    "Hu Tao": ["yang"],
-    "Keqing": ["yang"],
-    "Pingmo": ["yin", "yang"],
-    "Qingping": ["yin"],
-    "Shenhe": ["yin"],
-    "Xianyun": ["yin"],
-    "Xiao": ["yang"],
-    "Yanfei": ["yang"],
-    "Yelan": ["yin"],
-    "Zhongli": ["yin", "yang"]
-  },
-  "other_liyue_characters": [
-    "Baizhu", "Beidou", "Gaming", "Lan Yan", "Ningguang", "Qiqi", "Xiangling", "Xingqiu", "Xinyan", "Yaoyao", "Yun Jin"
+ "source": "7.4 beta Enlightenment terms: https://gi.nanoka.cc/character/10000142; alignment roster via hxg: https://www.reddit.com/r/Genshin_Impact_Leaks/comments/1yjqw79/yin_and_yang_characters_via_hxg/",
+ "confidence": "beta_datamine",
+ "confidence_note": "beta_datamine_and_leak",
+ "grand_accord_window_s": 8.0,
+ "grand_accord_duration_s": 30.0,
+ "grand_accord_cd_s": 18.0,
+ "alignments": {
+  "Chongyun": [
+   "yang"
+  ],
+  "Ganyu": [
+   "yang"
+  ],
+  "Hu Tao": [
+   "yang"
+  ],
+  "Keqing": [
+   "yang"
+  ],
+  "Pingmo": [
+   "yin",
+   "yang"
+  ],
+  "Qingping": [
+   "yin"
+  ],
+  "Shenhe": [
+   "yin"
+  ],
+  "Xianyun": [
+   "yin"
+  ],
+  "Xiao": [
+   "yang"
+  ],
+  "Yanfei": [
+   "yang"
+  ],
+  "Yelan": [
+   "yin"
+  ],
+  "Zhongli": [
+   "yin",
+   "yang"
   ]
+ },
+ "other_liyue_characters": [
+  "Baizhu",
+  "Beidou",
+  "Gaming",
+  "Lan Yan",
+  "Ningguang",
+  "Qiqi",
+  "Xiangling",
+  "Xingqiu",
+  "Xinyan",
+  "Yaoyao",
+  "Yun Jin"
+ ]
 }

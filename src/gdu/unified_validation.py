@@ -47,10 +47,13 @@ def check_timeline(result):
 
 
 def historical_controls():
-    """Hold legal equipment and plans equal to separate scoring from optimization."""
-    from gdo.rotation import simulate as old_sim, Plan as OldPlan, Member as OldMember, BASELINE as OLD
-    from gdo.evaluate import Gear as OldGear, TeamEval as OldEval, base_stats as old_stats
-    from gdo.rotation import ENERGY_WEAPONS as OLD_ENERGY
+    """Hold legal equipment and plans equal to separate scoring from optimization (optional legacy gdo cross-check)."""
+    try:
+        from gdo.rotation import simulate as old_sim, Plan as OldPlan, Member as OldMember, BASELINE as OLD
+        from gdo.evaluate import Gear as OldGear, TeamEval as OldEval, base_stats as old_stats
+        from gdo.rotation import ENERGY_WEAPONS as OLD_ENERGY
+    except ImportError:
+        return []
     from types import SimpleNamespace
     seeds = []
     old_rows = json.loads((ROOT / 'results/intermediate/stage_b.json').read_text())

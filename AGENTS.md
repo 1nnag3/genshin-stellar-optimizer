@@ -24,6 +24,7 @@ python -m pytest -n 8 -q                 # full suite including slow optimizatio
   - `gdu fit <export.json> <Team1> [Team2 ...] [--reserve ...] [--lock Char=Weapon] [--full] [--out FILE]`
   - `gdu upgrades <Team1> [Team2 ...] [--export PATH] [--elixirs N] [--talents] [--top K] [--json]`
   - `gdu split <Team1=Boss1> [Team2=Boss2 ...] [--export PATH] [--fit] [--lock Char=Weapon] [--json]`
+  - `gdu audit [--team Char1,Char2,...] [--beta] [--assumed] [--level LEVEL] [--all] [--json]`
   - `gdu best ...` (`scripts/best_team_by_gold.py`), `gdu team ...` (`scripts/team_check.py`), `gdu test [--all]`
 
 **The user's account.** Ask for their Genshin Optimizer export (GOOD format, `.json`) and import it with `gdu import export.json` or in Python via `gdu.owned.import_good('export.json')`.
@@ -53,12 +54,12 @@ python -m pytest -n 8 -q                 # full suite including slow optimizatio
 | `src/gdu/stygian.py`, `stygian_74.py`, `bosses.py`, `moongecko.py`, `wolf.py` | Stygian Dire boss models (`stygian.BOSSES`: Devourer, Derivative, Chizhang, Ancient Tree, Shellspinner, Guardian, Glacial Wolf, Wavebinder, Pioneer, Lion, Domovoy, plus Moongecko and `DOMOVOY_75`). Engine-agnostic adapters in `stygian_74.py` are shared with `gdu.teams` |
 | `src/gdu/teams/` | Unified specialized simulators for Flins, Nefer, Zibai, Mavuika, Skirk, and Neuvillette (`simulate`, `optimize`, `optimize_good`, `build_from_good`, `stygian.dire_estimates`) |
 | `src/gdu/lunar.py`, `mavuika.py`, `hydro.py` | Legacy standalone simulators kept for older research scripts and 7.2 calibration |
+| `src/gdu/audit.py` | Data provenance auditor & normalizer (`CONFIDENCE_LEVELS`, `audit_data`, `normalize_provenance_data`) backing `gdu audit` and `test_data_integrity.py` |
 | `src/gdu/calibration.py` | Community benchmarks and personal real-play overhead (`data/account/calibration.json`, 1.0× default) |
-| `src/gdo/` | Original Sandrone-only engine, kept only for legacy cross-checks |
-| `data/unified/` | Kit, weapon, artifact, and mechanics JSONs, each carrying `source` and `confidence` labels |
+| `data/unified/` | Kit, weapon, artifact, and mechanics JSONs, each carrying `source`, canonical `confidence` (`verified_live`, `beta_datamine`, `community`, `inferred`, `assumed`, `reference`), and optional `confidence_note` |
 | `data/account/` | Personal git-ignored account files (`*.sample.json` are tracked) |
 | `scripts/` | Reusable CLI tools (`fit_artifacts.py`, `best_team_by_gold.py`, `build_library.py`, `carry_ladder.py`, `generic_ladder.py`, `rescore_data_change.py`, `rank_carry_weapons.py`, benchmarks). See `scripts/README.md` |
-| `tests/` | Unit and integration suite (`tests/legacy/` covers `src/gdo/`). `conftest.py` pins a synthetic account so tests never depend on local imports |
+| `tests/` | Unit and integration suite. `conftest.py` pins a synthetic account so tests never depend on local imports |
 | `studies/` & `results/` | Local git-ignored account studies and their outputs (`results/unified/<study>/`) |
 
 ## Core workflows & engine rules

@@ -28,13 +28,13 @@ Studies of one particular account or pull plan don't belong here. Keep them in `
 | `benchmark_set_handoffs.py` | Tests coordinated artifact transfers on synthetic Account teams. Optionally pass `--good path/to/export.json` to use only the artifact inventory from an export |
 | `rank_carry_weapons.py` | Ranks each carry's non-signature weapons, artifact sets and main stats on the Generic ladder's builds and writes `data/unified/mechanics/carry_start_gear.json`, the starting gear the team search screen gives the carry. Rerun after weapon or kit changes |
 | `rescore_data_change.py` | After a kit-data change, re-scores only the saved builds it can affect (before/after on the same gear) instead of re-searching. `--retune-honor` also re-tunes on-field Honor timing; re-running `apply` starts from the pre-apply backups, so nothing is applied twice |
-| `extract_unified_kits.py`, `unify_setup.py` | Build `data/unified/` from the source data |
-| `validate.py`, `verify_unified_outputs.py` | Consistency checks on the engine and its outputs |
+| `extract_unified_kits.py` | Build `data/unified/` from source kit tables |
+| `verify_unified_outputs.py` | Consistency checks on the unified engine and its outputs |
 | `replicate_gs_sandrone.py` | Reproduces a community calculation sheet (The Genshin Scientist's C0 Sandrone) as a cross-check |
 
 ## The original ranking pipeline
 
 | Script | What it does |
 | --- | --- |
-| `run_unified.py`, `run_stages.py` | Rank every legal 8-gold Sandrone and Vesna team (stages `a`, `b`, `deep`, `energy`, `scenarios`, `report`) |
-| `make_report.py`, `make_tables.py`, `build_unified_workbook.mjs` | Turn those rankings into a report, tables and a workbook |
+| `run_unified.py` | Rank every legal 8-gold Sandrone and Vesna team (stages `a`, `b`, `deep`, `energy`, `scenarios`, `report`) |
+| `build_unified_workbook.mjs` | Turn unified rankings into an Excel workbook |

@@ -6,9 +6,17 @@
  "game_id": 10000032,
  "signature": null,
  "source": "KQM TCL (https://library.keqingmains.com/characters/pyro/bennett); Gachabase 10000032",
- "confidence": "verified_live: Lv90 stats, Lv10/Lv13 multipliers, particles, and Inspiration Field mechanics verified; cast animation lengths from KQM/mavuika team model.",
- "base": {"hp": 12397, "atk": 191, "def": 771},
- "ascension": {"stat": "er", "value": 0.267},
+ "confidence": "verified_live",
+ "confidence_note": "Lv90 stats, Lv10/Lv13 multipliers, particles, and Inspiration Field mechanics verified; cast animation lengths from KQM/mavuika team model.",
+ "base": {
+  "hp": 12397,
+  "atk": 191,
+  "def": 771
+ },
+ "ascension": {
+  "stat": "er",
+  "value": 0.267
+ },
  "energy_cost": 60,
  "burst_cd": 15.0,
  "skill_cd": 5.0,
@@ -40,12 +48,12 @@
   "duration_s": 12.0,
   "aura_units": 2.0,
   "heal_interval_s": 1.0,
-  "heal_hp_threshold": 0.70,
+  "heal_hp_threshold": 0.7,
   "heal_target_fraction": 0.85
  },
  "constellations": {
-  "c1_atk_bonus": 0.20,
-  "c2_er_below_70": 0.30,
+  "c1_atk_bonus": 0.2,
+  "c2_er_below_70": 0.3,
   "c3_target": "skill",
   "c5_target": "burst",
   "c6_pyro_dmg": 0.15

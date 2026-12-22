@@ -130,7 +130,8 @@ def main():
             'circlet': circlet,
             'source': f'scripts/rank_carry_weapons.py on the {len(rs)} refined builds in data/account/generic_ladder.json '
                       f'(built {json.loads(LADDER.read_text(encoding="utf-8"))["built"]}), {time.strftime("%Y-%m-%d")}',
-            'confidence': 'model_ranking',
+            'confidence': 'inferred',
+            'confidence_note': 'model_ranking',
         }
         print(f'\n{c} ({len(rs)} builds)')
         print('  weapons: ' + ', '.join(f'{w} {v:.3f}' for w, v in weapons))

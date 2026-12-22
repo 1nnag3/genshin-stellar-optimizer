@@ -47,7 +47,8 @@
   "goblet": "atk_pct",
   "circlet": "cd",
   "source": "scripts/rank_carry_weapons.py on the 12 refined builds in app/data/generic_ladder.json (built 2026-12-07 03:10), 2026-12-07",
-  "confidence": "model_ranking"
+  "confidence": "inferred",
+  "confidence_note": "model_ranking"
  },
  "Vesna": {
   "weapons": [
@@ -114,7 +115,8 @@
   "goblet": "atk_pct",
   "circlet": "cd",
   "source": "scripts/rank_carry_weapons.py on the 12 refined builds in app/data/generic_ladder.json (built 2026-12-07 03:10), 2026-12-07",
-  "confidence": "model_ranking"
+  "confidence": "inferred",
+  "confidence_note": "model_ranking"
  },
  "Tsaritsa": {
   "weapons": [
@@ -166,7 +168,8 @@
   "goblet": "atk_pct",
   "circlet": "cd",
   "source": "scripts/rank_carry_weapons.py on the 12 refined builds in app/data/generic_ladder.json (built 2026-12-07 03:10), 2026-12-07",
-  "confidence": "model_ranking"
+  "confidence": "inferred",
+  "confidence_note": "model_ranking"
  },
  "Mitya": {
   "weapons": [
@@ -235,7 +238,8 @@
   "goblet": "em",
   "circlet": "cd",
   "source": "scripts/rank_carry_weapons.py on the 12 refined builds in app/data/generic_ladder.json (built 2026-12-07 03:10), 2026-12-07",
-  "confidence": "model_ranking"
+  "confidence": "inferred",
+  "confidence_note": "model_ranking"
  },
  "Mizuki": {
   "weapons": [
@@ -304,7 +308,8 @@
   "goblet": "em",
   "circlet": "cd",
   "source": "scripts/rank_carry_weapons.py on the 12 refined builds in app/data/generic_ladder.json (built 2026-12-07 03:10), 2026-12-07",
-  "confidence": "model_ranking"
+  "confidence": "inferred",
+  "confidence_note": "model_ranking"
  },
  "_note": "Starting gear for each carry in the team search screen (carry_ladder.start_gear): the first weapon in \"weapons\" that the account owns with a copy free, plus the set and main stats. Scores are dps relative to the best option on the same build, averaged over builds. Signature weapons are left out: a team that buys the signature starts with it. Written by scripts/rank_carry_weapons.py."
 }

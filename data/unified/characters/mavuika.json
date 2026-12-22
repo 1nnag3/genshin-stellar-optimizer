@@ -6,9 +6,17 @@
  "game_id": 10000106,
  "signature": "A Thousand Blazing Suns",
  "source": "Gachabase 10000106; KQM TCL (https://library.keqingmains.com/characters/pyro/mavuika); repo src/gdu/mavuika.py and src/gdu/teams/standard.py",
- "confidence": "verified_live: Lv90 stats, Lv10 multipliers, Fighting Spirit scaling, Nightsoul Burst A1, Kiongozi A4, and C1-C6 verified; off-field Ring and Flamestrider C8F frame intervals match the repo standard Mavuika model.",
- "base": {"hp": 12552, "atk": 359, "def": 792},
- "ascension": {"stat": "cd", "value": 0.384},
+ "confidence": "verified_live",
+ "confidence_note": "Lv90 stats, Lv10 multipliers, Fighting Spirit scaling, Nightsoul Burst A1, Kiongozi A4, and C1-C6 verified; off-field Ring and Flamestrider C8F frame intervals match the repo standard Mavuika model.",
+ "base": {
+  "hp": 12552,
+  "atk": 359,
+  "def": 792
+ },
+ "ascension": {
+  "stat": "cd",
+  "value": 0.384
+ },
  "energy_cost": 0,
  "burst_cd": 18.0,
  "skill_cd": 15.0,
@@ -59,33 +67,33 @@
   "aura_units": 2.0
  },
  "passives": {
-  "a1_atk_pct": 0.30,
+  "a1_atk_pct": 0.3,
   "a1_duration_s": 10.0,
   "a4_dmg_per_fs": 0.002,
-  "a4_dmg_cap": 0.40,
+  "a4_dmg_cap": 0.4,
   "a4_duration_s": 20.0
  },
  "constellations": {
   "c1_spirit_mult": 1.25,
-  "c1_atk_pct": 0.40,
+  "c1_atk_pct": 0.4,
   "c1_atk_duration_s": 8.0,
   "c2_base_atk": 200.0,
-  "c2_ring_def_shred": 0.20,
-  "c2_na_atk": 0.60,
-  "c2_ca_atk": 0.90,
-  "c2_burst_atk": 1.20,
+  "c2_ring_def_shred": 0.2,
+  "c2_na_atk": 0.6,
+  "c2_ca_atk": 0.9,
+  "c2_burst_atk": 1.2,
   "c3_target": "burst",
-  "c4_extra_dmg": 0.10,
+  "c4_extra_dmg": 0.1,
   "c5_target": "skill",
-  "c6_ring_extra_atk": 2.00,
-  "c6_scorching_atk": 5.00,
+  "c6_ring_extra_atk": 2.0,
+  "c6_scorching_atk": 5.0,
   "c6_scorching_interval_s": 3.0
  },
  "timings": {
   "skill_s": 0.42,
   "skill_hit_s": 0.17,
   "burst_s": 0.91,
-  "burst_hit_s": 0.70,
+  "burst_hit_s": 0.7,
   "ca_interval_s": 0.72,
   "ca_final_s": 0.55
  },

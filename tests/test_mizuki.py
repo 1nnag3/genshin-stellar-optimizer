@@ -24,7 +24,7 @@ def test_kit_data_is_labelled():
     c = character('Mizuki')
     assert ELEMENT['Mizuki'] == ANEMO and c['weapon_type'] == 'catalyst' and c['energy_cost'] == 60
     assert c['talents_lv10']['skill_dot'] == 0.8084 and c['skill']['stellar_swirl_bonus_per_100_em'] == 0.045
-    assert c['confidence'] == 'meropide' and 'meropide' in c['source']
+    assert c['confidence'] == 'community' and 'meropide' in c['source'] and c.get('confidence_note') == 'meropide'
     assert 'note' in c['timings_assumed']
 
 

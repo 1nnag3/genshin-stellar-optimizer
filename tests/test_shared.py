@@ -23,17 +23,19 @@ V = [Member('Vesna',3,True),Member('CMC',6),Member('Faruzan',6),Member('Odette',
 def test_resistance_independent_values(res,expected):
     assert res_multiplier(res)==pytest.approx(expected)
 
-def test_common_damage_matches_both_original_engines():
-    from gdo.damage import stellar_hit as old_s
-    pytest.importorskip('vesna', reason='the original Vesna engine is a separate folder, not part of this repository')
-    from vesna.src.stellar_swirl import stellar_damage,KQM_ADDITIVE
-    # Independent worked equation; the old Sandrone scalar gives the same result.
-    expected = (1.5*3000*2*1.14*(1+6*200/2200+1)+500)*(1+.8*2)*1.05*1.2
-    actual = stellar_hit(3000,2,1.5,.14,200,1,.8,2,-.1,.2,500)
-    assert actual==pytest.approx(expected)
-    assert actual==pytest.approx(old_s(3000,2,1.5,.14,200,1,.8,2,-.1,.2,500))
-    assert actual==pytest.approx(stellar_damage(scaling_base=3000*2*1.5,em=200,crit_rate=.8,crit_damage=2,
-        scenario=KQM_ADDITIVE,stellar_bonus=1,base_bonus=.14,stellar_additive=500,elevations=(.2,),resistance=-.1))
+def test_common_damage_matches_golden_and_original_vesna_engine():
+    # Independent worked equation + golden cross-check scalar preserved from the retired gdo Sandrone engine.
+    expected = (1.5 * 3000 * 2 * 1.14 * (1 + 6 * 200 / 2200 + 1) + 500) * (1 + .8 * 2) * 1.05 * 1.2
+    golden_gdo_scalar = 87195.20727272727
+    actual = stellar_hit(3000, 2, 1.5, .14, 200, 1, .8, 2, -.1, .2, 500)
+    assert actual == pytest.approx(expected)
+    assert actual == pytest.approx(golden_gdo_scalar)
+    vesna_mod = pytest.importorskip('vesna.src.stellar_swirl', reason='the original Vesna engine is a separate folder, not part of this repository')
+    assert actual == pytest.approx(vesna_mod.stellar_damage(
+        scaling_base=3000 * 2 * 1.5, em=200, crit_rate=.8, crit_damage=2,
+        scenario=vesna_mod.KQM_ADDITIVE, stellar_bonus=1, base_bonus=.14,
+        stellar_additive=500, elevations=(.2,), resistance=-.1,
+    ))
 
 def test_ordinary_independent_hand_value():
     assert talent_hit(2000,1.5,.466,.6,1.2,.1,def_multiplier())==pytest.approx(2000*1.5*1.466*1.72*.9*190/390)

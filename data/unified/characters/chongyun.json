@@ -1,79 +1,108 @@
 {
-  "name": "Chongyun",
-  "element": "cryo",
-  "weapon_type": "claymore",
-  "rarity": 4,
-  "game_id": 10000036,
-  "source": "KQM Talent Library (https://library.keqingmains.com/characters/cryo/chongyun); Honey Hunter live table (https://gensh.honeyhunterworld.com/chongyun_036/?lang=EN); Gachabase 7.3.50 leak (https://www.reddit.com/r/Genshin_Impact_Leaks/comments/1yjqiz1/chongyun_buffs_via_gachabase_74_v0/); HXG roster and Grand Accord (https://www.reddit.com/r/Genshin_Impact_Leaks/comments/1yjqw79/yin_and_yang_characters_via_hxg/)",
-  "confidence": "live_base_and_partially_verified_7_4_beta",
-  "base": {"hp": 10984, "atk": 223, "def": 648},
-  "ascension": {"stat": "atk_pct", "value": 0.24},
-  "energy_cost": 40,
-  "burst_cd": 12.0,
-  "skill_cd": 15.0,
-  "talents_lv10": {
-    "na_1": 1.384,
-    "na_2": 1.248,
-    "na_3": 1.588,
-    "na_4": 2.001,
-    "charged_cyclic": 1.113,
-    "charged_final": 2.012,
-    "plunge_high": 3.682,
-    "skill": 3.0967,
-    "burst": 2.5632
-  },
-  "talent_group": {
-    "na_1": "na",
-    "na_2": "na",
-    "na_3": "na",
-    "na_4": "na",
-    "charged_cyclic": "na",
-    "charged_final": "na",
-    "plunge_high": "na",
-    "skill": "skill",
-    "burst": "burst"
-  },
-  "skill": {
-    "field_s": 10.0,
-    "infusion_linger_s": 2.9,
-    "particles": 4,
-    "infused_weapons": ["sword", "claymore", "polearm"]
-  },
-  "passives": {
-    "a1_normal_speed": 0.08,
-    "a4_res": 0.1,
-    "a4_res_s": 8.0,
-    "accord_blade_skill_ratio": 0.4,
-    "accord_blade_cd_s": 3.0,
-    "grand_accord_skill_dmg": 1.0
-  },
-  "constellations": {
-    "c1_blades": 3,
-    "c1_blade_mv": 0.5,
-    "c2_cd_reduction": 0.15,
-    "c3_target": "burst",
-    "c4_energy": 1.0,
-    "c4_cd_s": 2.0,
-    "c5_target": "skill",
-    "c6_extra_blades": 1,
-    "c6_burst_dmg": 0.15,
-    "c6_cd": 0.6,
-    "c6_cd_s": 12.0,
-    "c6_note": "Enemy HP is assumed below full after the first damage instance, modeling the HP condition with Chongyun at full health. Beta timed CRIT DMG reported by Genshin Mains (https://xitter.gq/genshinmains_)."
-  },
-  "burst": {"blades": 3},
-  "timings": {
-    "skill_s": 0.95,
-    "skill_hit_s": 0.6,
-    "a4_hit_s": 11.0833,
-    "burst_s": 1.317,
-    "burst_hits_s": [0.8333, 0.9833, 1.1167, 1.25],
-    "normal_s": [0.666667, 0.666667, 1.15, 1.883333],
-    "normal_hits_s": [0.433333, 0.4, 0.683333, 0.883333],
-    "plunge_s": 1.25,
-    "plunge_hit_s": 0.95,
-    "c1_blade_gap_s": 0.025,
-    "note": "KQM frame data at 60 fps. C6 fourth blade and C1 blade gap are assumptions. The 8% attack speed bonus affects Chongyun's own Normal timings."
-  },
-  "beta_note": "The Grand Accord Skill DMG bonus uses the active Frost Field as the provisional condensed-field window. The 3s follow-up on Chongyun's on-field Normal/Charged hits uses one existing Cloud-Parting Star blade's damage and Burst tag pending raw beta values. The revised C2 final Normal Attack magnitude remains unverified."
+ "name": "Chongyun",
+ "element": "cryo",
+ "weapon_type": "claymore",
+ "rarity": 4,
+ "game_id": 10000036,
+ "source": "KQM Talent Library (https://library.keqingmains.com/characters/cryo/chongyun); Honey Hunter live table (https://gensh.honeyhunterworld.com/chongyun_036/?lang=EN); Gachabase 7.3.50 leak (https://www.reddit.com/r/Genshin_Impact_Leaks/comments/1yjqiz1/chongyun_buffs_via_gachabase_74_v0/); HXG roster and Grand Accord (https://www.reddit.com/r/Genshin_Impact_Leaks/comments/1yjqw79/yin_and_yang_characters_via_hxg/)",
+ "confidence": "beta_datamine",
+ "confidence_note": "live_base_and_partially_verified_7_4_beta",
+ "base": {
+  "hp": 10984,
+  "atk": 223,
+  "def": 648
+ },
+ "ascension": {
+  "stat": "atk_pct",
+  "value": 0.24
+ },
+ "energy_cost": 40,
+ "burst_cd": 12.0,
+ "skill_cd": 15.0,
+ "talents_lv10": {
+  "na_1": 1.384,
+  "na_2": 1.248,
+  "na_3": 1.588,
+  "na_4": 2.001,
+  "charged_cyclic": 1.113,
+  "charged_final": 2.012,
+  "plunge_high": 3.682,
+  "skill": 3.0967,
+  "burst": 2.5632
+ },
+ "talent_group": {
+  "na_1": "na",
+  "na_2": "na",
+  "na_3": "na",
+  "na_4": "na",
+  "charged_cyclic": "na",
+  "charged_final": "na",
+  "plunge_high": "na",
+  "skill": "skill",
+  "burst": "burst"
+ },
+ "skill": {
+  "field_s": 10.0,
+  "infusion_linger_s": 2.9,
+  "particles": 4,
+  "infused_weapons": [
+   "sword",
+   "claymore",
+   "polearm"
+  ]
+ },
+ "passives": {
+  "a1_normal_speed": 0.08,
+  "a4_res": 0.1,
+  "a4_res_s": 8.0,
+  "accord_blade_skill_ratio": 0.4,
+  "accord_blade_cd_s": 3.0,
+  "grand_accord_skill_dmg": 1.0
+ },
+ "constellations": {
+  "c1_blades": 3,
+  "c1_blade_mv": 0.5,
+  "c2_cd_reduction": 0.15,
+  "c3_target": "burst",
+  "c4_energy": 1.0,
+  "c4_cd_s": 2.0,
+  "c5_target": "skill",
+  "c6_extra_blades": 1,
+  "c6_burst_dmg": 0.15,
+  "c6_cd": 0.6,
+  "c6_cd_s": 12.0,
+  "c6_note": "Enemy HP is assumed below full after the first damage instance, modeling the HP condition with Chongyun at full health. Beta timed CRIT DMG reported by Genshin Mains (https://xitter.gq/genshinmains_)."
+ },
+ "burst": {
+  "blades": 3
+ },
+ "timings": {
+  "skill_s": 0.95,
+  "skill_hit_s": 0.6,
+  "a4_hit_s": 11.0833,
+  "burst_s": 1.317,
+  "burst_hits_s": [
+   0.8333,
+   0.9833,
+   1.1167,
+   1.25
+  ],
+  "normal_s": [
+   0.666667,
+   0.666667,
+   1.15,
+   1.883333
+  ],
+  "normal_hits_s": [
+   0.433333,
+   0.4,
+   0.683333,
+   0.883333
+  ],
+  "plunge_s": 1.25,
+  "plunge_hit_s": 0.95,
+  "c1_blade_gap_s": 0.025,
+  "note": "KQM frame data at 60 fps. C6 fourth blade and C1 blade gap are assumptions. The 8% attack speed bonus affects Chongyun's own Normal timings."
+ },
+ "beta_note": "The Grand Accord Skill DMG bonus uses the active Frost Field as the provisional condensed-field window. The 3s follow-up on Chongyun's on-field Normal/Charged hits uses one existing Cloud-Parting Star blade's damage and Burst tag pending raw beta values. The revised C2 final Normal Attack magnitude remains unverified."
 }

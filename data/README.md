@@ -2,15 +2,14 @@
 
 | Location | Used by | What |
 | --- | --- | --- |
-| `unified/characters/*.json` | `src/gdu` (current) | One file per character: base stats, talent values, passives, constellations, plus `source` and `confidence` labels. Beta kits come from Gachabase v7.2.51 |
-| `unified/weapons/weapons.json` | `src/gdu` | Every weapon, with its class (standard, event, weapon-banner, ...) that the weapon rules use |
-| `unified/artifacts/artifacts.json` | `src/gdu` | Artifact set effects |
-| `unified/mechanics/frames.json` | `src/gdu` | Animation timings (mostly assumptions, labelled) |
-| `unified/mechanics/stellar_conduct.json` | `src/gdu` | Stellar reaction constants |
-| `unified/*_sources.json`, `vesna_*.json` | reference | Source notes carried over from the original engines |
-| `account/` (not in the repository) | reference | Your own Genshin Optimizer exports, if you keep them here. The app's **My Account** page imports a GOOD export into `app/data/account.json` and `app/data/owned_weapons.json` (`src/gdu/owned.py`) |
-| `lunar/flins_team.json` | `src/gdu/lunar.py` | Flins / Ineffa / Columbina / Sucrose kits and formulas |
-| `hydro/` | `src/gdu/hydro.py`, `src/gdu/mavuika.py` | Neuvillette team kits and the Emperor of Fire and Iron boss |
-| `characters/`, `weapons/`, `artifacts/`, `mechanics/`, `sources.json` | `src/gdo` (legacy) | The original Sandrone-only engine's data. Don't edit these for current work; use `unified/` |
+| `unified/characters/*.json` | `src/gdu` | One file per character: base stats, talent values, passives, constellations, plus `source`, canonical `confidence` (`verified_live`, `beta_datamine`, `community`, `inferred`, `assumed`, `reference`), and optional `confidence_note` |
+| `unified/weapons/weapons.json` | `src/gdu` | Every weapon, with its class (`standard`, `event`, `weapon_banner`, `limited_5star`, ...) used by weapon policies |
+| `unified/artifacts/artifacts.json` | `src/gdu` | Artifact set effects and substat roll tiers |
+| `unified/mechanics/frames.json` | `src/gdu` | Animation timings (labelled with `confidence` / `confidence_note`) |
+| `unified/mechanics/stellar_conduct.json`, `enlightenment.json`, `carry_start_gear.json` | `src/gdu` | Stellar reaction constants, 7.4 beta Liyue Enlightenment alignments, and carry starting-gear rankings |
+| `unified/*_sources.json`, `vesna_*.json` | reference | Historical source notes carried over from the original engines |
+| `account/` (git-ignored except `*.sample.json`) | `src/gdu/owned.py`, `planner.py`, `calibration.py` | Imported GOOD exports, `account.json`, `owned_weapons.json`, `equipped_good.json`, `calibration.json`, and local saved builds |
+| `teams/kit_data.json` | `src/gdu/teams/` | Kit data for the six specialized non-Stellar archetypes (Flins, Nefer, Zibai, Mavuika, Skirk, Neuvillette) |
+| `lunar/flins_team.json`, `hydro/` | `src/gdu/lunar.py`, `hydro.py`, `mavuika.py`, `teams/` | Base tables and boss data for Lunar, Hydro, and Mavuika team models |
 
-When a kit changes, edit the file under `unified/`. Then run `python -m pytest -q`, and re-score saved builds with `python scripts/rescore_data_change.py before|after|apply --tag <name>` rather than re-searching.
+When a kit changes, edit the file under `unified/`, run `gdu audit --beta` and `python -m pytest -n 8 -m "not slow" -q`, then re-score saved builds with `python scripts/rescore_data_change.py before|after|apply --tag <name>`.

@@ -4,7 +4,8 @@
  "weapon_type": "bow",
  "rarity": 4,
  "source": "gachabase_release_7.2.0",
- "confidence": "talents and stats from database; timings and field position assumed",
+ "confidence": "assumed",
+ "confidence_note": "talents and stats from database; timings and field position assumed",
  "base": {
   "hp": 9570,
   "atk": 212,

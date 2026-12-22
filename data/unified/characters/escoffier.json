@@ -4,7 +4,8 @@
  "weapon_type": "polearm",
  "rarity": 5,
  "source": "meropide.cn character page (https://meropide.cn/chs/characters/爱可菲/, read 2026-11-25); agrees with data/hydro/neuvillette_team.json (Gachabase 10000112)",
- "confidence": "multipliers, cooldowns, energy, particles and passives from meropide.cn (level-10 values); Frosty Parfait interval and cast timings assumed",
+ "confidence": "assumed",
+ "confidence_note": "multipliers, cooldowns, energy, particles and passives from meropide.cn (level-10 values); Frosty Parfait interval and cast timings assumed",
  "base": {
   "hp": 13348,
   "atk": 347,
@@ -37,10 +38,17 @@
   "skill_hit_s": 0.3,
   "burst_s": 1.4,
   "burst_hit_s": 0.6,
-  "confidence": "assumed (meropide.cn gives no frame data); same values as src/gdu/hydro.py"
+  "confidence": "assumed",
+  "confidence_note": "assumed (meropide.cn gives no frame data); same values as src/gdu/hydro.py"
  },
  "passives": {
-  "a4_shred_by_hydro_cryo_count": [0.0, 0.05, 0.1, 0.15, 0.55],
+  "a4_shred_by_hydro_cryo_count": [
+   0.0,
+   0.05,
+   0.1,
+   0.15,
+   0.55
+  ],
   "a4_shred_s": 12.0,
   "a4_note": "Inspired Seasoning: Skill or Burst hits cut Hydro and Cryo RES by 5/10/15/55% for 1/2/3/4 Hydro or Cryo party members, 12 s (meropide.cn)",
   "a1_heal_s": 9.0,

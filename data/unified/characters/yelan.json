@@ -6,9 +6,17 @@
  "region": "Liyue",
  "signature": "Aqua Simulacra",
  "source": "Gachabase 7.3.50 D49994921: https://gi.gachabase.net/characters/10000060/yelan/beta; particles, ICD and live combat timing: https://library.keqingmains.com/characters/hydro/yelan",
- "confidence": "Pre-release beta kit; combat event timing estimates are labelled below.",
- "base": {"hp": 14450, "atk": 244, "def": 548},
- "ascension": {"stat": "cr", "value": 0.192},
+ "confidence": "beta_datamine",
+ "confidence_note": "Pre-release beta kit; combat event timing estimates are labelled below.",
+ "base": {
+  "hp": 14450,
+  "atk": 244,
+  "def": 548
+ },
+ "ascension": {
+  "stat": "cr",
+  "value": 0.192
+ },
  "energy_cost": 70,
  "skill_cd": 10.0,
  "burst_cd": 18.0,
@@ -18,34 +26,73 @@
  "burst_duration_s": 15.0,
  "coord_icd_s": 1.0,
  "talents_lv10": {
-  "na_1": 0.804, "na_2": 0.772, "na_3": 1.020, "na_4": 0.643,
-  "breakthrough": 0.2084, "skill": 0.407, "burst": 0.1315, "coord": 0.0877
+  "na_1": 0.804,
+  "na_2": 0.772,
+  "na_3": 1.02,
+  "na_4": 0.643,
+  "breakthrough": 0.2084,
+  "skill": 0.407,
+  "burst": 0.1315,
+  "coord": 0.0877
  },
  "talent_group": {
-  "na_1": "na", "na_2": "na", "na_3": "na", "na_4": "na",
-  "breakthrough": "na", "skill": "skill", "burst": "burst", "coord": "burst"
+  "na_1": "na",
+  "na_2": "na",
+  "na_3": "na",
+  "na_4": "na",
+  "breakthrough": "na",
+  "skill": "skill",
+  "burst": "burst",
+  "coord": "burst"
  },
  "timings": {
-  "skill_s": 0.6833333333, "skill_hit_s": 0.5833333333, "skill_cd_start_s": 0.55,
-  "burst_s": 1.55, "burst_hit_s": 1.2666666667,
-  "burst_effect_s": 1.2166666667, "coord_hit_delays_s": [0.10, 0.16, 0.24],
+  "skill_s": 0.6833333333,
+  "skill_hit_s": 0.5833333333,
+  "skill_cd_start_s": 0.55,
+  "burst_s": 1.55,
+  "burst_hit_s": 1.2666666667,
+  "burst_effect_s": 1.2166666667,
+  "coord_hit_delays_s": [
+   0.1,
+   0.16,
+   0.24
+  ],
   "mastermind_attack_interval_s": 0.39,
-  "barb_s": 0.70, "barb_hit_s": 0.5333333333,
+  "barb_s": 0.7,
+  "barb_hit_s": 0.5333333333,
   "source": "Tap E, Q and manual Barb frames from KQM; wave spacing and Mastermind chain estimated. Normal-hit-trigger approximation follows the shared simulator because it does not report all attack starts."
  },
  "passives": {
-  "a1_hp_by_elements": [0, 0.06, 0.12, 0.18, 0.30],
-  "a4_initial_dmg": 0.01, "a4_dmg_per_s": 0.035, "a4_dmg_cap": 0.50,
-  "accord_offfield_share": 0.60,
-  "accord_exquisite_barb_hp": 0.08, "grand_accord_barb_dmg": 0.60
+  "a1_hp_by_elements": [
+   0,
+   0.06,
+   0.12,
+   0.18,
+   0.3
+  ],
+  "a4_initial_dmg": 0.01,
+  "a4_dmg_per_s": 0.035,
+  "a4_dmg_cap": 0.5,
+  "accord_offfield_share": 0.6,
+  "accord_exquisite_barb_hp": 0.08,
+  "grand_accord_barb_dmg": 0.6
  },
  "constellations": {
-  "c1_skill_em": 80, "c1_em_s": 15.0,
-  "c2_arrow_hp": 0.14, "c2_arrow_icd_s": 1.8, "c2_barb_dmg": 0.04, "c2_barb_dmg_cap": 0.40,
+  "c1_skill_em": 80,
+  "c1_em_s": 15.0,
+  "c2_arrow_hp": 0.14,
+  "c2_arrow_icd_s": 1.8,
+  "c2_barb_dmg": 0.04,
+  "c2_barb_dmg_cap": 0.4,
   "c3_target": "burst",
-  "c4_hp_per_enemy": 0.15, "c4_hp_s": 25.0, "c4_hp_cap": 0.60,
+  "c4_hp_per_enemy": 0.15,
+  "c4_hp_s": 25.0,
+  "c4_hp_cap": 0.6,
   "c5_target": "skill",
-  "c6_barb_count": 5, "c6_barb_multiplier": 1.56, "c6_barb_crit_dmg": 1.0, "c6_mastermind_s": 20.0
+  "c6_barb_count": 5,
+  "c6_barb_multiplier": 1.56,
+  "c6_barb_crit_dmg": 1.0,
+  "c6_mastermind_s": 20.0
  },
  "notes": "C1 gives a second Skill charge with serial charge recovery. Lifeline marks one target in the shared single-enemy model. C4 grants one stack per successful Skill and refreshes all stacks' duration, consistent with the live kit. The A4 increase ticks each completed second; the C2 extension resets per Burst."
 }

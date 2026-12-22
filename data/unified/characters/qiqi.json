@@ -4,7 +4,8 @@
  "weapon_type": "sword",
  "rarity": 5,
  "source": "gachabase_release_7.2.0",
- "confidence": "talents and stats from database; timings, Burst Stellar Swirl ratio and Herald behaviour partly assumed",
+ "confidence": "assumed",
+ "confidence_note": "talents and stats from database; timings, Burst Stellar Swirl ratio and Herald behaviour partly assumed",
  "base": {
   "hp": 12368,
   "atk": 287,

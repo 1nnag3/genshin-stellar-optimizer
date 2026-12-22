@@ -5,9 +5,17 @@
  "rarity": 4,
  "signature": null,
  "source": "7.3.50 beta data (rev 49994921, 2026-12-13): https://gi.gachabase.net/characters/10000144/qingping/beta?lang=en and https://gi.nanoka.cc/character/10000144",
- "confidence": "Datamined level-90 stats, level-10 multipliers, rule terms and effects. Cast timings, particles, gauge, ICD and unshown interactions remain assumptions.",
- "base": {"hp": 9081, "atk": 268, "def": 570},
- "ascension": {"stat": "atk_pct", "value": 0.24},
+ "confidence": "beta_datamine",
+ "confidence_note": "Datamined level-90 stats, level-10 multipliers, rule terms and effects. Cast timings, particles, gauge, ICD and unshown interactions remain assumptions.",
+ "base": {
+  "hp": 9081,
+  "atk": 268,
+  "def": 570
+ },
+ "ascension": {
+  "stat": "atk_pct",
+  "value": 0.24
+ },
  "energy_cost": 60,
  "burst_cd": 18.0,
  "skill_cd": 15.0,
@@ -68,7 +76,8 @@
   "skill_hit_s": 0.3,
   "burst_s": 1.2,
   "burst_hit_s": 0.6,
-  "confidence": "Assumed pending live frame data."
+  "confidence": "assumed",
+  "confidence_note": "Assumed pending live frame data."
  },
  "notes": "Single stationary target. Assumed: the Skill's initial hit generates 3 particles and can place a White Stone; Capture has standard ICD and cannot generate its own White Stones. The Burst hit can generate the regular on-field stone and the subsequent four stones. Its wording about culling Black Stones is treated as flavor, because the Black Stone rule describes removal on Capture only. Capture receives the C2 stack it triggers. The A1 model uses the expected marginal stack count for each random buff, with no roll variance."
 }
