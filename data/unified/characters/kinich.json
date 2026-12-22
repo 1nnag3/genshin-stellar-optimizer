@@ -1,0 +1,142 @@
+{
+ "name": "Kinich",
+ "element": "dendro",
+ "weapon_type": "claymore",
+ "rarity": 5,
+ "region": "Natlan",
+ "source": "Stats, multipliers and passives: in-game text on https://gi.gachabase.net/characters/10000101 (read 2026-12-21). Frames, gauges, application sequences and particles: gcsim measurements, https://github.com/genshinsim/gcsim/tree/main/internal/characters/kinich",
+ "confidence": "community",
+ "confidence_note": "Burst first, then the Skill: Loop Shots until 20 Nightsoul points, then the Cannon. Hunter's Experience never runs out here. It lasts 15 s in game.",
+ "base": {
+  "hp": 12858,
+  "atk": 332,
+  "def": 802
+ },
+ "ascension": {
+  "stat": "cd",
+  "value": 0.384
+ },
+ "energy_cost": 70,
+ "burst_cd": 18.0,
+ "signature": "Fang of the Mountain King",
+ "gear": {
+  "weapon": "Favonius Greatsword",
+  "set": "OC",
+  "sands": "atk_pct",
+  "goblet": "elemental",
+  "circlet": "cr",
+  "scales": "atk"
+ },
+ "talents_lv10": {
+  "na_1": 1.9567,
+  "na_2": 1.6388,
+  "na_3": 2.4412,
+  "e_loop_shot_dmg": 1.03104,
+  "e_scalespiker_cannon_dmg": 12.37392,
+  "q_skill_dmg": 2.412,
+  "q_dragon_breath_dmg": 2.173248,
+  "a4_add": 3.2,
+  "c6_bounce": 7.0
+ },
+ "talent_group": {
+  "na_1": "na",
+  "na_2": "na",
+  "na_3": "na",
+  "e_loop_shot_dmg": "skill",
+  "e_scalespiker_cannon_dmg": "skill",
+  "q_skill_dmg": "burst",
+  "q_dragon_breath_dmg": "burst",
+  "a4_add": "none",
+  "c6_bounce": "skill"
+ },
+ "labels": {
+  "na_1": "Normal 1",
+  "na_2": "Normal 2",
+  "na_3": "Normal 3",
+  "e_loop_shot_dmg": "Skill: loop shot",
+  "e_scalespiker_cannon_dmg": "Skill: scalespiker cannon",
+  "q_skill_dmg": "Burst",
+  "q_dragon_breath_dmg": "Burst: dragon breath",
+  "a4_add": "A4 add",
+  "c6_bounce": "C6 bounce"
+ },
+ "constellations": {
+  "c5_target": "burst",
+  "c3_target": "skill"
+ },
+ "passives": {},
+ "script": {
+  "role": "carry",
+  "rank": 1,
+  "nightsoul": true,
+  "field_s": 12.0,
+  "stay": "nightsoul",
+  "carry_turn": ["burst", "skill"],
+  "turn": ["burst"],
+  "loop": [{"do": "cannon", "if": "ns>=20"}, "shot"],
+  "icds": {"loop": [4, 2.0], "cannon": [4, 1.2]},
+  "actions": {
+   "shot": {
+    "s": 0.667,
+    "do": [
+     {"hit": "e_loop_shot_dmg", "at": 0.5, "icd": "loop"},
+     {"hit": "e_loop_shot_dmg", "at": 0.633, "icd": "loop"},
+     {"count": "ns", "at": 0.5, "add": 3, "max": 20}
+    ]
+   },
+   "cannon": {
+    "s": 0.983,
+    "do": [
+     {"clear": "ns", "at": 0.6},
+     {"hit": ["e_scalespiker_cannon_dmg"], "at": 0.8, "icd": "cannon", "plus": [["a4_add", "hunter"]], "below": 2},
+     {"hit": ["e_scalespiker_cannon_dmg"], "at": 0.8, "icd": "cannon", "plus": [["a4_add", "hunter"]], "cons": 2, "if": "first<1", "dmg": 1.0},
+     {"hit": ["e_scalespiker_cannon_dmg"], "at": 0.8, "icd": "cannon", "plus": [["a4_add", "hunter"]], "cons": 2, "if": "first>=1"},
+     {"particles": 5, "at": 0.817, "if": "first<1"},
+     {"hit": "c6_bounce", "at": 1.633, "icd": "cannon", "plus": [["a4_add", "spent"]], "cons": 6},
+     {"move": "hunter", "into": "spent", "at": 0.82},
+     {"count": "first", "at": 0.833}
+    ]
+   },
+   "skill": {
+    "ability": "skill",
+    "s": 0.483,
+    "cd": 18,
+    "do": [
+     {"open": "nightsoul", "s": 10, "at": 0.183},
+     {"clear": "ns", "at": 0.1},
+     {"clear": "first", "at": 0.1},
+     {"count": "ns", "at": 0.683, "every": 0.5, "times": 20, "max": 20, "if": "nightsoul"}
+    ]
+   },
+   "burst": {
+    "ability": "burst",
+    "s": 2.083,
+    "do": [{"hit": "q_skill_dmg", "at": 2.683, "icd": "q"}, {"hit": "q_dragon_breath_dmg", "at": 4.217, "every": 2.46, "times": 6, "icd": "q"}]
+   },
+   "normal": {
+    "s": 2.433,
+    "do": [{"hit": "na_1", "at": 0.35, "el": "phys"}, {"hit": "na_2", "at": 0.867, "el": "phys"}, {"hit": "na_3", "at": 1.917, "el": "phys"}]
+   }
+  },
+  "on": [
+   {"on": "nightsoul_burst", "by": "party", "do": [{"count": "hunter", "at": 0.0, "max": 2}]},
+   {"on": "burning_hit", "by": "party", "if": ["nightsoul", "desolate"], "icd": 0.8, "do": [{"count": "ns", "at": 0.0, "add": 7, "max": 20}]},
+   {
+    "on": "core_hit",
+    "by": "party",
+    "reactions": ["burgeon"],
+    "if": ["nightsoul", "desolate"],
+    "icd": 0.8,
+    "do": [{"count": "ns", "at": 0.0, "add": 7, "max": 20}]
+   },
+   {"on": "skill", "by": "self", "icd": 1.0, "do": [{"open": "desolate", "s": 10, "at": 0.0}]},
+   {"on": "skill", "by": "self", "cons": 2, "do": [{"open": "c2", "s": 6, "at": 0.0}]},
+   {"on": "skill", "by": "self", "icd": 2.8, "cons": 4, "do": [{"energy": 5, "at": 0.0}]}
+  ],
+  "buffs": [
+   {"stat": "cd", "value": 1.0, "to": "self", "labels": ["Skill: scalespiker cannon"], "cons": 1},
+   {"stat": "res", "value": 0.3, "to": "self", "el": "dendro", "while": "c2", "cons": 2},
+   {"stat": "dmg", "value": 0.7, "to": "self", "hits": ["burst"], "cons": 4}
+  ]
+ }
+}

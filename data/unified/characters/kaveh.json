@@ -1,0 +1,108 @@
+{
+ "name": "Kaveh",
+ "element": "dendro",
+ "weapon_type": "claymore",
+ "rarity": 4,
+ "region": "Sumeru",
+ "source": "Stats, multipliers and passives: in-game text on https://gi.gachabase.net/characters/10000081 (read 2026-12-21). Frames, gauges, application sequences and particles: gcsim measurements, https://github.com/genshinsim/gcsim/tree/main/internal/characters/kaveh",
+ "confidence": "community",
+ "confidence_note": "C2 (attack speed) is left out. His bonus covers Bloom damage. The Lunar-Bloom part is left out.",
+ "base": {
+  "hp": 11962,
+  "atk": 234,
+  "def": 751
+ },
+ "ascension": {
+  "stat": "em",
+  "value": 96
+ },
+ "energy_cost": 80,
+ "burst_cd": 20.0,
+ "gear": {
+  "weapon": "Favonius Greatsword",
+  "set": "FoPL",
+  "sands": "em",
+  "goblet": "em",
+  "circlet": "em",
+  "scales": "em"
+ },
+ "talents_lv10": {
+  "na_1": 1.505996,
+  "na_2": 1.376575,
+  "na_3": 1.665626,
+  "na_4": 2.029885,
+  "e_skill_dmg": 3.672,
+  "q_skill_dmg": 2.88,
+  "c6_light": 0.618
+ },
+ "talent_group": {
+  "na_1": "na",
+  "na_2": "na",
+  "na_3": "na",
+  "na_4": "na",
+  "e_skill_dmg": "skill",
+  "q_skill_dmg": "burst",
+  "c6_light": "none"
+ },
+ "labels": {
+  "na_1": "Normal 1",
+  "na_2": "Normal 2",
+  "na_3": "Normal 3",
+  "na_4": "Normal 4",
+  "e_skill_dmg": "Skill",
+  "q_skill_dmg": "Burst",
+  "c6_light": "C6 light"
+ },
+ "constellations": {
+  "c3_target": "burst",
+  "c5_target": "skill"
+ },
+ "passives": {},
+ "script": {
+  "free_cons": 6,
+  "role": "driver",
+  "rank": 2,
+  "field_s": 12.0,
+  "heals": "self",
+  "carry_turn": ["burst"],
+  "turn": ["skill", "burst"],
+  "loop": ["skill", "n4"],
+  "actions": {
+   "n4": {
+    "s": 2.983,
+    "do": [
+     {"hit": "na_1", "at": 0.45, "el": "phys", "infuse": [{"if": "dome", "el": "dendro"}], "icd": "na"},
+     {"hit": "na_2", "at": 0.95, "el": "phys", "infuse": [{"if": "dome", "el": "dendro"}], "icd": "na"},
+     {"hit": "na_3", "at": 1.717, "el": "phys", "infuse": [{"if": "dome", "el": "dendro"}], "icd": "na"},
+     {"hit": "na_4", "at": 2.533, "el": "phys", "infuse": [{"if": "dome", "el": "dendro"}], "icd": "na"}
+    ]
+   },
+   "skill": {
+    "ability": "skill",
+    "s": 0.75,
+    "cd": 6,
+    "wait": 1.0,
+    "do": [{"hit": "e_skill_dmg", "at": 0.583}, {"particles": 2, "at": 0.583}, {"burst_cores": 1, "at": 0.583}]
+   },
+   "burst": {"ability": "burst", "s": 0.8, "do": [{"hit": "q_skill_dmg", "at": 0.6, "u": 2}, {"burst_cores": 1, "at": 0.6}, {"open": "dome", "s": 12, "at": 0.6}]},
+   "normal": {
+    "s": 2.983,
+    "do": [
+     {"hit": "na_1", "at": 0.45, "el": "phys"},
+     {"hit": "na_2", "at": 0.95, "el": "phys"},
+     {"hit": "na_3", "at": 1.717, "el": "phys"},
+     {"hit": "na_4", "at": 2.533, "el": "phys"}
+    ]
+   }
+  },
+  "on": [
+   {"on": "na", "by": "self", "if": "dome", "icd": 0.1, "do": [{"open": "a4", "s": 12, "at": 0.0}]},
+   {"on": "na", "by": "self", "if": "dome", "icd": 3.0, "cons": 6, "do": [{"hit": "c6_light", "at": 0.083}, {"burst_cores": 1, "at": 0.1}]}
+  ],
+  "buffs": [
+   {"stat": "reaction_dmg", "value": 0.494784, "to": "party", "reactions": ["bloom"], "while": "dome", "group": "burst"},
+   {"stat": "em", "value": 25, "to": "self", "while": ["a4", "dome"], "stacks": 4},
+   {"stat": "reaction_dmg", "value": 0.6, "to": "self", "reactions": ["bloom"], "cons": 4}
+  ]
+ }
+}

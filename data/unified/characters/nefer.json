@@ -1,0 +1,262 @@
+{
+ "name": "Nefer",
+ "element": "dendro",
+ "weapon_type": "catalyst",
+ "rarity": 5,
+ "region": "Nod-Krai",
+ "source": "Stats, multipliers and passives: in-game text on https://gi.gachabase.net/characters/10000122 (read 2026-12-21). No measured timings published.",
+ "confidence": "assumed",
+ "confidence_note": "Skill and Phantasm Performance timings follow the preset Lunar-Bloom team in gdu.teams (dash cancels). Particles (three per Skill) are assumed. Veils come straight from Lunar-Bloom while she is on field and last until her Burst. The extra Dew from her Slither state is left out. Normal Attack timing is assumed (0.4 s per hit): no measurement was found in a readable form.",
+ "base": {
+  "hp": 12704,
+  "atk": 344,
+  "def": 799,
+  "em": 100
+ },
+ "ascension": {
+  "stat": "cd",
+  "value": 0.384
+ },
+ "energy_cost": 60,
+ "burst_cd": 15.0,
+ "signature": "Reliquary of Truth",
+ "gear": {
+  "weapon": "Favonius Codex",
+  "set": "NotSU",
+  "sands": "em",
+  "goblet": "em",
+  "circlet": "cr",
+  "scales": "em"
+ },
+ "talents_lv10": {
+  "na_1": 0.685282,
+  "na_2": 0.676152,
+  "na_3": 0.45432,
+  "na_4": 1.097899,
+  "ca": 2.35584,
+  "e_skill_dmga": 1.374912,
+  "e_skill_dmgb": 2.749824,
+  "e_phantasm_performance_1_hit_dmg_nefera": 0.44352,
+  "e_phantasm_performance_1_hit_dmg_neferb": 0.88704,
+  "e_phantasm_performance_2_hit_dmg_nefera": 0.576576,
+  "e_phantasm_performance_2_hit_dmg_neferb": 1.153152,
+  "e_phantasm_performance_1_hit_dmg_shades": 1.728,
+  "e_phantasm_performance_2_hit_dmg_shades": 1.728,
+  "e_phantasm_performance_3_hit_dmg_shades": 2.304,
+  "q_1_hit_dmga": 4.04352,
+  "q_1_hit_dmgb": 8.08704,
+  "q_2_hit_dmga": 6.06528,
+  "q_2_hit_dmgb": 12.13056,
+  "c1_em": 0.6,
+  "c6_second": 0.85,
+  "c6_last": 1.2
+ },
+ "talent_group": {
+  "na_1": "na",
+  "na_2": "na",
+  "na_3": "na",
+  "na_4": "na",
+  "ca": "na",
+  "e_skill_dmga": "skill",
+  "e_skill_dmgb": "skill",
+  "e_phantasm_performance_1_hit_dmg_nefera": "skill",
+  "e_phantasm_performance_1_hit_dmg_neferb": "skill",
+  "e_phantasm_performance_2_hit_dmg_nefera": "skill",
+  "e_phantasm_performance_2_hit_dmg_neferb": "skill",
+  "e_phantasm_performance_1_hit_dmg_shades": "skill",
+  "e_phantasm_performance_2_hit_dmg_shades": "skill",
+  "e_phantasm_performance_3_hit_dmg_shades": "skill",
+  "q_1_hit_dmga": "burst",
+  "q_1_hit_dmgb": "burst",
+  "q_2_hit_dmga": "burst",
+  "q_2_hit_dmgb": "burst",
+  "c1_em": "none",
+  "c6_second": "none",
+  "c6_last": "none"
+ },
+ "talent_stat": {
+  "e_skill_dmgb": "em",
+  "e_phantasm_performance_1_hit_dmg_neferb": "em",
+  "e_phantasm_performance_2_hit_dmg_neferb": "em",
+  "e_phantasm_performance_1_hit_dmg_shades": "em",
+  "e_phantasm_performance_2_hit_dmg_shades": "em",
+  "e_phantasm_performance_3_hit_dmg_shades": "em",
+  "q_1_hit_dmgb": "em",
+  "q_2_hit_dmgb": "em",
+  "c1_em": "em",
+  "c6_second": "em",
+  "c6_last": "em"
+ },
+ "labels": {
+  "na_1": "Normal 1",
+  "na_2": "Normal 2",
+  "na_3": "Normal 3",
+  "na_4": "Normal 4",
+  "ca": "Charged Attack",
+  "e_skill_dmga": "Skill (a)",
+  "e_skill_dmgb": "Skill (b)",
+  "e_phantasm_performance_1_hit_dmg_nefera": "Skill: phantasm performance 1 hit nefera",
+  "e_phantasm_performance_1_hit_dmg_neferb": "Skill: phantasm performance 1 hit neferb",
+  "e_phantasm_performance_2_hit_dmg_nefera": "Skill: phantasm performance 2 hit nefera",
+  "e_phantasm_performance_2_hit_dmg_neferb": "Skill: phantasm performance 2 hit neferb",
+  "e_phantasm_performance_1_hit_dmg_shades": "Skill: phantasm performance 1 hit shades",
+  "e_phantasm_performance_2_hit_dmg_shades": "Skill: phantasm performance 2 hit shades",
+  "e_phantasm_performance_3_hit_dmg_shades": "Skill: phantasm performance 3 hit shades",
+  "q_1_hit_dmga": "Burst: 1 hit (a)",
+  "q_1_hit_dmgb": "Burst: 1 hit (b)",
+  "q_2_hit_dmga": "Burst: 2 hit (a)",
+  "q_2_hit_dmgb": "Burst: 2 hit (b)",
+  "c1_em": "C1 em",
+  "c6_second": "C6 second",
+  "c6_last": "C6 last"
+ },
+ "constellations": {},
+ "passives": {},
+ "script": {
+  "role": "carry",
+  "rank": 2,
+  "lunar": ["bloom"],
+  "moonsign": true,
+  "field_s": 12.0,
+  "carry_turn": ["skill"],
+  "turn": ["skill", "phantasm", "phantasm", "burst"],
+  "loop": [{"do": "phantasm", "if": ["dance", "left>=1", "team:dew>=1"]}, {"do": "skill", "if": "left<1"}, {"do": "charge", "if": ["left>=1", "team:dew<1"]}],
+  "finish": ["burst"],
+  "icds": {"ph": [3, 2.5]},
+  "actions": {
+   "skill": {
+    "ability": "skill",
+    "s": 0.433,
+    "cd": 9,
+    "charges": 2,
+    "do": [
+     {"hit": ["e_skill_dmga", "e_skill_dmgb"], "at": 0.233},
+     {"particles": 3, "at": 0.233},
+     {"open": "dance", "s": 9, "at": 0.167},
+     {"clear": "left", "at": 0.0},
+     {"count": "left", "at": 0.017, "add": 3, "max": 3},
+     {"open": "seeds", "s": 15, "at": 0.167, "if": "ascendant"},
+     {"count": "veil", "at": 0.2, "add": 2, "max": 5, "cons": 2},
+     {"do": "full", "at": 0.22},
+     {"count": "team:dew", "at": 1.0, "add": 0.25, "every": 2.5, "times": 3, "max": 3, "cons": 4}
+    ]
+   },
+   "full": {
+    "s": 0.0,
+    "do": [
+     {"open": "veil3", "s": 8, "at": 0.0, "if": "veil>=3", "below": 2},
+     {"open": "veil3", "s": 8, "at": 0.0, "if": ["veil>=3", "veil<5"], "cons": 2},
+     {"open": "veil5", "s": 8, "at": 0.0, "if": "veil>=5", "cons": 2}
+    ]
+   },
+   "charge": {"s": 0.633, "do": [{"hit": "ca", "at": 0.333, "type": "charged"}]},
+   "phantasm": {
+    "s": 0.767,
+    "do": [
+     {"count": "team:dew", "at": 0.25, "add": -1},
+     {"count": "left", "at": 0.0, "add": -1},
+     {
+      "hit": ["e_phantasm_performance_1_hit_dmg_nefera", "e_phantasm_performance_1_hit_dmg_neferb"],
+      "at": 0.267,
+      "icd": "ph",
+      "x_per": ["veil", 0.08],
+      "type": "charged",
+      "group": "na"
+     },
+     {
+      "hit": ["e_phantasm_performance_2_hit_dmg_nefera", "e_phantasm_performance_2_hit_dmg_neferb"],
+      "at": 0.367,
+      "icd": "ph",
+      "below": 6,
+      "x_per": ["veil", 0.08],
+      "type": "charged",
+      "group": "na"
+     },
+     {"hit": "c6_second", "at": 0.367, "lunar": "bloom", "cons": 6, "x_per": ["veil", 0.08], "type": "charged", "group": "na"},
+     {
+      "hit": "e_phantasm_performance_1_hit_dmg_shades",
+      "at": 0.433,
+      "lunar": "bloom",
+      "below": 1,
+      "x_per": ["veil", 0.08],
+      "type": "charged",
+      "group": "na"
+     },
+     {
+      "hit": ["e_phantasm_performance_1_hit_dmg_shades", "c1_em"],
+      "at": 0.433,
+      "lunar": "bloom",
+      "cons": 1,
+      "x_per": ["veil", 0.08],
+      "type": "charged",
+      "group": "na"
+     },
+     {
+      "hit": "e_phantasm_performance_2_hit_dmg_shades",
+      "at": 0.517,
+      "lunar": "bloom",
+      "below": 1,
+      "x_per": ["veil", 0.08],
+      "type": "charged",
+      "group": "na"
+     },
+     {
+      "hit": ["e_phantasm_performance_2_hit_dmg_shades", "c1_em"],
+      "at": 0.517,
+      "lunar": "bloom",
+      "cons": 1,
+      "x_per": ["veil", 0.08],
+      "type": "charged",
+      "group": "na"
+     },
+     {"hit": "e_phantasm_performance_3_hit_dmg_shades", "at": 0.6, "lunar": "bloom", "below": 1, "x_per": ["veil", 0.08], "type": "charged", "group": "na"},
+     {
+      "hit": ["e_phantasm_performance_3_hit_dmg_shades", "c1_em"],
+      "at": 0.6,
+      "lunar": "bloom",
+      "cons": 1,
+      "x_per": ["veil", 0.08],
+      "type": "charged",
+      "group": "na"
+     },
+     {"hit": "c6_last", "at": 0.667, "lunar": "bloom", "cons": 6, "x_per": ["veil", 0.08], "type": "charged", "group": "na"}
+    ]
+   },
+   "burst": {
+    "ability": "burst",
+    "s": 1.05,
+    "do": [
+     {"hit": ["q_1_hit_dmga", "q_1_hit_dmgb"], "at": 0.367, "dmg_per": ["veil", 0.4]},
+     {"hit": ["q_2_hit_dmga", "q_2_hit_dmgb"], "at": 0.783, "dmg_per": ["veil", 0.4]},
+     {"clear": "veil", "at": 0.8}
+    ]
+   },
+   "normal": {
+    "s": 1.6,
+    "do": [
+     {"hit": "na_1", "at": 0.233, "icd": "na"},
+     {"hit": "na_2", "at": 0.633, "icd": "na"},
+     {"hit": "na_3", "at": 1.033, "icd": "na"},
+     {"hit": "na_3", "at": 1.067, "icd": "na"},
+     {"hit": "na_4", "at": 1.433, "icd": "na"}
+    ]
+   }
+  },
+  "on": [
+   {
+    "on": "reaction",
+    "by": "party",
+    "reactions": ["lunar_bloom"],
+    "if": ["seeds", "onfield"],
+    "do": [{"count": "veil", "at": 0.0, "max": 3, "below": 2}, {"count": "veil", "at": 0.0, "max": 5, "cons": 2}, {"do": "full", "at": 0.01}]
+   }
+  ],
+  "buffs": [
+   {"stat": "lunar_base", "value": {"of": "em", "x": 0.000175, "cap": 0.14}, "to": "party", "reactions": ["lunar_bloom"]},
+   {"stat": "em", "value": 100, "to": "self", "while": "veil3"},
+   {"stat": "em", "value": 200, "to": "self", "while": "veil5", "cons": 2},
+   {"stat": "res", "value": 0.2, "to": "self", "el": "dendro", "while": "dance", "cons": 4},
+   {"stat": "lunar_elev", "value": 0.15, "to": "self", "reactions": ["lunar_bloom"], "while": "ascendant", "cons": 6}
+  ]
+ }
+}

@@ -1,0 +1,113 @@
+{
+ "name": "Kirara",
+ "element": "dendro",
+ "weapon_type": "sword",
+ "rarity": 4,
+ "region": "Inazuma",
+ "source": "Stats, multipliers and passives: in-game text on https://gi.gachabase.net/characters/10000061 (read 2026-12-21). Frames, gauges, application sequences and particles: gcsim measurements, https://github.com/genshinsim/gcsim/tree/main/internal/characters/kirara",
+ "confidence": "community",
+ "confidence_note": "Taps the Skill. All six Cardamoms hit the boss. C1 adds the full four, which needs 32,000 HP.",
+ "base": {
+  "hp": 12180,
+  "atk": 223,
+  "def": 546
+ },
+ "ascension": {
+  "stat": "hp_pct",
+  "value": 0.24
+ },
+ "energy_cost": 60,
+ "burst_cd": 15.0,
+ "gear": {
+  "weapon": "Favonius Sword",
+  "set": "DM",
+  "sands": "atk_pct",
+  "goblet": "elemental",
+  "circlet": "cr",
+  "scales": "atk"
+ },
+ "talents_lv10": {
+  "na_1": 0.9469,
+  "na_2": 0.9163,
+  "na_3a": 0.50252,
+  "na_3b": 0.75378,
+  "na_4": 1.4484,
+  "e_tail_flicking_flying_kick_dmg": 1.872,
+  "q_skill_dmg": 10.26432,
+  "q_cat_grass_cardamom_explosion_dmg": 0.64152,
+  "c4_cardamom": 2.0
+ },
+ "talent_group": {
+  "na_1": "na",
+  "na_2": "na",
+  "na_3a": "na",
+  "na_3b": "na",
+  "na_4": "na",
+  "e_tail_flicking_flying_kick_dmg": "skill",
+  "q_skill_dmg": "burst",
+  "q_cat_grass_cardamom_explosion_dmg": "burst",
+  "c4_cardamom": "burst"
+ },
+ "labels": {
+  "na_1": "Normal 1",
+  "na_2": "Normal 2",
+  "na_3a": "Normal 3 (a)",
+  "na_3b": "Normal 3 (b)",
+  "na_4": "Normal 4",
+  "e_tail_flicking_flying_kick_dmg": "Skill: tail flicking flying kick",
+  "q_skill_dmg": "Burst",
+  "q_cat_grass_cardamom_explosion_dmg": "Burst: cat grass cardamom explosion",
+  "c4_cardamom": "C4 cardamom"
+ },
+ "constellations": {
+  "c5_target": "burst",
+  "c3_target": "skill"
+ },
+ "passives": {},
+ "script": {
+  "protects": true,
+  "free_cons": 6,
+  "role": "support",
+  "rank": 3,
+  "turn": ["skill", "burst"],
+  "actions": {
+   "skill": {
+    "ability": "skill",
+    "s": 0.567,
+    "cd": 8,
+    "do": [
+     {"hit": "e_tail_flicking_flying_kick_dmg", "at": 0.233},
+     {"particles": 3, "at": 0.233},
+     {"open": "shield", "s": 12, "at": 0.25},
+     {"open": "c6", "s": 15, "at": 0.0, "cons": 6}
+    ]
+   },
+   "burst": {
+    "ability": "burst",
+    "s": 0.95,
+    "do": [
+     {"hit": "q_skill_dmg", "at": 0.633, "u": 2},
+     {"hit": "q_cat_grass_cardamom_explosion_dmg", "at": 3.633, "n": 6, "gap": 0.1, "icd": "q"},
+     {"hit": "q_cat_grass_cardamom_explosion_dmg", "at": 4.333, "n": 4, "gap": 0.1, "icd": "q", "cons": 1},
+     {"open": "c6", "s": 15, "at": 0.0, "cons": 6}
+    ]
+   },
+   "normal": {
+    "s": 2.7,
+    "do": [
+     {"hit": "na_1", "at": 0.217, "el": "phys"},
+     {"hit": "na_2", "at": 0.633, "el": "phys"},
+     {"hit": "na_3a", "at": 1.083, "el": "phys"},
+     {"hit": "na_3b", "at": 1.45, "el": "phys"},
+     {"hit": "na_4", "at": 2.35, "el": "phys"}
+    ]
+   }
+  },
+  "on": [{"on": "na", "if": "shield", "icd": 3.8, "cons": 4, "do": [{"hit": "c4_cardamom", "at": 0.083, "icd": "q"}]}],
+  "buffs": [
+   {"stat": "dmg", "value": {"of": "hp", "x": 4e-06}, "to": "self", "hits": ["skill"]},
+   {"stat": "dmg", "value": {"of": "hp", "x": 3e-06}, "to": "self", "hits": ["burst"]},
+   {"stat": "dmg", "value": 0.12, "to": "party", "el": ["pyro", "hydro", "electro", "cryo", "dendro", "anemo", "geo"], "while": "c6", "cons": 6}
+  ]
+ }
+}

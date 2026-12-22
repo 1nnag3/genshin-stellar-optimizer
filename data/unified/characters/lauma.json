@@ -1,0 +1,215 @@
+{
+ "name": "Lauma",
+ "element": "dendro",
+ "weapon_type": "catalyst",
+ "rarity": 5,
+ "region": "Nod-Krai",
+ "source": "Stats, multipliers and passives: in-game text on https://gi.gachabase.net/characters/10000119 (read 2026-12-21). Frames, gauges, application sequences and particles: gcsim measurements, https://github.com/genshinsim/gcsim/tree/main/internal/characters/lauma",
+ "confidence": "community",
+ "confidence_note": "Holds the Skill whenever the party has Verdant Dew. One or two Dew count as 27 Pale Hymn uses. The extra Pale Hymn stacks of C6 and its Normal Attacks are left out.",
+ "base": {
+  "hp": 10654,
+  "atk": 255,
+  "def": 669,
+  "em": 200
+ },
+ "ascension": {
+  "stat": "em",
+  "value": 115.2
+ },
+ "energy_cost": 60,
+ "burst_cd": 15.0,
+ "signature": "Nightweaver's Looking Glass",
+ "gear": {
+  "weapon": "Favonius Codex",
+  "set": "SMS",
+  "sands": "er",
+  "goblet": "em",
+  "circlet": "em",
+  "scales": "em"
+ },
+ "talents_lv10": {
+  "na_1": 0.606643,
+  "na_2": 0.572486,
+  "na_3": 0.800942,
+  "e_dmg": 2.1888,
+  "e_1_hit_hold_dmg": 2.84544,
+  "e_2_hit_hold_dmg": 2.736,
+  "e_frostgrove_sanctuary_attack_dmga": 1.728,
+  "e_frostgrove_sanctuary_attack_dmgb": 3.456,
+  "c6_grove": 1.85
+ },
+ "talent_group": {
+  "na_1": "na",
+  "na_2": "na",
+  "na_3": "na",
+  "e_dmg": "skill",
+  "e_1_hit_hold_dmg": "skill",
+  "e_2_hit_hold_dmg": "skill",
+  "e_frostgrove_sanctuary_attack_dmga": "skill",
+  "e_frostgrove_sanctuary_attack_dmgb": "skill",
+  "c6_grove": "none"
+ },
+ "talent_stat": {
+  "e_2_hit_hold_dmg": "em",
+  "e_frostgrove_sanctuary_attack_dmgb": "em",
+  "c6_grove": "em"
+ },
+ "labels": {
+  "na_1": "Normal 1",
+  "na_2": "Normal 2",
+  "na_3": "Normal 3",
+  "e_dmg": "Skill",
+  "e_1_hit_hold_dmg": "Skill: 1 hit hold",
+  "e_2_hit_hold_dmg": "Skill: 2 hit hold",
+  "e_frostgrove_sanctuary_attack_dmga": "Skill: frostgrove sanctuary attack (a)",
+  "e_frostgrove_sanctuary_attack_dmgb": "Skill: frostgrove sanctuary attack (b)",
+  "c6_grove": "C6 grove"
+ },
+ "constellations": {
+  "c3_target": "burst",
+  "c5_target": "skill"
+ },
+ "passives": {},
+ "script": {
+  "role": "support",
+  "rank": 2,
+  "lunar": ["bloom"],
+  "moonsign": true,
+  "turn": [{"do": "hold", "if": "team:dew>=1"}, "skill", "burst"],
+  "actions": {
+   "grove": {
+    "s": 0.0,
+    "do": [
+     {"open": "shred", "s": 10, "at": 0.0},
+     {"open": "a1", "s": 20, "at": 0.0},
+     {"hit": ["e_frostgrove_sanctuary_attack_dmga", "e_frostgrove_sanctuary_attack_dmgb"], "at": 0.767, "every": 1.95, "times": 7, "renew": true},
+     {"particles": 0.65, "at": 0.767, "every": 3.9, "times": 4, "renew": true},
+     {"open": "shred", "s": 10, "at": 0.767, "every": 1.95, "times": 7, "renew": true},
+     {"energy": 4, "at": 0.767, "every": 5.85, "times": 3, "cons": 4, "renew": true},
+     {"hit": "c6_grove", "at": 0.817, "every": 1.95, "times": 7, "lunar": "bloom", "cons": 6, "renew": true}
+    ]
+   },
+   "skill": {"ability": "skill", "s": 0.633, "cd": 12, "do": [{"hit": "e_dmg", "at": 0.267}, {"do": "grove", "at": 0.267}]},
+   "hold": {
+    "ability": "skill",
+    "s": 0.95,
+    "cd": 12,
+    "do": [
+     {"hit": "e_1_hit_hold_dmg", "at": 0.75},
+     {"move": "team:dew", "into": "song", "at": 0.667},
+     {"hit": "e_2_hit_hold_dmg", "at": 0.75, "lunar": "bloom", "group": "skill", "if": "song>=1"},
+     {"hit": "e_2_hit_hold_dmg", "at": 0.75, "lunar": "bloom", "group": "skill", "if": "song>=2"},
+     {"hit": "e_2_hit_hold_dmg", "at": 0.75, "lunar": "bloom", "group": "skill", "if": "song>=3"},
+     {"do": "grove", "at": 0.75}
+    ]
+   },
+   "burst": {
+    "ability": "burst",
+    "s": 1.817,
+    "do": [
+     {"open": "hymn1", "s": 15, "at": 1.6, "if": "song<1"},
+     {"open": "hymn2", "s": 15, "at": 1.6, "if": ["song>=1", "song<3"]},
+     {"open": "hymn3", "s": 15, "at": 1.6, "if": "song>=3"},
+     {"clear": "song", "at": 1.62}
+    ]
+   },
+   "normal": {"s": 1.667, "do": [{"hit": "na_1", "at": 0.233, "icd": "na"}, {"hit": "na_2", "at": 0.667, "icd": "na"}, {"hit": "na_3", "at": 1.3, "icd": "na"}]}
+  },
+  "buffs": [
+   {"stat": "lunar_base", "value": {"of": "em", "x": 0.000175, "cap": 0.14}, "to": "party", "reactions": ["lunar_bloom"]},
+   {"stat": "res", "value": 0.25, "to": "self", "el": ["dendro", "hydro"], "while": "shred", "group": "skill"},
+   {"stat": "dmg", "value": {"of": "em", "x": 0.0004, "cap": 0.32}, "to": "self", "hits": ["skill"]},
+   {"stat": "reaction_cr", "value": 0.15, "to": "party", "reactions": ["bloom", "hyperbloom", "burgeon"], "while": ["a1", "!team:ascendant"]},
+   {"stat": "reaction_cd", "value": 1.0, "to": "party", "reactions": ["bloom", "hyperbloom", "burgeon"], "while": ["a1", "!team:ascendant"]},
+   {"stat": "reaction_cr", "value": 0.1, "to": "party", "reactions": ["lunar_bloom"], "while": ["a1", "ascendant"]},
+   {"stat": "reaction_cd", "value": 0.2, "to": "party", "reactions": ["lunar_bloom"], "while": ["a1", "ascendant"]},
+   {
+    "stat": "reaction_add",
+    "value": {"of": "em", "x": 4.99968},
+    "to": "party",
+    "reactions": ["bloom", "hyperbloom", "burgeon"],
+    "while": "hymn1",
+    "uses": 18,
+    "group": "burst"
+   },
+   {
+    "stat": "reaction_add",
+    "value": {"of": "em", "x": 4.00032},
+    "to": "party",
+    "reactions": ["lunar_bloom"],
+    "while": "hymn1",
+    "uses": 18,
+    "group": "burst"
+   },
+   {
+    "stat": "reaction_add",
+    "value": {"of": "em", "x": 5.0},
+    "to": "party",
+    "reactions": ["bloom", "hyperbloom", "burgeon"],
+    "while": "hymn1",
+    "uses": 18,
+    "cons": 2
+   },
+   {"stat": "reaction_add", "value": {"of": "em", "x": 4.0}, "to": "party", "reactions": ["lunar_bloom"], "while": "hymn1", "uses": 18, "cons": 2},
+   {
+    "stat": "reaction_add",
+    "value": {"of": "em", "x": 4.99968},
+    "to": "party",
+    "reactions": ["bloom", "hyperbloom", "burgeon"],
+    "while": "hymn2",
+    "uses": 27,
+    "group": "burst"
+   },
+   {
+    "stat": "reaction_add",
+    "value": {"of": "em", "x": 4.00032},
+    "to": "party",
+    "reactions": ["lunar_bloom"],
+    "while": "hymn2",
+    "uses": 27,
+    "group": "burst"
+   },
+   {
+    "stat": "reaction_add",
+    "value": {"of": "em", "x": 5.0},
+    "to": "party",
+    "reactions": ["bloom", "hyperbloom", "burgeon"],
+    "while": "hymn2",
+    "uses": 27,
+    "cons": 2
+   },
+   {"stat": "reaction_add", "value": {"of": "em", "x": 4.0}, "to": "party", "reactions": ["lunar_bloom"], "while": "hymn2", "uses": 27, "cons": 2},
+   {
+    "stat": "reaction_add",
+    "value": {"of": "em", "x": 4.99968},
+    "to": "party",
+    "reactions": ["bloom", "hyperbloom", "burgeon"],
+    "while": "hymn3",
+    "uses": 36,
+    "group": "burst"
+   },
+   {
+    "stat": "reaction_add",
+    "value": {"of": "em", "x": 4.00032},
+    "to": "party",
+    "reactions": ["lunar_bloom"],
+    "while": "hymn3",
+    "uses": 36,
+    "group": "burst"
+   },
+   {
+    "stat": "reaction_add",
+    "value": {"of": "em", "x": 5.0},
+    "to": "party",
+    "reactions": ["bloom", "hyperbloom", "burgeon"],
+    "while": "hymn3",
+    "uses": 36,
+    "cons": 2
+   },
+   {"stat": "reaction_add", "value": {"of": "em", "x": 4.0}, "to": "party", "reactions": ["lunar_bloom"], "while": "hymn3", "uses": 36, "cons": 2},
+   {"stat": "reaction_dmg", "value": 0.4, "to": "party", "reactions": ["lunar_bloom"], "while": "ascendant", "cons": 2},
+   {"stat": "lunar_elev", "value": 0.25, "to": "party", "reactions": ["lunar_bloom"], "while": "ascendant", "cons": 6}
+  ]
+ }
+}

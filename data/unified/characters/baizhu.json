@@ -1,0 +1,152 @@
+{
+ "name": "Baizhu",
+ "element": "dendro",
+ "weapon_type": "catalyst",
+ "rarity": 5,
+ "region": "Liyue",
+ "source": "Stats, multipliers and passives: in-game text on https://gi.gachabase.net/characters/10000082 (read 2026-12-21). Frames, gauges, application sequences and particles: gcsim measurements, https://github.com/genshinsim/gcsim/tree/main/internal/characters/baizhu",
+ "confidence": "community",
+ "confidence_note": "His reaction bonus is counted for the active character only.",
+ "base": {
+  "hp": 13348,
+  "atk": 193,
+  "def": 500
+ },
+ "ascension": {
+  "stat": "hp_pct",
+  "value": 0.288
+ },
+ "energy_cost": 80,
+ "burst_cd": 20.0,
+ "signature": "Jadefall's Splendor",
+ "gear": {
+  "weapon": "Favonius Codex",
+  "set": "DM",
+  "sands": "hp_pct",
+  "goblet": "hp_pct",
+  "circlet": "hp_pct",
+  "scales": "hp"
+ },
+ "talents_lv10": {
+  "na_1": 0.672667,
+  "na_2": 0.655646,
+  "na_3": 0.405749,
+  "na_4": 0.974477,
+  "e_skill_dmg": 1.4256,
+  "q_spiritvein_dmg": 1.747152,
+  "c6_vein": 0.08,
+  "c2_splice": 2.5
+ },
+ "talent_group": {
+  "na_1": "na",
+  "na_2": "na",
+  "na_3": "na",
+  "na_4": "na",
+  "e_skill_dmg": "skill",
+  "q_spiritvein_dmg": "burst",
+  "c6_vein": "burst",
+  "c2_splice": "skill"
+ },
+ "talent_stat": {
+  "c6_vein": "hp"
+ },
+ "labels": {
+  "na_1": "Normal 1",
+  "na_2": "Normal 2",
+  "na_3": "Normal 3",
+  "na_4": "Normal 4",
+  "e_skill_dmg": "Skill",
+  "q_spiritvein_dmg": "Burst: spiritvein",
+  "c6_vein": "C6 vein",
+  "c2_splice": "C2 splice"
+ },
+ "constellations": {
+  "c3_target": "burst",
+  "c5_target": "skill"
+ },
+ "passives": {},
+ "script": {
+  "protects": true,
+  "role": "support",
+  "rank": 3,
+  "turn": ["skill", "burst"],
+  "icds": {"splice": [11, 4.0]},
+  "actions": {
+   "skill": {
+    "ability": "skill",
+    "s": 0.5,
+    "cd": 10,
+    "cd_cons": [{"cons": 1, "charges": 2}],
+    "do": [
+     {"hit": "e_skill_dmg", "at": 0.217, "every": 0.8, "times": 3, "icd": "e"},
+     {"particles": 3.5, "at": 1.817},
+     {"heal": 1, "at": 2.333},
+     {"hit": ["q_spiritvein_dmg", "c6_vein"], "at": 2.0, "cons": 6}
+    ]
+   },
+   "burst": {
+    "ability": "burst",
+    "s": 1.733,
+    "do": [
+     {"open": "shield", "s": 15, "at": 1.35},
+     {"hit": "q_spiritvein_dmg", "at": 3.883, "below": 6},
+     {"hit": ["q_spiritvein_dmg", "c6_vein"], "at": 3.883, "cons": 6},
+     {"heal": 1, "at": 3.883},
+     {"open": "favor", "s": 6, "at": 3.883},
+     {"hit": "q_spiritvein_dmg", "at": 6.25, "below": 6},
+     {"hit": ["q_spiritvein_dmg", "c6_vein"], "at": 6.25, "cons": 6},
+     {"heal": 1, "at": 6.25},
+     {"open": "favor", "s": 6, "at": 6.25},
+     {"hit": "q_spiritvein_dmg", "at": 8.617, "below": 6},
+     {"hit": ["q_spiritvein_dmg", "c6_vein"], "at": 8.617, "cons": 6},
+     {"heal": 1, "at": 8.617},
+     {"open": "favor", "s": 6, "at": 8.617},
+     {"hit": "q_spiritvein_dmg", "at": 10.983, "below": 6},
+     {"hit": ["q_spiritvein_dmg", "c6_vein"], "at": 10.983, "cons": 6},
+     {"heal": 1, "at": 10.983},
+     {"open": "favor", "s": 6, "at": 10.983},
+     {"hit": "q_spiritvein_dmg", "at": 13.35, "below": 6},
+     {"hit": ["q_spiritvein_dmg", "c6_vein"], "at": 13.35, "cons": 6},
+     {"heal": 1, "at": 13.35},
+     {"open": "favor", "s": 6, "at": 13.35},
+     {"hit": "q_spiritvein_dmg", "at": 15.717, "below": 6},
+     {"hit": ["q_spiritvein_dmg", "c6_vein"], "at": 15.717, "cons": 6},
+     {"heal": 1, "at": 15.717},
+     {"open": "favor", "s": 6, "at": 15.717},
+     {"open": "c4", "s": 15, "at": 1.0, "cons": 4}
+    ]
+   },
+   "normal": {
+    "s": 2.7,
+    "do": [
+     {"hit": "na_1", "at": 0.283, "icd": "na"},
+     {"hit": "na_2", "at": 0.783, "icd": "na"},
+     {"hit": "na_3", "at": 1.3, "icd": "na"},
+     {"hit": "na_3", "at": 1.5, "icd": "na"},
+     {"hit": "na_4", "at": 2.083, "icd": "na"}
+    ]
+   }
+  },
+  "on": [
+   {
+    "on": "hit",
+    "icd": 5.0,
+    "cons": 2,
+    "do": [{"hit": "c2_splice", "at": 0.217, "icd": "splice"}, {"hit": ["q_spiritvein_dmg", "c6_vein"], "at": 0.333, "cons": 6}, {"heal": 1, "at": 0.333}]
+   }
+  ],
+  "buffs": [
+   {"stat": "dmg", "value": 0.25, "to": "self", "el": "dendro"},
+   {
+    "stat": "reaction_dmg",
+    "value": {"of": "hp", "x": 2e-05, "cap": 1.0},
+    "to": "active",
+    "reactions": ["burning", "bloom", "hyperbloom", "burgeon"],
+    "while": "favor"
+   },
+   {"stat": "reaction_dmg", "value": {"of": "hp", "x": 7e-06, "cap": 0.35}, "to": "active", "reactions": ["lunar_bloom"], "while": "favor"},
+   {"stat": "reaction_dmg", "value": {"of": "hp", "x": 8e-06, "cap": 0.4}, "to": "active", "reactions": ["aggravate", "spread"], "while": "favor"},
+   {"stat": "em", "value": 80, "to": "party", "while": "c4", "cons": 4}
+  ]
+ }
+}

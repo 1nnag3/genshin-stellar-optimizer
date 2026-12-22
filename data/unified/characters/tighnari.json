@@ -1,0 +1,145 @@
+{
+ "name": "Tighnari",
+ "element": "dendro",
+ "weapon_type": "bow",
+ "rarity": 5,
+ "region": "Sumeru",
+ "source": "Stats, multipliers and passives: in-game text on https://gi.gachabase.net/characters/10000069 (read 2026-12-21). Frames, gauges, application sequences and particles: gcsim measurements, https://github.com/genshinsim/gcsim/tree/main/internal/characters/tighnari",
+ "confidence": "community",
+ "confidence_note": "After the three quick Wreath Arrows he keeps firing fully charged ones if he is the carry.",
+ "base": {
+  "hp": 10850,
+  "atk": 268,
+  "def": 630
+ },
+ "ascension": {
+  "stat": "elemental",
+  "value": 0.288
+ },
+ "energy_cost": 40,
+ "burst_cd": 12.0,
+ "signature": "Hunter's Path",
+ "gear": {
+  "weapon": "Favonius Warbow",
+  "set": "WT",
+  "sands": "atk_pct",
+  "goblet": "elemental",
+  "circlet": "cr",
+  "scales": "atk"
+ },
+ "talents_lv10": {
+  "na_1": 0.8823,
+  "na_2": 0.8296,
+  "na_3": 0.52275,
+  "na_4": 1.3566,
+  "wreath_arrow_dmg": 1.5696,
+  "clusterbloom_arrow_dmg": 0.6948,
+  "e_skill_dmg": 2.6928,
+  "q_tanglevine_shaft_dmg": 1.00116,
+  "q_secondary_tanglevine_shaft_dmg": 1.22364,
+  "c6_arrow": 1.5
+ },
+ "talent_group": {
+  "na_1": "na",
+  "na_2": "na",
+  "na_3": "na",
+  "na_4": "na",
+  "wreath_arrow_dmg": "na",
+  "clusterbloom_arrow_dmg": "na",
+  "e_skill_dmg": "skill",
+  "q_tanglevine_shaft_dmg": "burst",
+  "q_secondary_tanglevine_shaft_dmg": "burst",
+  "c6_arrow": "none"
+ },
+ "labels": {
+  "na_1": "Normal 1",
+  "na_2": "Normal 2",
+  "na_3": "Normal 3",
+  "na_4": "Normal 4",
+  "wreath_arrow_dmg": "Wreath arrow",
+  "clusterbloom_arrow_dmg": "Clusterbloom arrow",
+  "e_skill_dmg": "Skill",
+  "q_tanglevine_shaft_dmg": "Burst: tanglevine shaft",
+  "q_secondary_tanglevine_shaft_dmg": "Burst: secondary tanglevine shaft",
+  "c6_arrow": "C6 arrow"
+ },
+ "constellations": {
+  "c3_target": "burst",
+  "c5_target": "skill"
+ },
+ "passives": {},
+ "script": {
+  "free_cons": 0,
+  "role": "carry",
+  "rank": 2,
+  "field_s": 8.0,
+  "priority": 3,
+  "turn": ["skill", "fast", "fast", "fast", "burst"],
+  "loop": ["slow"],
+  "icds": {"cluster": [4, 2.5]},
+  "actions": {
+   "fast": {
+    "s": 0.65,
+    "do": [
+     {"hit": "wreath_arrow_dmg", "at": 0.65, "type": "charged", "group": "na"},
+     {"open": "a1", "s": 4, "at": 0.65},
+     {"hit": "clusterbloom_arrow_dmg", "at": 1.067, "type": "charged", "group": "na", "icd": "cluster", "n": 4},
+     {"hit": "c6_arrow", "at": 1.15, "type": "charged", "group": "na", "cons": 6}
+    ]
+   },
+   "slow": {
+    "s": 3.05,
+    "do": [
+     {"hit": "wreath_arrow_dmg", "at": 3.05, "type": "charged", "group": "na"},
+     {"open": "a1", "s": 4, "at": 3.05},
+     {"hit": "clusterbloom_arrow_dmg", "at": 3.467, "type": "charged", "group": "na", "icd": "cluster", "n": 4},
+     {"hit": "c6_arrow", "at": 3.55, "type": "charged", "group": "na", "cons": 6}
+    ]
+   },
+   "skill": {
+    "ability": "skill",
+    "s": 0.367,
+    "cd": 12,
+    "do": [{"hit": "e_skill_dmg", "at": 0.25}, {"particles": 3.5, "at": 0.25}, {"open": "c2", "s": 14, "at": 0.25, "cons": 2}]
+   },
+   "burst": {
+    "ability": "burst",
+    "s": 1.967,
+    "do": [
+     {"hit": "q_tanglevine_shaft_dmg", "at": 1.867, "every": 0.055, "times": 6, "icd": "q"},
+     {"hit": "q_secondary_tanglevine_shaft_dmg", "at": 2.45, "every": 0.095, "times": 6, "icd": "q"},
+     {"open": "c4", "s": 8, "at": 1.0, "cons": 4},
+     {"open": "casting", "s": 3, "at": 1.0}
+    ]
+   },
+   "normal": {
+    "s": 2.567,
+    "do": [
+     {"hit": "na_1", "at": 0.233, "el": "phys"},
+     {"hit": "na_2", "at": 0.633, "el": "phys"},
+     {"hit": "na_3", "at": 1.033, "el": "phys"},
+     {"hit": "na_3", "at": 1.233, "el": "phys"},
+     {"hit": "na_4", "at": 1.9, "el": "phys"}
+    ]
+   }
+  },
+  "on": [
+   {
+    "on": "reaction",
+    "by": "self",
+    "reactions": ["burning", "bloom", "lunar_bloom", "quicken", "spread"],
+    "if": "casting",
+    "cons": 4,
+    "do": [{"open": "c4b", "s": 8, "at": 0.0}]
+   }
+  ],
+  "buffs": [
+   {"stat": "em", "value": 50, "to": "self", "while": "a1"},
+   {"stat": "dmg", "value": {"of": "em", "x": 0.0006, "cap": 0.6}, "to": "self", "hits": ["charged", "burst"]},
+   {"stat": "cr", "value": 0.15, "to": "self", "hits": ["charged"], "cons": 1},
+   {"stat": "dmg", "value": 0.2, "to": "self", "el": "dendro", "while": "c2", "cons": 2},
+   {"stat": "em", "value": 60, "to": "party", "while": "c4", "cons": 4},
+   {"stat": "em", "value": 60, "to": "party", "while": "c4b", "cons": 4}
+  ]
+ }
+}

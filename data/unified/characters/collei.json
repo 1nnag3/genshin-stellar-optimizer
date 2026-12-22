@@ -1,0 +1,131 @@
+{
+ "name": "Collei",
+ "element": "dendro",
+ "weapon_type": "bow",
+ "rarity": 4,
+ "region": "Sumeru",
+ "source": "Stats, multipliers and passives: in-game text on https://gi.gachabase.net/characters/10000067 (read 2026-12-21). Frames, gauges, application sequences and particles: gcsim measurements, https://github.com/genshinsim/gcsim/tree/main/internal/characters/collei",
+ "confidence": "community",
+ "confidence_note": "The Burst leaps every 0.5 s and Sprout strikes twice in 3 s (assumed). C1 (Energy Recharge off field) is left out.",
+ "base": {
+  "hp": 9787,
+  "atk": 200,
+  "def": 601
+ },
+ "ascension": {
+  "stat": "atk_pct",
+  "value": 0.24
+ },
+ "energy_cost": 60,
+ "burst_cd": 15.0,
+ "gear": {
+  "weapon": "Favonius Warbow",
+  "set": "DM",
+  "sands": "atk_pct",
+  "goblet": "elemental",
+  "circlet": "cr",
+  "scales": "atk"
+ },
+ "talents_lv10": {
+  "na_1": 0.8619,
+  "na_2": 0.8432,
+  "na_3": 1.0693,
+  "na_4": 1.3447,
+  "e_skill_dmg": 2.7216,
+  "q_explosion_dmg": 3.632832,
+  "q_leap_dmg": 0.778464,
+  "sprout": 0.4,
+  "c6_mini": 2.0
+ },
+ "talent_group": {
+  "na_1": "na",
+  "na_2": "na",
+  "na_3": "na",
+  "na_4": "na",
+  "e_skill_dmg": "skill",
+  "q_explosion_dmg": "burst",
+  "q_leap_dmg": "burst",
+  "sprout": "skill",
+  "c6_mini": "none"
+ },
+ "labels": {
+  "na_1": "Normal 1",
+  "na_2": "Normal 2",
+  "na_3": "Normal 3",
+  "na_4": "Normal 4",
+  "e_skill_dmg": "Skill",
+  "q_explosion_dmg": "Burst: explosion",
+  "q_leap_dmg": "Burst: leap",
+  "sprout": "Sprout",
+  "c6_mini": "C6 mini"
+ },
+ "constellations": {
+  "c5_target": "burst",
+  "c3_target": "skill"
+ },
+ "passives": {},
+ "script": {
+  "free_cons": 6,
+  "role": "support",
+  "rank": 3,
+  "turn": ["skill", "burst"],
+  "icds": {"leap": [12, 3.0]},
+  "actions": {
+   "skill": {
+    "ability": "skill",
+    "s": 1.083,
+    "cd": 12,
+    "do": [
+     {"hit": "e_skill_dmg", "at": 0.567},
+     {"particles": 3, "at": 0.567},
+     {"hit": "e_skill_dmg", "at": 2.3},
+     {"hit": "c6_mini", "at": 0.833, "cons": 6},
+     {"open": "ring", "s": 2.4, "at": 0.0},
+     {"hit": "sprout", "at": 3.733, "every": 1.45, "times": 2, "icd": "sprout", "if": "seen", "below": 2},
+     {"hit": "sprout", "at": 3.733, "every": 1.45, "times": 2, "icd": "sprout", "cons": 2},
+     {"hit": "sprout", "at": 6.633, "every": 1.45, "times": 2, "icd": "sprout", "cons": 2}
+    ]
+   },
+   "burst": {
+    "ability": "burst",
+    "s": 1.083,
+    "do": [
+     {"hit": "q_explosion_dmg", "at": 0.417, "icd": "leap"},
+     {"clear": "ext", "at": 0.3},
+     {"open": "zone", "s": 6, "at": 0.417},
+     {"hit": "q_leap_dmg", "at": 1.133, "every": 0.5, "times": 12, "icd": "leap"},
+     {"hit": "q_leap_dmg", "at": 7.133, "every": 0.5, "times": 2, "icd": "leap", "if": "ext>=1"},
+     {"hit": "q_leap_dmg", "at": 8.133, "every": 0.5, "times": 2, "icd": "leap", "if": "ext>=2"},
+     {"hit": "q_leap_dmg", "at": 9.133, "every": 0.5, "times": 2, "icd": "leap", "if": "ext>=3"},
+     {"open": "c4", "s": 12, "at": 0.417, "cons": 4}
+    ]
+   },
+   "normal": {
+    "s": 2.617,
+    "do": [
+     {"hit": "na_1", "at": 0.267, "el": "phys"},
+     {"hit": "na_2", "at": 0.633, "el": "phys"},
+     {"hit": "na_3", "at": 1.183, "el": "phys"},
+     {"hit": "na_4", "at": 2.067, "el": "phys"}
+    ]
+   }
+  },
+  "on": [
+   {
+    "on": "reaction",
+    "by": "party",
+    "reactions": ["burning", "quicken", "aggravate", "spread", "bloom", "lunar_bloom", "hyperbloom", "burgeon"],
+    "if": "ring",
+    "do": [{"open": "seen", "s": 6, "at": 0.0}]
+   },
+   {
+    "on": "reaction",
+    "by": "party",
+    "reactions": ["burning", "quicken", "aggravate", "spread", "bloom", "lunar_bloom", "hyperbloom", "burgeon"],
+    "if": "zone",
+    "do": [{"count": "ext", "at": 0.0, "max": 3}]
+   }
+  ],
+  "buffs": [{"stat": "em", "value": 60, "to": "others", "while": "c4", "cons": 4}]
+ }
+}

@@ -1,0 +1,189 @@
+{
+ "name": "Nahida",
+ "element": "dendro",
+ "weapon_type": "catalyst",
+ "rarity": 5,
+ "region": "Sumeru",
+ "source": "Stats, multipliers and passives: in-game text on https://gi.gachabase.net/characters/10000073 (read 2026-12-21). Frames, gauges, application sequences and particles: gcsim measurements, https://github.com/genshinsim/gcsim/tree/main/internal/characters/nahida",
+ "confidence": "community",
+ "confidence_note": "Reactions and Dendro Core hits each keep their own Tri-Karma timer, so a team with both can trigger it slightly more often than in game. The Elemental Mastery she shares is a quarter of her own, not of the highest in the party. The Burst bonuses use the level 10 values. C4 counts one enemy.",
+ "base": {
+  "hp": 10360,
+  "atk": 299,
+  "def": 630
+ },
+ "ascension": {
+  "stat": "em",
+  "value": 115.2
+ },
+ "energy_cost": 50,
+ "burst_cd": 13.5,
+ "signature": "A Thousand Floating Dreams",
+ "gear": {
+  "weapon": "Favonius Codex",
+  "set": "DM",
+  "sands": "em",
+  "goblet": "em",
+  "circlet": "cr",
+  "scales": "em"
+ },
+ "talents_lv10": {
+  "na_1": 0.725486,
+  "na_2": 0.665539,
+  "na_3": 0.825739,
+  "na_4": 1.051315,
+  "e_dmg": 1.7712,
+  "e_tri_karma_purification_dmga": 1.8576,
+  "e_tri_karma_purification_dmgb": 3.7152,
+  "c6_a": 2.0,
+  "c6_b": 4.0
+ },
+ "talent_group": {
+  "na_1": "na",
+  "na_2": "na",
+  "na_3": "na",
+  "na_4": "na",
+  "e_dmg": "skill",
+  "e_tri_karma_purification_dmga": "skill",
+  "e_tri_karma_purification_dmgb": "skill",
+  "c6_a": "skill",
+  "c6_b": "skill"
+ },
+ "talent_stat": {
+  "e_tri_karma_purification_dmgb": "em",
+  "c6_b": "em"
+ },
+ "labels": {
+  "na_1": "Normal 1",
+  "na_2": "Normal 2",
+  "na_3": "Normal 3",
+  "na_4": "Normal 4",
+  "e_dmg": "Skill",
+  "e_tri_karma_purification_dmga": "Skill: tri karma purification (a)",
+  "e_tri_karma_purification_dmgb": "Skill: tri karma purification (b)",
+  "c6_a": "C6 a",
+  "c6_b": "C6 b"
+ },
+ "constellations": {
+  "c5_target": "burst",
+  "c3_target": "skill"
+ },
+ "passives": {},
+ "script": {
+  "role": "driver",
+  "rank": 2,
+  "turn": ["skill", "burst"],
+  "loop": ["skill", "n4"],
+  "field_s": 10.0,
+  "actions": {
+   "n4": {
+    "s": 2.683,
+    "do": [
+     {"hit": "na_1", "at": 0.383, "icd": "na"},
+     {"hit": "na_2", "at": 0.75, "icd": "na"},
+     {"hit": "na_3", "at": 1.3, "icd": "na"},
+     {"hit": "na_4", "at": 2.167, "icd": "na"}
+    ]
+   },
+   "skill": {"ability": "skill", "s": 0.533, "cd": 5, "do": [{"hit": "e_dmg", "at": 0.217}, {"open": "seed", "s": 25, "at": 0.217}]},
+   "burst": {
+    "ability": "burst",
+    "s": 1.867,
+    "do": [
+     {"open": "shrine", "s": 15, "at": 1.1},
+     {"open": "shrine", "s": 21.02, "at": 1.1, "if": "hydro>=1", "below": 1},
+     {"open": "shrine", "s": 24.03, "at": 1.1, "if": "hydro>=2", "below": 1},
+     {"open": "shrine", "s": 21.02, "at": 1.1, "if": "hydro>=0", "cons": 1},
+     {"open": "shrine", "s": 24.03, "at": 1.1, "if": "hydro>=1", "cons": 1},
+     {"open": "oblivion", "s": 10, "at": 1.1, "cons": 6},
+     {"clear": "c6", "at": 1.1}
+    ]
+   },
+   "normal": {
+    "s": 2.683,
+    "do": [
+     {"hit": "na_1", "at": 0.383, "icd": "na"},
+     {"hit": "na_2", "at": 0.75, "icd": "na"},
+     {"hit": "na_3", "at": 1.3, "icd": "na"},
+     {"hit": "na_4", "at": 2.167, "icd": "na"}
+    ]
+   }
+  },
+  "on": [
+   {
+    "on": "reaction",
+    "by": "party",
+    "if": "seed",
+    "icd": 2.5,
+    "icd_if": [
+     {"if": ["shrine", "electro>=1"], "icd": 2.054, "below": 1},
+     {"if": ["shrine", "electro>=2"], "icd": 1.83, "below": 1},
+     {"if": "shrine", "icd": 2.054, "cons": 1, "below": 7},
+     {"if": ["shrine", "electro>=1"], "icd": 1.83, "cons": 1}
+    ],
+    "do": [
+     {"hit": ["e_tri_karma_purification_dmga", "e_tri_karma_purification_dmgb"], "at": 0.067, "u": 1.5},
+     {"particles": 3, "at": 0.067, "if": "!orb"},
+     {"open": "orb", "s": 7, "at": 0.083, "if": "!orb"}
+    ]
+   },
+   {
+    "on": "core_hit",
+    "by": "party",
+    "if": "seed",
+    "icd": 2.5,
+    "icd_if": [
+     {"if": ["shrine", "electro>=1"], "icd": 2.054, "below": 1},
+     {"if": ["shrine", "electro>=2"], "icd": 1.83, "below": 1},
+     {"if": "shrine", "icd": 2.054, "cons": 1, "below": 7},
+     {"if": ["shrine", "electro>=1"], "icd": 1.83, "cons": 1}
+    ],
+    "do": [
+     {"hit": ["e_tri_karma_purification_dmga", "e_tri_karma_purification_dmgb"], "at": 0.067, "u": 1.5},
+     {"particles": 3, "at": 0.067, "if": "!orb"},
+     {"open": "orb", "s": 7, "at": 0.083, "if": "!orb"}
+    ]
+   },
+   {"on": "reaction", "by": "party", "if": "seed", "reactions": ["quicken", "aggravate", "spread"], "cons": 2, "do": [{"open": "c2", "s": 8, "at": 0.0}]},
+   {
+    "on": "na",
+    "by": "self",
+    "if": ["oblivion", "seed", "c6<6"],
+    "icd": 0.2,
+    "cons": 6,
+    "do": [{"hit": ["c6_a", "c6_b"], "at": 0.05, "icd": "c6"}, {"count": "c6", "at": 0.0}]
+   }
+  ],
+  "buffs": [
+   {"stat": "em", "value": {"of": "em", "x": 0.25, "cap": 250}, "to": "active", "while": "shrine"},
+   {"stat": "dmg", "value": {"of": "em", "x": 0.001, "over": 200, "cap": 0.8}, "to": "self", "labels": ["Skill: tri karma purification (a)"]},
+   {"stat": "cr", "value": {"of": "em", "x": 0.0003, "over": 200, "cap": 0.24}, "to": "self", "labels": ["Skill: tri karma purification (a)"]},
+   {
+    "stat": "dmg",
+    "value": 1.0,
+    "to": "self",
+    "labels": ["Skill: tri karma purification (a)"],
+    "while": "shrine",
+    "count": "pyro",
+    "tiers": [0, 0.26784, 0.40176, 0.40176],
+    "below": 1
+   },
+   {
+    "stat": "dmg",
+    "value": 1.0,
+    "to": "self",
+    "labels": ["Skill: tri karma purification (a)"],
+    "while": "shrine",
+    "count": "pyro",
+    "tiers": [0.26784, 0.40176, 0.40176, 0.40176],
+    "cons": 1
+   },
+   {"stat": "reaction_cr", "value": 0.2, "to": "party", "while": "seed", "reactions": ["burning", "bloom", "hyperbloom", "burgeon"], "cons": 2},
+   {"stat": "reaction_cd", "value": 1.0, "to": "party", "while": "seed", "reactions": ["burning", "bloom", "hyperbloom", "burgeon"], "cons": 2},
+   {"stat": "reaction_cr", "value": 0.1, "to": "party", "while": "seed", "reactions": ["lunar_bloom"], "cons": 2},
+   {"stat": "reaction_cd", "value": 0.2, "to": "party", "while": "seed", "reactions": ["lunar_bloom"], "cons": 2},
+   {"stat": "def_shred", "value": 0.3, "to": "self", "while": "c2", "cons": 2},
+   {"stat": "em", "value": 100, "to": "self", "while": "seed", "cons": 4}
+  ]
+ }
+}

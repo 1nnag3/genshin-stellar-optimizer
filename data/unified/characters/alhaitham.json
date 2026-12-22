@@ -1,0 +1,243 @@
+{
+ "name": "Alhaitham",
+ "element": "dendro",
+ "weapon_type": "sword",
+ "rarity": 5,
+ "region": "Sumeru",
+ "source": "Stats, multipliers and passives: in-game text on https://gi.gachabase.net/characters/10000078 (read 2026-12-21). Frames, gauges, application sequences and particles: gcsim measurements, https://github.com/genshinsim/gcsim/tree/main/internal/characters/alhaitham",
+ "confidence": "community",
+ "confidence_note": "Bursts with no Mirrors, then uses his Skill. Mirrors fade one at a time after 3.9 s, and any new one restarts that timer (simplified). C6 lasts 6 s after each Burst here.",
+ "base": {
+  "hp": 13348,
+  "atk": 313,
+  "def": 782
+ },
+ "ascension": {
+  "stat": "elemental",
+  "value": 0.288
+ },
+ "energy_cost": 70,
+ "burst_cd": 18.0,
+ "signature": "Light of Foliar Incision",
+ "gear": {
+  "weapon": "Favonius Sword",
+  "set": "GD",
+  "sands": "em",
+  "goblet": "elemental",
+  "circlet": "cr",
+  "scales": "atk"
+ },
+ "talents_lv10": {
+  "na_1": 0.978996,
+  "na_2": 1.003187,
+  "na_3a": 0.675622,
+  "na_3b": 0.675622,
+  "na_4": 1.319829,
+  "na_5": 1.657517,
+  "caa": 1.09225,
+  "cab": 1.09225,
+  "e_rush_attack_dmga": 3.4848,
+  "e_rush_attack_dmgb": 2.78784,
+  "e_1_mirror_projection_attack_dmga": 1.2096,
+  "e_1_mirror_projection_attack_dmgb": 2.4192,
+  "e_2_mirror_projection_attack_dmga": 1.2096,
+  "e_2_mirror_projection_attack_dmgb": 2.4192,
+  "e_3_mirror_projection_attack_dmga": 1.2096,
+  "e_3_mirror_projection_attack_dmgb": 2.4192,
+  "q_single_instance_dmga": 2.1888,
+  "q_single_instance_dmgb": 1.75104
+ },
+ "talent_group": {
+  "na_1": "na",
+  "na_2": "na",
+  "na_3a": "na",
+  "na_3b": "na",
+  "na_4": "na",
+  "na_5": "na",
+  "caa": "na",
+  "cab": "na",
+  "e_rush_attack_dmga": "skill",
+  "e_rush_attack_dmgb": "skill",
+  "e_1_mirror_projection_attack_dmga": "skill",
+  "e_1_mirror_projection_attack_dmgb": "skill",
+  "e_2_mirror_projection_attack_dmga": "skill",
+  "e_2_mirror_projection_attack_dmgb": "skill",
+  "e_3_mirror_projection_attack_dmga": "skill",
+  "e_3_mirror_projection_attack_dmgb": "skill",
+  "q_single_instance_dmga": "burst",
+  "q_single_instance_dmgb": "burst"
+ },
+ "talent_stat": {
+  "e_rush_attack_dmgb": "em",
+  "e_1_mirror_projection_attack_dmgb": "em",
+  "e_2_mirror_projection_attack_dmgb": "em",
+  "e_3_mirror_projection_attack_dmgb": "em",
+  "q_single_instance_dmgb": "em"
+ },
+ "labels": {
+  "na_1": "Normal 1",
+  "na_2": "Normal 2",
+  "na_3a": "Normal 3 (a)",
+  "na_3b": "Normal 3 (b)",
+  "na_4": "Normal 4",
+  "na_5": "Normal 5",
+  "caa": "Charged Attack",
+  "cab": "Charged Attack",
+  "e_rush_attack_dmga": "Skill: rush attack (a)",
+  "e_rush_attack_dmgb": "Skill: rush attack (b)",
+  "e_1_mirror_projection_attack_dmga": "Skill: 1 mirror projection attack (a)",
+  "e_1_mirror_projection_attack_dmgb": "Skill: 1 mirror projection attack (b)",
+  "e_2_mirror_projection_attack_dmga": "Skill: 2 mirror projection attack (a)",
+  "e_2_mirror_projection_attack_dmgb": "Skill: 2 mirror projection attack (b)",
+  "e_3_mirror_projection_attack_dmga": "Skill: 3 mirror projection attack (a)",
+  "e_3_mirror_projection_attack_dmgb": "Skill: 3 mirror projection attack (b)",
+  "q_single_instance_dmga": "Burst: single instance (a)",
+  "q_single_instance_dmgb": "Burst: single instance (b)"
+ },
+ "constellations": {
+  "c5_target": "burst",
+  "c3_target": "skill"
+ },
+ "passives": {},
+ "script": {
+  "role": "carry",
+  "rank": 2,
+  "field_s": 12.0,
+  "carry_turn": ["burst", "skill"],
+  "turn": ["skill", "n3c", "burst"],
+  "loop": ["n3c"],
+  "finish": ["leave"],
+  "icds": {"mirror": [2, 12.0], "ca": [15, 2.0]},
+  "actions": {
+   "n3c": {
+    "s": 2.2,
+    "do": [
+     {"hit": "na_1", "at": 0.183, "el": "phys", "infuse": [{"if": "m>=1", "el": "dendro"}], "icd": "na"},
+     {"hit": "na_2", "at": 0.467, "el": "phys", "infuse": [{"if": "m>=1", "el": "dendro"}], "icd": "na"},
+     {"hit": "na_3a", "at": 0.867, "el": "phys", "infuse": [{"if": "m>=1", "el": "dendro"}], "icd": "na"},
+     {"hit": "na_3b", "at": 1.1, "el": "phys", "infuse": [{"if": "m>=1", "el": "dendro"}], "icd": "na"},
+     {"hit": "caa", "at": 1.683, "type": "charged", "el": "phys", "infuse": [{"if": "m>=1", "el": "dendro"}], "icd": "na"},
+     {"hit": "cab", "at": 1.817, "type": "charged", "el": "phys", "infuse": [{"if": "m>=1", "el": "dendro"}], "icd": "na"}
+    ]
+   },
+   "leave": {"s": 0.0, "do": [{"clear": "m", "at": 0.0}]},
+   "decay": {
+    "s": 0.0,
+    "do": [
+     {"count": "m", "at": 3.883, "add": -1, "renew": true},
+     {"count": "m", "at": 7.767, "add": -1, "renew": true},
+     {"count": "m", "at": 11.65, "add": -1, "renew": true}
+    ]
+   },
+   "skill": {
+    "ability": "skill",
+    "s": 0.467,
+    "cd": 18,
+    "do": [
+     {"hit": ["e_rush_attack_dmga", "e_rush_attack_dmgb"], "at": 0.317},
+     {"open": "empty", "s": 0.1, "at": 0.317, "if": "m<1"},
+     {"count": "m", "at": 0.333, "add": 1, "max": 3},
+     {"do": "decay", "at": 0.333},
+     {"open": "c2", "s": 8, "at": 0.333, "cons": 2},
+     {"count": "m", "at": 0.35, "add": 1, "max": 3, "if": "empty"},
+     {"do": "decay", "at": 0.35, "if": "empty"},
+     {"open": "c2", "s": 8, "at": 0.35, "cons": 2, "if": "empty"}
+    ]
+   },
+   "burst": {
+    "ability": "burst",
+    "s": 1.467,
+    "do": [
+     {"move": "m", "into": "used", "at": 0.0},
+     {"hit": ["q_single_instance_dmga", "q_single_instance_dmgb"], "at": 1.567, "icd": "q"},
+     {"hit": ["q_single_instance_dmga", "q_single_instance_dmgb"], "at": 1.917, "icd": "q"},
+     {"hit": ["q_single_instance_dmga", "q_single_instance_dmgb"], "at": 2.267, "icd": "q"},
+     {"hit": ["q_single_instance_dmga", "q_single_instance_dmgb"], "at": 2.617, "icd": "q"},
+     {"hit": ["q_single_instance_dmga", "q_single_instance_dmgb"], "at": 2.967, "icd": "q", "if": "used>=1"},
+     {"hit": ["q_single_instance_dmga", "q_single_instance_dmgb"], "at": 3.317, "icd": "q", "if": "used>=1"},
+     {"hit": ["q_single_instance_dmga", "q_single_instance_dmgb"], "at": 3.667, "icd": "q", "if": "used>=2"},
+     {"hit": ["q_single_instance_dmga", "q_single_instance_dmgb"], "at": 4.017, "icd": "q", "if": "used>=2"},
+     {"hit": ["q_single_instance_dmga", "q_single_instance_dmgb"], "at": 4.367, "icd": "q", "if": "used>=3"},
+     {"hit": ["q_single_instance_dmga", "q_single_instance_dmgb"], "at": 4.717, "icd": "q", "if": "used>=3"},
+     {"count": "m", "at": 3.067, "add": 3, "max": 3, "if": "used<1"},
+     {"do": "decay", "at": 3.067, "if": "used<1"},
+     {"open": "c2", "s": 8, "at": 3.067, "cons": 2, "if": "used<1"},
+     {"open": "c2", "s": 8, "at": 3.067, "cons": 2, "if": "used<1"},
+     {"open": "c2", "s": 8, "at": 3.067, "cons": 2, "if": "used<1"},
+     {"count": "m", "at": 3.067, "add": 2, "max": 3, "if": ["used>=1", "used<2"]},
+     {"do": "decay", "at": 3.067, "if": ["used>=1", "used<2"]},
+     {"open": "c2", "s": 8, "at": 3.067, "cons": 2, "if": ["used>=1", "used<2"]},
+     {"open": "c2", "s": 8, "at": 3.067, "cons": 2, "if": ["used>=1", "used<2"]},
+     {"count": "m", "at": 3.067, "add": 1, "max": 3, "if": ["used>=2", "used<3"]},
+     {"do": "decay", "at": 3.067, "if": ["used>=2", "used<3"]},
+     {"open": "c2", "s": 8, "at": 3.067, "cons": 2, "if": ["used>=2", "used<3"]},
+     {"count": "m", "at": 3.083, "add": 3, "max": 3, "if": "used>=1", "cons": 6},
+     {"do": "decay", "at": 3.083, "if": "used>=1", "cons": 6},
+     {"open": "c2", "s": 8, "at": 3.083, "cons": 2, "if": "used>=1"},
+     {"open": "c2", "s": 8, "at": 3.083, "cons": 2, "if": "used>=1"},
+     {"open": "c2", "s": 8, "at": 3.083, "cons": 2, "if": "used>=1"},
+     {"open": "c4", "s": 15, "at": 3.067, "cons": 4, "if": "used<3"},
+     {"open": "c4", "s": 15, "at": 3.067, "cons": 4, "if": "used<2"},
+     {"open": "c4", "s": 15, "at": 3.067, "cons": 4, "if": "used<1"},
+     {"open": "c4em", "s": 15, "at": 3.067, "cons": 4, "if": "used>=1"},
+     {"open": "c4em", "s": 15, "at": 3.067, "cons": 4, "if": "used>=2"},
+     {"open": "c4em", "s": 15, "at": 3.067, "cons": 4, "if": "used>=3"},
+     {"open": "c6", "s": 6, "at": 3.067, "cons": 6}
+    ]
+   },
+   "normal": {
+    "s": 2.967,
+    "do": [
+     {"hit": "na_1", "at": 0.183, "el": "phys"},
+     {"hit": "na_2", "at": 0.467, "el": "phys"},
+     {"hit": "na_3a", "at": 0.867, "el": "phys"},
+     {"hit": "na_3b", "at": 1.1, "el": "phys"},
+     {"hit": "na_4", "at": 1.7, "el": "phys"},
+     {"hit": "na_5", "at": 2.433, "el": "phys"}
+    ]
+   }
+  },
+  "on": [
+   {
+    "on": "na",
+    "by": "self",
+    "if": "m>=1",
+    "icd": 1.6,
+    "do": [
+     {"hit": ["e_1_mirror_projection_attack_dmga", "e_1_mirror_projection_attack_dmgb"], "at": 0.65, "icd": "mirror", "if": "m<2"},
+     {"hit": ["e_2_mirror_projection_attack_dmga", "e_2_mirror_projection_attack_dmgb"], "at": 0.467, "icd": "mirror", "if": ["m>=2", "m<3"]},
+     {"hit": ["e_2_mirror_projection_attack_dmga", "e_2_mirror_projection_attack_dmgb"], "at": 0.617, "icd": "mirror", "if": ["m>=2", "m<3"]},
+     {"hit": ["e_3_mirror_projection_attack_dmga", "e_3_mirror_projection_attack_dmgb"], "at": 0.533, "icd": "mirror", "if": "m>=3"},
+     {"hit": ["e_3_mirror_projection_attack_dmga", "e_3_mirror_projection_attack_dmgb"], "at": 0.683, "icd": "mirror", "if": "m>=3"},
+     {"hit": ["e_3_mirror_projection_attack_dmga", "e_3_mirror_projection_attack_dmgb"], "at": 0.85, "icd": "mirror", "if": "m>=3"},
+     {"particles": 1, "at": 0.583},
+     {"hasten": "skill", "by": 1.2, "at": 0.6, "cons": 1}
+    ]
+   },
+   {
+    "on": "charged",
+    "by": "self",
+    "icd": 12.0,
+    "do": [{"count": "m", "at": 0.017, "add": 1, "max": 3}, {"do": "decay", "at": 0.017}, {"open": "c2", "s": 8, "at": 0.017, "cons": 2}]
+   }
+  ],
+  "buffs": [
+   {
+    "stat": "dmg",
+    "value": {"of": "em", "x": 0.001, "cap": 1.0},
+    "to": "self",
+    "labels": [
+     "Skill: 1 mirror projection attack (a)",
+     "Skill: 2 mirror projection attack (a)",
+     "Skill: 3 mirror projection attack (a)",
+     "Burst: single instance (a)"
+    ]
+   },
+   {"stat": "em", "value": 50, "to": "self", "while": "c2", "stacks": 4, "cons": 2},
+   {"stat": "dmg", "value": 0.1, "to": "self", "el": "dendro", "while": "c4", "stacks": 3, "cons": 4},
+   {"stat": "em", "value": 30, "to": "others", "while": "c4em", "stacks": 3, "cons": 4},
+   {"stat": "cr", "value": 0.1, "to": "self", "while": "c6", "cons": 6},
+   {"stat": "cd", "value": 0.7, "to": "self", "while": "c6", "cons": 6}
+  ]
+ }
+}

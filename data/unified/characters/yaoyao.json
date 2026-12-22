@@ -1,0 +1,94 @@
+{
+ "name": "Yaoyao",
+ "element": "dendro",
+ "weapon_type": "polearm",
+ "rarity": 4,
+ "region": "Liyue",
+ "source": "Stats, multipliers and passives: in-game text on https://gi.gachabase.net/characters/10000077 (read 2026-12-21). Frames, gauges, application sequences and particles: gcsim measurements, https://github.com/genshinsim/gcsim/tree/main/internal/characters/yaoyao",
+ "confidence": "community",
+ "confidence_note": "Her Burst makes her stay on field for five seconds, so this rotation leaves it out, together with C2 and C4. The radishes are assumed to land once a second.",
+ "base": {
+  "hp": 12289,
+  "atk": 212,
+  "def": 751
+ },
+ "ascension": {
+  "stat": "hp_pct",
+  "value": 0.24
+ },
+ "energy_cost": 80,
+ "burst_cd": 20.0,
+ "gear": {
+  "weapon": "Favonius Lance",
+  "set": "DM",
+  "sands": "hp_pct",
+  "goblet": "elemental",
+  "circlet": "cr",
+  "scales": "hp"
+ },
+ "talents_lv10": {
+  "na_1": 1.008168,
+  "na_2": 0.937822,
+  "na_3a": 0.620245,
+  "na_3b": 0.651253,
+  "na_4": 1.540506,
+  "e_white_jade_radish_dmg": 0.53856,
+  "c6_mega": 0.75
+ },
+ "talent_group": {
+  "na_1": "na",
+  "na_2": "na",
+  "na_3a": "na",
+  "na_3b": "na",
+  "na_4": "na",
+  "e_white_jade_radish_dmg": "skill",
+  "c6_mega": "none"
+ },
+ "labels": {
+  "na_1": "Normal 1",
+  "na_2": "Normal 2",
+  "na_3a": "Normal 3 (a)",
+  "na_3b": "Normal 3 (b)",
+  "na_4": "Normal 4",
+  "e_white_jade_radish_dmg": "Skill: white jade radish",
+  "c6_mega": "C6 mega"
+ },
+ "constellations": {
+  "c5_target": "burst",
+  "c3_target": "skill"
+ },
+ "passives": {},
+ "script": {
+  "protects": true,
+  "free_cons": 6,
+  "role": "support",
+  "rank": 3,
+  "turn": ["skill"],
+  "icds": {"radish": [6, 2.5]},
+  "actions": {
+   "skill": {
+    "ability": "skill",
+    "s": 0.867,
+    "cd": 15,
+    "do": [
+     {"hit": "e_white_jade_radish_dmg", "at": 1.567, "every": 1.0, "times": 10, "icd": "radish"},
+     {"heal": 1, "at": 1.567, "every": 1.0, "times": 10},
+     {"particles": 1, "at": 1.567, "every": 2.0, "times": 5},
+     {"hit": "c6_mega", "at": 2.667, "every": 3.0, "times": 2, "cons": 6},
+     {"open": "c1", "s": 8, "at": 1.567, "every": 1.0, "times": 10, "cons": 1}
+    ]
+   },
+   "normal": {
+    "s": 2.4,
+    "do": [
+     {"hit": "na_1", "at": 0.217, "el": "phys"},
+     {"hit": "na_2", "at": 0.633, "el": "phys"},
+     {"hit": "na_3a", "at": 0.933, "el": "phys"},
+     {"hit": "na_3b", "at": 1.25, "el": "phys"},
+     {"hit": "na_4", "at": 1.767, "el": "phys"}
+    ]
+   }
+  },
+  "buffs": [{"stat": "dmg", "value": 0.15, "to": "active", "el": "dendro", "while": "c1", "cons": 1}]
+ }
+}

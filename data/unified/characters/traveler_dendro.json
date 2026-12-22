@@ -1,0 +1,137 @@
+{
+ "name": "Traveler Dendro",
+ "element": "dendro",
+ "weapon_type": "sword",
+ "rarity": 5,
+ "region": "Traveler",
+ "good_key": "TravelerDendro",
+ "source": "Stats, multipliers and passives: in-game text on https://gi.gachabase.net/characters/10000007 (read 2026-12-21). Frames, gauges, application sequences and particles: gcsim measurements, https://github.com/genshinsim/gcsim/tree/main/internal/characters/traveler_common_dendro",
+ "confidence": "community",
+ "confidence_note": "The Lamp is assumed to meet Electro first if the team has an Electro character, then Hydro, then Pyro (which makes it explode). With C6 the bonus for the second element is left out. Normal Attack timing is assumed (0.4 s per hit): no measurement was found in a readable form.",
+ "base": {
+  "hp": 10875,
+  "atk": 212,
+  "def": 683
+ },
+ "ascension": {
+  "stat": "atk_pct",
+  "value": 0.24
+ },
+ "energy_cost": 80,
+ "burst_cd": 20.0,
+ "gear": {
+  "weapon": "Favonius Sword",
+  "set": "DM",
+  "sands": "atk_pct",
+  "goblet": "elemental",
+  "circlet": "cr",
+  "scales": "atk"
+ },
+ "talents_lv10": {
+  "na_1": 0.8789,
+  "na_2": 0.8585,
+  "na_3": 1.0472,
+  "na_4": 1.1526,
+  "na_5": 1.3991,
+  "e_skill_dmg": 4.1472,
+  "q_lea_lotus_lamp_attack_dmg": 1.44288,
+  "q_explosion_dmg": 7.2144
+ },
+ "talent_group": {
+  "na_1": "na",
+  "na_2": "na",
+  "na_3": "na",
+  "na_4": "na",
+  "na_5": "na",
+  "e_skill_dmg": "skill",
+  "q_lea_lotus_lamp_attack_dmg": "burst",
+  "q_explosion_dmg": "burst"
+ },
+ "labels": {
+  "na_1": "Normal 1",
+  "na_2": "Normal 2",
+  "na_3": "Normal 3",
+  "na_4": "Normal 4",
+  "na_5": "Normal 5",
+  "e_skill_dmg": "Skill",
+  "q_lea_lotus_lamp_attack_dmg": "Burst: lea lotus lamp attack",
+  "q_explosion_dmg": "Burst: explosion"
+ },
+ "constellations": {
+  "c5_target": "burst",
+  "c3_target": "skill"
+ },
+ "passives": {},
+ "script": {
+  "free_cons": 6,
+  "role": "support",
+  "rank": 2,
+  "turn": ["skill", "burst"],
+  "actions": {
+   "skill": {
+    "ability": "skill",
+    "s": 0.617,
+    "cd": 8,
+    "do": [{"hit": "e_skill_dmg", "at": 0.467}, {"particles": 2.5, "at": 0.467}, {"energy": 3.5, "at": 0.467, "cons": 1}]
+   },
+   "burst": {
+    "ability": "burst",
+    "s": 0.967,
+    "do": [
+     {"open": "boom", "s": 20, "at": 2.0, "if": ["pyro>=1", "electro<1", "hydro<1"]},
+     {"hit": "q_lea_lotus_lamp_attack_dmg", "at": 1.517, "every": 1.5, "times": 8, "icd": "q", "if": ["electro<1", "!boom"], "below": 2},
+     {"hit": "q_lea_lotus_lamp_attack_dmg", "at": 1.517, "every": 0.9, "times": 13, "icd": "q", "if": ["electro>=1", "!boom"], "below": 2},
+     {"hit": "q_lea_lotus_lamp_attack_dmg", "at": 1.517, "every": 1.5, "times": 10, "icd": "q", "if": ["electro<1", "!boom"], "cons": 2},
+     {"hit": "q_lea_lotus_lamp_attack_dmg", "at": 1.517, "every": 0.9, "times": 16, "icd": "q", "if": ["electro>=1", "!boom"], "cons": 2},
+     {"hit": "q_explosion_dmg", "at": 3.017, "u": 2, "if": ["pyro>=1", "electro<1", "hydro<1"]},
+     {"open": "lotus", "s": 11, "at": 2.517, "below": 2, "if": "!boom"},
+     {"open": "lotus", "s": 10, "at": 3.517, "below": 2, "if": "!boom"},
+     {"open": "lotus", "s": 9, "at": 4.517, "below": 2, "if": "!boom"},
+     {"open": "lotus", "s": 8, "at": 5.517, "below": 2, "if": "!boom"},
+     {"open": "lotus", "s": 7, "at": 6.517, "below": 2, "if": "!boom"},
+     {"open": "lotus", "s": 6, "at": 7.517, "below": 2, "if": "!boom"},
+     {"open": "lotus", "s": 5, "at": 8.517, "below": 2, "if": "!boom"},
+     {"open": "lotus", "s": 4, "at": 9.517, "below": 2, "if": "!boom"},
+     {"open": "lotus", "s": 3, "at": 10.517, "below": 2, "if": "!boom"},
+     {"open": "lotus", "s": 2, "at": 11.517, "below": 2, "if": "!boom"},
+     {"open": "lotus", "s": 14, "at": 2.517, "cons": 2, "if": "!boom"},
+     {"open": "lotus", "s": 13, "at": 3.517, "cons": 2, "if": "!boom"},
+     {"open": "lotus", "s": 12, "at": 4.517, "cons": 2, "if": "!boom"},
+     {"open": "lotus", "s": 11, "at": 5.517, "cons": 2, "if": "!boom"},
+     {"open": "lotus", "s": 10, "at": 6.517, "cons": 2, "if": "!boom"},
+     {"open": "lotus", "s": 9, "at": 7.517, "cons": 2, "if": "!boom"},
+     {"open": "lotus", "s": 8, "at": 8.517, "cons": 2, "if": "!boom"},
+     {"open": "lotus", "s": 7, "at": 9.517, "cons": 2, "if": "!boom"},
+     {"open": "lotus", "s": 6, "at": 10.517, "cons": 2, "if": "!boom"},
+     {"open": "lotus", "s": 5, "at": 11.517, "cons": 2, "if": "!boom"},
+     {"open": "lotus", "s": 11, "at": 2.0, "cons": 4, "if": "electro>=1"},
+     {"open": "lotus", "s": 11, "at": 2.0, "cons": 4, "if": "electro>=1"},
+     {"open": "lotus", "s": 11, "at": 2.0, "cons": 4, "if": "electro>=1"},
+     {"open": "lotus", "s": 11, "at": 2.0, "cons": 4, "if": "electro>=1"},
+     {"open": "lotus", "s": 11, "at": 2.0, "cons": 4, "if": "electro>=1"},
+     {"open": "lotus", "s": 11, "at": 2.0, "cons": 4, "if": ["hydro>=1", "electro<1"]},
+     {"open": "lotus", "s": 11, "at": 2.0, "cons": 4, "if": ["hydro>=1", "electro<1"]},
+     {"open": "lotus", "s": 11, "at": 2.0, "cons": 4, "if": ["hydro>=1", "electro<1"]},
+     {"open": "lotus", "s": 11, "at": 2.0, "cons": 4, "if": ["hydro>=1", "electro<1"]},
+     {"open": "lotus", "s": 11, "at": 2.0, "cons": 4, "if": ["hydro>=1", "electro<1"]}
+    ]
+   },
+   "normal": {
+    "s": 2.0,
+    "do": [
+     {"hit": "na_1", "at": 0.233, "el": "phys"},
+     {"hit": "na_2", "at": 0.633, "el": "phys"},
+     {"hit": "na_3", "at": 1.033, "el": "phys"},
+     {"hit": "na_4", "at": 1.433, "el": "phys"},
+     {"hit": "na_5", "at": 1.833, "el": "phys"}
+    ]
+   }
+  },
+  "buffs": [
+   {"stat": "em", "value": 6, "to": "active", "while": "lotus", "stacks": 10},
+   {"stat": "dmg", "value": {"of": "em", "x": 0.0015}, "to": "self", "hits": ["skill"]},
+   {"stat": "dmg", "value": {"of": "em", "x": 0.001}, "to": "self", "hits": ["burst"]},
+   {"stat": "dmg", "value": 0.12, "to": "active", "el": "dendro", "while": "lotus", "cons": 6}
+  ]
+ }
+}

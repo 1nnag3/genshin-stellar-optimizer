@@ -1,0 +1,164 @@
+{
+ "name": "Emilie",
+ "element": "dendro",
+ "weapon_type": "polearm",
+ "rarity": 5,
+ "region": "Fontaine",
+ "source": "Stats, multipliers and passives: in-game text on https://gi.gachabase.net/characters/10000099 (read 2026-12-21). Frames, gauges, application sequences and particles: gcsim measurements, https://github.com/genshinsim/gcsim/tree/main/internal/characters/emilie",
+ "confidence": "community",
+ "confidence_note": "The Burst drops hit the boss every 0.7 s after her animation. With C6 she adds one Normal Attack string after each Skill, and the 12 s limit on it is always met.",
+ "base": {
+  "hp": 13568,
+  "atk": 335,
+  "def": 730
+ },
+ "ascension": {
+  "stat": "cd",
+  "value": 0.384
+ },
+ "energy_cost": 50,
+ "burst_cd": 13.5,
+ "signature": "Lumidouce Elegy",
+ "gear": {
+  "weapon": "Favonius Lance",
+  "set": "UR",
+  "sands": "atk_pct",
+  "goblet": "elemental",
+  "circlet": "cr",
+  "scales": "atk"
+ },
+ "talents_lv10": {
+  "na_1": 0.959922,
+  "na_2": 0.887468,
+  "na_3": 1.172218,
+  "na_4": 1.484593,
+  "e_skill_dmg": 0.84744,
+  "e_level_1_lumidouce_case_attack_dmg": 0.7128,
+  "e_level_2_lumidouce_case_attack_dmg": 1.512,
+  "e_spiritbreath_thorn_dmg": 0.69336,
+  "q_level_3_lumidouce_case_attack_dmg": 3.9096,
+  "cologne": 6.0,
+  "c6_add": 3.0
+ },
+ "talent_group": {
+  "na_1": "na",
+  "na_2": "na",
+  "na_3": "na",
+  "na_4": "na",
+  "e_skill_dmg": "skill",
+  "e_level_1_lumidouce_case_attack_dmg": "skill",
+  "e_level_2_lumidouce_case_attack_dmg": "skill",
+  "e_spiritbreath_thorn_dmg": "skill",
+  "q_level_3_lumidouce_case_attack_dmg": "burst",
+  "cologne": "none",
+  "c6_add": "na"
+ },
+ "labels": {
+  "na_1": "Normal 1",
+  "na_2": "Normal 2",
+  "na_3": "Normal 3",
+  "na_4": "Normal 4",
+  "e_skill_dmg": "Skill",
+  "e_level_1_lumidouce_case_attack_dmg": "Skill: level 1 lumidouce case attack",
+  "e_level_2_lumidouce_case_attack_dmg": "Skill: level 2 lumidouce case attack",
+  "e_spiritbreath_thorn_dmg": "Skill: spiritbreath thorn",
+  "q_level_3_lumidouce_case_attack_dmg": "Burst: level 3 lumidouce case attack",
+  "cologne": "Cologne",
+  "c6_add": "C6 add"
+ },
+ "constellations": {
+  "c5_target": "burst",
+  "c3_target": "skill"
+ },
+ "passives": {},
+ "script": {
+  "role": "support",
+  "rank": 2,
+  "turn": ["skill", {"do": "c6n", "cons": 6}, "burst"],
+  "icds": {"case": [2, 2.0]},
+  "actions": {
+   "case": {
+    "s": 0.0,
+    "do": [
+     {"hit": "e_level_1_lumidouce_case_attack_dmg", "at": 1.583, "every": 1.5, "times": 14, "renew": true, "icd": "case", "if": ["!l2", "!q3"]},
+     {"hit": "e_level_2_lumidouce_case_attack_dmg", "at": 1.583, "every": 1.5, "times": 14, "renew": true, "icd": "case", "if": ["l2", "!q3"]},
+     {"hit": "e_level_2_lumidouce_case_attack_dmg", "at": 1.883, "every": 1.5, "times": 14, "renew": true, "icd": "case", "if": ["l2", "!q3"]},
+     {"particles": 1, "at": 1.583, "every": 3.0, "times": 7, "renew": true}
+    ]
+   },
+   "c6n": {
+    "s": 2.483,
+    "do": [
+     {"hit": ["na_1", "c6_add"], "at": 0.183, "el": "dendro"},
+     {"hit": ["na_2", "c6_add"], "at": 0.6, "el": "dendro"},
+     {"hit": ["na_3", "c6_add"], "at": 1.2, "el": "dendro"},
+     {"hit": ["na_4", "c6_add"], "at": 1.883, "el": "dendro"}
+    ]
+   },
+   "gather": {
+    "s": 0.0,
+    "do": [
+     {"open": "l2", "s": 8, "at": 0.0, "if": "l2"},
+     {"open": "brew", "s": 0.05, "at": 0.0, "if": ["scent>=2", "l2"]},
+     {"open": "l2", "s": 8, "at": 0.0, "if": ["scent>=2", "!brew"]},
+     {"clear": "scent", "at": 0.0, "if": "scent>=2"},
+     {"hit": "cologne", "at": 0.017, "if": "brew", "label": "Cleardew Cologne"}
+    ]
+   },
+   "skill": {
+    "ability": "skill",
+    "s": 0.617,
+    "cd": 14,
+    "do": [
+     {"hit": "e_skill_dmg", "at": 0.617},
+     {"do": "case", "at": 0.0, "if": "!q3"},
+     {"open": "case", "s": 22, "at": 0.617},
+     {"hit": "e_spiritbreath_thorn_dmg", "at": 1.033, "u": 0},
+     {"open": "abide", "s": 5, "at": 0.0, "cons": 6}
+    ]
+   },
+   "burst": {
+    "ability": "burst",
+    "s": 1.8,
+    "do": [
+     {"open": "q3", "s": 4.6, "at": 0.0, "below": 4},
+     {"open": "q3", "s": 6.6, "at": 0.0, "cons": 4},
+     {"hit": "q_level_3_lumidouce_case_attack_dmg", "at": 1.8, "every": 0.7, "times": 4, "icd": "q", "below": 4},
+     {"hit": "q_level_3_lumidouce_case_attack_dmg", "at": 1.8, "every": 0.6, "times": 8, "icd": "q", "cons": 4},
+     {"do": "case", "at": 3.1, "below": 4},
+     {"do": "case", "at": 5.1, "cons": 4},
+     {"open": "case", "s": 26, "at": 0.0}
+    ]
+   },
+   "normal": {
+    "s": 2.483,
+    "do": [
+     {"hit": "na_1", "at": 0.183, "el": "phys"},
+     {"hit": "na_2", "at": 0.6, "el": "phys"},
+     {"hit": "na_3", "at": 1.2, "el": "phys"},
+     {"hit": "na_4", "at": 1.883, "el": "phys"}
+    ]
+   }
+  },
+  "on": [
+   {"on": "burning_hit", "by": "party", "if": "case", "icd": 2.0, "do": [{"count": "scent", "at": 0.0}, {"do": "gather"}]},
+   {
+    "on": "hit",
+    "by": "party",
+    "els": ["dendro"],
+    "if": ["case", "enemy_burning"],
+    "icd": 2.9,
+    "cons": 1,
+    "do": [{"count": "scent", "at": 0.0}, {"do": "gather"}]
+   },
+   {"on": "na", "by": "self", "if": "abide", "icd": 0.1, "cons": 6, "do": [{"count": "scent", "at": 0.0}, {"do": "gather"}]},
+   {"on": "hit", "by": "self", "els": ["dendro"], "cons": 2, "do": [{"open": "c2", "s": 10, "at": 0.0}]}
+  ],
+  "buffs": [
+   {"stat": "dmg", "value": {"of": "atk", "x": 0.00015, "cap": 0.36}, "to": "self", "while": "team:burning"},
+   {"stat": "dmg", "value": 0.2, "to": "self", "hits": ["skill"], "cons": 1},
+   {"stat": "dmg", "value": 0.2, "to": "self", "labels": ["Cleardew Cologne"], "cons": 1},
+   {"stat": "res", "value": 0.3, "to": "self", "el": "dendro", "while": "c2", "cons": 2}
+  ]
+ }
+}
