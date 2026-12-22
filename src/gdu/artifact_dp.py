@@ -15,24 +15,36 @@ from .evaluate import TeamEval, base_stats
 
 _CR = roll_value('cr')
 _CD = roll_value('cd')
-_ATK = roll_value('atk_pct')
 _ER = roll_value('er')
+_EXTRA_STEPS = {stat: roll_value(stat) for stat in ('atk_pct', 'hp_pct', 'em', 'def_pct')}
+
+
+def _extra_axis(weights):
+    """Pick the highest-value per-roll non-ER/CRIT stat for DP cell diversity."""
+    best = 'atk_pct'
+    top = 0.
+    for stat, step in _EXTRA_STEPS.items():
+        gain = weights.get(stat, 0.) * step
+        if gain > top:
+            best = stat
+            top = gain
+    return best, _EXTRA_STEPS[best]
 
 
 def _combine(left, right):
     """Combine states from disjoint slots. Only offensive stats use roll-sized bins."""
-    for er, cr, cd, atk, value, row in left:
-        for e, r, d, a, v, pieces in right:
-            yield er + e, cr + r, cd + d, atk + a, value + v, row + pieces
+    for er, cr, cd, extra, value, row in left:
+        for e, r, d, x, v, pieces in right:
+            yield er + e, cr + r, cd + d, extra + x, value + v, row + pieces
 
 
-def _thin(states, width, rank):
+def _thin(states, width, rank, extra_step=_EXTRA_STEPS['atk_pct']):
     """Keep damage leaders, maximum ER and a spread of ER values, once each."""
     cells = {}
     for state in states:
-        er, cr, cd, atk, value, _ = state
+        er, cr, cd, extra, value, _ = state
         # GOOD ER is much coarser than 1e-8. Ignore addition-order noise only.
-        key = round(er, 8), round(cr / _CR), round(cd / _CD), round(atk / _ATK)
+        key = round(er, 8), round(cr / _CR), round(cd / _CD), round(extra / extra_step)
         if key not in cells or rank(state) > rank(cells[key]):
             cells[key] = state
     if len(cells) <= width:
@@ -65,8 +77,10 @@ def fixed_set(pool, key, weights, width=0, rank=None):
 
     Width zero returns the full linear ER frontier, highest ER first. With a
     positive width, bound the number of states per stage and use rank on the
-    six-tuples (ER, CR, CD, ATK%, weighted value, pieces). The default rank
-    uses weighted value. The constant two-piece ER bonus is included in output.
+    six-tuples (ER, CR, CD, primary scaling stat, weighted value, pieces),
+    where the fourth stat is the highest-weighted per-roll stat among ATK%,
+    HP%, EM and DEF% (defaulting to ATK%). The default rank uses weighted
+    value. The constant two-piece ER bonus is included in output.
     """
     if not isinstance(width, int) or width < 0:
         raise ValueError('Artifact search width must be a nonnegative integer')
@@ -74,6 +88,7 @@ def fixed_set(pool, key, weights, width=0, rank=None):
         raise ValueError('An artifact set is required')
     bonus = set_static(key).get('er', 0.)
     matches = inventory.ATK_PAIR_SETS if key == 'ATK2' else (key,)
+    extra_stat, extra_step = _extra_axis(weights)
     slots = {s: defaultdict(list) for s in inventory.SLOTS}
     seen = set()
     for p in pool:
@@ -84,7 +99,7 @@ def fixed_set(pool, key, weights, width=0, rank=None):
         er = stats.get('er', 0.)
         value = inventory._score(p, weights)
         if width:
-            state = (er, stats.get('cr', 0.), stats.get('cd', 0.), stats.get('atk_pct', 0.), value, (p,))
+            state = (er, stats.get('cr', 0.), stats.get('cd', 0.), stats.get(extra_stat, 0.), value, (p,))
         else:
             state = (er, value, (p,))
         if p.set_key in matches:
@@ -97,7 +112,7 @@ def fixed_set(pool, key, weights, width=0, rank=None):
         rank = itemgetter(4)
 
     def prune(states):
-        return _thin(states, width, rank) if width else inventory._frontier(states)
+        return _thin(states, width, rank, extra_step) if width else inventory._frontier(states)
 
     join = _combine if width else inventory._join
     empty = [(0., 0., 0., 0., 0., ())] if width else [(0., 0., ())]

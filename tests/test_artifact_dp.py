@@ -99,3 +99,36 @@ def test_pruning_inside_one_cell_uses_the_crit_cap():
     table = dp.fixed_set(pool, 'EoSF', {'cr': 1., 'cd': 1.}, 16, rank)
     assert len(table) == 1
     assert table[0][1] == pytest.approx(.011)
+
+
+@pytest.mark.parametrize('stat,weights,low,high', [
+    ('hp_pct', {'hp_pct': 1000., 'atk_pct': 100.}, .05, .20),
+    # EM roll size (~19.75) makes 10/EM worth more per roll than 100/ATK% (~4.98).
+    ('em', {'em': 10., 'atk_pct': 100.}, 20., 80.),
+])
+def test_width_tracks_highest_per_roll_scaling_stat_for_cell_diversity(stat, weights, low, high):
+    pool = [piece(s) for s in inv.SLOTS if s != 'flower']
+    pool.extend([
+        piece('flower', label='low', **{stat: low}),
+        piece('flower', label='high', **{stat: high}),
+    ])
+    seen_fourth = []
+
+    def rank(state):
+        seen_fourth.append(state[3])
+        return state[4]
+
+    table = dp.fixed_set(pool, 'EoSF', weights, width=16, rank=rank)
+    assert len(table) == 2
+    assert any(value == pytest.approx(high) for value in seen_fourth)
+    assert any(value == pytest.approx(low) for value in seen_fourth)
+
+
+def test_width_defaults_to_atk_pct_axis_when_no_scaling_stat_is_weighted():
+    pool = [piece(s) for s in inv.SLOTS if s != 'flower']
+    pool.extend([
+        piece('flower', label='low', atk_pct=.05),
+        piece('flower', label='high', atk_pct=.20),
+    ])
+    table = dp.fixed_set(pool, 'EoSF', {'cr': 1., 'cd': 1.}, width=16)
+    assert len(table) == 2

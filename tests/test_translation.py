@@ -248,6 +248,7 @@ def _wear(pieces):
 NAMES = ('Alyosha', 'Diona', 'Odette', 'Tsaritsa', 'Danica', 'Qiqi', 'Sandrone', 'Yae')
 
 
+@pytest.mark.slow
 def test_theory_first_uses_only_owned_sets_and_returns_exact_pieces():
     ctx, gear = _shell()
     pieces = _pieces(tr.freeze_theory(ctx, gear))

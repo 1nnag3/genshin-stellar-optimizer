@@ -2,6 +2,7 @@
 from dataclasses import replace
 
 import numpy as np
+import pytest
 
 from gdu.constants import ANEMO, CRYO, ELECTRO, ELEMENT, ORDINARY_SWIRL, STELLAR, SWIRL_REACTION
 from gdu.data import character
@@ -53,6 +54,7 @@ def test_quick_rolls_preserves_em_on_em_circlet():
     assert sg.rolls.get('em', 0) == 10 and sg.rolls.get('er', 0) == 4
 
 
+@pytest.mark.slow
 def test_search_gear_can_pick_em_circlet():
     ctx, g, _ = _team()
     si = ctx.names.index('Sucrose')

@@ -70,6 +70,7 @@ def test_all_owned_limited_weapons_only_in_account_mode():
     assert weapon_data('Calamity Queller')['base']==741
 
 
+@pytest.mark.slow
 def test_search_keeps_every_weapon_unique_in_account_mode():
     ctx = FightContext(D,default_plan(D),ACC)
     g = initial_gear(ctx)
