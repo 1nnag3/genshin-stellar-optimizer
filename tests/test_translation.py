@@ -294,3 +294,29 @@ def test_theory_first_shares_pieces_between_teams_and_keeps_good_worn_sets(monke
     stock = tr.ArtifactInventory(export)
     fresh = opt.FightContext(ctx.members, burst_when_ready(ctx.plan), replace(ctx.scenario, boss=''))
     assert tr._worn_target(fresh, stock, [held[n] for n in ctx.names]) is None
+
+
+def test_theory_first_respects_fixed_weapons_and_validates_unknown_holder(monkeypatch):
+    ctx, gear = _shell()
+    target = tr.freeze_theory(ctx, gear)
+    export = {'artifacts': _wear(_pieces(target))}
+    held = {r.name: r.weapon for r in target.requirements}
+    seen_locks = []
+
+    def fake_search(ctx_, gear_, **kwargs):
+        seen_locks.append(kwargs.get('fixed_weapons'))
+        for i, m in enumerate(ctx_.members):
+            if kwargs.get('fixed_weapons') and m.name in kwargs['fixed_weapons']:
+                gear_[i] = replace(gear_[i], weapon=kwargs['fixed_weapons'][m.name])
+        return gear_
+
+    monkeypatch.setattr(opt, 'search_gear', fake_search)
+    plan = burst_when_ready(ctx.plan)
+    sc = replace(ctx.scenario, boss='')
+    with pytest.raises(ValueError, match='not on any team'):
+        tr.optimise_from_theory([(ctx.members, plan)], sc, export, fixed_weapons={'Sandrone': 'Prototype Archaic'})
+    results = tr.optimise_from_theory([(ctx.members, plan)], sc, export, worn_weapons=held,
+                                      fixed_weapons={'Odette': 'The Flute'})
+    assert seen_locks == [{'Odette': 'The Flute'}]
+    odette_gear = dict(zip(ctx.names, results[0]['gear']))['Odette']
+    assert odette_gear.weapon == 'The Flute'

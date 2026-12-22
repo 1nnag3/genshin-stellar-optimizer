@@ -565,29 +565,45 @@ def _worn_target(ctx, inventory, weapons):
 
 
 @owned.search_cache()
-def optimise_from_theory(teams, scenario, export, *, worn_weapons=None):
+def optimise_from_theory(teams, scenario, export, *, worn_weapons=None, fixed_weapons=None):
     """Search theory gear on fixed rotations, then fit real pieces to all teams together.
 
     teams holds (members, plan) pairs whose Bursts are cast when ready. The theory step picks weapons and sets, limited
     to sets with real pieces. A team's worn weapons and sets compete with its theory picks. Every combination is fitted
     with each piece used once, and the one with the best weakest team wins, then the best total.
 
-    worn_weapons maps characters to the weapon they hold now. Returns one dict per team like inventory.optimise_joint.
-    Raises ValueError if no real loadout supports any combination.
+    worn_weapons maps characters to the weapon they hold now. fixed_weapons optionally pins selected characters to a
+    specific weapon across both theory search and the worn comparison. Returns one dict per team like
+    inventory.optimise_joint. Raises ValueError if no real loadout supports any combination.
     """
     worn_weapons = worn_weapons or {}
+    fixed_weapons = dict(fixed_weapons or {})
     scenario = replace(scenario, require_bursts=True)
     stock = ArtifactInventory(export)
     contexts = [opt.FightContext(members, plan, scenario) for members, plan in teams]
+    all_names = {name for ctx in contexts for name in ctx.names}
+    unknown = set(fixed_weapons) - all_names
+    if unknown:
+        raise ValueError(f'fixed_weapons mentions characters not on any team: {", ".join(sorted(unknown))}')
+    locked_counts = Counter(fixed_weapons.values())
+    for weapon, count in locked_counts.items():
+        if count > weapon_copies_available(weapon):
+            raise ValueError(f'Not enough copies of {weapon} for all locked holders ({count} requested).')
     options = []
     picked = Counter()
-    for ctx in contexts:
-        taken = tuple(w for w, n in picked.items() if n >= weapon_copies_available(w))
+    for idx, ctx in enumerate(contexts):
+        team_locks = {name: fixed_weapons[name] for name in ctx.names if name in fixed_weapons}
+        # Reserve weapons locked onto later teams so earlier teams do not consume their copies.
+        later_names = {name for other in contexts[idx + 1:] for name in other.names}
+        future_locks = Counter(w for n, w in fixed_weapons.items() if n in later_names)
+        reserved = picked + future_locks
+        taken = tuple(w for w, n in reserved.items() if n >= weapon_copies_available(w) and w not in team_locks.values())
         limited = opt.FightContext(ctx.members, ctx.plan, replace(scenario, banned_weapons=(*scenario.banned_weapons, *taken)))
         gear = opt.initial_gear(limited)
-        opt.search_gear(limited, gear, set_options=stocked_sets(ctx.names, scenario, stock))
+        opt.search_gear(limited, gear, fixed_weapons=team_locks or None, set_options=stocked_sets(ctx.names, scenario, stock))
         picked.update(g.weapon for g in gear)
-        found = [_worn_target(ctx, stock, [worn_weapons.get(n) for n in ctx.names])]
+        worn_list = [team_locks.get(n, worn_weapons.get(n)) for n in ctx.names]
+        found = [_worn_target(ctx, stock, worn_list)]
         try:
             found.append(freeze_theory(ctx, gear, flexible_timing=True))
         except ValueError:

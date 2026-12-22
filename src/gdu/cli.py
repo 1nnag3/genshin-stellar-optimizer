@@ -1,7 +1,8 @@
-"""Command-line entry point for launching the app, tests, and core optimizer tools."""
+"""Command-line entry point for account import, team checks, artifact fitting, searches, and tests."""
 from __future__ import annotations
 
 import argparse
+import json
 import subprocess
 import sys
 from pathlib import Path
@@ -17,23 +18,181 @@ def _strip_sep(args):
     return args[1:] if args[:1] == ['--'] else args
 
 
+def _parse_member_spec(spec: str, account: dict, generic: bool):
+    """Parse 'Sandrone' or 'Sandrone:2:1' (name[:cons[:sig]]) into [name, cons, signature]."""
+    from . import planner as P
+
+    parts = [part.strip() for part in spec.split(':')]
+    name = parts[0]
+    if name not in P.CHARACTERS:
+        raise SystemExit(f'Unknown character {name!r}.')
+    if len(parts) == 1:
+        if generic:
+            if name in P.GENERIC_FIXED:
+                return [name, P.GENERIC_FIXED[name], False]
+            if name in P.GENERIC_STANDARD:
+                return [name, P.GENERIC_STANDARD[name], False]
+            return [name, 1 if name == 'Yae' else 0, False]
+        have = account.get(name)
+        if not have:
+            raise SystemExit(f'{name} is not in the imported account. Specify {name}:cons:sig or import a GOOD export.')
+        return [name, int(have.get('cons', 0)), bool(have.get('signature', False))]
+    cons = int(parts[1])
+    sig = bool(int(parts[2])) if len(parts) > 2 else False
+    return [name, cons, sig]
+
+
+def _cmd_import(ns):
+    from .owned import import_good
+
+    summary = import_good(
+        ns.export,
+        replace_roster=not ns.keep_existing,
+        save_equipped=not ns.no_equipped,
+    )
+    if ns.json:
+        print(json.dumps(summary, indent=2))
+        return
+    print(f"Imported {summary['imported_characters']} characters ({summary['characters']} in roster), "
+          f"{summary['weapons']} weapons, {summary['artifacts']:,} artifacts.")
+    print(f"Account: {summary['account_file']}")
+    print(f"Weapons: {summary['weapons_file']}")
+    if summary['equipped_file']:
+        print(f"Equipped snapshot: {summary['equipped_file']}")
+
+
+def _cmd_check(ns):
+    from dataclasses import asdict
+
+    from . import diagnostics as D, equipped as EQ, equipped_score as ES, planner as P
+    from .rotation import Member, standard_plan
+
+    specs = [item.strip() for item in ns.team.split(',') if item.strip()]
+    if len(specs) != 4:
+        raise SystemExit('Provide exactly four comma-separated characters (e.g. Odette,Tsaritsa,Vesna,Vody).')
+
+    if ns.mode == 'equipped':
+        snapshot = Path(ns.export) if ns.export else EQ.available_export()
+        if snapshot is None:
+            raise SystemExit('No GOOD export found. Run `gdu import <export.json>` or pass --export.')
+        export = json.loads(snapshot.read_text(encoding='utf-8-sig'))
+        names = [spec.split(':', 1)[0] for spec in specs]
+        plan = None
+        if ns.standard:
+            loadouts = {n: EQ.loadout(export, n) for n in names}
+            members = sorted((Member(r.name, r.constellation, False) for r in loadouts.values()), key=lambda m: m.name)
+            plan = standard_plan(members)
+        scored = ES.score(export, names, plan=plan)
+        build = scored.get('build')
+        diag = D.rotation_diagnostics(build) if build else None
+        payload = {
+            'mode': 'equipped',
+            'export': str(snapshot),
+            'dps': scored['dps'],
+            'builds': scored['builds'],
+            'bosses': scored['bosses'],
+            'diagnostics': diag,
+        }
+    else:
+        generic = ns.mode == 'generic'
+        account = P.load_account()
+        members = [_parse_member_spec(spec, account, generic) for spec in specs]
+        build, source = P.find_build_generic(members) if generic else P.find_build(members, ns.fight)
+        if ns.standard:
+            mem, _, gear = P._ctx_gear(build)
+            plan = standard_plan(mem)
+            sc = P.scenario_of(build)
+            build = dict(build, plan=asdict(plan), dps=P.FightContext(mem, plan, sc).dps(gear))
+            source = f'{source} (standard_plan)'
+        diag = D.rotation_diagnostics(build)
+        payload = {
+            'mode': ns.mode,
+            'fight': 'stygian' if generic else ns.fight,
+            'source': source,
+            'team': P.short_label(build['members']),
+            'dps': build['dps'],
+            'breakdown': P.breakdown(build),
+            'bosses': P.boss_times(build),
+            'diagnostics': diag,
+        }
+
+    if ns.timing and build:
+        report = P.timing_report(build, ns.boss)
+        payload['timing'] = {
+            'target': ns.boss or 'dummy',
+            'reliable': report.reliable,
+            'nominal_score': report.nominal.score,
+            'mean_score': report.mean_score,
+            'worst_score': report.worst_score,
+            'samples': [
+                {
+                    'delay_frames': s.delay_frames,
+                    'score': s.score,
+                    'kill': s.kill,
+                    'reliable': s.reliable,
+                    'misses': list(s.misses),
+                    'unreliable_favonius': [
+                        {'character': w.character, 'time': w.time, 'probability': w.probability}
+                        for w in s.unreliable_favonius
+                    ],
+                }
+                for s in report.samples
+            ],
+        }
+
+    if ns.json:
+        print(json.dumps(payload, indent=2, default=str))
+        return
+
+    header = payload.get('team') or ', '.join(row['character'] for row in payload['builds'])
+    print(f"{header} [{payload['mode']}]: {payload['dps']:,.0f} DPS")
+    rows = payload.get('breakdown') or payload.get('builds', [])
+    for row in rows:
+        print(f"  {row['character']:12s} {row.get('weapon', ''):30s} {row.get('artifacts', row.get('sets', '')):28s} {row['dps']:9,.0f} DPS")
+    print('Bosses (Stygian Dire):')
+    for row in payload['bosses']:
+        model = '-' if row['model'] is None else f"{row['model']:.1f}s"
+        real = '-' if row['real'] is None else f"{row['real']:.1f}s"
+        share = '-' if row['share'] is None else f"{row['share'] * 100:.0f}%"
+        print(f"  {row['version']:5s} {row['boss']:34s} {row['verdict']:8s} model={model:7s} est={real:7s} hp={share}")
+    if payload.get('diagnostics'):
+        diag = payload['diagnostics']
+        print(f"Missed Bursts: {diag['total_missed']}")
+    if payload.get('timing'):
+        t = payload['timing']
+        print(f"Swap timing ({t['target']}): reliable={t['reliable']}, mean={t['mean_score']:,.0f}, worst={t['worst_score']:,.0f}")
+
+
 def main(argv=None):
     raw = list(sys.argv[1:] if argv is None else argv)
-    ap = argparse.ArgumentParser(prog='gdu', description='Genshin Stellar-team optimizer CLI')
+    ap = argparse.ArgumentParser(prog='gdu', description='Genshin Stellar-team simulator and optimizer CLI')
     sub = ap.add_subparsers(dest='cmd', required=True)
 
-    sub.add_parser('app', help='Start the Streamlit planner UI (extra arguments go to streamlit run)')
     t = sub.add_parser('test', help='Run fast unit tests (or the full suite with --all; extra arguments go to pytest)')
     t.add_argument('--all', action='store_true', help='Include slow integration/search tests')
     sub.add_parser('best', help='Forward all arguments to scripts/best_team_by_gold.py')
     sub.add_parser('team', help='Forward all arguments to scripts/team_check.py')
+    sub.add_parser('fit', help='Forward all arguments to scripts/fit_artifacts.py')
 
-    if raw and raw[0] in ('best', 'team'):
-        script = 'best_team_by_gold.py' if raw[0] == 'best' else 'team_check.py'
-        _run([sys.executable, str(ROOT / 'scripts' / script), *_strip_sep(raw[1:])])
-        return
-    if raw and raw[0] == 'app' and raw[1:] not in (['-h'], ['--help']):
-        _run([sys.executable, '-m', 'streamlit', 'run', str(ROOT / 'app' / 'Home.py'), *_strip_sep(raw[1:])])
+    imp = sub.add_parser('import', help='Import a GOOD export into data/account/')
+    imp.add_argument('export', type=Path, help='Path to Genshin Optimizer GOOD export (.json)')
+    imp.add_argument('--keep-existing', action='store_true', help='Merge into existing roster instead of replacing it')
+    imp.add_argument('--no-equipped', action='store_true', help='Skip saving equipped_good.json snapshot')
+    imp.add_argument('--json', action='store_true', help='Print result as JSON')
+
+    chk = sub.add_parser('check', help='Score a 4-character team, bosses, diagnostics, and optional swap timing')
+    chk.add_argument('team', help='Four comma-separated characters (Name or Name:cons:sig)')
+    chk.add_argument('--mode', choices=('account', 'generic', 'equipped'), default='account')
+    chk.add_argument('--fight', choices=('stygian', 'full120', 'full60'), default='stygian')
+    chk.add_argument('--export', type=Path, help='GOOD export path for --mode equipped')
+    chk.add_argument('--standard', action='store_true', help='Score on rotation.standard_plan (Bursts when ready)')
+    chk.add_argument('--timing', action='store_true', help='Also run gdu.robustness.verify_timing (0, 2, 4 frame swap delays)')
+    chk.add_argument('--boss', default='', help='Boss key for --timing (default: dummy)')
+    chk.add_argument('--json', action='store_true', help='Print structured JSON output')
+
+    passthrough = {'best': 'best_team_by_gold.py', 'team': 'team_check.py', 'fit': 'fit_artifacts.py'}
+    if raw and raw[0] in passthrough:
+        _run([sys.executable, str(ROOT / 'scripts' / passthrough[raw[0]]), *_strip_sep(raw[1:])])
         return
     if raw and raw[0] == 'test' and raw[1:] not in (['-h'], ['--help']):
         rest = raw[1:]
@@ -49,13 +208,15 @@ def main(argv=None):
         return
 
     ns = ap.parse_args(raw)
-    if ns.cmd == 'app':
-        _run([sys.executable, '-m', 'streamlit', 'run', str(ROOT / 'app' / 'Home.py')])
-    elif ns.cmd == 'test':
+    if ns.cmd == 'test':
         cmd = [sys.executable, '-m', 'pytest', '-q']
         if not ns.all:
             cmd += ['-m', 'not slow']
         _run(cmd)
+    elif ns.cmd == 'import':
+        _cmd_import(ns)
+    elif ns.cmd == 'check':
+        _cmd_check(ns)
 
 
 if __name__ == '__main__':

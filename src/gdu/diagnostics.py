@@ -1,16 +1,16 @@
-"""Per-character energy, field time, and team buff uptime diagnostics for the Streamlit UI."""
+"""Per-character energy, field time, and team buff uptime diagnostics."""
 from __future__ import annotations
 
 import numpy as np
 
-import engine as E
-from gdu.artifacts import team_set_effects
-from gdu.constants import ATTACK_TYPE, CRYO, ELECTRO, GROUP, HYDRO, NEUTRAL, ORDINARY_SWIRL, PYRO, SWIRL_REACTION, TALENT
-from gdu.energy import burst_summary
-from gdu.evaluate import Gear, base_stats
-from gdu.optimizer import FightContext
-from gdu.rotation import CRANE_ECHOING_CALL, PINGMO_SIGNATURE, ZHONGLI_SIGNATURE
-from gdu.weapons import (
+from . import planner as E
+from .artifacts import team_set_effects
+from .constants import ATTACK_TYPE, CRYO, ELECTRO, GROUP, HYDRO, NEUTRAL, ORDINARY_SWIRL, PYRO, SWIRL_REACTION, TALENT
+from .energy import burst_summary
+from .evaluate import Gear, base_stats
+from .optimizer import FightContext
+from .rotation import CRANE_ECHOING_CALL, PINGMO_SIGNATURE, ZHONGLI_SIGNATURE
+from .weapons import (
     SKILL_ABILITIES, account_effect, adeptal_cadence_mask, breezeborne_mask, casts, elegy_mask,
     freedom_sworn_mask, weapon_data, window_mask,
 )

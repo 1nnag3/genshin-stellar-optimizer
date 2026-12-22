@@ -103,27 +103,6 @@ def test_artifact_search_keeps_selected_weapons_and_improves_or_ties():
     assert simulate('mavuika', proposed, combo=combo, **settings).dps == pytest.approx(best.dps)
 
 
-def test_specialized_archetypes_render_and_neuvillette_picks_any_three():
-    from streamlit.testing.v1 import AppTest
-
-    app = Path(__file__).resolve().parents[1] / 'app'
-    if str(app) not in sys.path:
-        sys.path.insert(0, str(app))
-    at = AppTest.from_file(str(app / 'Home.py'), default_timeout=30)
-    at.run().switch_page('pages/1_Team_Calculator.py').run()
-    for key in TEAMS:
-        at.selectbox(key='_calculator_archetype').set_value(key).run()
-        assert not at.exception and at.metric[0].label == 'Dummy DPS'
-        bosses = next(tab for tab in at.tabs if tab.label == 'Bosses')
-        assert set(bosses.dataframe[0].value['Boss']) == {
-            'Rulers of the Chizhang Mountains', 'Calamity-Spawned Ancient Tree',
-        }
-    at.multiselect(key='_neuvillette_supports').set_value(['Vody', 'Kazuha', 'Xilonen']).run()
-    assert not at.exception and at.metric[0].label == 'Dummy DPS'
-    at.multiselect(key='_neuvillette_supports').set_value(['Kazuha']).run()
-    assert not at.exception and any('three supports' in message.value for message in at.info)
-
-
 def test_dire_encounters_use_specialized_shields_and_geo_application():
     mavuika = dire_estimates(simulate('mavuika'))
     pyro_counter, cryo_counter = mavuika['Chizhang']['counters']
@@ -138,14 +117,9 @@ def test_dire_encounters_use_specialized_shields_and_geo_application():
     assert 0. < tree['share'] <= 1.
 
 
-def test_weapon_stats_and_empty_slot_label():
-    app = Path(__file__).resolve().parents[1] / 'app'
-    if str(app) not in sys.path:
-        sys.path.insert(0, str(app))
-    import specialized_teams
+def test_weapon_stats():
     from gdu.teams.gear import weapon_info
 
-    assert specialized_teams.stat_label('—') == 'Empty'
     assert weapon_info("Prospector's Shovel") == ('polearm', 510, 'atk_pct', .413)
     assert weapon_info('Blackmarrow Lantern') == ('catalyst', 454, 'em', 221)
 

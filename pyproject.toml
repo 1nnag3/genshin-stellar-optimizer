@@ -5,9 +5,9 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "genshin-stellar-optimizer"
 version = "0.3.0"
-description = "Hit-by-hit simulator, optimizer and pull planner for Genshin Impact Stellar-reaction teams, with a Streamlit app"
+description = "Hit-by-hit simulator, team/artifact optimizer and pull planner for Genshin Impact"
 requires-python = ">=3.10"
-dependencies = ["numpy", "pandas", "openpyxl", "streamlit>=1.50"]
+dependencies = ["numpy", "pandas", "openpyxl"]
 
 [project.scripts]
 gdu = "gdu.cli:main"

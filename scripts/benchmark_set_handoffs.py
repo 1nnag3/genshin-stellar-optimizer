@@ -1,7 +1,7 @@
 """Benchmark inventory set handoffs on synthetic Account-mode teams. Print results only.
 
 python scripts/benchmark_set_handoffs.py
-python scripts/benchmark_set_handoffs.py --good app/data/equipped_good.json
+python scripts/benchmark_set_handoffs.py --good data/account/equipped_good.json
 
 The optional GOOD file supplies only artifact stock. Team, refinements, talents
 and weapons remain synthetic. Both arms run the same inventory search budget

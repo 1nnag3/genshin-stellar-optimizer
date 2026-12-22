@@ -4,7 +4,7 @@ Mizuki holds the field in Dreamdrifter (gdu.kits.mizuki, plan carry_mode 'Mizuki
 an off-field Stellar Swirl enabler (Odette or Cryo Traveler) plus two of the Cryo, Anemo and Hydro supports.
 
 - Generic: scripts/carry_ladder.py's rules (nothing owned, Mizuki C0 with her signature at 1 gold, free four-stars fixed).
-- Account: the imported roster (gdu.owned; app/data/account.json), extra gold over it, limited characters capped at C2,
+- Account: the imported roster (gdu.owned; data/account/account.json), extra gold over it, limited characters capped at C2,
   owned weapons only (gdu.weapons.account_weapons).
 
 Every legal team is scored on starting gear, then the best few per gold level are refined (gear and rotation). Eight worker

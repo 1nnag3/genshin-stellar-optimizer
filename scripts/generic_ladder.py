@@ -1,15 +1,14 @@
 """Generic ladder: the best team per carry (Sandrone, Vesna, on-field Tsaritsa, on-field Mitya, Mizuki) at every gold level from
 1 to 12, from scratch (Generic mode). Runs scripts/best_team_by_gold.py once per gold level, then collects the results
-into app/data/generic_ladder.json. That file is local (git-ignored), a sanity check of the model across gold levels;
-the app's Best Teams page shows it only where it has been built.
+into data/account/generic_ladder.json. That file is local (git-ignored), a sanity check of the model across gold levels.
 
 Each level reuses earlier results as seeds, so re-running is mostly re-refining. Levels whose result files already exist
 are skipped unless --redo. Writes results/unified/best_team_by_gold/targets_<carry>_ladder_<g>g.json and
-app/data/generic_ladder.json. Search-limited: a longer --minutes can find a little more.
+data/account/generic_ladder.json. Search-limited: a longer --minutes can find a little more.
 
     python scripts/generic_ladder.py                       # 1-12 gold, all five carries, up to 6 minutes per carry and level
     python scripts/generic_ladder.py --gold 9-12 --minutes 10
-    python scripts/generic_ladder.py --collect             # only rebuild app/data/generic_ladder.json from the result files
+    python scripts/generic_ladder.py --collect             # only rebuild data/account/generic_ladder.json from the result files
     python scripts/generic_ladder.py --update --redo --minutes 3   # after a model change: re-refine the earlier winners only
 """
 import argparse
@@ -24,7 +23,7 @@ sys.path.insert(0, str(ROOT / 'src'))
 from gdu.data import write_json_atomic
 
 RESULTS = ROOT / 'results/unified/best_team_by_gold'
-OUT = ROOT / 'app/data/generic_ladder.json'
+OUT = ROOT / 'data/account/generic_ladder.json'
 CARRIES = ('Sandrone', 'Vesna', 'Tsaritsa', 'Mitya', 'Mizuki')
 
 

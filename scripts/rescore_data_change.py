@@ -15,14 +15,14 @@ re-tunes the Honor timing (honor_pre / honor_tail) of on-field Tsaritsa builds o
 timing into the saved plan. Use it when a change moves the Honor Seal timing, which leaves the saved timing stale.
 
 Builds in scope (V4; see in_scope for later tags): Tsaritsa on field (Blessing of Honor), anyone holding Silverdawn, Danica C2+ on field.
-Files: app/data/library.json, app/data/my_builds.json, app/data/generic_ladder.json (best build per level), results/unified/tsaritsa_main_account/teams.json and
+Files: data/account/library.json, data/account/my_builds.json, data/account/generic_ladder.json (best build per level), results/unified/tsaritsa_main_account/teams.json and
 results/unified/v3_7252/targets_*.json. Scores go to results/unified/data_change_<tag>/.
 """
 import argparse,glob,json,shutil,sys
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
-sys.path[:0] = [str(ROOT/'app'),str(ROOT/'src')]
+sys.path[:0] = [str(ROOT / 'src')]
 
 
 def in_scope(b,tag=''):
@@ -63,7 +63,7 @@ def saved(f,tag):
 def sources(tag=''):
     """(file, key, build) for every saved build in scope. key is a dict key or a list index."""
     out = []
-    for f in [ROOT/'app/data/library.json',ROOT/'app/data/my_builds.json']:
+    for f in [ROOT / 'data/account/library.json', ROOT / 'data/account/my_builds.json']:
         if not f.exists():
             continue
         d = json.loads(saved(f,tag).read_text(encoding='utf-8'))
@@ -79,7 +79,7 @@ def sources(tag=''):
         d = json.loads(saved(f,tag).read_text(encoding='utf-8'))
         out += [(f,k,b) for k,b in d.items() if isinstance(b,dict) and 'gear' in b and in_scope(b,tag)]
     # The shipped Generic ladder: each carry's best build per gold level (runners-up keep no gear, so they stay as saved).
-    f = ROOT/'app/data/generic_ladder.json'
+    f = ROOT / 'data/account/generic_ladder.json'
     if f.exists():
         d = json.loads(saved(f,tag).read_text(encoding='utf-8'))
         for carry,levels in d['carries'].items():
@@ -135,7 +135,7 @@ def score(job):
     """(key, dps, new Honor timing or None) for one saved build. job is (file, key, build, retune_honor)."""
     from gdu.unified_pipeline import lower_priority
     lower_priority()
-    import engine as E
+    from gdu import planner as E
     from gdu.optimizer import FightContext,_on_field_honor
     from gdu.rotation import Scenario
     f,k,b,retune = job

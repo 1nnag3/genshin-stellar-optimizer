@@ -7,17 +7,13 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
-from gdu import artifact_gap, weapons
+from gdu import artifact_gap, diagnostics as D, planner as E, weapons
 from gdu.characters import Allocation, member_options
 from gdu.constants import ANEMO, ATTACK_TYPE, CRYO, ELECTRO, ELEMENT, GROUP, HYDRO, NEUTRAL, PYRO, STELLAR, TALENT
 from gdu.evaluate import Gear, TeamEval
 from gdu.optimizer import FightContext, SETS_BY_ELEMENT, alt_gear_seeds, er_sweep, initial_gear, policy_refit, screen, strip_er
 from gdu.rotation import BASELINE, PINGMO_SIGNATURE, Member, Plan, Simulator, carry_plan, simulate
 from gdu.stygian import ancient_tree
-
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'app'))
-import diagnostics as D  # noqa: E402
-import engine as E  # noqa: E402
 
 
 def test_elemental_goblet_does_not_leak_onto_physical_or_chongyun_infused_hits():

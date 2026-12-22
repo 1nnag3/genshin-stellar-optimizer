@@ -1,33 +1,30 @@
-"""What the app asks of the optimizer, in one place: team lookup, gold cost, team rules and boss kill times.
+"""High-level planner facade: team lookup, gold cost, team rules, build optimization, and boss kill times.
 
-Nothing here changes the engine (src/gdu). Teams come from the library (app/build_library.py), adapted from a saved
-build of the same four characters, or built from scratch, in that order. Optimised teams are kept in
-app/data/my_builds.json so the next lookup is instant.
+Teams come from the local build library (scripts/build_library.py), adapted from a saved build of the same four
+characters, or built from scratch, in that order. Optimised teams are kept in data/account/my_builds.json so the
+next lookup is instant.
 """
 from __future__ import annotations
 
-import copy, json, re, sys, time
+import copy
+import json
+import re
+import time
 from dataclasses import replace
 from pathlib import Path
-ROOT = Path(__file__).resolve().parents[1]
-if str(ROOT / 'src') not in sys.path:
-    sys.path.insert(0, str(ROOT / 'src'))
 
-from gdu.account import FREE_FIXED, PROTECTORS, STANDARD_GENERIC_CONS, STANDARD_WITH_SIGNATURE, has_protection
-from gdu.calibration import overhead as _overhead
-from gdu.characters import Allocation
-from gdu.constants import CRYO, ELECTRO, ELEMENT, ELEMENT_NAMES
-from gdu.data import artifacts, character, weapons, write_json_atomic
-from gdu.evaluate import Gear
-from gdu.optimizer import FightContext, _result, normalize_gear, refine, screen
-from gdu.owned import invalidate as _invalidate_owned, norm as _norm, watch as _watch_owned
-from gdu.rotation import BASELINE, LIYUE_CARRIES, Member, Plan
-from gdu.weapons import account_weapons
+from .account import FREE_FIXED, PROTECTORS, STANDARD_GENERIC_CONS, STANDARD_WITH_SIGNATURE, has_protection
+from .calibration import overhead as _overhead
+from .characters import Allocation
+from .constants import CRYO, ELECTRO, ELEMENT, ELEMENT_NAMES
+from .data import ROOT, artifacts, character, weapons, write_json_atomic
+from .evaluate import Gear
+from .optimizer import FightContext, _result, normalize_gear, refine, screen
+from .owned import invalidate as _invalidate_owned, norm as _norm
+from .rotation import BASELINE, LIYUE_CARRIES, Member, Plan
+from .weapons import account_weapons
 
-# The app runs for hours while an export may be re-imported from outside it: re-check the account files on each read.
-_watch_owned()
-
-DATA = ROOT / 'app/data'
+DATA = ROOT / 'data/account'
 LIBRARY = DATA / 'library.json'
 MY_BUILDS = DATA / 'my_builds.json'
 ACCOUNT = DATA / 'account.json'

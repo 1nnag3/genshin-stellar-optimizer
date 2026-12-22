@@ -1,4 +1,4 @@
-"""Regression tests for all high-severity fixes across engine, kits, optimizer, bosses, hydro, and app."""
+"""Regression tests for all high-severity fixes across engine, kits, optimizer, bosses, hydro, and planner."""
 from __future__ import annotations
 
 from dataclasses import replace
@@ -11,13 +11,13 @@ import numpy as np
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-if str(ROOT / 'app') not in sys.path:
-    sys.path.insert(0, str(ROOT / 'app'))
 if str(ROOT / 'scripts') not in sys.path:
     sys.path.insert(0, str(ROOT / 'scripts'))
 
+from gdu import diagnostics as D
 from gdu import inventory as INV
 from gdu import owned
+from gdu import planner as E
 from gdu.owned import weapon_copies as real_weapon_copies
 from gdu import stygian as ST
 from gdu.constants import ANEMO, CRYO, ELECTRO, ELEMENT, HYDRO, STELLAR, TALENT
@@ -290,7 +290,6 @@ def test_hydro_no_summon_overlap_artifact_stats_all_supports_ca_dmg_and_a1():
 
 
 def test_diagnostics_vv_real_uptime_kit_shred_and_when_available_misses():
-    import diagnostics as D
     ms = sorted([Member('Odette', 2), Member('Sandrone', 2, True), Member('Sucrose', 6), Member('Yae', 1)], key=lambda m: m.name)
     plan = default_plan(ms)
     plan = replace(plan, q_every={**plan.q_every, 'Sandrone': WHEN_AVAILABLE})
@@ -307,7 +306,6 @@ def test_diagnostics_vv_real_uptime_kit_shred_and_when_available_misses():
 
 
 def test_adapt_clamps_c0_sandrone_beams_and_respects_weapon_copies(monkeypatch):
-    import engine as E
     c2_team = [['Odette', 2, False], ['Sandrone', 2, True], ['Vody', 2, True], ['Yae', 1, False]]
     c0_team = [['Odette', 0, False], ['Sandrone', 0, False], ['Vody', 0, False], ['Yae', 1, False]]
     ms = [Member(*m) for m in c2_team]
@@ -348,7 +346,6 @@ def test_owned_weapon_copies_cached_traveler_key_and_invalidate_clears_timeline(
 
 
 def test_cheapest_clear_dedupes_count_filters_offfield_supports_and_falls_back_to_ladder(monkeypatch, tmp_path):
-    import engine as E
     team = [['Odette', 2, False], ['Sandrone', 2, True], ['Tsaritsa', 2, False], ['Vody', 2, True]]
     plan_san = default_plan([Member(*m) for m in team]).__dict__
     # Tsaritsa in Love mode beside Sandrone must NOT match a Tsaritsa-carry filter.

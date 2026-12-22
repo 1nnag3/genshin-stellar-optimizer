@@ -1,11 +1,7 @@
-"""The app's engine layer (app/engine.py): gold cost, team rules, library lookup and boss rows."""
-import sys
-from pathlib import Path
-
+"""The planner layer (gdu.planner): gold cost, team rules, library lookup, boss rows, and diagnostics."""
 import pytest
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'app'))
-import engine as E  # noqa: E402
+from gdu import diagnostics as D, planner as E
 
 # A fixed example account (the tests don't depend on whoever's account is imported locally).
 ACC = {'Sandrone': dict(cons=2, signature=True), 'Odette': dict(cons=2, signature=False), 'Yae': dict(cons=1, signature=False),
@@ -143,7 +139,6 @@ def test_traveler_carry_uses_freezing_ice():
 
 
 def test_rotation_diagnostics():
-    import diagnostics as D
     from gdu.optimizer import FightContext, initial_gear
     from gdu.rotation import BASELINE, Member, default_plan
     ms = sorted([Member('Odette', 2), Member('Sandrone', 0), Member('Tsaritsa', 2), Member('Yae', 1)], key=lambda m: m.name)

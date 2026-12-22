@@ -62,10 +62,7 @@ def test_instructor_is_a_four_star_set_with_a_party_em_buff():
 
 
 def test_weapon_labels_show_refinement():
-    import sys
-    from pathlib import Path
-    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'app'))
-    import engine as E
+    from gdu import planner as E
     assert E.weapon_label('Breezeborne Refrain', generic=True) == 'Breezeborne Refrain R1'      # weapon-banner four-star
     assert E.weapon_label('Favonius Sword', generic=True) == 'Favonius Sword R5'
     line = E.weapons_line([['Mitya', 6, False]], [{'weapon': 'Skyward Blade'}], generic=True)

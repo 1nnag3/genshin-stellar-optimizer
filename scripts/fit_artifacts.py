@@ -85,6 +85,7 @@ def main(argv=None):
     parser.add_argument('export', type=Path, help='GOOD export (.json)')
     parser.add_argument('teams', nargs='+', help='four comma-separated characters per team')
     parser.add_argument('--reserve', default='', help='comma-separated characters whose worn gear stays off limits')
+    parser.add_argument('--lock', action='append', default=[], help='pin a weapon as Character=Weapon (repeatable)')
     parser.add_argument('--full', action='store_true', help='joint search on real pieces, one team only')
     parser.add_argument('--out', type=Path, help='also write the results to this JSON file')
     args = parser.parse_args(argv)
@@ -100,6 +101,14 @@ def main(argv=None):
         raise SystemExit('A character can be on only one team, and not reserved too.')
     if args.full and len(teams) != 1:
         raise SystemExit('--full fits one team at a time. Use --reserve for the others.')
+    locks = {}
+    for spec in args.lock:
+        if '=' not in spec:
+            raise SystemExit(f'Expected --lock Character=Weapon, got {spec!r}.')
+        char, weapon = (part.strip() for part in spec.split('=', 1))
+        locks[char] = weapon
+    if args.full and locks:
+        raise SystemExit('--lock is supported only with the default theory-first fit (not --full).')
     worn = worn_weapons(export)
     off_limits = set().union(*(locations(n) for n in reserved))
     used = Counter(worn[key] for key in off_limits if key in worn)
@@ -117,7 +126,8 @@ def main(argv=None):
         results = [joint(teams[0], stock, held, scenario)]
     else:
         plans = [(team, standard_plan(team)) for team in teams]
-        results = translation.optimise_from_theory(plans, scenario, stock, worn_weapons=held)
+        extra = {'fixed_weapons': locks} if locks else {}
+        results = translation.optimise_from_theory(plans, scenario, stock, worn_weapons=held, **extra)
     for team, result in zip(teams, results):
         show(team, result, held)
     print(f'\n{time.time() - start:.0f} s')

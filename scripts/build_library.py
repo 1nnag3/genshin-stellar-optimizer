@@ -1,13 +1,13 @@
-"""Builds the app's team library: the best saved build for every team the project has ever scored.
+"""Builds the local team library: the best saved build for every team the project has ever scored.
 
 Walks every saved build in results/unified (historical copies and rescore copies excluded), rescores it under the
 current engine with the account's weapons (a weapon you don't own is swapped for the best one you do; such builds are
 marked 'adapted'), and keeps the best build per team state (characters, constellations,
 signatures). Saved files store gear in either member order, so both pairings are tried and the best legal one kept.
 
-Run it again after the engine or data change (the app shows the library's date):
+Run it again after the engine or data change:
 
-    python app/build_library.py
+    python scripts/build_library.py
 """
 import glob, json, sys, time
 from concurrent.futures import ProcessPoolExecutor
@@ -16,7 +16,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / 'src')]
 R = ROOT / 'results/unified'
-OUT = ROOT / 'app/data/library.json'
+OUT = ROOT / 'data/account/library.json'
 SKIP = ('historical', 'epochal_offfield')
 
 

@@ -1,4 +1,4 @@
-"""Unit tests for gdu CLI, build_library, equipped_calc, pipeline, calibration reload, and hygiene tools."""
+"""Unit tests for gdu CLI, build_library, equipped_score, owned overrides/import, pipeline, calibration, and hygiene."""
 import json
 import sys
 from pathlib import Path
@@ -22,9 +22,9 @@ def test_cli_forwards_flags_for_all_subcommands(monkeypatch):
     for argv, expected_tail in (
         (['best', '--gold', '8', '--account'], ['best_team_by_gold.py', '--gold', '8', '--account']),
         (['team', '--', '--gold', '6'], ['team_check.py', '--gold', '6']),
+        (['fit', 'export.json', 'Odette,Tsaritsa,Vesna,Vody'], ['fit_artifacts.py', 'export.json', 'Odette,Tsaritsa,Vesna,Vody']),
         (['test', '-k', 'foo'], ['-m', 'pytest', '-q', '-m', 'not slow', '-k', 'foo']),
         (['test', '--all', '-n', '4'], ['-m', 'pytest', '-q', '-n', '4']),
-        (['app', '--server.port', '8502'], ['-m', 'streamlit', 'run', str(ROOT / 'app' / 'Home.py'), '--server.port', '8502']),
     ):
         calls.clear()
         with pytest.raises(SystemExit) as exc:
@@ -45,10 +45,13 @@ def test_cli_help_and_unknown_command_exit_cleanly():
     with pytest.raises(SystemExit) as bad:
         cli.main(['nonexistent_cmd'])
     assert bad.value.code == 2
+    with pytest.raises(SystemExit) as retired:
+        cli.main(['app'])
+    assert retired.value.code == 2
 
 
 def test_build_library_collect_and_score_synthetic(tmp_path, monkeypatch):
-    sys.path.insert(0, str(ROOT / 'app'))
+    sys.path.insert(0, str(ROOT / 'scripts'))
     import build_library as BL
     from gdu.optimizer import FightContext, initial_gear
     from gdu.rotation import BASELINE, Member, default_plan
@@ -80,9 +83,7 @@ def test_build_library_collect_and_score_synthetic(tmp_path, monkeypatch):
 
 
 def test_equipped_calc_scores_synthetic_stellar_export(monkeypatch):
-    sys.path.insert(0, str(ROOT / 'app'))
-    import engine as E
-    import equipped_calc as EC
+    from gdu import equipped_score as EC, planner as E
 
     def make_arts(char_key, set_key):
         return [
@@ -169,3 +170,54 @@ def test_write_json_atomic_and_split_statements_check(tmp_path):
     assert ss.main(['--check', str(dirty)]) == 1
     assert ss.main([str(dirty)]) == 0
     assert ss.main(['--check', str(dirty)]) == 0
+
+
+def test_owned_override_and_import_good_and_cli_import_check(tmp_path, monkeypatch, capsys):
+    from gdu import cli, equipped, owned, planner
+
+    before_chars = owned.characters()
+    with owned.override(characters={'Tsaritsa': (2, True)}, weapons={'Whitelake Frostfeather': 3}):
+        assert owned.characters()['Tsaritsa'] == (2, True)
+        assert owned.weapons()['Whitelake Frostfeather'] == 3
+        assert owned.weapon_copies()['Whitelake Frostfeather'] >= 1
+        assert owned.copies_at_refinement()['Whitelake Frostfeather'] >= 1
+    assert owned.characters() == before_chars
+    assert 'Whitelake Frostfeather' not in owned.weapons()
+
+    export = {
+        'format': 'GOOD',
+        'version': 3,
+        'characters': [
+            {'key': 'Sandrone', 'level': 90, 'ascension': 6, 'constellation': 2, 'talent': {'auto': 10, 'skill': 10, 'burst': 10}},
+            {'key': 'Odette', 'level': 90, 'ascension': 6, 'constellation': 2, 'talent': {'auto': 10, 'skill': 10, 'burst': 10}},
+            {'key': 'YaeMiko', 'level': 90, 'ascension': 6, 'constellation': 1, 'talent': {'auto': 10, 'skill': 10, 'burst': 10}},
+            {'key': 'Vodyanitsa', 'level': 90, 'ascension': 6, 'constellation': 2, 'talent': {'auto': 10, 'skill': 10, 'burst': 10}},
+        ],
+        'weapons': [
+            {'key': 'ATeaspoonOfTranscendence', 'level': 90, 'ascension': 6, 'refinement': 1, 'location': 'Sandrone'},
+            {'key': 'FavoniusSword', 'level': 90, 'ascension': 6, 'refinement': 5, 'location': 'Odette'},
+        ],
+        'artifacts': [],
+    }
+    good_path = tmp_path / 'export.json'
+    good_path.write_text(json.dumps(export), encoding='utf-8')
+    monkeypatch.setattr(owned, 'ACCOUNT', tmp_path / 'account.json')
+    monkeypatch.setattr(owned, 'WEAPONS', tmp_path / 'owned_weapons.json')
+    monkeypatch.setattr(equipped, 'INVENTORY', tmp_path / 'equipped_good.json')
+
+    cli.main(['import', str(good_path), '--json'])
+    imported = json.loads(capsys.readouterr().out)
+    assert imported['imported_characters'] == 4
+    assert imported['weapons'] == 2
+    assert (tmp_path / 'account.json').is_file()
+    assert (tmp_path / 'owned_weapons.json').is_file()
+    assert (tmp_path / 'equipped_good.json').is_file()
+
+    monkeypatch.setattr(planner, 'my_builds', lambda: {})
+    monkeypatch.setattr(planner, 'library', lambda: {'teams': {}})
+    cli.main(['check', 'Odette:2:0,Sandrone:2:1,Vody:2:1,Yae:1:0', '--mode', 'generic', '--standard', '--json'])
+    checked = json.loads(capsys.readouterr().out)
+    assert checked['dps'] > 0
+    assert len(checked['breakdown']) == 4
+    assert len(checked['bosses']) > 0
+    assert 'diagnostics' in checked

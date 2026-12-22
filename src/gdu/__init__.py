@@ -1,1 +1,47 @@
-"""Genshin Impact team DPS optimizer (Sandrone Stellar-Conduct first)."""
+"""Genshin Impact hit-by-hit combat simulator, team/artifact optimizer, and pull planner.
+
+Primary entry points for Python and coding agents:
+- Account data & what-if overrides: gdu.owned (import_good, override, search_cache, characters, weapons)
+- Core simulation & standard rotations: gdu.rotation (Member, Plan, Scenario, BASELINE, standard_plan, simulate)
+- Theorycrafted search & evaluation: gdu.optimizer (FightContext, screen, refine, fit_er, energy_requirements)
+- Real GOOD artifact fitting: gdu.translation (optimise_from_theory, freeze_theory, translate_artifacts)
+- High-level build lookup, boss times & diagnostics: gdu.planner, gdu.diagnostics, gdu.equipped_score, gdu.robustness
+- Specialized non-Stellar archetypes: gdu.teams (TEAMS, simulate, optimize, build_from_good)
+"""
+from . import (
+    account,
+    artifact_dp,
+    artifact_gap,
+    calibration,
+    diagnostics,
+    equipped,
+    equipped_score,
+    inventory,
+    optimizer,
+    owned,
+    planner,
+    robustness,
+    rotation,
+    stygian,
+    teams,
+    translation,
+)
+
+__all__ = [
+    'account',
+    'artifact_dp',
+    'artifact_gap',
+    'calibration',
+    'diagnostics',
+    'equipped',
+    'equipped_score',
+    'inventory',
+    'optimizer',
+    'owned',
+    'planner',
+    'robustness',
+    'rotation',
+    'stygian',
+    'teams',
+    'translation',
+]

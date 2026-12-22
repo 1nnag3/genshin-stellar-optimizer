@@ -1,18 +1,12 @@
-"""Real artifacts against the theorycrafted optimum (gdu.artifact_gap) and its app table (app/equipped_calc.py).
+"""Real artifacts against the theorycrafted optimum (gdu.artifact_gap) and its summary table (gdu.equipped_score).
 
 Uses a made-up Generic team; reads no account data and writes nothing."""
-import sys
-from pathlib import Path
-
 import pytest
 
-from gdu import artifact_gap as AG
+from gdu import artifact_gap as AG, equipped_score as Q
 from gdu.evaluate import Gear, base_stats
 from gdu.optimizer import FightContext, initial_gear
 from gdu.rotation import BASELINE, Member, default_plan
-
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'app'))
-import equipped_calc as Q  # noqa: E402
 
 MEMBERS = [Member('Odette', 2, False), Member('Sandrone', 2, True), Member('Vody', 2, True), Member('Yae', 1, False)]
 

@@ -1,13 +1,16 @@
 """The player's account as data: owned characters and owned weapons.
 
-Read from app/data/account.json (characters) and app/data/owned_weapons.json (weapons), which the app writes when a
-Genshin Optimizer export (GOOD format) is imported. When a file is missing, the shipped *.sample.json is used, so a fresh
-checkout runs without anyone's account. Nothing here is specific to one player. For a what-if run, the environment
-variables GDU_ACCOUNT_FILE and GDU_WEAPONS_FILE point at other files; worker processes inherit them.
+Read from data/account/account.json (characters) and data/account/owned_weapons.json (weapons), written when a
+Genshin Optimizer export (GOOD format) is imported (with a read fallback to the legacy app/data/ location). When a
+file is missing, the shipped *.sample.json is used, so a fresh checkout runs without anyone's account. Nothing here is
+specific to one player. For a what-if run, either use the in-process owned.override(...) context manager or set the
+environment variables GDU_ACCOUNT_FILE and GDU_WEAPONS_FILE (worker processes inherit env vars).
 
     characters() -> {name: (constellation, owns_signature)}
     weapons()    -> {weapon name: highest owned refinement}
     from_good(dict) -> (characters, weapons, unmatched character keys)
+    import_good(path_or_dict) -> summary dict
+    override(characters=..., weapons=...) -> context manager for what-if runs
 """
 from __future__ import annotations
 
@@ -22,7 +25,8 @@ from pathlib import Path
 from typing import Dict, Tuple
 
 ROOT = Path(__file__).resolve().parents[2]
-DATA = ROOT / 'app' / 'data'
+DATA = ROOT / 'data' / 'account'
+_LEGACY_DATA = ROOT / 'app' / 'data'
 ACCOUNT = Path(os.environ.get('GDU_ACCOUNT_FILE') or DATA / 'account.json')
 WEAPONS = Path(os.environ.get('GDU_WEAPONS_FILE') or DATA / 'owned_weapons.json')
 
@@ -35,10 +39,21 @@ def norm(s: str) -> str:
     return re.sub(r'[^a-z0-9]', '', s.lower())
 
 
+def _resolve(path: Path) -> Path:
+    """Return path if present, else a legacy app/data copy for default paths, else the sibling sample file."""
+    if path.exists():
+        return path
+    if path.parent == DATA:
+        legacy = _LEGACY_DATA / path.name
+        if legacy.exists():
+            return legacy
+    return path.with_name(path.stem + '.sample.json')
+
+
 def _read(path: Path) -> dict:
-    for p in (path, path.with_name(path.stem + '.sample.json')):
-        if p.exists():
-            return json.loads(p.read_text(encoding='utf-8-sig'))
+    src = _resolve(path)
+    if src.exists():
+        return json.loads(src.read_text(encoding='utf-8-sig'))
     return {}
 
 
@@ -108,7 +123,7 @@ def _cached(path: Path, build, suffix: str = '', *, optional=False):
         return snapshot[key][1]
     hit = _cache.get(key)
     if hit is None or _watching:
-        src = path if path.exists() else path.with_name(path.stem + '.sample.json')
+        src = _resolve(path)
         stat = src.stat() if src.exists() else None
         stamp = (str(src), stat.st_mtime_ns, stat.st_size) if stat else None
         if hit is None or hit[0] != stamp:
@@ -267,3 +282,92 @@ def from_good(good: dict) -> Tuple[Dict[str, dict], Dict[str, int], list]:
         if t and int(c.get('level', 90)) >= BUILT_LEVEL:
             chars[n]['talents'] = {'na': int(t.get('auto', 10)), 'skill': int(t.get('skill', 10)), 'burst': int(t.get('burst', 10))}
     return chars, owned_w, missing
+
+
+def import_good(export_or_path, *, replace_roster: bool = True, save_equipped: bool = True) -> dict:
+    """Import a GOOD JSON file or dict into data/account/{account,owned_weapons,equipped_good}.json."""
+    from .data import write_json_atomic
+    from . import equipped as EQ
+
+    if isinstance(export_or_path, (str, Path)):
+        raw = json.loads(Path(export_or_path).read_text(encoding='utf-8-sig'))
+    else:
+        raw = export_or_path
+    snapshot = EQ.validate_good(raw)
+    found, owned_w, missing = from_good(snapshot)
+    if not replace_roster and ACCOUNT.exists():
+        existing = json.loads(ACCOUNT.read_text(encoding='utf-8-sig'))
+        roster = {**existing, **found}
+    else:
+        roster = dict(found)
+    write_json_atomic(ACCOUNT, roster, indent=1)
+    weapons_payload = weapon_file(snapshot)
+    write_json_atomic(WEAPONS, weapons_payload, indent=1)
+    equipped_path = None
+    if save_equipped:
+        EQ.save_export(snapshot)
+        equipped_path = str(EQ.INVENTORY)
+    invalidate()
+    return {
+        'account_file': str(ACCOUNT),
+        'weapons_file': str(WEAPONS),
+        'equipped_file': equipped_path,
+        'characters': len(roster),
+        'imported_characters': len(found),
+        'weapons': len(owned_w),
+        'artifacts': len(snapshot.get('artifacts', [])),
+        'missing': missing,
+    }
+
+
+@contextmanager
+def override(*, characters=None, weapons=None, talents=None, weapon_copies=None,
+             copies_at_refinement=None, merge: bool = True):
+    """Temporarily override owned account getters in this process for what-if runs.
+
+    When merge=True (default), supplied entries update the current account; newly added weapons
+    automatically get 1 copy unless weapon_copies/copies_at_refinement override them.
+    """
+    mod = sys.modules[__name__]
+    orig = {
+        'characters': mod.characters,
+        'talents': mod.talents,
+        'weapons': mod.weapons,
+        'weapon_copies': mod.weapon_copies,
+        'copies_at_refinement': mod.copies_at_refinement,
+    }
+    base_chars = orig['characters']() if merge else {}
+    base_talents = orig['talents']() if merge else {}
+    base_weapons = orig['weapons']() if merge else {}
+    base_copies = orig['weapon_copies']() if merge else {}
+    base_copies_ref = orig['copies_at_refinement']() if merge else {}
+
+    eff_chars = {**base_chars, **characters} if characters is not None else dict(base_chars)
+    eff_talents = {**base_talents, **talents} if talents is not None else dict(base_talents)
+    eff_weapons = {**base_weapons, **weapons} if weapons is not None else dict(base_weapons)
+    eff_copies = dict(base_copies)
+    eff_copies_ref = dict(base_copies_ref)
+    if weapons is not None:
+        for w in weapons:
+            eff_copies.setdefault(w, 1)
+            eff_copies_ref.setdefault(w, 1)
+    if weapon_copies is not None:
+        eff_copies.update(weapon_copies)
+        if copies_at_refinement is None:
+            for w, n in weapon_copies.items():
+                eff_copies_ref[w] = n
+    if copies_at_refinement is not None:
+        eff_copies_ref.update(copies_at_refinement)
+
+    mod.characters = lambda: dict(eff_chars)
+    mod.talents = lambda: {k: dict(v) for k, v in eff_talents.items()}
+    mod.weapons = lambda: dict(eff_weapons)
+    mod.weapon_copies = lambda: dict(eff_copies)
+    mod.copies_at_refinement = lambda: dict(eff_copies_ref)
+    _invalidate_engine()
+    try:
+        yield
+    finally:
+        for attr, fn in orig.items():
+            setattr(mod, attr, fn)
+        _invalidate_engine()

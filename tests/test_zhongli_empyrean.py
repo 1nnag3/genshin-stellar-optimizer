@@ -7,7 +7,7 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
-from gdu import artifacts as A, weapons
+from gdu import artifacts as A, diagnostics as D, planner as E, weapons
 from gdu.characters import char_gold, member_options
 from gdu.constants import CRYO, ELECTRO, GEO, GROUP, HYDRO, NEUTRAL, PYRO, TALENT
 from gdu.evaluate import Gear, TeamEval, base_stats
@@ -15,10 +15,6 @@ from gdu.optimizer import FightContext, SETS_BY_ELEMENT, initial_gear, strip_er
 from gdu.reactions import Aura
 from gdu.rotation import BASELINE, ZHONGLI_SIGNATURE, Member, Plan, Simulator, carry_plan, simulate
 from gdu.stygian import ancient_tree, chizhang
-
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'app'))
-import diagnostics as D  # noqa: E402
-import engine as E  # noqa: E402
 
 
 def test_empyrean_sojourn_2pc_4pc_enlightened_only_and_non_stacking():

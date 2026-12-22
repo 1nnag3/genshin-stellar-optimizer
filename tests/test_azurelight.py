@@ -7,7 +7,7 @@ from types import SimpleNamespace
 import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path[:0] = [str(ROOT / 'app'), str(ROOT / 'src')]
+sys.path[:0] = [str(ROOT / 'src')]
 
 from gdu.weapons import SKILL_ABILITIES, weapon_data, zero_energy_mask  # noqa: E402
 
@@ -39,9 +39,9 @@ def test_full_energy_start():
 import pytest  # noqa: E402
 
 
-@pytest.mark.skipif(not (ROOT / 'app/data/library.json').exists(), reason='needs a locally built app library')
+@pytest.mark.skipif(not (ROOT / 'data/account/library.json').exists(), reason='needs a locally built library')
 def test_odette_team_uses_the_window():
-    import engine as E
+    from gdu import planner as E
     from gdu.optimizer import FightContext
     from gdu.weapons import weapon_effects
     b = E.library()['teams']['CMC:6:0|Odette:2:0|Vesna:2:1|Vody:2:1']

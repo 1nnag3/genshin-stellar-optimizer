@@ -15,7 +15,7 @@ def test_real_time_scales_and_keeps_none():
 
 WB = ROOT/'results/unified/boss_wavebinder_72/results.json'
 NEEDS_RESULTS = pytest.mark.skipif(not WB.exists(),reason='needs locally generated results/')
-NEEDS_LIBRARY = pytest.mark.skipif(not (ROOT/'app/data/library.json').exists(),reason='needs a locally built app library')
+NEEDS_LIBRARY = pytest.mark.skipif(not (ROOT / 'data/account/library.json').exists(), reason='needs a locally built library')
 
 
 @NEEDS_RESULTS

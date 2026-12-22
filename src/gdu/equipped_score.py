@@ -1,19 +1,18 @@
-"""Team Calculator scoring for the loadouts in one GOOD snapshot, and the "Artifacts vs optimal" table rows."""
+"""Score the equipped loadouts in a GOOD snapshot, plus "Artifacts vs optimal" table rows."""
 from collections import Counter
 from dataclasses import asdict
 
-import engine as E
-from gdu import calibration, equipped, hydro, lunar, owned
-from gdu.data import weapons
-from gdu.rotation import Member, Plan, default_plan
-from gdu.weapons import refinement, weapon_data
+from . import calibration, equipped, hydro, lunar, owned, planner as E
+from .data import weapons
+from .rotation import Member, Plan, default_plan
+from .weapons import refinement, weapon_data
 
 
 FLINS = ('Flins', 'Ineffa', 'Columbina', 'Sucrose')
 NEUVILLETTE = ('Neuvillette', 'Furina', 'Citlali', 'Escoffier')
 SANDRONE = ('Sandrone', 'Odette', 'Yae', 'Vody')
 # Recorded clears and the exact Flins / Neuvillette loadouts they used come from your calibration file
-# (app/data/calibration.json, git-ignored); without one these presets are simply not offered.
+# (data/account/calibration.json, git-ignored); without one these presets are simply not offered.
 RECORDED_DIRE = tuple((tuple(r['team']), r['boss'], r['seconds']) for r in calibration.personal().get('recorded_clears', []))
 SETUPS = {carry: tuple(tuple(x) for x in rows) for carry, rows in calibration.personal().get('equipped_presets', {}).items()}
 TEAM_TYPE = {'Flins': 'lunar', 'Neuvillette': 'hydro'}
@@ -21,7 +20,7 @@ TEAM_TYPE = {'Flins': 'lunar', 'Neuvillette': 'hydro'}
 
 def check_preset(carry, loadouts):
     if carry not in SETUPS:
-        raise ValueError(f'No {carry} preset in your calibration file (app/data/calibration.json).')
+        raise ValueError(f'No {carry} preset in your calibration file (data/account/calibration.json).')
     for name, cons, weapon, rank, set_name in SETUPS[carry]:
         row = loadouts[name]
         if (row.constellation, row.weapon['key'], row.weapon.get('refinement')) != (cons, weapon, rank) or row.sets[set_name] < 4:
@@ -35,7 +34,7 @@ def boss_row(name, outcome, share, team_type='stellar'):
                 verdict='Fails' if real is None else 'Clears' if real <= E.LIMIT_S else 'Tight', note='')
 
 
-def stellar(loadouts):
+def stellar(loadouts, *, plan=None):
     table = weapons()
     names = {equipped.norm(w['name']): w['name'] for w in table['alternatives']}
     names.update({equipped.norm(w): w for w in table['signature_weapons']})
@@ -44,13 +43,14 @@ def stellar(loadouts):
     members = [Member(r.name, r.constellation, g.weapon == E.signature(r.name)) for r, g in zip(rows, gear)]
     serialized = [[m.name, m.cons, m.signature] for m in members]
     key = E.key(serialized)
-    saved = E.my_builds().get(key) or E.library()['teams'].get(key)
-    if saved:
-        plan = Plan(**{k: v for k, v in saved['plan'].items() if k in Plan.__dataclass_fields__})
-    elif {'Sandrone', 'Vesna'} & loadouts.keys():
-        plan = default_plan(members)
-    else:
-        plan = E.carry_start_plan(members)
+    if plan is None:
+        saved = E.my_builds().get(key) or E.library()['teams'].get(key)
+        if saved:
+            plan = Plan(**{k: v for k, v in saved['plan'].items() if k in Plan.__dataclass_fields__})
+        elif {'Sandrone', 'Vesna'} & loadouts.keys():
+            plan = default_plan(members)
+        else:
+            plan = E.carry_start_plan(members)
     build = dict(members=serialized, plan=asdict(plan), gear=[asdict(g) for g in gear])
     by_owner = {r['character']: r['dps'] for r in E.breakdown(build)}
     return by_owner, E.boss_times(build), build['plan'], build
@@ -105,7 +105,7 @@ def default_equipped_team(available):
     return list(available[:4]) if len(available) >= 4 else []
 
 
-def score(export, lineup):
+def score(export, lineup, *, plan=None):
     equipped.validate_good(export)
     if len(lineup) != 4 or len(set(lineup)) != 4:
         raise ValueError('Choose four different characters.')
@@ -130,7 +130,7 @@ def score(export, lineup):
         bosses = [boss_row('Emperor of Fire and Iron', result, result['share'], 'hydro')]
         plan = asdict(assumptions)
     else:
-        by_owner, bosses, plan, stellar_build = stellar(loadouts)
+        by_owner, bosses, plan, stellar_build = stellar(loadouts, plan=plan)
     builds = [dict(character=E.display(n), constellation=r.constellation, weapon=E.readable_weapon(r.weapon['key']),
                    refinement=r.weapon['refinement'], pieces=len(r.pieces),
                    sets=format_sets(r.sets),

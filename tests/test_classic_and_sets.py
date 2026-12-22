@@ -6,16 +6,12 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from gdu import artifacts as A, weapons
+from gdu import artifacts as A, diagnostics as D, planner as E, weapons
 from gdu.account import has_protection
 from gdu.characters import char_gold
 from gdu.constants import CRYO, GROUP, HYDRO, PYRO, TALENT
 from gdu.evaluate import Gear, TeamEval, base_stats
 from gdu.rotation import BASELINE, Member, carry_plan, simulate
-
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'app'))
-import diagnostics as D  # noqa: E402
-import engine as E  # noqa: E402
 
 
 def test_wanderers_troupe_and_blizzard_strayer():

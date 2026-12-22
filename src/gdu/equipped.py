@@ -13,7 +13,8 @@ from .owned import GOOD_KEY, norm
 from .weapons import owned_weapons, refinement, weapon_data
 
 
-INVENTORY = ROOT / 'app/data/equipped_good.json'
+INVENTORY = ROOT / 'data/account/equipped_good.json'
+_LEGACY_INVENTORY = ROOT / 'app/data/equipped_good.json'
 SET_KEYS = {norm(v['name'].split(' (ID')[0]): k for k, v in artifacts()['sets'].items()}
 # ATK2 is a theory shorthand for two different sets with the same two-piece bonus.
 _ATK_PAIR_BONUS = {'atk_pct': artifacts()['sets']['ATK2']['piece2']['atk_pct'] / 2}
@@ -72,11 +73,16 @@ def validate_good(data):
 def available_export():
     if INVENTORY.is_file():
         return INVENTORY
-    return max((ROOT / 'data/account').glob('go_database_*.json'), default=None)
+    if _LEGACY_INVENTORY.is_file():
+        return _LEGACY_INVENTORY
+    account_dir = ROOT / 'data/account'
+    exports = list(account_dir.glob('good_export_*.json')) + list(account_dir.glob('go_database_*.json'))
+    return max(exports, key=lambda p: (p.stat().st_mtime_ns, p.name), default=None)
 
 
 def save_export(data):
     validate_good(data)
+    INVENTORY.parent.mkdir(parents=True, exist_ok=True)
     with NamedTemporaryFile(mode='w', encoding='utf-8', dir=INVENTORY.parent, suffix='.tmp', delete=False) as stream:
         temp_path = Path(stream.name)
         try:

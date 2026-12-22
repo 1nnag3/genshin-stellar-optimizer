@@ -3,7 +3,7 @@
 Two kinds of numbers:
 - Public (here): community leaderboards and charts against the model (stygian.moe, mhydps.cn, community dummy charts),
   and boss-timing estimates.
-- Personal (app/data/calibration.json, git-ignored; app/data/calibration.sample.json when there is none): how much
+- Personal (data/account/calibration.json, git-ignored; data/account/calibration.sample.json when there is none): how much
   slower your real clears are than the model per team type, your damage scales, recorded clears and benchmarks.
 
 The models stay as they are; these numbers are applied on top. Each personal number is one measured run.
@@ -12,7 +12,9 @@ import json
 from dataclasses import replace
 from pathlib import Path
 
-PERSONAL_FILE = Path(__file__).resolve().parents[2] / 'app' / 'data' / 'calibration.json'
+_DEFAULT_PERSONAL_FILE = Path(__file__).resolve().parents[2] / 'data' / 'account' / 'calibration.json'
+_LEGACY_PERSONAL_FILE = Path(__file__).resolve().parents[2] / 'app' / 'data' / 'calibration.json'
+PERSONAL_FILE = _DEFAULT_PERSONAL_FILE
 _PERSONAL_CACHE: dict = {}
 
 
@@ -26,7 +28,11 @@ def _personal_stamp(path: Path):
 
 def personal() -> dict:
     """The player's calibration file, or the neutral sample (auto-reloads when the file changes)."""
-    for p in (PERSONAL_FILE, PERSONAL_FILE.with_name('calibration.sample.json')):
+    candidates = [PERSONAL_FILE]
+    if PERSONAL_FILE == _DEFAULT_PERSONAL_FILE:
+        candidates.append(_LEGACY_PERSONAL_FILE)
+    candidates.append(PERSONAL_FILE.with_name('calibration.sample.json'))
+    for p in candidates:
         stamp = _personal_stamp(p)
         if stamp is None:
             continue

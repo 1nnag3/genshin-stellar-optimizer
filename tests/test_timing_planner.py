@@ -1,13 +1,9 @@
-"""Check fixed-build timing reports from in-memory Generic calculator builds. Writes no files."""
+"""Check fixed-build timing reports from in-memory Generic planner builds. Writes no files."""
 from dataclasses import asdict
-from pathlib import Path
-import sys
 
 import pytest
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'app'))
-import engine as E
-from gdu import optimizer as opt
+from gdu import optimizer as opt, planner as E
 from gdu.rotation import Member, WHEN_AVAILABLE, default_plan
 
 

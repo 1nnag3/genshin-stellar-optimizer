@@ -1,4 +1,4 @@
-"""Regression tests for the critical engine, optimizer, boss, app, equipped-gear, and CLI fixes."""
+"""Regression tests for the critical engine, optimizer, boss, planner, equipped-gear, and CLI fixes."""
 from __future__ import annotations
 
 from dataclasses import replace
@@ -10,14 +10,15 @@ import numpy as np
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-if str(ROOT / 'app') not in sys.path:
-    sys.path.insert(0, str(ROOT / 'app'))
 
 from gdu import artifact_gap as AG
 from gdu import cli
+from gdu import diagnostics as D
 from gdu import equipped
+from gdu import equipped_score as Q
 from gdu import moongecko as MG
 from gdu import owned
+from gdu import planner as E
 from gdu import stygian as ST
 from gdu import weapons as W
 from gdu.constants import ANEMO, CRYO, ELECTRO, GROUP, HYDRO, ORDINARY_SWIRL, SWIRL_REACTION, TALENT, VORTEX
@@ -201,9 +202,6 @@ def test_moongecko_default_case_cocoon_anchor_and_limit():
 
 
 def test_non_stygian_fight_modes_consistent_in_breakdown_diagnostics_and_bosses(monkeypatch):
-    import diagnostics as D
-    import engine as E
-
     team = [['Odette', 2, False], ['Sandrone', 2, True], ['Vody', 2, True], ['Yae', 1, False]]
     monkeypatch.setattr(E, 'my_builds', lambda: {})
     monkeypatch.setattr(E, 'library', lambda: {'teams': {}})
@@ -242,9 +240,6 @@ def test_equipped_stellar_gear_accepts_owned_refinements_and_exaiphanes_scales(m
 
 
 def test_equipped_score_engine_build_and_saved_inventory_lookup(monkeypatch):
-    import engine as E
-    import equipped_calc as Q
-
     team = [['Odette', 2, False], ['Sandrone', 2, True], ['Vody', 2, True], ['Yae', 1, False]]
     inv_stub = dict(
         dps=420_000., start_dps=400_000., members=team,
@@ -266,20 +261,20 @@ def test_equipped_score_engine_build_and_saved_inventory_lookup(monkeypatch):
     assert scored['pieces'] == inv_stub['pieces']
 
 
-def test_cli_forwards_flags_for_best_team_test_and_app(monkeypatch):
+def test_cli_forwards_flags_for_best_team_fit_and_test(monkeypatch):
     seen = []
     monkeypatch.setattr(cli, '_run', lambda cmd: seen.append(cmd))
 
     cli.main(['best', '--gold', '8', '--account', '--help'])
     cli.main(['best', '--', '--gold', '6'])
     cli.main(['team', '--gold', '8', 'Sandrone:2:1'])
+    cli.main(['fit', 'export.json', 'Odette,Tsaritsa,Vesna,Vody', '--lock', 'Tsaritsa=Jade Vista'])
     cli.main(['test', '-k', 'foo', '-n', '4'])
     cli.main(['test', '--all', '-n', '8'])
-    cli.main(['app', '--server.port', '8502'])
 
     assert seen[0][1].endswith('best_team_by_gold.py') and seen[0][2:] == ['--gold', '8', '--account', '--help']
     assert seen[1][2:] == ['--gold', '6']
     assert seen[2][1].endswith('team_check.py') and seen[2][2:] == ['--gold', '8', 'Sandrone:2:1']
-    assert seen[3][1:] == ['-m', 'pytest', '-q', '-m', 'not slow', '-k', 'foo', '-n', '4']
-    assert seen[4][1:] == ['-m', 'pytest', '-q', '-n', '8']
-    assert seen[5][1:4] == ['-m', 'streamlit', 'run'] and seen[5][-2:] == ['--server.port', '8502']
+    assert seen[3][1].endswith('fit_artifacts.py') and seen[3][2:] == ['export.json', 'Odette,Tsaritsa,Vesna,Vody', '--lock', 'Tsaritsa=Jade Vista']
+    assert seen[4][1:] == ['-m', 'pytest', '-q', '-m', 'not slow', '-k', 'foo', '-n', '4']
+    assert seen[5][1:] == ['-m', 'pytest', '-q', '-n', '8']

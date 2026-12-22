@@ -1,6 +1,6 @@
 """Rank each carry's non-signature weapons, artifact sets and main stats on the engine, for the search's starting gear.
 
-Reads the refined Generic builds in app/data/generic_ladder.json (every carry, 1-12 gold). For each build it swaps the
+Reads the refined Generic builds in data/account/generic_ladder.json (every carry, 1-12 gold). For each build it swaps the
 carry's gear and scores the fight, everything else unchanged (team, plan, the other three characters' gear):
 1. weapon: every weapon of the carry's type in data/unified/weapons/weapons.json, other characters' signatures included
    (an account can own them) and the carry's own signature left out, substats re-spread with optimizer.quick_rolls;
@@ -38,7 +38,7 @@ from gdu.unified_pipeline import lower_priority
 from gdu.data import character
 from gdu.weapons import _weapons, signature_of
 
-LADDER = ROOT / 'app/data/generic_ladder.json'
+LADDER = ROOT / 'data/account/generic_ladder.json'
 OUT = ROOT / 'data/unified/mechanics/carry_start_gear.json'
 SC = replace(L.SC, require_bursts=False)
 
@@ -128,7 +128,7 @@ def main():
             'sands': sands,
             'goblet': goblet,
             'circlet': circlet,
-            'source': f'scripts/rank_carry_weapons.py on the {len(rs)} refined builds in app/data/generic_ladder.json '
+            'source': f'scripts/rank_carry_weapons.py on the {len(rs)} refined builds in data/account/generic_ladder.json '
                       f'(built {json.loads(LADDER.read_text(encoding="utf-8"))["built"]}), {time.strftime("%Y-%m-%d")}',
             'confidence': 'model_ranking',
         }
