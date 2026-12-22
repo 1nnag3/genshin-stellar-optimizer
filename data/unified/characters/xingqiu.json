@@ -1,0 +1,128 @@
+{
+ "name": "Xingqiu",
+ "element": "hydro",
+ "weapon_type": "sword",
+ "rarity": 4,
+ "region": "Liyue",
+ "source": "Stats, multipliers and passives: in-game text on https://gi.gachabase.net/characters/10000025 (read 2026-12-21). Frames, gauges, application sequences and particles: gcsim measurements, https://github.com/genshinsim/gcsim/tree/main/internal/characters/xingqiu",
+ "confidence": "community",
+ "confidence_note": "C6 Energy is taken as one refund every 3 s of Normal Attacks. Rain Swords orbiting the character are left out.",
+ "base": {
+  "hp": 10222,
+  "atk": 202,
+  "def": 758
+ },
+ "ascension": {
+  "stat": "atk_pct",
+  "value": 0.24
+ },
+ "energy_cost": 80,
+ "burst_cd": 20.0,
+ "gear": {
+  "weapon": "Favonius Sword",
+  "set": "NO",
+  "sands": "atk_pct",
+  "goblet": "elemental",
+  "circlet": "cr",
+  "scales": "atk"
+ },
+ "talents_lv10": {
+  "na_1": 0.9214,
+  "na_2": 0.9418,
+  "na_3a": 0.5644,
+  "na_3b": 0.5644,
+  "na_4": 1.1067,
+  "na_5a": 0.7089,
+  "na_5b": 0.7089,
+  "e_skill_dmga": 3.024,
+  "e_skill_dmgb": 3.4416,
+  "q_sword_rain_dmg": 0.976896
+ },
+ "talent_group": {
+  "na_1": "na",
+  "na_2": "na",
+  "na_3a": "na",
+  "na_3b": "na",
+  "na_4": "na",
+  "na_5a": "na",
+  "na_5b": "na",
+  "e_skill_dmga": "skill",
+  "e_skill_dmgb": "skill",
+  "q_sword_rain_dmg": "burst"
+ },
+ "labels": {
+  "na_1": "Normal 1",
+  "na_2": "Normal 2",
+  "na_3a": "Normal 3 (a)",
+  "na_3b": "Normal 3 (b)",
+  "na_4": "Normal 4",
+  "na_5a": "Normal 5 (a)",
+  "na_5b": "Normal 5 (b)",
+  "e_skill_dmga": "Skill (a)",
+  "e_skill_dmgb": "Skill (b)",
+  "q_sword_rain_dmg": "Burst: sword rain"
+ },
+ "constellations": {
+  "c3_target": "burst",
+  "c5_target": "skill"
+ },
+ "passives": {},
+ "script": {
+  "free_cons": 6,
+  "role": "support",
+  "rank": 4,
+  "turn": ["burst", "skill"],
+  "actions": {
+   "skill": {
+    "ability": "skill",
+    "s": 1.117,
+    "cd": 21,
+    "do": [{"hit": "e_skill_dmga", "at": 0.2}, {"hit": "e_skill_dmgb", "at": 0.517}, {"particles": 5, "at": 0.517}]
+   },
+   "burst": {
+    "ability": "burst",
+    "s": 0.667,
+    "do": [{"open": "raincutter", "s": 15, "at": 0.3, "below": 2}, {"open": "raincutter", "s": 18, "at": 0.3, "cons": 2}]
+   },
+   "normal": {
+    "s": 2.7,
+    "do": [
+     {"hit": "na_1", "at": 0.167, "el": "phys"},
+     {"hit": "na_2", "at": 0.517, "el": "phys"},
+     {"hit": "na_3a", "at": 0.85, "el": "phys"},
+     {"hit": "na_3b", "at": 1.017, "el": "phys"},
+     {"hit": "na_4", "at": 1.417, "el": "phys"},
+     {"hit": "na_5a", "at": 1.9, "el": "phys"},
+     {"hit": "na_5b", "at": 2.25, "el": "phys"}
+    ]
+   }
+  },
+  "on": [
+   {
+    "on": "normal",
+    "icd": 1.0,
+    "if": "raincutter",
+    "pattern": [2, 3],
+    "below": 6,
+    "do": [
+     {"hit": "q_sword_rain_dmg", "at": 0.333, "times": "pattern", "every": 0.02, "icd": "rain", "snap": true, "if": "raincutter"},
+     {"open": "c2", "s": 4, "at": 0.333, "cons": 2}
+    ]
+   },
+   {
+    "on": "normal",
+    "icd": 1.0,
+    "if": "raincutter",
+    "pattern": [2, 3, 5],
+    "cons": 6,
+    "do": [{"hit": "q_sword_rain_dmg", "at": 0.333, "times": "pattern", "every": 0.02, "icd": "rain"}, {"open": "c2", "s": 4, "at": 0.333}]
+   },
+   {"on": "normal", "icd": 3.0, "if": "raincutter", "cons": 6, "do": [{"energy": 3, "at": 0.333}]}
+  ],
+  "buffs": [
+   {"stat": "dmg", "value": 0.2, "to": "self", "el": "hydro"},
+   {"stat": "res", "value": 0.15, "to": "self", "el": "hydro", "while": "c2", "cons": 2},
+   {"stat": "mult", "value": 0.5, "to": "self", "hits": ["skill"], "while": "raincutter", "cons": 4}
+  ]
+ }
+}

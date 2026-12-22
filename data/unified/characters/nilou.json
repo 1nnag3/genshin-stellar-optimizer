@@ -1,0 +1,134 @@
+{
+ "name": "Nilou",
+ "element": "hydro",
+ "weapon_type": "sword",
+ "rarity": 5,
+ "region": "Sumeru",
+ "source": "Stats, multipliers and passives: in-game text on https://gi.gachabase.net/characters/10000070 (read 2026-12-21). Frames, gauges, application sequences and particles: gcsim measurements, https://github.com/genshinsim/gcsim/tree/main/internal/characters/nilou",
+ "confidence": "community",
+ "confidence_note": "Always dances the Whirling Steps, for the Hydro aura that stays with the active character. The bonus from being hit by Dendro attacks is left out.",
+ "base": {
+  "hp": 15185,
+  "atk": 230,
+  "def": 729
+ },
+ "ascension": {
+  "stat": "hp_pct",
+  "value": 0.288
+ },
+ "energy_cost": 70,
+ "burst_cd": 18.0,
+ "signature": "Key of Khaj-Nisut",
+ "gear": {
+  "weapon": "Favonius Sword",
+  "set": "ToM",
+  "sands": "hp_pct",
+  "goblet": "hp_pct",
+  "circlet": "hp_pct",
+  "scales": "hp"
+ },
+ "talents_lv10": {
+  "na_1": 0.994449,
+  "na_2": 0.898212,
+  "na_3": 1.390719,
+  "e_skill_dmg": 0.0601,
+  "e_sword_dance_whirling_steps_1_hit_dmgb": 0.058715,
+  "e_sword_dance_whirling_steps_2_hit_dmgb": 0.071289,
+  "e_luminous_illusion_water_wheel_dmgb": 0.091109,
+  "q_skill_dmg": 0.331776,
+  "q_lingering_aeon_dmg": 0.405504
+ },
+ "talent_group": {
+  "na_1": "na",
+  "na_2": "na",
+  "na_3": "na",
+  "e_skill_dmg": "skill",
+  "e_sword_dance_whirling_steps_1_hit_dmgb": "skill",
+  "e_sword_dance_whirling_steps_2_hit_dmgb": "skill",
+  "e_luminous_illusion_water_wheel_dmgb": "skill",
+  "q_skill_dmg": "burst",
+  "q_lingering_aeon_dmg": "burst"
+ },
+ "talent_stat": {
+  "e_skill_dmg": "hp",
+  "e_sword_dance_whirling_steps_1_hit_dmgb": "hp",
+  "e_sword_dance_whirling_steps_2_hit_dmgb": "hp",
+  "e_luminous_illusion_water_wheel_dmgb": "hp",
+  "q_skill_dmg": "hp",
+  "q_lingering_aeon_dmg": "hp"
+ },
+ "labels": {
+  "na_1": "Normal 1",
+  "na_2": "Normal 2",
+  "na_3": "Normal 3",
+  "e_skill_dmg": "Skill",
+  "e_sword_dance_whirling_steps_1_hit_dmgb": "Skill: sword dance whirling steps 1 hit (b)",
+  "e_sword_dance_whirling_steps_2_hit_dmgb": "Skill: sword dance whirling steps 2 hit (b)",
+  "e_luminous_illusion_water_wheel_dmgb": "Skill: luminous illusion water wheel (b)",
+  "q_skill_dmg": "Burst",
+  "q_lingering_aeon_dmg": "Burst: lingering aeon"
+ },
+ "constellations": {
+  "c3_target": "burst",
+  "c5_target": "skill"
+ },
+ "passives": {},
+ "script": {
+  "role": "support",
+  "rank": 1,
+  "bountiful": "chalice",
+  "turn": ["skill", "step1", "step2", "step3", "burst"],
+  "icds": {"aura": [4, 1.9]},
+  "actions": {
+   "skill": {"ability": "skill", "s": 0.317, "cd": 18, "do": [{"hit": "e_skill_dmg", "at": 0.267}, {"particles": 1.5, "at": 0.267}]},
+   "step1": {"s": 0.45, "do": [{"hit": "e_sword_dance_whirling_steps_1_hit_dmgb", "at": 0.35, "icd": "e"}, {"particles": 1, "at": 0.35}]},
+   "step2": {"s": 0.533, "do": [{"hit": "e_sword_dance_whirling_steps_2_hit_dmgb", "at": 0.483, "icd": "e"}, {"particles": 1, "at": 0.483}]},
+   "step3": {
+    "s": 1.05,
+    "do": [
+     {"hit": "e_luminous_illusion_water_wheel_dmgb", "at": 0.717, "icd": "e"},
+     {"particles": 1, "at": 0.717},
+     {
+      "hit": "e_luminous_illusion_water_wheel_dmgb",
+      "at": 1.0,
+      "every": 2.0,
+      "times": 6,
+      "x": 0.0,
+      "renew": true,
+      "icd": "aura",
+      "label": "Tranquility Aura",
+      "below": 1
+     },
+     {
+      "hit": "e_luminous_illusion_water_wheel_dmgb",
+      "at": 1.0,
+      "every": 2.0,
+      "times": 9,
+      "x": 0.0,
+      "renew": true,
+      "icd": "aura",
+      "label": "Tranquility Aura",
+      "cons": 1
+     },
+     {"open": "chalice", "s": 30, "at": 0.717, "if": ["pyro<1", "cryo<1", "electro<1", "anemo<1", "geo<1", "dendro>=1"]},
+     {"energy": 15, "at": 0.717, "cons": 4},
+     {"open": "c4", "s": 8, "at": 0.717, "cons": 4}
+    ]
+   },
+   "burst": {"ability": "burst", "s": 1.8, "do": [{"hit": "q_skill_dmg", "at": 1.517}, {"hit": "q_lingering_aeon_dmg", "at": 3.533}]},
+   "normal": {"s": 1.65, "do": [{"hit": "na_1", "at": 0.2, "el": "phys"}, {"hit": "na_2", "at": 0.483, "el": "phys"}, {"hit": "na_3", "at": 0.967, "el": "phys"}]}
+  },
+  "on": [
+   {"on": "hit", "by": "party", "els": ["hydro"], "if": "chalice", "cons": 2, "do": [{"open": "c2h", "s": 10, "at": 0.0}]},
+   {"on": "core_hit", "by": "party", "if": "chalice", "cons": 2, "do": [{"open": "c2d", "s": 10, "at": 0.0}]}
+  ],
+  "buffs": [
+   {"stat": "reaction_dmg", "value": {"of": "hp", "x": 9e-05, "over": 30000, "cap": 4.0}, "to": "party", "reactions": ["bloom"], "while": "chalice"},
+   {"stat": "res", "value": 0.35, "to": "self", "el": "hydro", "while": "c2h", "cons": 2},
+   {"stat": "res", "value": 0.35, "to": "self", "el": "dendro", "while": "c2d", "cons": 2},
+   {"stat": "dmg", "value": 0.5, "to": "self", "hits": ["burst"], "while": "c4", "cons": 4},
+   {"stat": "cr", "value": {"of": "hp", "x": 6e-06, "cap": 0.3}, "to": "self", "cons": 6},
+   {"stat": "cd", "value": {"of": "hp", "x": 1.2e-05, "cap": 0.6}, "to": "self", "cons": 6}
+  ]
+ }
+}

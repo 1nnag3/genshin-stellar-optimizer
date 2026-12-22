@@ -1,0 +1,92 @@
+{
+ "name": "Mona",
+ "element": "hydro",
+ "weapon_type": "catalyst",
+ "rarity": 5,
+ "region": "Mondstadt",
+ "source": "Stats, multipliers and passives: in-game text on https://gi.gachabase.net/characters/10000041 (read 2026-12-21). Frames, gauges, application sequences and particles: gcsim measurements, https://github.com/genshinsim/gcsim/tree/main/internal/characters/mona",
+ "confidence": "community",
+ "confidence_note": "The bubble bursts at once, so the Omen lasts its 5 s from the Burst. Her Hexerei bonus needs her own Normal Attacks and is left out, as is C2.",
+ "base": {
+  "hp": 10409,
+  "atk": 287,
+  "def": 653
+ },
+ "ascension": {
+  "stat": "er",
+  "value": 0.32
+ },
+ "energy_cost": 60,
+ "burst_cd": 15.0,
+ "gear": {
+  "weapon": "Favonius Codex",
+  "set": "NO",
+  "sands": "er",
+  "goblet": "atk_pct",
+  "circlet": "cr",
+  "scales": "atk"
+ },
+ "talents_lv10": {
+  "na_1": 0.6768,
+  "na_2": 0.648,
+  "na_3": 0.8064,
+  "na_4": 1.01088,
+  "e_dot": 0.576,
+  "e_explosion_dmg": 2.3904,
+  "x3_illusory_bubble_explosion_dmg": 7.9632
+ },
+ "talent_group": {
+  "na_1": "na",
+  "na_2": "na",
+  "na_3": "na",
+  "na_4": "na",
+  "e_dot": "skill",
+  "e_explosion_dmg": "skill",
+  "x3_illusory_bubble_explosion_dmg": "burst"
+ },
+ "labels": {
+  "na_1": "Normal 1",
+  "na_2": "Normal 2",
+  "na_3": "Normal 3",
+  "na_4": "Normal 4",
+  "e_dot": "Skill: dot",
+  "e_explosion_dmg": "Skill: explosion",
+  "x3_illusory_bubble_explosion_dmg": "Burst: illusory bubble explosion"
+ },
+ "constellations": {
+  "c3_target": "burst",
+  "c5_target": "skill"
+ },
+ "passives": {},
+ "script": {
+  "free_cons": 0,
+  "role": "support",
+  "rank": 5,
+  "turn": ["skill", "burst"],
+  "actions": {
+   "skill": {
+    "ability": "skill",
+    "s": 0.717,
+    "cd": 12,
+    "do": [{"hit": "e_dot", "at": 1.433, "every": 0.983, "times": 4, "icd": "e"}, {"hit": "e_explosion_dmg", "at": 5.483}, {"particles": 3.33, "at": 5.483}]
+   },
+   "burst": {"ability": "burst", "s": 2.017, "do": [{"open": "omen", "s": 5, "at": 1.783}, {"hit": "x3_illusory_bubble_explosion_dmg", "at": 2.033, "u": 2}]},
+   "normal": {
+    "s": 2.45,
+    "do": [
+     {"hit": "na_1", "at": 0.183, "icd": "na"},
+     {"hit": "na_2", "at": 0.533, "icd": "na"},
+     {"hit": "na_3", "at": 1.1, "icd": "na"},
+     {"hit": "na_4", "at": 1.783, "icd": "na"}
+    ]
+   }
+  },
+  "buffs": [
+   {"stat": "dmg", "value": {"of": "er", "x": 0.2}, "to": "self", "el": "hydro"},
+   {"stat": "dmg", "value": 0.6, "to": "party", "while": "omen", "group": "burst"},
+   {"stat": "amp_dmg", "value": 0.15, "to": "party", "while": "omen", "cons": 1},
+   {"stat": "swirl_dmg", "value": 0.15, "to": "party", "el": "hydro", "while": "omen", "cons": 1},
+   {"stat": "cr", "value": 0.15, "to": "party", "while": "omen", "cons": 4}
+  ]
+ }
+}

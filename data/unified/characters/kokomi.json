@@ -1,0 +1,100 @@
+{
+ "name": "Kokomi",
+ "element": "hydro",
+ "weapon_type": "catalyst",
+ "rarity": 5,
+ "region": "Inazuma",
+ "good_key": "SangonomiyaKokomi",
+ "source": "Stats, multipliers and passives: in-game text on https://gi.gachabase.net/characters/10000054 (read 2026-12-21). Frames, gauges, application sequences and particles: gcsim measurements, https://github.com/genshinsim/gcsim/tree/main/internal/characters/kokomi",
+ "confidence": "community",
+ "confidence_note": "The Burst does not refresh the jellyfish here, because the Skill is cast just before it. The part of her bonus that grows with Healing Bonus is left out. C1: one fish per Normal string (assumed every 1.6 s).",
+ "base": {
+  "hp": 13471,
+  "atk": 234,
+  "def": 657
+ },
+ "ascension": {
+  "stat": "elemental",
+  "value": 0.288
+ },
+ "energy_cost": 70,
+ "burst_cd": 18.0,
+ "signature": "Everlasting Moonglow",
+ "gear": {
+  "weapon": "Favonius Codex",
+  "set": "ToM",
+  "sands": "hp_pct",
+  "goblet": "hp_pct",
+  "circlet": "hp_pct",
+  "scales": "hp"
+ },
+ "talents_lv10": {
+  "na_1": 1.230768,
+  "na_2": 1.107691,
+  "na_3": 1.697501,
+  "e_ripple_dmg": 1.965427,
+  "q_skill_dmg": 0.187488,
+  "c1_fish": 0.3
+ },
+ "talent_group": {
+  "na_1": "na",
+  "na_2": "na",
+  "na_3": "na",
+  "e_ripple_dmg": "skill",
+  "q_skill_dmg": "burst",
+  "c1_fish": "none"
+ },
+ "talent_stat": {
+  "q_skill_dmg": "hp",
+  "c1_fish": "hp"
+ },
+ "labels": {
+  "na_1": "Normal 1",
+  "na_2": "Normal 2",
+  "na_3": "Normal 3",
+  "e_ripple_dmg": "Skill: ripple",
+  "q_skill_dmg": "Burst",
+  "c1_fish": "C1 fish"
+ },
+ "constellations": {
+  "c3_target": "burst",
+  "c5_target": "skill"
+ },
+ "passives": {},
+ "script": {
+  "protects": true,
+  "role": "driver",
+  "rank": 5,
+  "heals": "party",
+  "turn": ["skill", "burst"],
+  "loop": ["normal"],
+  "actions": {
+   "skill": {
+    "ability": "skill",
+    "s": 1.017,
+    "cd": 20,
+    "do": [
+     {"hit": "e_ripple_dmg", "at": 0.4, "every": 2.05, "times": 6},
+     {"heal": 1, "at": 0.4, "every": 2.05, "times": 6},
+     {"particles": 0.67, "at": 0.4, "every": 2.05, "times": 6},
+     {"open": "jelly", "s": 12.4, "at": 0.4}
+    ]
+   },
+   "burst": {"ability": "burst", "s": 1.283, "do": [{"hit": "q_skill_dmg", "at": 0.817, "u": 2}, {"open": "garment", "s": 10, "at": 0.817}]},
+   "normal": {"s": 1.817, "do": [{"hit": "na_1", "at": 0.033, "icd": "na"}, {"hit": "na_2", "at": 0.383, "icd": "na"}, {"hit": "na_3", "at": 1.167, "icd": "na"}]}
+  },
+  "on": [
+   {"on": "na", "by": "self", "if": "garment", "icd": 0.4, "do": [{"heal": 1, "at": 0.0}]},
+   {"on": "normal", "by": "self", "if": "garment", "icd": 0.2, "cons": 4, "do": [{"energy": 0.8, "at": 0.0}]},
+   {"on": "na", "by": "self", "if": "garment", "cons": 6, "do": [{"open": "c6", "s": 4, "at": 0.0}]},
+   {"on": "normal", "by": "self", "if": "garment", "cons": 1, "icd": 1.6, "do": [{"hit": "c1_fish", "at": 0.083}]}
+  ],
+  "buffs": [
+   {"stat": "cr", "value": -1.0, "to": "self"},
+   {"stat": "add", "value": {"of": "hp", "x": 0.08712}, "to": "self", "hits": ["normal"], "while": "garment", "group": "burst"},
+   {"stat": "add", "value": {"of": "hp", "x": 0.121968}, "to": "self", "hits": ["charged"], "while": "garment", "group": "burst"},
+   {"stat": "add", "value": {"of": "hp", "x": 0.127734}, "to": "self", "hits": ["skill"], "while": "garment", "group": "burst"},
+   {"stat": "dmg", "value": 0.4, "to": "self", "el": "hydro", "while": "c6", "cons": 6}
+  ]
+ }
+}

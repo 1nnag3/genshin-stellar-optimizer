@@ -1,0 +1,144 @@
+{
+ "name": "Ayato",
+ "element": "hydro",
+ "weapon_type": "sword",
+ "rarity": 5,
+ "region": "Inazuma",
+ "good_key": "KamisatoAyato",
+ "source": "Stats, multipliers and passives: in-game text on https://gi.gachabase.net/characters/10000066 (read 2026-12-21). Frames, gauges, application sequences and particles: gcsim measurements, https://github.com/genshinsim/gcsim/tree/main/internal/characters/ayato",
+ "confidence": "community",
+ "confidence_note": "Namisen stacks are kept between visits, because the exploding illusion refills them. Every falling blade of the Burst is assumed to hit the boss. C2 HP is counted at all times. C4 ATK SPD is left out.",
+ "base": {
+  "hp": 13715,
+  "atk": 299,
+  "def": 769
+ },
+ "ascension": {
+  "stat": "cd",
+  "value": 0.384
+ },
+ "energy_cost": 80,
+ "burst_cd": 20.0,
+ "signature": "Haran Geppaku Futsu",
+ "gear": {
+  "weapon": "Favonius Sword",
+  "set": "HoD",
+  "sands": "atk_pct",
+  "goblet": "elemental",
+  "circlet": "cr",
+  "scales": "atk"
+ },
+ "talents_lv10": {
+  "na_1": 0.888777,
+  "na_2": 0.932178,
+  "na_3": 1.158618,
+  "na_4": 0.582122,
+  "na_5": 1.494504,
+  "e_shunsuiken_1_hit_dmg": 1.0455,
+  "e_shunsuiken_2_hit_dmg": 1.1645,
+  "e_shunsuiken_3_hit_dmg": 1.2835,
+  "e_namisen_dmg_bonus": 0.011091,
+  "e_water_illusion_dmg": 2.006,
+  "q_bloomwater_blade_dmg": 1.196208,
+  "c6_shunsuiken": 4.5
+ },
+ "talent_group": {
+  "na_1": "na",
+  "na_2": "na",
+  "na_3": "na",
+  "na_4": "na",
+  "na_5": "na",
+  "e_shunsuiken_1_hit_dmg": "skill",
+  "e_shunsuiken_2_hit_dmg": "skill",
+  "e_shunsuiken_3_hit_dmg": "skill",
+  "e_namisen_dmg_bonus": "skill",
+  "e_water_illusion_dmg": "skill",
+  "q_bloomwater_blade_dmg": "burst",
+  "c6_shunsuiken": "none"
+ },
+ "talent_stat": {
+  "e_namisen_dmg_bonus": "hp"
+ },
+ "labels": {
+  "na_1": "Normal 1",
+  "na_2": "Normal 2",
+  "na_3": "Normal 3",
+  "na_4": "Normal 4",
+  "na_5": "Normal 5",
+  "e_shunsuiken_1_hit_dmg": "Skill: shunsuiken 1 hit",
+  "e_shunsuiken_2_hit_dmg": "Skill: shunsuiken 2 hit",
+  "e_shunsuiken_3_hit_dmg": "Skill: shunsuiken 3 hit",
+  "e_namisen_dmg_bonus": "Skill: namisen bonus",
+  "e_water_illusion_dmg": "Skill: water illusion",
+  "q_bloomwater_blade_dmg": "Burst: bloomwater blade",
+  "c6_shunsuiken": "C6 shunsuiken"
+ },
+ "constellations": {
+  "c5_target": "burst",
+  "c3_target": "skill"
+ },
+ "passives": {},
+ "script": {
+  "role": "carry",
+  "rank": 2,
+  "field_s": 9.0,
+  "stay": "kanka",
+  "turn": ["burst", "skill"],
+  "loop": ["slash"],
+  "actions": {
+   "slash": {
+    "s": 1.15,
+    "do": [
+     {"hit": "e_shunsuiken_1_hit_dmg", "at": 0.083, "icd": "na", "group": "na", "plus": [["e_namisen_dmg_bonus", "namisen"]], "label": "Shunsuiken"},
+     {"count": "namisen", "at": 0.1, "max": 4, "below": 2},
+     {"count": "namisen", "at": 0.1, "max": 5, "cons": 2},
+     {"hit": "e_shunsuiken_2_hit_dmg", "at": 0.467, "icd": "na", "group": "na", "plus": [["e_namisen_dmg_bonus", "namisen"]], "label": "Shunsuiken"},
+     {"count": "namisen", "at": 0.483, "max": 4, "below": 2},
+     {"count": "namisen", "at": 0.483, "max": 5, "cons": 2},
+     {"hit": "e_shunsuiken_3_hit_dmg", "at": 0.85, "icd": "na", "group": "na", "plus": [["e_namisen_dmg_bonus", "namisen"]], "label": "Shunsuiken"},
+     {"count": "namisen", "at": 0.867, "max": 4, "below": 2},
+     {"count": "namisen", "at": 0.867, "max": 5, "cons": 2},
+     {"hit": "c6_shunsuiken", "at": 0.1, "n": 2, "group": "na", "cons": 6, "if": "c6"},
+     {"close": "c6", "at": 0.2, "cons": 6}
+    ]
+   },
+   "skill": {
+    "ability": "skill",
+    "s": 0.35,
+    "cd": 12,
+    "do": [
+     {"open": "kanka", "s": 6, "at": 0.35},
+     {"open": "c6", "s": 6, "at": 0.35, "cons": 6},
+     {"count": "namisen", "at": 0.35, "add": 2, "max": 4, "below": 2},
+     {"count": "namisen", "at": 0.35, "add": 2, "max": 5, "cons": 2},
+     {"hit": "e_water_illusion_dmg", "at": 6.35},
+     {"count": "namisen", "at": 6.367, "add": 5, "max": 4, "below": 2},
+     {"count": "namisen", "at": 6.367, "add": 5, "max": 5, "cons": 2},
+     {"energy": 2, "at": 6.35, "every": 1.0, "times": 8, "if": ["offfield", "energy<40"], "renew": true}
+    ]
+   },
+   "burst": {
+    "ability": "burst",
+    "s": 2.033,
+    "do": [{"open": "garden", "s": 18, "at": 0.667}, {"hit": "q_bloomwater_blade_dmg", "at": 1.133, "every": 0.5, "times": 36, "icd": "q", "snap": true}]
+   },
+   "normal": {
+    "s": 2.7,
+    "do": [
+     {"hit": "na_1", "at": 0.2, "el": "phys"},
+     {"hit": "na_2", "at": 0.55, "el": "phys"},
+     {"hit": "na_3", "at": 1.033, "el": "phys"},
+     {"hit": "na_4", "at": 1.567, "el": "phys"},
+     {"hit": "na_4", "at": 1.617, "el": "phys"},
+     {"hit": "na_5", "at": 2.333, "el": "phys"}
+    ]
+   }
+  },
+  "on": [{"on": "normal", "by": "self", "if": "kanka", "icd": 1.9, "do": [{"particles": 1.5, "at": 0.0}]}],
+  "buffs": [
+   {"stat": "dmg", "value": 0.2, "to": "active", "hits": ["normal"], "while": "garden"},
+   {"stat": "dmg", "value": 0.4, "to": "self", "labels": ["Shunsuiken"], "when": "second_half", "cons": 1},
+   {"stat": "hp_pct", "value": 0.5, "to": "self", "cons": 2}
+  ]
+ }
+}

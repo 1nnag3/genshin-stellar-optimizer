@@ -1,0 +1,128 @@
+{
+ "name": "Aino",
+ "element": "hydro",
+ "weapon_type": "claymore",
+ "rarity": 4,
+ "region": "Nod-Krai",
+ "source": "Stats, multipliers and passives: in-game text on https://gi.gachabase.net/characters/10000121 (read 2026-12-21). Frames, gauges, application sequences and particles: gcsim measurements, https://github.com/genshinsim/gcsim/tree/main/internal/characters/aino",
+ "confidence": "community",
+ "base": {
+  "hp": 11201,
+  "atk": 242,
+  "def": 607
+ },
+ "ascension": {
+  "stat": "em",
+  "value": 96
+ },
+ "energy_cost": 50,
+ "burst_cd": 13.5,
+ "gear": {
+  "weapon": "Favonius Greatsword",
+  "set": "SMS",
+  "sands": "em",
+  "goblet": "em",
+  "circlet": "em",
+  "scales": "em"
+ },
+ "talents_lv10": {
+  "na_1": 1.314508,
+  "na_2": 1.308439,
+  "na_3": 0.972885,
+  "e_stage_1_dmg": 1.1808,
+  "e_stage_2_dmg": 3.3984,
+  "q_water_ball_dmg": 0.362016,
+  "a4_em": 0.5,
+  "c2_a": 0.25,
+  "c2_b": 1.0
+ },
+ "talent_group": {
+  "na_1": "na",
+  "na_2": "na",
+  "na_3": "na",
+  "e_stage_1_dmg": "skill",
+  "e_stage_2_dmg": "skill",
+  "q_water_ball_dmg": "burst",
+  "a4_em": "none",
+  "c2_a": "none",
+  "c2_b": "none"
+ },
+ "talent_stat": {
+  "a4_em": "em",
+  "c2_b": "em"
+ },
+ "labels": {
+  "na_1": "Normal 1",
+  "na_2": "Normal 2",
+  "na_3": "Normal 3",
+  "e_stage_1_dmg": "Skill: stage 1",
+  "e_stage_2_dmg": "Skill: stage 2",
+  "q_water_ball_dmg": "Burst: water ball",
+  "a4_em": "A4 em",
+  "c2_a": "C2 a",
+  "c2_b": "C2 b"
+ },
+ "constellations": {
+  "c3_target": "burst",
+  "c5_target": "skill"
+ },
+ "passives": {},
+ "script": {
+  "free_cons": 6,
+  "role": "support",
+  "rank": 3,
+  "moonsign": true,
+  "turn": ["skill", "burst"],
+  "icds": {"moon": [4, 1.8]},
+  "actions": {
+   "skill": {
+    "ability": "skill",
+    "s": 0.833,
+    "cd": 10,
+    "do": [
+     {"hit": "e_stage_1_dmg", "at": 0.25, "icd": "e"},
+     {"hit": "e_stage_2_dmg", "at": 0.55, "icd": "e"},
+     {"particles": 3, "at": 0.55},
+     {"energy": 10, "at": 0.25, "cons": 4},
+     {"open": "c1", "s": 15, "at": 0.0, "cons": 1}
+    ]
+   },
+   "burst": {
+    "ability": "burst",
+    "s": 0.917,
+    "do": [
+     {"hit": ["q_water_ball_dmg", "a4_em"], "at": 2.217, "every": 1.5, "times": 10, "icd": "q", "if": "!team:ascendant", "renew": true},
+     {"hit": ["q_water_ball_dmg", "a4_em"], "at": 2.217, "every": 0.7, "times": 21, "icd": "moon", "if": "ascendant", "renew": true},
+     {"open": "ducky", "s": 14, "at": 2.05},
+     {"open": "c1", "s": 15, "at": 0.0, "cons": 1},
+     {"open": "c6", "s": 15, "at": 1.0, "cons": 6}
+    ]
+   },
+   "normal": {
+    "s": 2.283,
+    "do": [
+     {"hit": "na_1", "at": 0.383, "el": "phys"},
+     {"hit": "na_2", "at": 0.867, "el": "phys"},
+     {"hit": "na_3", "at": 1.833, "el": "phys"},
+     {"hit": "na_3", "at": 1.967, "el": "phys"}
+    ]
+   }
+  },
+  "on": [
+   {
+    "on": "hit",
+    "by": "others",
+    "if": ["ducky", "offfield"],
+    "icd": 5.0,
+    "cons": 2,
+    "do": [{"hit": ["c2_a", "c2_b", "a4_em"], "at": 0.167, "group": "burst"}]
+   }
+  ],
+  "buffs": [
+   {"stat": "em", "value": 80, "to": "self", "while": "c1", "cons": 1},
+   {"stat": "em", "value": 80, "to": "active", "while": ["c1", "offfield"], "cons": 1},
+   {"stat": "reaction_dmg", "value": 0.15, "to": "active", "reactions": ["electro_charged", "bloom", "lunar"], "while": "c6", "cons": 6},
+   {"stat": "reaction_dmg", "value": 0.2, "to": "active", "reactions": ["electro_charged", "bloom", "lunar"], "while": ["c6", "ascendant"], "cons": 6}
+  ]
+ }
+}

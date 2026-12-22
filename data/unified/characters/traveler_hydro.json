@@ -1,0 +1,97 @@
+{
+ "name": "Traveler Hydro",
+ "element": "hydro",
+ "weapon_type": "sword",
+ "rarity": 5,
+ "region": "Traveler",
+ "good_key": "TravelerHydro",
+ "source": "Stats, multipliers and passives: in-game text on https://gi.gachabase.net/characters/10000007 (read 2026-12-21). Frames, gauges, application sequences and particles: gcsim measurements, https://github.com/genshinsim/gcsim/tree/main/internal/characters/traveler_common_hydro",
+ "confidence": "community",
+ "confidence_note": "Normal Attack timing is assumed (0.4 s per hit): no measurement was found in a readable form.",
+ "base": {
+  "hp": 10875,
+  "atk": 212,
+  "def": 683
+ },
+ "ascension": {
+  "stat": "atk_pct",
+  "value": 0.24
+ },
+ "energy_cost": 80,
+ "burst_cd": 20.0,
+ "gear": {
+  "weapon": "Favonius Sword",
+  "set": "NO",
+  "sands": "atk_pct",
+  "goblet": "elemental",
+  "circlet": "cr",
+  "scales": "atk"
+ },
+ "talents_lv10": {
+  "na_1": 0.8789,
+  "na_2": 0.8585,
+  "na_3": 1.0472,
+  "na_4": 1.1526,
+  "na_5": 1.3991,
+  "e_torrent_surge_dmg": 3.40704,
+  "e_spiritbreath_thorn_dmg": 0.5904,
+  "q_skill_dmg": 1.833595
+ },
+ "talent_group": {
+  "na_1": "na",
+  "na_2": "na",
+  "na_3": "na",
+  "na_4": "na",
+  "na_5": "na",
+  "e_torrent_surge_dmg": "skill",
+  "e_spiritbreath_thorn_dmg": "skill",
+  "q_skill_dmg": "burst"
+ },
+ "labels": {
+  "na_1": "Normal 1",
+  "na_2": "Normal 2",
+  "na_3": "Normal 3",
+  "na_4": "Normal 4",
+  "na_5": "Normal 5",
+  "e_torrent_surge_dmg": "Skill: torrent surge",
+  "e_spiritbreath_thorn_dmg": "Skill: spiritbreath thorn",
+  "q_skill_dmg": "Burst"
+ },
+ "constellations": {
+  "c5_target": "burst",
+  "c3_target": "skill"
+ },
+ "passives": {},
+ "script": {
+  "free_cons": 6,
+  "role": "support",
+  "rank": 5,
+  "turn": ["skill", "burst"],
+  "actions": {
+   "skill": {
+    "ability": "skill",
+    "s": 0.717,
+    "cd": 10,
+    "do": [{"hit": "e_torrent_surge_dmg", "at": 0.417}, {"hit": "e_spiritbreath_thorn_dmg", "at": 1.167, "u": 0}, {"particles": 3.33, "at": 0.417}]
+   },
+   "burst": {
+    "ability": "burst",
+    "s": 1.267,
+    "do": [
+     {"hit": "q_skill_dmg", "at": 0.567, "every": 0.5, "times": 8, "icd": "q", "below": 2},
+     {"hit": "q_skill_dmg", "at": 0.567, "every": 0.5, "times": 14, "icd": "q", "cons": 2}
+    ]
+   },
+   "normal": {
+    "s": 2.0,
+    "do": [
+     {"hit": "na_1", "at": 0.233, "el": "phys"},
+     {"hit": "na_2", "at": 0.633, "el": "phys"},
+     {"hit": "na_3", "at": 1.033, "el": "phys"},
+     {"hit": "na_4", "at": 1.433, "el": "phys"},
+     {"hit": "na_5", "at": 1.833, "el": "phys"}
+    ]
+   }
+  }
+ }
+}

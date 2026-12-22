@@ -1,0 +1,94 @@
+{
+ "name": "Sigewinne",
+ "element": "hydro",
+ "weapon_type": "bow",
+ "rarity": 5,
+ "region": "Fontaine",
+ "source": "Stats, multipliers and passives: in-game text on https://gi.gachabase.net/characters/10000095 (read 2026-12-21). Frames, gauges, application sequences and particles: gcsim measurements, https://github.com/genshinsim/gcsim/tree/main/internal/characters/sigewinne",
+ "confidence": "community",
+ "confidence_note": "Her flat Skill DMG for off-field teammates (80 per 1000 HP above 30,000, at most 2,800) covers every Skill hit instead of ten. The Bubblebalm is taken at an average 1.2 times its smallest size (1.4 at C1). Used off field, so her channelled Burst is defined but not cast.",
+ "base": {
+  "hp": 13348,
+  "atk": 193,
+  "def": 500
+ },
+ "ascension": {
+  "stat": "hp_pct",
+  "value": 0.288
+ },
+ "energy_cost": 70,
+ "burst_cd": 18.0,
+ "signature": "Silvershower Heartstrings",
+ "gear": {
+  "weapon": "Favonius Warbow",
+  "set": "ToM",
+  "sands": "hp_pct",
+  "goblet": "hp_pct",
+  "circlet": "hp_pct",
+  "scales": "hp"
+ },
+ "talents_lv10": {
+  "na_1": 1.040043,
+  "na_2": 1.009545,
+  "na_3": 1.547612,
+  "e_bolstering_bubblebalm_dmg": 0.04104,
+  "e_surging_blade_dmg": 0.012312,
+  "q_skill_dmg": 0.211874
+ },
+ "talent_group": {
+  "na_1": "na",
+  "na_2": "na",
+  "na_3": "na",
+  "e_bolstering_bubblebalm_dmg": "skill",
+  "e_surging_blade_dmg": "skill",
+  "q_skill_dmg": "burst"
+ },
+ "talent_stat": {
+  "e_bolstering_bubblebalm_dmg": "hp",
+  "e_surging_blade_dmg": "hp",
+  "q_skill_dmg": "hp"
+ },
+ "labels": {
+  "na_1": "Normal 1",
+  "na_2": "Normal 2",
+  "na_3": "Normal 3",
+  "e_bolstering_bubblebalm_dmg": "Skill: bolstering bubblebalm",
+  "e_surging_blade_dmg": "Skill: surging blade",
+  "q_skill_dmg": "Burst"
+ },
+ "constellations": {
+  "c5_target": "burst",
+  "c3_target": "skill"
+ },
+ "passives": {},
+ "script": {
+  "protects": true,
+  "role": "support",
+  "rank": 6,
+  "heals": "party",
+  "turn": ["skill"],
+  "actions": {
+   "skill": {
+    "ability": "skill",
+    "s": 0.933,
+    "cd": 18,
+    "do": [
+     {"hit": "e_bolstering_bubblebalm_dmg", "at": 1.1, "every": 1.783, "times": 5, "icd": "e", "x": 1.2, "below": 1},
+     {"hit": "e_bolstering_bubblebalm_dmg", "at": 1.1, "every": 1.783, "times": 8, "icd": "e", "x": 1.4, "cons": 1},
+     {"heal": 1, "at": 1.1, "every": 1.783, "times": 5},
+     {"particles": 4, "at": 1.1},
+     {"hit": "e_surging_blade_dmg", "at": 1.667, "u": 0},
+     {"open": "a1", "s": 18, "at": 0.0},
+     {"energy": 5, "at": 10.0}
+    ]
+   },
+   "burst": {"ability": "burst", "s": 4.517, "do": [{"hit": "q_skill_dmg", "at": 1.983, "every": 0.417, "times": 6, "icd": "q"}]},
+   "normal": {"s": 2.3, "do": [{"hit": "na_1", "at": 0.2, "el": "phys"}, {"hit": "na_2", "at": 0.567, "el": "phys"}, {"hit": "na_3", "at": 1.567, "el": "phys"}]}
+  },
+  "icds": {"e": [3, 5.0], "q": [3, 2.5]},
+  "buffs": [
+   {"stat": "dmg", "value": 0.08, "to": "self", "el": "hydro", "while": "a1"},
+   {"stat": "add", "value": {"of": "hp", "x": 0.08, "over": 30000, "cap": 2800}, "to": "others", "hits": ["skill"], "while": ["a1"]}
+  ]
+ }
+}

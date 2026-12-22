@@ -1,0 +1,190 @@
+{
+ "name": "Neuvillette",
+ "element": "hydro",
+ "weapon_type": "catalyst",
+ "rarity": 5,
+ "region": "Fontaine",
+ "source": "Stats, multipliers and passives: in-game text on https://gi.gachabase.net/characters/10000087 (read 2026-12-21). Frames, gauges, application sequences and particles: gcsim measurements, https://github.com/genshinsim/gcsim/tree/main/internal/characters/neuvillette",
+ "confidence": "community",
+ "confidence_note": "Three droplets are assumed to shorten the charge to 38 frames, and all eight beam ticks to hit. He is counted at 80% HP or more for A4. The extra beam time at C6 is left out.",
+ "base": {
+  "hp": 14695,
+  "atk": 208,
+  "def": 576
+ },
+ "ascension": {
+  "stat": "cd",
+  "value": 0.384
+ },
+ "energy_cost": 70,
+ "burst_cd": 18.0,
+ "signature": "Tome of the Eternal Flow",
+ "gear": {
+  "weapon": "Favonius Codex",
+  "set": "MH",
+  "sands": "hp_pct",
+  "goblet": "elemental",
+  "circlet": "cr",
+  "scales": "hp"
+ },
+ "talents_lv10": {
+  "na_1": 0.982382,
+  "na_2": 0.832421,
+  "na_3": 1.302077,
+  "charged_attack_equitable_judgment": 0.14467,
+  "e_skill_dmg": 0.231552,
+  "e_spiritbreath_thorn_dmg": 0.3744,
+  "q_skill_dmg": 0.400641,
+  "q_waterfall_dmg": 0.163898,
+  "c6_current": 0.1
+ },
+ "talent_group": {
+  "na_1": "na",
+  "na_2": "na",
+  "na_3": "na",
+  "charged_attack_equitable_judgment": "na",
+  "e_skill_dmg": "skill",
+  "e_spiritbreath_thorn_dmg": "skill",
+  "q_skill_dmg": "burst",
+  "q_waterfall_dmg": "burst",
+  "c6_current": "none"
+ },
+ "talent_stat": {
+  "charged_attack_equitable_judgment": "hp",
+  "e_skill_dmg": "hp",
+  "q_skill_dmg": "hp",
+  "q_waterfall_dmg": "hp",
+  "c6_current": "hp"
+ },
+ "labels": {
+  "na_1": "Normal 1",
+  "na_2": "Normal 2",
+  "na_3": "Normal 3",
+  "charged_attack_equitable_judgment": "Charged attack equitable judgment",
+  "e_skill_dmg": "Skill",
+  "e_spiritbreath_thorn_dmg": "Skill: spiritbreath thorn",
+  "q_skill_dmg": "Burst",
+  "q_waterfall_dmg": "Burst: waterfall",
+  "c6_current": "C6 current"
+ },
+ "constellations": {
+  "c5_target": "burst"
+ },
+ "passives": {},
+ "script": {
+  "role": "carry",
+  "rank": 2,
+  "field_s": 14.0,
+  "heals": "self",
+  "turn": ["skill", {"do": "fast", "if": "drops>=3"}, "burst"],
+  "loop": [{"do": "skill", "if": "drops<3"}, {"do": "fast", "if": "drops>=3"}, {"do": "slow", "if": "drops<3"}],
+  "actions": {
+   "fast": {
+    "s": 3.85,
+    "do": [
+     {"count": "drops", "add": -3, "at": 0.0},
+     {"hp": 0.16, "at": 0.2},
+     {"hp": 0.16, "at": 0.4},
+     {"hp": 0.16, "at": 0.6},
+     {"hit": "charged_attack_equitable_judgment", "at": 0.733, "type": "charged", "icd": "ca", "label": "Equitable Judgment"},
+     {"hit": "charged_attack_equitable_judgment", "at": 1.1, "type": "charged", "icd": "ca", "label": "Equitable Judgment"},
+     {"hit": "charged_attack_equitable_judgment", "at": 1.517, "type": "charged", "icd": "ca", "label": "Equitable Judgment"},
+     {"hit": "charged_attack_equitable_judgment", "at": 1.933, "type": "charged", "icd": "ca", "label": "Equitable Judgment"},
+     {"hit": "charged_attack_equitable_judgment", "at": 2.35, "type": "charged", "icd": "ca", "label": "Equitable Judgment"},
+     {"hit": "charged_attack_equitable_judgment", "at": 2.767, "type": "charged", "icd": "ca", "label": "Equitable Judgment"},
+     {"hit": "charged_attack_equitable_judgment", "at": 3.183, "type": "charged", "icd": "ca", "label": "Equitable Judgment"},
+     {"hit": "charged_attack_equitable_judgment", "at": 3.517, "type": "charged", "icd": "ca", "label": "Equitable Judgment"},
+     {"hp": -0.08, "floor": 0.5, "at": 0.65},
+     {"hp": -0.08, "floor": 0.5, "at": 1.15},
+     {"hp": -0.08, "floor": 0.5, "at": 1.65},
+     {"hp": -0.08, "floor": 0.5, "at": 2.15},
+     {"hp": -0.08, "floor": 0.5, "at": 2.65},
+     {"hp": -0.08, "floor": 0.5, "at": 3.15},
+     {"hit": "c6_current", "at": 1.217, "n": 2, "type": "charged", "icd": "c6", "label": "Equitable Judgment", "cons": 6},
+     {"hit": "c6_current", "at": 3.217, "n": 2, "type": "charged", "icd": "c6", "label": "Equitable Judgment", "cons": 6}
+    ]
+   },
+   "slow": {
+    "s": 6.7,
+    "do": [
+     {"hit": "charged_attack_equitable_judgment", "at": 3.583, "type": "charged", "icd": "ca", "label": "Equitable Judgment"},
+     {"hit": "charged_attack_equitable_judgment", "at": 3.95, "type": "charged", "icd": "ca", "label": "Equitable Judgment"},
+     {"hit": "charged_attack_equitable_judgment", "at": 4.367, "type": "charged", "icd": "ca", "label": "Equitable Judgment"},
+     {"hit": "charged_attack_equitable_judgment", "at": 4.783, "type": "charged", "icd": "ca", "label": "Equitable Judgment"},
+     {"hit": "charged_attack_equitable_judgment", "at": 5.2, "type": "charged", "icd": "ca", "label": "Equitable Judgment"},
+     {"hit": "charged_attack_equitable_judgment", "at": 5.617, "type": "charged", "icd": "ca", "label": "Equitable Judgment"},
+     {"hit": "charged_attack_equitable_judgment", "at": 6.033, "type": "charged", "icd": "ca", "label": "Equitable Judgment"},
+     {"hit": "charged_attack_equitable_judgment", "at": 6.367, "type": "charged", "icd": "ca", "label": "Equitable Judgment"},
+     {"hp": -0.08, "floor": 0.5, "at": 3.5},
+     {"hp": -0.08, "floor": 0.5, "at": 4.0},
+     {"hp": -0.08, "floor": 0.5, "at": 4.5},
+     {"hp": -0.08, "floor": 0.5, "at": 5.0},
+     {"hp": -0.08, "floor": 0.5, "at": 5.5},
+     {"hp": -0.08, "floor": 0.5, "at": 6.0},
+     {"hit": "c6_current", "at": 4.067, "n": 2, "type": "charged", "icd": "c6", "label": "Equitable Judgment", "cons": 6},
+     {"hit": "c6_current", "at": 6.067, "n": 2, "type": "charged", "icd": "c6", "label": "Equitable Judgment", "cons": 6}
+    ]
+   },
+   "skill": {
+    "ability": "skill",
+    "s": 0.5,
+    "cd": 12,
+    "do": [
+     {"hit": "e_skill_dmg", "at": 0.383},
+     {"particles": 4, "at": 0.383},
+     {"count": "drops", "at": 0.4, "add": 3, "max": 9},
+     {"hit": "e_spiritbreath_thorn_dmg", "at": 1.0, "u": 0}
+    ]
+   },
+   "burst": {
+    "ability": "burst",
+    "s": 2.217,
+    "do": [
+     {"hit": "q_skill_dmg", "at": 1.583, "icd": "q"},
+     {"hit": "q_waterfall_dmg", "at": 2.25, "icd": "q"},
+     {"hit": "q_waterfall_dmg", "at": 2.567, "icd": "q"},
+     {"count": "drops", "at": 2.167, "add": 6, "max": 9}
+    ]
+   },
+   "normal": {"s": 2.033, "do": [{"hit": "na_1", "at": 0.317, "icd": "na"}, {"hit": "na_2", "at": 0.75, "icd": "na"}, {"hit": "na_3", "at": 1.533, "icd": "na"}]}
+  },
+  "on": [
+   {"on": "reaction", "by": "party", "reactions": ["vaporize"], "do": [{"open": "vape", "s": 30, "at": 0.0}]},
+   {"on": "reaction", "by": "party", "reactions": ["frozen", "freeze"], "do": [{"open": "freeze", "s": 30, "at": 0.0}]},
+   {"on": "reaction", "by": "party", "reactions": ["electro_charged", "lunar_charged"], "do": [{"open": "charged", "s": 30, "at": 0.0}]},
+   {"on": "reaction", "by": "party", "reactions": ["bloom", "lunar_bloom"], "do": [{"open": "bloom", "s": 30, "at": 0.0}]},
+   {"on": "reaction", "by": "party", "reactions": ["swirl_hydro"], "do": [{"open": "swirl", "s": 30, "at": 0.0}]},
+   {"on": "reaction", "by": "party", "reactions": ["crystallize_hydro", "lunar_crystallize"], "do": [{"open": "crystal", "s": 30, "at": 0.0}]}
+  ],
+  "buffs": [
+   {"stat": "dmg", "value": 0.3, "to": "self", "el": "hydro"},
+   {
+    "stat": "mult",
+    "value": 1.0,
+    "to": "self",
+    "labels": ["Equitable Judgment"],
+    "windows": ["vape", "freeze", "charged", "bloom", "swirl", "crystal"],
+    "tiers": [0, 0.1, 0.25, 0.6],
+    "below": 1
+   },
+   {
+    "stat": "mult",
+    "value": 1.0,
+    "to": "self",
+    "labels": ["Equitable Judgment"],
+    "windows": ["vape", "freeze", "charged", "bloom", "swirl", "crystal"],
+    "tiers": [0.1, 0.25, 0.6, 0.6],
+    "cons": 1
+   },
+   {
+    "stat": "cd",
+    "value": 1.0,
+    "to": "self",
+    "labels": ["Equitable Judgment"],
+    "windows": ["vape", "freeze", "charged", "bloom", "swirl", "crystal"],
+    "tiers": [0.14, 0.28, 0.42, 0.42],
+    "cons": 2
+   }
+  ]
+ }
+}

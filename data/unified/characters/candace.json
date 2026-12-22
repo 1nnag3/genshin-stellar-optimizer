@@ -1,0 +1,128 @@
+{
+ "name": "Candace",
+ "element": "hydro",
+ "weapon_type": "polearm",
+ "rarity": 4,
+ "region": "Sumeru",
+ "source": "Stats, multipliers and passives: in-game text on https://gi.gachabase.net/characters/10000072 (read 2026-12-21). Frames, gauges, application sequences and particles: gcsim measurements, https://github.com/genshinsim/gcsim/tree/main/internal/characters/candace",
+ "confidence": "community",
+ "confidence_note": "The waves when teammates swap in, and the Hydro infusion for melee teammates, are left out.",
+ "base": {
+  "hp": 10875,
+  "atk": 212,
+  "def": 683
+ },
+ "ascension": {
+  "stat": "hp_pct",
+  "value": 0.24
+ },
+ "energy_cost": 60,
+ "burst_cd": 15.0,
+ "gear": {
+  "weapon": "Favonius Lance",
+  "set": "NO",
+  "sands": "hp_pct",
+  "goblet": "hp_pct",
+  "circlet": "cr",
+  "scales": "hp"
+ },
+ "talents_lv10": {
+  "na_1": 1.2019,
+  "na_2": 1.2087,
+  "na_3a": 0.701505,
+  "na_3b": 0.857395,
+  "na_4": 1.8768,
+  "e_basic_dmg": 0.216,
+  "q_skill_dmg": 0.118987,
+  "c6_wave": 0.15
+ },
+ "talent_group": {
+  "na_1": "na",
+  "na_2": "na",
+  "na_3a": "na",
+  "na_3b": "na",
+  "na_4": "na",
+  "e_basic_dmg": "skill",
+  "q_skill_dmg": "burst",
+  "c6_wave": "none"
+ },
+ "talent_stat": {
+  "e_basic_dmg": "hp",
+  "q_skill_dmg": "hp",
+  "c6_wave": "hp"
+ },
+ "labels": {
+  "na_1": "Normal 1",
+  "na_2": "Normal 2",
+  "na_3a": "Normal 3 (a)",
+  "na_3b": "Normal 3 (b)",
+  "na_4": "Normal 4",
+  "e_basic_dmg": "Skill: basic",
+  "q_skill_dmg": "Burst",
+  "c6_wave": "C6 wave"
+ },
+ "constellations": {
+  "c3_target": "burst",
+  "c5_target": "skill"
+ },
+ "passives": {},
+ "script": {
+  "free_cons": 6,
+  "role": "support",
+  "rank": 6,
+  "turn": ["skill", "burst"],
+  "actions": {
+   "skill": {
+    "ability": "skill",
+    "s": 0.417,
+    "cd": 6,
+    "do": [{"hit": "e_basic_dmg", "at": 0.267}, {"particles": 2, "at": 0.267}, {"open": "c2", "s": 15, "at": 0.267, "cons": 2}]
+   },
+   "burst": {
+    "ability": "burst",
+    "s": 0.817,
+    "do": [{"hit": "q_skill_dmg", "at": 0.55}, {"open": "prayer", "s": 9, "at": 0.55, "below": 1}, {"open": "prayer", "s": 12, "at": 0.55, "cons": 1}]
+   },
+   "normal": {
+    "s": 2.833,
+    "do": [
+     {"hit": "na_1", "at": 0.183, "el": "phys"},
+     {"hit": "na_2", "at": 0.6, "el": "phys"},
+     {"hit": "na_3a", "at": 1.15, "el": "phys"},
+     {"hit": "na_3b", "at": 1.533, "el": "phys"},
+     {"hit": "na_4", "at": 2.4, "el": "phys"}
+    ]
+   }
+  },
+  "on": [
+   {
+    "on": "na",
+    "by": "others",
+    "els": ["pyro", "hydro", "electro", "cryo", "anemo", "geo", "dendro"],
+    "if": "prayer",
+    "icd": 2.3,
+    "cons": 6,
+    "do": [{"hit": "c6_wave", "at": 0.017, "group": "burst"}]
+   }
+  ],
+  "buffs": [
+   {
+    "stat": "dmg",
+    "value": 0.2,
+    "to": "active",
+    "hits": ["normal"],
+    "el": ["pyro", "hydro", "electro", "cryo", "anemo", "geo", "dendro"],
+    "while": "prayer"
+   },
+   {
+    "stat": "dmg",
+    "value": {"of": "hp", "x": 5e-06},
+    "to": "active",
+    "hits": ["normal"],
+    "el": ["pyro", "hydro", "electro", "cryo", "anemo", "geo", "dendro"],
+    "while": "prayer"
+   },
+   {"stat": "hp_pct", "value": 0.2, "to": "self", "while": "c2", "cons": 2}
+  ]
+ }
+}

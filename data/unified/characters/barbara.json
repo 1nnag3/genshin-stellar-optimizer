@@ -1,0 +1,90 @@
+{
+ "name": "Barbara",
+ "element": "hydro",
+ "weapon_type": "catalyst",
+ "rarity": 4,
+ "region": "Mondstadt",
+ "source": "Stats, multipliers and passives: in-game text on https://gi.gachabase.net/characters/10000014 (read 2026-12-21). Frames, gauges, application sequences and particles: gcsim measurements, https://github.com/genshinsim/gcsim/tree/main/internal/characters/barbara",
+ "confidence": "community",
+ "confidence_note": "She makes no particles, and her Burst only heals, so it is skipped.",
+ "base": {
+  "hp": 9787,
+  "atk": 159,
+  "def": 669
+ },
+ "ascension": {
+  "stat": "hp_pct",
+  "value": 0.24
+ },
+ "energy_cost": 80,
+ "burst_cd": 20.0,
+ "gear": {
+  "weapon": "Thrilling Tales of Dragon Slayers",
+  "set": "ToM",
+  "sands": "hp_pct",
+  "goblet": "hp_pct",
+  "circlet": "hp_pct",
+  "scales": "hp"
+ },
+ "talents_lv10": {
+  "na_1": 0.68112,
+  "na_2": 0.63936,
+  "na_3": 0.73872,
+  "na_4": 0.9936,
+  "e_droplet_dmg": 1.0512
+ },
+ "talent_group": {
+  "na_1": "na",
+  "na_2": "na",
+  "na_3": "na",
+  "na_4": "na",
+  "e_droplet_dmg": "skill"
+ },
+ "labels": {
+  "na_1": "Normal 1",
+  "na_2": "Normal 2",
+  "na_3": "Normal 3",
+  "na_4": "Normal 4",
+  "e_droplet_dmg": "Skill: droplet"
+ },
+ "constellations": {
+  "c3_target": "burst",
+  "c5_target": "skill"
+ },
+ "passives": {},
+ "script": {
+  "protects": true,
+  "free_cons": 6,
+  "role": "driver",
+  "rank": 5,
+  "heals": "party",
+  "turn": ["skill"],
+  "loop": ["normal"],
+  "actions": {
+   "skill": {
+    "ability": "skill",
+    "s": 0.883,
+    "cd": 32,
+    "cd_cons": [{"cons": 2, "cd": 27.2}],
+    "do": [
+     {"hit": "e_droplet_dmg", "at": 0.7},
+     {"hit": "e_droplet_dmg", "at": 1.3},
+     {"open": "melody", "s": 15, "at": 0.7},
+     {"heal": 1, "at": 5.7, "every": 5.0, "times": 3}
+    ]
+   },
+   "burst": {"ability": "burst", "s": 2.35, "do": [{"heal": 1, "at": 1.283}]},
+   "normal": {
+    "s": 1.967,
+    "do": [
+     {"hit": "na_1", "at": 0.1, "icd": "na"},
+     {"hit": "na_2", "at": 0.433, "icd": "na"},
+     {"hit": "na_3", "at": 0.8, "icd": "na"},
+     {"hit": "na_4", "at": 1.5, "icd": "na"}
+    ]
+   }
+  },
+  "on": [{"on": "na", "by": "self", "if": "melody", "do": [{"heal": 1, "at": 0.0}]}],
+  "buffs": [{"stat": "dmg", "value": 0.15, "to": "active", "el": "hydro", "while": "melody", "cons": 2}]
+ }
+}

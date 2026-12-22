@@ -1,0 +1,91 @@
+{
+ "name": "Dahlia",
+ "element": "hydro",
+ "weapon_type": "sword",
+ "rarity": 4,
+ "region": "Mondstadt",
+ "source": "Stats, multipliers and passives: in-game text on https://gi.gachabase.net/characters/10000115 (read 2026-12-21). Frames, gauges, application sequences and particles: gcsim measurements, https://github.com/genshinsim/gcsim/tree/main/internal/characters/dahlia",
+ "confidence": "community",
+ "confidence_note": "His ATK SPD bonus is left out: attack strings here have fixed timing, so he is undervalued. His shield is assumed to be renewed for the whole Burst. C1 refunds are assumed every 3 s.",
+ "base": {
+  "hp": 12506,
+  "atk": 189,
+  "def": 560
+ },
+ "ascension": {
+  "stat": "hp_pct",
+  "value": 0.24
+ },
+ "energy_cost": 60,
+ "burst_cd": 15.0,
+ "gear": {
+  "weapon": "Favonius Sword",
+  "set": "NO",
+  "sands": "er",
+  "goblet": "hp_pct",
+  "circlet": "hp_pct",
+  "scales": "hp"
+ },
+ "talents_lv10": {
+  "na_1": 0.860812,
+  "na_2": 0.792676,
+  "na_3a": 0.46937,
+  "na_3b": 0.57358,
+  "na_4": 1.297882,
+  "e_skill_dmg": 4.1904,
+  "q_skill_dmg": 7.3152
+ },
+ "talent_group": {
+  "na_1": "na",
+  "na_2": "na",
+  "na_3a": "na",
+  "na_3b": "na",
+  "na_4": "na",
+  "e_skill_dmg": "skill",
+  "q_skill_dmg": "burst"
+ },
+ "labels": {
+  "na_1": "Normal 1",
+  "na_2": "Normal 2",
+  "na_3a": "Normal 3 (a)",
+  "na_3b": "Normal 3 (b)",
+  "na_4": "Normal 4",
+  "e_skill_dmg": "Skill",
+  "q_skill_dmg": "Burst"
+ },
+ "constellations": {
+  "c3_target": "burst",
+  "c5_target": "skill"
+ },
+ "passives": {},
+ "script": {
+  "protects": true,
+  "free_cons": 6,
+  "role": "support",
+  "rank": 4,
+  "turn": ["skill", "burst"],
+  "actions": {
+   "skill": {"ability": "skill", "s": 0.517, "cd": 9, "do": [{"hit": "e_skill_dmg", "at": 0.45}, {"particles": 3, "at": 0.45}]},
+   "burst": {
+    "ability": "burst",
+    "s": 0.867,
+    "do": [
+     {"hit": "q_skill_dmg", "at": 0.5, "u": 2},
+     {"open": "shield", "s": 12, "at": 0.517, "below": 4},
+     {"open": "shield", "s": 15, "at": 0.517, "cons": 4},
+     {"energy": 2.5, "at": 3.333, "every": 3.0, "times": 4, "cons": 1}
+    ]
+   },
+   "normal": {
+    "s": 2.533,
+    "do": [
+     {"hit": "na_1", "at": 0.25, "el": "phys"},
+     {"hit": "na_2", "at": 0.567, "el": "phys"},
+     {"hit": "na_3a", "at": 0.933, "el": "phys"},
+     {"hit": "na_3b", "at": 0.95, "el": "phys"},
+     {"hit": "na_4", "at": 1.7, "el": "phys"}
+    ]
+   }
+  }
+ }
+}

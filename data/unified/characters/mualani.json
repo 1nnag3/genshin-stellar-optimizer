@@ -1,0 +1,118 @@
+{
+ "name": "Mualani",
+ "element": "hydro",
+ "weapon_type": "catalyst",
+ "rarity": 5,
+ "region": "Natlan",
+ "source": "Stats, multipliers and passives: in-game text on https://gi.gachabase.net/characters/10000102 (read 2026-12-21). Frames, gauges, application sequences and particles: gcsim measurements, https://github.com/genshinsim/gcsim/tree/main/internal/characters/mualani",
+ "confidence": "community",
+ "confidence_note": "Three full Surging Bites per Skill (four at C2, which starts with two stacks), about 2.4 s apart as measured. The first needs two seconds of surfing for its stacks (assumed).",
+ "base": {
+  "hp": 15185,
+  "atk": 182,
+  "def": 570
+ },
+ "ascension": {
+  "stat": "cr",
+  "value": 0.192
+ },
+ "energy_cost": 60,
+ "burst_cd": 15.0,
+ "signature": "Surf's Up",
+ "gear": {
+  "weapon": "Favonius Codex",
+  "set": "OC",
+  "sands": "hp_pct",
+  "goblet": "elemental",
+  "circlet": "cr",
+  "scales": "hp"
+ },
+ "talents_lv10": {
+  "na_1": 0.925128,
+  "na_2": 0.803261,
+  "na_3": 1.260619,
+  "q_skill_dmg": 1.051906,
+  "surging_bite": 0.7812,
+  "a4_add": 0.15,
+  "c1_add": 0.66
+ },
+ "talent_group": {
+  "na_1": "na",
+  "na_2": "na",
+  "na_3": "na",
+  "q_skill_dmg": "burst",
+  "surging_bite": "skill",
+  "a4_add": "none",
+  "c1_add": "none"
+ },
+ "talent_stat": {
+  "q_skill_dmg": "hp",
+  "surging_bite": "hp",
+  "a4_add": "hp",
+  "c1_add": "hp"
+ },
+ "labels": {
+  "na_1": "Normal 1",
+  "na_2": "Normal 2",
+  "na_3": "Normal 3",
+  "q_skill_dmg": "Burst",
+  "surging_bite": "Surging bite",
+  "a4_add": "A4 add",
+  "c1_add": "C1 add"
+ },
+ "constellations": {
+  "c5_target": "burst",
+  "c3_target": "skill"
+ },
+ "passives": {},
+ "script": {
+  "role": "carry",
+  "rank": 1,
+  "nightsoul": true,
+  "field_s": 9.0,
+  "turn": ["skill", {"do": "surf", "below": 2}, {"do": "surf2", "cons": 2}, "burst"],
+  "loop": ["normal"],
+  "actions": {
+   "skill": {
+    "ability": "skill",
+    "s": 0.1,
+    "cd": 6,
+    "do": [{"open": "nightsoul", "s": 9.5, "at": 0.05}, {"clear": "c1", "at": 0.05}, {"count": "c1", "at": 0.067, "cons": 1}]
+   },
+   "surf": {
+    "s": 7.517,
+    "do": [
+     {"hit": "surging_bite", "at": 2.1, "type": "normal", "group": "na", "u": 1, "plus": [["c1_add", "c1", 1]], "label": "Surging Bite"},
+     {"clear": "c1", "at": 2.133, "below": 6},
+     {"particles": 4, "at": 2.1},
+     {"energy": 8, "at": 2.433, "cons": 4},
+     {"hit": "surging_bite", "at": 4.5, "type": "normal", "group": "na", "u": 1, "plus": [["c1_add", "c1", 1]], "label": "Surging Bite"},
+     {"clear": "c1", "at": 4.533, "below": 6},
+     {"energy": 8, "at": 4.833, "cons": 4},
+     {"hit": "surging_bite", "at": 6.9, "type": "normal", "group": "na", "u": 1, "plus": [["c1_add", "c1", 1]], "label": "Surging Bite"},
+     {"clear": "c1", "at": 6.933, "below": 6}
+    ]
+   },
+   "surf2": {
+    "s": 8.817,
+    "do": [
+     {"hit": "surging_bite", "at": 1.0, "type": "normal", "group": "na", "u": 1, "plus": [["c1_add", "c1", 1]], "label": "Surging Bite"},
+     {"clear": "c1", "at": 1.033, "below": 6},
+     {"particles": 4, "at": 1.0},
+     {"energy": 8, "at": 1.333, "cons": 4},
+     {"hit": "surging_bite", "at": 3.4, "type": "normal", "group": "na", "u": 1, "plus": [["c1_add", "c1", 1]], "label": "Surging Bite"},
+     {"clear": "c1", "at": 3.433, "below": 6},
+     {"energy": 8, "at": 3.733, "cons": 4},
+     {"hit": "surging_bite", "at": 5.8, "type": "normal", "group": "na", "u": 1, "plus": [["c1_add", "c1", 1]], "label": "Surging Bite"},
+     {"clear": "c1", "at": 5.833, "below": 6},
+     {"hit": "surging_bite", "at": 8.2, "type": "normal", "group": "na", "u": 1, "plus": [["c1_add", "c1", 1]], "label": "Surging Bite"},
+     {"clear": "c1", "at": 8.233, "below": 6}
+    ]
+   },
+   "burst": {"ability": "burst", "s": 2.783, "do": [{"hit": "q_skill_dmg", "at": 1.8, "plus": [["a4_add", "wave"]]}, {"clear": "wave", "at": 1.81}]},
+   "normal": {"s": 1.65, "do": [{"hit": "na_1", "at": 0.183, "icd": "na"}, {"hit": "na_2", "at": 0.533, "icd": "na"}, {"hit": "na_3", "at": 1.267, "icd": "na"}]}
+  },
+  "on": [{"on": "nightsoul_burst", "by": "party", "do": [{"count": "wave", "at": 0.0, "max": 3}]}],
+  "buffs": [{"stat": "dmg", "value": 0.75, "to": "self", "labels": ["Burst"], "cons": 4}]
+ }
+}
