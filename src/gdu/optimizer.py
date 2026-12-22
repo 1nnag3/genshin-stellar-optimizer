@@ -245,6 +245,10 @@ C1_FREE_BEAM_PLANS = (
 )
 C1_BEAM_PLANS = (list(LOCKED_C1_BEAMS),) if LOCKED_C1_BEAMS else C1_FREE_BEAM_PLANS
 SINGLE_COPY_WEAPONS = {'Exaiphanes Blade'}
+# Weapons per member and sweep that get a full artifact rebuild, besides the held one and Favonius.
+WEAPON_REBUILDS = 3
+# How far behind the best build an alternative start may be after one sweep and still be searched further.
+ALT_START_MARGIN = .03
 
 
 def weapon_room(weapon, gear, i, scenario):
@@ -772,6 +776,27 @@ def _weapon_trial(ctx, gear, i, weapon, fields, *, deep=False):
     return score, best
 
 
+def _weapon_shortlist(ctx, gear, i, legal, fields, ranking):
+    """Weapons worth a full artifact rebuild for this member, best estimate first.
+
+    Screen each weapon on the current artifacts with refitted rolls and either
+    CRIT circlet, since a weapon's own CRIT stat often flips that choice. The
+    held weapon and Favonius always stay: Favonius pays for teammates, whose
+    artifacts the screen leaves alone. ranking keeps the screen's order for the
+    rest of this gear search, until a teammate takes or frees a weapon.
+    """
+    if len(legal) <= WEAPON_REBUILDS + 1:
+        return legal
+    key = i, tuple(legal)
+    if key not in ranking:
+        circlets = [x for x in dict(fields)['circlet'] if x in ('cr', 'cd')]
+        screened = {w: _weapon_trial(ctx, gear, i, w, [('circlet', circlets)])[0] for w in legal}
+        ranking[key] = sorted(legal, key=screened.get, reverse=True)
+    ranked = ranking[key]
+    keep = ranked[:WEAPON_REBUILDS]
+    return [w for w in ranked if w in keep or w == gear[i].weapon or w.startswith('Favonius')]
+
+
 def weapon_choices(members, scenario, options, seed=None, fixed_weapons=None):
     """Return legal pools and a complete assignment, preferring the current weapons."""
     if fixed_weapons is True:
@@ -847,22 +872,34 @@ def search_gear(ctx, gear, sweeps=6, rolled=False, *, fixed_weapons=None, set_op
     fields = [list(_artifact_fields(ctx, n, set_options)) for n in ctx.names]
     gear[:] = _rebalance(ctx, gear)
     score = _score_build(ctx, gear)
+    settled = set()  # Members whose last visit found nothing on this exact team.
+    ranking = {}
     for _ in range(sweeps):
         changed = False
         for i, pool in enumerate(pools):
+            if i in settled:
+                continue
             legal = [w for w in pool if weapon_room(w, gear, i, ctx.scenario)]
             if not legal:
                 raise ValueError(f'No legal weapon available for {ctx.names[i]}')
             winner = gear
             top = score if gear[i].weapon in legal else (-1., 0.)
-            for weapon in legal:
-                value, trial = _weapon_trial(ctx, gear, i, weapon, fields[i], deep=deep)
+            for weapon in _weapon_shortlist(ctx, gear, i, legal, fields[i], ranking):
+                value, trial = _weapon_trial(ctx, gear, i, weapon, fields[i])
+                if value > top:
+                    top, winner = value, trial
+            if deep:
+                # The extra roll fits rarely reorder weapons, so only the leader gets them.
+                value, trial = _weapon_trial(ctx, winner, i, winner[i].weapon, fields[i], deep=True)
                 if value > top:
                     top, winner = value, trial
             if winner is not gear:
                 gear[:] = winner
                 score = top
                 changed = True
+                settled.clear()
+            else:
+                settled.add(i)
         if not changed:
             break
     return gear
@@ -1333,7 +1370,12 @@ def refine(alloc, seed, scenario=replace(BASELINE, require_bursts=True), quality
         starts = [list(best.gear)]
         if deep and round_no == 0:
             starts.extend(alt_gear_seeds(ctx))
-        for trial in starts:
+        for start_no, trial in enumerate(starts):
+            if start_no and sweeps > 1:
+                # An alternative start that is still far behind after one sweep rarely catches up.
+                search_gear(ctx, trial, sweeps=1, fixed_weapons=fixed_weapons, set_options=set_options, deep=deep)
+                if ctx.dps(trial) < best.dps * (1. - ALT_START_MARGIN):
+                    continue
             search_gear(ctx, trial, sweeps=sweeps, fixed_weapons=fixed_weapons, set_options=set_options, deep=deep)
             candidate = _result(alloc, ctx, trial, best.stage)
             if candidate.dps > best.dps or (candidate.dps == best.dps and trial != best.gear

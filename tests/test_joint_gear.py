@@ -123,3 +123,51 @@ def test_refinement_change_separates_cached_timelines(monkeypatch):
     assert first is timeline()
     ref['Favonius Sword'] = 5
     assert first is not timeline()
+
+
+def test_only_shortlisted_weapons_are_rebuilt_and_only_the_leader_deeply(monkeypatch):
+    ctx, gear = shell_team()
+    pools = {n: [g.weapon] for n, g in zip(ctx.names, gear)}
+    extra = ['Primordial Jade Cutter', 'Mistsplitter Reforged', 'Skyward Blade', 'Aquila Favonia', "Lion's Roar"]
+    pools['Odette'] += extra
+    values = dict(zip(extra, (5., 4., 3., 2., 1.)))
+    monkeypatch.setattr(opt, '_weapon_pool', lambda sc, member: pools[member.name])
+    monkeypatch.setattr(opt, '_score_build', lambda ctx, gear: (values.get(gear[2].weapon, 0.), 0.))
+    screened, rebuilt, deeply = [], [], []
+
+    def trial(ctx, gear, i, weapon, fields, *, deep=False):
+        if i == 2:
+            seen = deeply if deep else screened if len(fields) == 1 else rebuilt
+            seen.append(weapon)
+        built = list(gear)
+        built[i] = replace(gear[i], weapon=weapon)
+        return (values.get(built[2].weapon, 0.), 0.), built
+
+    monkeypatch.setattr(opt, '_weapon_trial', trial)
+    opt.search_gear(ctx, gear, deep=True)
+    assert gear[2].weapon == extra[0]
+    assert sorted(screened) == sorted(pools['Odette'])  # Once, although the search revisits her.
+    # First visit, then one more that finds nothing and settles her.
+    assert rebuilt == [*extra[:3], 'Favonius Sword'] * 2
+    assert deeply == [extra[0]] * 2
+
+
+def test_alternative_start_far_behind_is_dropped_after_one_sweep(monkeypatch):
+    ctx, gear = shell_team()
+    alloc = Allocation(tuple((m.name, m.cons, m.signature) for m in ctx.members))
+    seed = opt._result(alloc, ctx, gear, 'seed')
+    weak, close = ([replace(g, rolls=dict(g.rolls)) for g in gear] for _ in range(2))
+    for g in weak:
+        g.rolls = {}
+    sweeps = []
+
+    def sweep(ctx, trial, **kwargs):
+        sweeps.append(('weak' if trial is weak else 'close' if trial is close else 'main', kwargs['sweeps']))
+        return trial
+
+    monkeypatch.setattr(opt, 'search_gear', sweep)
+    monkeypatch.setattr(opt, 'alt_gear_seeds', lambda ctx: [weak, close])
+    monkeypatch.setattr(opt, '_rotation_pass', lambda alloc, start, *args, **kwargs: start)
+    monkeypatch.setattr(opt, '_weapon_pool', lambda sc, m: [gear[ctx.names.index(m.name)].weapon])
+    opt.refine(alloc, seed, ctx.scenario, deep=True, energy_search=False, set_handoffs=False)
+    assert sweeps == [('main', 6), ('weak', 1), ('close', 1), ('close', 6)]
