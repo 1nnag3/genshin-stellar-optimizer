@@ -5,7 +5,7 @@ loadouts and replay scores in memory. No account or result files are written.
 """
 from collections import Counter
 from dataclasses import dataclass, replace
-from itertools import combinations
+from itertools import combinations, product
 
 from . import inventory as inv, optimizer as opt, owned
 from .account import weapon_copies_available
@@ -43,6 +43,7 @@ class Target:
     account_key: tuple
     bursts: tuple
     turns: tuple
+    flexible_timing: bool = False
 
     def rotation_error(self, ev):
         """Reject unpaid requests and any deviation from the actions actually taken in theory."""
@@ -51,6 +52,12 @@ class Target:
             return f'Unpaid scheduled Bursts {misses}'
         if error := inv._favonius_error(ev):
             return error
+        if self.flexible_timing:
+            # Bursts cast when ready follow the real pieces' ER, which also shifts later turns.
+            order = [name for name, *_ in self.turns]
+            actual = [name for name, *_ in _turns(ev.tl)]
+            shared = min(len(order), len(actual))
+            return None if order[:shared] == actual[:shared] else 'Changed character order'
         bursts = tuple(ev.tl.energy_requests)
         if bursts != self.bursts:
             return f'Changed Burst schedule. Expected {self.bursts}, got {bursts}'
@@ -87,8 +94,12 @@ def _account_key(scenario, requirements):
 
 
 @owned.search_cache()
-def freeze_theory(ctx, gear):
-    """Derive floors and opening caps from the supplied gear, without repairing any Bursts."""
+def freeze_theory(ctx, gear, *, flexible_timing=False):
+    """Derive floors and opening caps from the supplied gear, without repairing any Bursts.
+
+    flexible_timing keeps the character order but lets Bursts land at other times than in theory. Use it for
+    plans that Burst when ready.
+    """
     if len(gear) != len(ctx.members) or not gear or len(set(ctx.names)) != len(gear):
         raise ValueError('Expected one theory build per distinct team member.')
     if any(g.artifact_stats is not None for g in gear):
@@ -115,7 +126,7 @@ def freeze_theory(ctx, gear):
         bare = base_stats(name, replace(g, artifact_stats={}), ctx.holder, ctx.roll_budget)
         requirements.append(Requirement(name, g.weapon, g.artifact_set, bare['er'], floors.get(name), caps[name]))
     return Target(ctx.cons_key, ctx.plan_key, sc, ctx.roll_budget, tuple(requirements),
-                  _account_key(sc, requirements), tuple(ev.tl.energy_requests), _turns(ev.tl))
+                  _account_key(sc, requirements), tuple(ev.tl.energy_requests), _turns(ev.tl), flexible_timing)
 
 
 class ArtifactInventory:
@@ -506,3 +517,112 @@ def translate_artifacts(targets, inventory, *, width=16, proposals=6, max_sweeps
     ids = {name: [p.id for p in row] for room in rooms for name, row in zip(room.ctx.names, room.rows)}
     teams = _replay(targets, inventory, ids)
     return Translation(teams, sweep, swaps, sum(room.evaluations for room in rooms), not changed)
+
+
+def stocked_sets(names, scenario, inventory):
+    """Allowed artifact sets each character could wear from this inventory (four or more slots owned)."""
+    out = {}
+    for name in names:
+        owned_sets = []
+        for key in opt.allowed_sets(name, scenario):
+            if key == 'ATK2':
+                usable = inventory.max_er(key) is not None
+            else:
+                usable = sum(inventory.counts[key, s] > 0 for s in inv.SLOTS) >= 4
+            if usable:
+                owned_sets.append(key)
+        if not owned_sets:
+            raise ValueError(f'{name} has no usable four-piece artifact set in this export.')
+        out[name] = owned_sets
+    return out
+
+
+def _worn(name, inventory):
+    """The pieces this character wears in the export, by slot."""
+    homes = {inv.location_key(name)} | ({'traveler'} if name == 'CMC' else set())
+    slots = {}
+    for piece in inventory.pool:
+        if inv.norm(piece.location) in homes:
+            slots.setdefault(piece.slot, piece)
+    return slots
+
+
+def _worn_target(ctx, inventory, weapons):
+    """Freeze the weapons and sets already worn, or None when they can't support this rotation."""
+    gear = []
+    for name, weapon, g in zip(ctx.names, weapons, opt.initial_gear(ctx)):
+        pieces = tuple(_worn(name, inventory).values())
+        if weapon is None or len(pieces) != len(inv.SLOTS):
+            return None
+        key = inv.gear_for(weapon, pieces).artifact_set
+        if key not in opt.allowed_sets(name, ctx.scenario):
+            return None  # Mixed pieces, or a set the theory search leaves out.
+        gear.append(replace(g, weapon=weapon, artifact_set=key))
+    try:
+        return freeze_theory(ctx, opt._rebalance(ctx, gear), flexible_timing=True)
+    except ValueError:
+        return None
+
+
+@owned.search_cache()
+def optimise_from_theory(teams, scenario, export, *, worn_weapons=None):
+    """Search theory gear on fixed rotations, then fit real pieces to all teams together.
+
+    teams holds (members, plan) pairs whose Bursts are cast when ready. The theory step picks weapons and sets, limited
+    to sets with real pieces. A team's worn weapons and sets compete with its theory picks. Every combination is fitted
+    with each piece used once, and the one with the best weakest team wins, then the best total.
+
+    worn_weapons maps characters to the weapon they hold now. Returns one dict per team like inventory.optimise_joint.
+    Raises ValueError if no real loadout supports any combination.
+    """
+    worn_weapons = worn_weapons or {}
+    scenario = replace(scenario, require_bursts=True)
+    stock = ArtifactInventory(export)
+    contexts = [opt.FightContext(members, plan, scenario) for members, plan in teams]
+    options = []
+    picked = Counter()
+    for ctx in contexts:
+        taken = tuple(w for w, n in picked.items() if n >= weapon_copies_available(w))
+        limited = opt.FightContext(ctx.members, ctx.plan, replace(scenario, banned_weapons=(*scenario.banned_weapons, *taken)))
+        gear = opt.initial_gear(limited)
+        opt.search_gear(limited, gear, set_options=stocked_sets(ctx.names, scenario, stock))
+        picked.update(g.weapon for g in gear)
+        found = [_worn_target(ctx, stock, [worn_weapons.get(n) for n in ctx.names])]
+        try:
+            found.append(freeze_theory(ctx, gear, flexible_timing=True))
+        except ValueError:
+            pass
+        options.append([target for target in found if target is not None])
+    best = None
+    error = 'No theory build pays for its Bursts on this rotation.'
+    def rank(fitted):
+        scores = [team.score for team in fitted.teams]
+        return min(scores), sum(scores)
+
+    # Trading pieces between characters needs many replays, so only the best combination does it.
+    for targets in product(*options):
+        try:
+            fitted = translate_artifacts(targets, stock, exchanges=False)
+        except ValueError as problem:
+            error = str(problem)
+            continue
+        if best is None or rank(fitted) > rank(best[0]):
+            best = fitted, targets
+    if best is None:
+        raise ValueError(error)
+    traded = translate_artifacts(best[1], stock)
+    fitted = max(best[0], traded, key=rank)
+    out = []
+    for ctx, team in zip(contexts, fitted.teams):
+        moves = []
+        now = []
+        for name, g in zip(ctx.names, team.gear):
+            worn = _worn(name, stock)
+            now.append(inv.gear_for(worn_weapons.get(name) or g.weapon, tuple(worn.values())))
+            for p in sorted(team.pieces[name], key=lambda p: inv.SLOTS.index(p.slot)):
+                moves.append(dict(character=name, slot=p.slot, set=p.set_good, main=p.main, level=p.level, id=p.id,
+                                  from_=p.location or '(unequipped)', move=worn.get(p.slot) != p))
+        start = opt.FightContext(ctx.members, ctx.plan, replace(scenario, require_bursts=False)).dps(now)
+        out.append(dict(start_dps=start, dps=team.score, gear=team.gear, plan=team.plan, pieces=moves,
+                        evaluations=fitted.evaluations))
+    return out

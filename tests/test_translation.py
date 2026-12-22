@@ -5,7 +5,7 @@ import pytest
 
 from gdu import inventory as inv, optimizer as opt, owned, translation as tr
 from gdu.evaluate import Gear
-from gdu.rotation import BASELINE, WHEN_AVAILABLE, Member, Plan, default_plan
+from gdu.rotation import BASELINE, WHEN_AVAILABLE, Member, Plan, burst_when_ready, default_plan, standard_plan
 
 
 def _shell(*, cadence=1, pre=0, odette='The Flute'):
@@ -225,3 +225,71 @@ def test_missed_required_cast_is_never_scored_even_when_every_seed_fails(monkeyp
     monkeypatch.setattr(opt, '_score_build', lambda *args: pytest.fail('Never score an unpaid rotation'))
     with pytest.raises(ValueError, match='cast schedule'):
         tr.translate_artifacts([target], stock)
+
+
+def test_flexible_timing_lets_ready_bursts_move_but_not_the_order():
+    ctx, gear = _shell()
+    fixed = tr.freeze_theory(ctx, gear)
+    flexible = tr.freeze_theory(ctx, gear, flexible_timing=True)
+    ev = fixed.context().ev(gear)
+    assert fixed.rotation_error(ev) is None
+    shifted = tuple((n, cycle, start + 1., end + 1.) for n, cycle, start, end in fixed.turns)
+    assert replace(fixed, turns=shifted).rotation_error(ev)
+    assert replace(flexible, turns=shifted).rotation_error(ev) is None
+    swapped = (shifted[1], shifted[0], *shifted[2:])
+    assert replace(flexible, turns=swapped).rotation_error(ev) == 'Changed character order'
+
+
+def _wear(pieces):
+    """Put each piece on the character its test ID starts with."""
+    return [dict(p, location=next(inv.location_key(n) for n in NAMES if p['id'].startswith(n))) for p in pieces]
+
+
+NAMES = ('Alyosha', 'Diona', 'Odette', 'Tsaritsa', 'Danica', 'Qiqi', 'Sandrone', 'Yae')
+
+
+def test_theory_first_uses_only_owned_sets_and_returns_exact_pieces():
+    ctx, gear = _shell()
+    pieces = _pieces(tr.freeze_theory(ctx, gear))
+    # Spare Tenacity pieces, one of them already on Diona.
+    pieces += [dict(p, id='spare' + p['id'], location='Diona' if p['slotKey'] == 'flower' else '')
+               for p in pieces if p['id'].startswith('Diona')]
+    export = {'artifacts': pieces}
+    stock = tr.ArtifactInventory(export)
+    sets = tr.stocked_sets(ctx.names, ctx.scenario, stock)
+    assert set().union(*sets.values()) <= {'NO', 'ToM', 'HotF', 'DDS', 'ATK2'}  # ATK2 mixes two of them.
+    with pytest.raises(ValueError, match='no usable'):
+        tr.stocked_sets(ctx.names, ctx.scenario, tr.ArtifactInventory({'artifacts': []}))
+    plan = burst_when_ready(ctx.plan)
+    assert plan.q_every == {**ctx.plan.q_every, 'Tsaritsa': WHEN_AVAILABLE}
+    scenario = replace(ctx.scenario, boss='')
+    result, = tr.optimise_from_theory([(ctx.members, plan)], scenario, export)
+    assert opt.plan_key(result['plan']) == opt.plan_key(plan)
+    assert all(g.artifact_set in sets[n] for n, g in zip(ctx.names, result['gear']))
+    assert len({p['id'] for p in result['pieces']}) == 20
+    assert result['dps'] == pytest.approx(opt.FightContext(ctx.members, plan, scenario).dps(result['gear']))
+    assert all(p['move'] == (p['from_'] != 'Diona' or p['character'] != 'Diona') for p in result['pieces'])
+
+
+def test_theory_first_shares_pieces_between_teams_and_keeps_good_worn_sets(monkeypatch):
+    ctx, gear = _shell()
+    guardian = _guardian()
+    members = [Member(*m) for m in guardian.members]
+    targets = [tr.freeze_theory(ctx, gear), guardian]
+    export = {'artifacts': _wear([p for t in targets for p in _pieces(t)])}
+    held = {r.name: r.weapon for t in targets for r in t.requirements}
+    # Skip the theory step's improvements, so only the worn sets and weapons can fit these pieces.
+    monkeypatch.setattr(opt, 'search_gear', lambda ctx, gear, **kwargs: gear)
+    plans = [(ctx.members, burst_when_ready(ctx.plan)), (members, standard_plan(members))]
+    results = tr.optimise_from_theory(plans, replace(ctx.scenario, boss=''), export, worn_weapons=held)
+    ids = [p['id'] for r in results for p in r['pieces']]
+    assert len(set(ids)) == 40
+    assert [g.weapon for r in results for g in r['gear']] == list(held.values())
+    assert all(r['dps'] >= r['start_dps'] > 0 for r in results)
+    # A mixed worn loadout has no four-piece set to freeze.
+    for piece in export['artifacts']:
+        if piece['id'] in ('Odetteflower', 'Odetteplume'):
+            piece['setKey'] = 'GladiatorsFinale'
+    stock = tr.ArtifactInventory(export)
+    fresh = opt.FightContext(ctx.members, burst_when_ready(ctx.plan), replace(ctx.scenario, boss=''))
+    assert tr._worn_target(fresh, stock, [held[n] for n in ctx.names]) is None
