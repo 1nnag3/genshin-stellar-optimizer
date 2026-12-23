@@ -5,6 +5,7 @@
  "rarity": 5,
  "region": "Sumeru",
  "source": "Stats, multipliers and passives: in-game text on https://gi.gachabase.net/characters/10000078 (read 2026-12-21). Frames, gauges, application sequences and particles: gcsim measurements, https://github.com/genshinsim/gcsim/tree/main/internal/characters/alhaitham",
+ "combo_source": "https://keqingmains.com/q/alhaitham-quickguide/ (read 2026-12-22). Same combo as the guide. It also lists a shorter version of 11.5 to 12 s.",
  "confidence": "community",
  "confidence_note": "Bursts with no Mirrors, then uses his Skill. Mirrors fade one at a time after 3.9 s, and any new one restarts that timer (simplified). C6 lasts 6 s after each Burst here.",
  "base": {

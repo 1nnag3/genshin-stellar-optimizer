@@ -5,6 +5,7 @@
  "rarity": 5,
  "region": "Mondstadt",
  "source": "Stats, multipliers and passives: in-game text on https://gi.gachabase.net/characters/10000029 (read 2026-12-21). Frames, gauges, application sequences and particles: gcsim measurements, https://github.com/genshinsim/gcsim/tree/main/internal/characters/klee",
+ "combo_source": "https://keqingmains.com/q/klee-quickguide/ (read 2026-12-22). Close to the guide, which starts with one Normal Attack before the Skill and Burst. After that both weave Normal and Charged Attacks.",
  "confidence": "community",
  "confidence_note": "Explosive Sparks use their average chance (half a spark per Normal). Two of the eight mines are counted, and A4 assumes 60% CRIT Rate. Four of the four to five hits of each Burst wave are counted. C1 is assumed to trigger every 3 s. Her Hexerei bonus counts the Boom Badges, not the extra Sparks of C6.",
  "base": {

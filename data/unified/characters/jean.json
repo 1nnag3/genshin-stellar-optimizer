@@ -5,6 +5,7 @@
  "rarity": 5,
  "region": "Mondstadt",
  "source": "Stats, multipliers and passives: in-game text on https://gi.gachabase.net/characters/10000003 (read 2026-12-21). Frames, gauges, application sequences and particles: gcsim measurements, https://github.com/genshinsim/gcsim/tree/main/internal/characters/jean",
+ "combo_source": "https://keqingmains.com/q/jean-quickguide/ (read 2026-12-22). The guide does not cover her as the on-field driver, so this combo is our own choice.",
  "confidence": "community",
  "confidence_note": "One field entry hit is counted. Extra Swirls from standing at the edge of her field are not. C2 ATK SPD is left out.",
  "base": {

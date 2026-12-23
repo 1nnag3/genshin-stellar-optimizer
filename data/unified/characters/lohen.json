@@ -5,6 +5,7 @@
  "rarity": 5,
  "region": "Mondstadt",
  "source": "Stats, multipliers and passives: in-game text on https://gi.gachabase.net/characters/10000129 (read 2026-12-21). No measured timings published.",
+ "combo_source": "https://keqingmains.com/q/lohen-quickguide/ (read 2026-12-22). Same combo as the guide.",
  "confidence": "assumed",
  "confidence_note": "No measured timings are published. N1C takes 0.85 s here, so a visit fits three special Skills, the Burst and about eleven N1C, as in the KQM guide (https://keqingmains.com/q/lohen-quickguide/). Joy: 17 per hit, 100 needed. Will to Win: 12 per teammate hit on average (it depends on that hit's damage in game), counted as DMG Bonus. The ATK bonus for the teammate who triggers a Cryo reaction and the extra Skill level are left out. Normal Attack timing is assumed (0.4 s per hit): no measurement was found in a readable form.",
  "base": {

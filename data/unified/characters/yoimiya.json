@@ -5,6 +5,7 @@
  "rarity": 5,
  "region": "Inazuma",
  "source": "Stats, multipliers and passives: in-game text on https://gi.gachabase.net/characters/10000049 (read 2026-12-21). Frames, gauges, application sequences and particles: gcsim measurements, https://github.com/genshinsim/gcsim/tree/main/internal/characters/yoimiya",
+ "combo_source": "https://keqingmains.com/q/yoimiya-quickguide/ (read 2026-12-22). Same strings as the guide, which uses the Burst every two or three rotations and does not say where. Here it goes first when it is ready.",
  "confidence": "community",
  "confidence_note": "The Burst goes first, so its ATK bonus for teammates is the base 10%. C6 is its average of half an extra arrow. C2 assumes one CRIT every 6 s. The Skill share of her arrows does not grow with C3.",
  "base": {

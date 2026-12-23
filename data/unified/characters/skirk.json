@@ -4,6 +4,7 @@
  "weapon_type": "sword",
  "rarity": 5,
  "source": "Stats, multipliers and passives: in-game text on https://gi.gachabase.net/characters/10000114 (read 2026-12-21). Frames, gauges, application sequences and particles: gcsim measurements, https://github.com/genshinsim/gcsim/tree/main/internal/characters/skirk",
+ "combo_source": "https://keqingmains.com/q/skirk-quickguide/ (read 2026-12-22). Simpler than the guide, which casts the Burst after the first Normal string and at least one Charged Attack. Here it follows the Skill at once, without Charged Attacks.",
  "confidence": "community",
  "confidence_note": "Only her Seven-Phase Flash rotation is modelled: Skill, special Burst, Normals. Havoc: Ruin is left out. All Shall Wither is counted on every Normal of the visit, although it ends after ten hits. Each Hydro or Cryo teammate counts as one Death's Crossing stack. The extra Skill level in Hydro and Cryo teams is left out. Normal Attack timing is assumed (0.4 s per hit): no measurement was found in a readable form.",
  "base": {

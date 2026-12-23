@@ -5,6 +5,7 @@
  "rarity": 5,
  "region": "Sumeru",
  "source": "Stats, multipliers and passives: in-game text on https://gi.gachabase.net/characters/10000075 (read 2026-12-21). Frames, gauges, application sequences and particles: gcsim measurements, https://github.com/genshinsim/gcsim/tree/main/internal/characters/wanderer",
+ "combo_source": "https://keqingmains.com/q/wanderer-quickguide/ (read 2026-12-22). Same combo as the guide.",
  "confidence": "community",
  "confidence_note": "His Skill bonus from a contacted element is given whenever the team has a Pyro (ATK) or Cryo (CRIT Rate) character. Hydro, Electro and C4 are left out. A4 arrows are assumed every 1.9 s, their average. The Burst is used with no points left (full C2 bonus). One particle per 2 s of hits. The Skill share of his Normals does not grow with C5. Normal Attack timing is assumed (0.4 s per hit): no measurement was found in a readable form.",
  "base": {

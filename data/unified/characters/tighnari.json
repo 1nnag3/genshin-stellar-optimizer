@@ -5,6 +5,7 @@
  "rarity": 5,
  "region": "Sumeru",
  "source": "Stats, multipliers and passives: in-game text on https://gi.gachabase.net/characters/10000069 (read 2026-12-21). Frames, gauges, application sequences and particles: gcsim measurements, https://github.com/genshinsim/gcsim/tree/main/internal/characters/tighnari",
+ "combo_source": "https://keqingmains.com/q/tighnari-quickguide/ (read 2026-12-22). Same combo as the guide.",
  "confidence": "community",
  "confidence_note": "After the three quick Wreath Arrows he keeps firing fully charged ones if he is the carry.",
  "base": {

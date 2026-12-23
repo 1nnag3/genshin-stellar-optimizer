@@ -5,6 +5,7 @@
  "rarity": 5,
  "region": "Mondstadt",
  "source": "Stats, multipliers and passives: in-game text on https://gi.gachabase.net/characters/10000016 (read 2026-12-21). Frames, gauges, application sequences and particles: gcsim measurements, https://github.com/genshinsim/gcsim/tree/main/internal/characters/diluc",
+ "combo_source": "https://keqingmains.com/q/diluc-quickguide/ (read 2026-12-22). Same combo as the guide.",
  "confidence": "community",
  "confidence_note": "His three Skill casts are woven with two Normals each. The bird is counted with three ticks and its explosion (assumed). C2 needs him to take damage and is left out, as is the C6 ATK SPD.",
  "base": {

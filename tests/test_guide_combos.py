@@ -1,8 +1,11 @@
 """Combos of the data-driven on-field characters, checked against the guides named in their files."""
 import pytest
 
-from gdu.data import character
+from gdu.data import character, scripted_names
 from gdu.rotation import Member, carry_plan, simulate
+
+
+ON_FIELD = [n for n in scripted_names() if character(n)['script'].get('role') in ('carry', 'driver')]
 
 
 def visits(name, *mates, cons=0):
@@ -11,6 +14,12 @@ def visits(name, *mates, cons=0):
     tl = simulate(members, carry_plan(members, name))
     turns = [(start, end) for start, end, who in tl.on_field if who == name and end < tl.fight - 1.]
     return [[(ability, t - start) for who, ability, t in tl.casts if who == name and start - 1e-6 <= t < end] for start, end in turns]
+
+
+@pytest.mark.parametrize('name', ON_FIELD)
+def test_every_on_field_combo_names_its_source(name):
+    source = character(name)['combo_source']
+    assert source.startswith('https://') and '(read ' in source
 
 
 @pytest.mark.parametrize('name, mates, order', [

@@ -5,6 +5,7 @@
  "rarity": 5,
  "region": "Natlan",
  "source": "Stats, multipliers and passives: in-game text on https://gi.gachabase.net/characters/10000102 (read 2026-12-21). Frames, gauges, application sequences and particles: gcsim measurements, https://github.com/genshinsim/gcsim/tree/main/internal/characters/mualani",
+ "combo_source": "https://keqingmains.com/q/mualani-quickguide/ (read 2026-12-22). Same combo as the guide. She takes three full bites (four from C2). It calls the Burst optional.",
  "confidence": "community",
  "confidence_note": "Three full Surging Bites per Skill (four at C2, which starts with two stacks), about 2.4 s apart as measured. The first needs two seconds of surfing for its stacks (assumed).",
  "base": {

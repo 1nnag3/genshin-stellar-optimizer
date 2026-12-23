@@ -6,6 +6,7 @@
  "region": "Snezhnaya",
  "good_key": "Tartaglia",
  "source": "Stats, multipliers and passives: in-game text on https://gi.gachabase.net/characters/10000033 (read 2026-12-21). Frames, gauges, application sequences and particles: gcsim measurements, https://github.com/genshinsim/gcsim/tree/main/internal/characters/tartaglia",
+ "combo_source": "https://keqingmains.com/q/tartaglia-quickguide/ (read 2026-12-22). Differs from the guide, whose usual rotation opens with the Ranged Burst and lasts 24 to 28 s. The short rotations here leave no room for that, so he uses his melee Burst at the end.",
  "confidence": "community",
  "confidence_note": "He stays in Melee Stance for 8 s and leaves with the melee Burst, so the Skill returns 22 s after its cast. His first CRIT is assumed to apply Riptide at once. The extra Normal Attack level for the party is counted as 7% more Normal, Charged and Plunging damage.",
  "base": {

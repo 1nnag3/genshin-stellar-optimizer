@@ -6,6 +6,7 @@
  "region": "Inazuma",
  "good_key": "ShikanoinHeizou",
  "source": "Stats, multipliers and passives: in-game text on https://gi.gachabase.net/characters/10000059 (read 2026-12-21). Frames, gauges, application sequences and particles: gcsim measurements, https://github.com/genshinsim/gcsim/tree/main/internal/characters/heizou",
+ "combo_source": "https://keqingmains.com/q/heizou-quickguide/ (read 2026-12-22). Same combo as the guide.",
  "confidence": "community",
  "confidence_note": "One iris on a single boss. C6 counts a full four stacks. C1 gives its stack after each Skill, and its ATK SPD is left out.",
  "base": {

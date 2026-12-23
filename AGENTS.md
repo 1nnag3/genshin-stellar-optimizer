@@ -62,7 +62,7 @@ python -m pytest -n 8 -q                 # full suite including slow optimizatio
 | `src/gdu/lunar.py`, `mavuika.py`, `hydro.py` | Legacy standalone simulators kept for older research scripts and 7.2 calibration |
 | `src/gdu/audit.py` | Data provenance auditor & normalizer (`CONFIDENCE_LEVELS`, `audit_data`, `normalize_provenance_data`) backing `gdu audit` and `test_data_integrity.py` |
 | `src/gdu/calibration.py` | Community benchmarks and personal real-play overhead (`data/account/calibration.json`, 1.0× default) |
-| `data/unified/` | Kit, weapon (`weapons.json`, `five_stars.json`, `four_stars.json`, `low_stars.json`), artifact, and mechanics JSONs, each carrying `source`, canonical `confidence` (`verified_live`, `beta_datamine`, `community`, `inferred`, `assumed`, `reference`), and optional `confidence_note` |
+| `data/unified/` | Kit, weapon (`weapons.json`, `five_stars.json`, `four_stars.json`, `low_stars.json`), artifact, and mechanics JSONs, each carrying `source`, `combo_source` (on-field characters: the guide their combo was checked against), canonical `confidence` (`verified_live`, `beta_datamine`, `community`, `inferred`, `assumed`, `reference`), and optional `confidence_note` |
 | `data/account/` | Personal git-ignored account files (`*.sample.json` are tracked) |
 | `scripts/` | Reusable CLI tools (`fit_artifacts.py`, `best_team_by_gold.py`, `build_library.py`, `carry_ladder.py`, `generic_ladder.py`, `rescore_data_change.py`, `rank_carry_weapons.py`, benchmarks). See `scripts/README.md` |
 | `tests/` | Unit and integration suite. `conftest.py` pins a synthetic account so tests never depend on local imports |

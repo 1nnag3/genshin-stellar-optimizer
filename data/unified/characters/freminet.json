@@ -5,6 +5,7 @@
  "rarity": 4,
  "region": "Fontaine",
  "source": "Stats, multipliers and passives: in-game text on https://gi.gachabase.net/characters/10000085 (read 2026-12-21). Frames, gauges, application sequences and particles: gcsim measurements, https://github.com/genshinsim/gcsim/tree/main/internal/characters/freminet",
+ "combo_source": "https://keqingmains.com/q/freminet-quickguide/ (read 2026-12-22). Close to the guide, which casts one Skill before the Burst. Here the Burst comes first.",
  "confidence": "community",
  "confidence_note": "With the Burst active: Skill, two Normals, full-pressure Skill, repeated. Without it: three Normals and pressure level 3. A4 needs Shatter, which is not modelled, and is left out.",
  "base": {

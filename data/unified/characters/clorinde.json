@@ -5,6 +5,7 @@
  "rarity": 5,
  "region": "Fontaine",
  "source": "Stats, multipliers and passives: in-game text on https://gi.gachabase.net/characters/10000098 (read 2026-12-21). Frames, gauges, application sequences and particles: gcsim measurements, https://github.com/genshinsim/gcsim/tree/main/internal/characters/clorinde",
+ "combo_source": "https://keqingmains.com/q/clorinde-quickguide/ (read 2026-12-22). Same combo as the guide. It calls the Burst optional.",
  "confidence": "community",
  "confidence_note": "Three shots, then the full-Bond lunge, repeated. C4 assumes the Bond of Life the Burst itself grants. A4 is counted as both stacks during Night Vigil.",
  "base": {

@@ -4,6 +4,7 @@
  "weapon_type": "bow",
  "rarity": 105,
  "source": "Stats, multipliers and passives: in-game text on https://gi.gachabase.net/characters/10000062 (read 2026-12-21). Frames, gauges, application sequences and particles: gcsim measurements, https://github.com/genshinsim/gcsim/tree/main/internal/characters/aloy",
+ "combo_source": "https://keqingmains.com/q/aloy-quickguide/ (read 2026-12-22). Same combo as the guide.",
  "confidence": "community",
  "confidence_note": "Four bomblets are assumed to hit. A4 is counted at 19%, its average over 10 s.",
  "base": {

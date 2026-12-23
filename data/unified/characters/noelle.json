@@ -5,6 +5,7 @@
  "rarity": 4,
  "region": "Mondstadt",
  "source": "Stats, multipliers and passives: in-game text on https://gi.gachabase.net/characters/10000034 (read 2026-12-21). Frames, gauges, application sequences and particles: gcsim measurements, https://github.com/genshinsim/gcsim/tree/main/internal/characters/noelle",
+ "combo_source": "https://keqingmains.com/q/noelle-quickguide/ (read 2026-12-22). Same combo as the guide.",
  "confidence": "community",
  "confidence_note": "Full Normal strings for the whole Burst. The shield makes every string count towards its shorter cooldown.",
  "base": {

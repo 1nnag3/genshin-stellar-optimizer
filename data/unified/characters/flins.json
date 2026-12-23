@@ -5,6 +5,7 @@
  "rarity": 5,
  "region": "Nod-Krai",
  "source": "Stats, multipliers and passives: in-game text on https://gi.gachabase.net/characters/10000120 (read 2026-12-21). Frames, gauges, application sequences and particles: gcsim measurements, https://github.com/genshinsim/gcsim/tree/main/internal/characters/flins",
+ "combo_source": "https://keqingmains.com/q/flins-quickguide/ (read 2026-12-22). Same combo as the guide. Two Thunderous Symphonies per visit at C0, three from C1.",
  "confidence": "community",
  "confidence_note": "He only uses the 30-Energy Burst, up to twice per visit, and never the full one, so his Burst cost is written as 60.",
  "base": {

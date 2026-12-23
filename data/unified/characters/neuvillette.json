@@ -5,6 +5,7 @@
  "rarity": 5,
  "region": "Fontaine",
  "source": "Stats, multipliers and passives: in-game text on https://gi.gachabase.net/characters/10000087 (read 2026-12-21). Frames, gauges, application sequences and particles: gcsim measurements, https://github.com/genshinsim/gcsim/tree/main/internal/characters/neuvillette",
+ "combo_source": "https://keqingmains.com/q/neuvillette-quickguide/ (read 2026-12-22). Same combo as the guide.",
  "confidence": "community",
  "confidence_note": "Three droplets are assumed to shorten the charge to 38 frames, and all eight beam ticks to hit. He is counted at 80% HP or more for A4. The extra beam time at C6 is left out.",
  "base": {
