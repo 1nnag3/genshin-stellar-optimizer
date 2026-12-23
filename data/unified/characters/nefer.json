@@ -110,7 +110,10 @@
   "c6_second": "C6 second",
   "c6_last": "C6 last"
  },
- "constellations": {},
+ "constellations": {
+  "c3_target": "skill",
+  "c5_target": "burst"
+ },
  "passives": {},
  "script": {
   "role": "carry",

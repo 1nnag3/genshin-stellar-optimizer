@@ -6,7 +6,7 @@
  "region": "Fontaine",
  "source": "Stats, multipliers and passives: in-game text on https://gi.gachabase.net/characters/10000096 (read 2026-12-21). Frames, gauges, application sequences and particles: gcsim measurements, https://github.com/genshinsim/gcsim/tree/main/internal/characters/arlecchino",
  "confidence": "community",
- "confidence_note": "She leaves her Skill mark on the boss as she goes, so it is ripe when she returns. Only the first visit has to use a fresh mark. She stays until her Bond of Life falls under 30%, or 11 s. The Burst ends the visit and resets the Skill. One Directive on a single boss.",
+ "confidence_note": "She leaves her Skill mark on the boss as she goes, so it is ripe when she returns. Only the first visit has to use a fresh mark. Bond of Life caps at 200% Max HP. She stays until her Bond of Life falls under 30%, or 11 s. The Burst ends the visit and resets the Skill. One Directive on a single boss.",
  "base": {
   "hp": 13103,
   "atk": 342,
@@ -82,6 +82,7 @@
   "c6_bond": "C6 bond"
  },
  "constellations": {
+  "c3_target": "na",
   "c5_target": "burst"
  },
  "passives": {},
@@ -94,7 +95,12 @@
   "carry_turn": [{"do": "skill", "if": "!directive"}, "absorb"],
   "turn": ["skill"],
   "loop": ["normal"],
-  "finish": ["burst", "skill"],
+  "finish": [
+   {"do": "burst", "cons": 6},
+   "skill",
+   {"do": "burst", "if": "!directive", "below": 6},
+   {"do": "skill", "if": "!directive", "below": 6}
+  ],
   "actions": {
    "normal": {
     "s": 3.333,
@@ -176,8 +182,8 @@
     "do": [
      {"hit": "ca", "at": 0.617, "type": "charged", "icd": "ca", "infuse": [{"if": "directive", "el": "pyro"}], "el": "phys"},
      {"hit": "c2_bloodfire", "at": 0.5, "cons": 2, "if": "due"},
-     {"count": "bond", "at": 0.5, "add": 1.3, "max": 1.45, "if": "due"},
-     {"count": "bond", "at": 0.5, "add": 0.65, "max": 1.45, "if": ["directive", "!due"]},
+     {"count": "bond", "at": 0.5, "add": 1.3, "max": 2.0, "if": "due"},
+     {"count": "bond", "at": 0.5, "add": 0.65, "max": 2.0, "if": ["directive", "!due"]},
      {"energy": 15, "at": 0.5, "cons": 4, "if": "directive"},
      {"hasten": "burst", "by": 2.0, "at": 0.5, "cons": 4, "if": "directive"},
      {"bond": 1, "at": 0.5},

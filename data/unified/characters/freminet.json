@@ -66,6 +66,7 @@
   "q_skill_dmg": "Burst"
  },
  "constellations": {
+  "c3_target": "na",
   "c5_target": "skill"
  },
  "passives": {},

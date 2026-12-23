@@ -65,7 +65,10 @@
   "a4_top": "A4 top",
   "c6_blast": "C6 blast"
  },
- "constellations": {},
+ "constellations": {
+  "c3_target": "skill",
+  "c5_target": "burst"
+ },
  "passives": {},
  "script": {
   "free_cons": 6,

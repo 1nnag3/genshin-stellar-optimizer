@@ -68,6 +68,7 @@
   "c6_current": "C6 current"
  },
  "constellations": {
+  "c3_target": "na",
   "c5_target": "burst"
  },
  "passives": {},

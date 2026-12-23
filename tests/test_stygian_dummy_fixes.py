@@ -84,6 +84,19 @@ def test_citlali_storm_icd_and_sacrificial_recast():
     assert data.character('Citlali')['script']['icds']['storm'] == [3, 1.5]
 
 
+def test_constellation_targets_zibai_def_and_arlecchino_bond_cap():
+    """Verified missing c3/c5 targets, Zibai's DEF-scaling hit, and Arlecchino's 200% BoL cap."""
+    for name in ('Arlecchino', 'Freminet', 'Lyney', 'Neuvillette', 'Sethos'):
+        assert data.character(name)['constellations']['c3_target'] == 'na'
+    for name in ('Kachina', 'Lohen', 'Nefer'):
+        assert data.character(name)['constellations']['c3_target'] == 'skill'
+        assert data.character(name)['constellations']['c5_target'] == 'burst'
+    assert data.character('Zibai')['talent_stat']['e_lunar_phase_shift_3_hit_dmga'] == 'def'
+    absorb = data.character('Arlecchino')['script']['actions']['absorb']['do']
+    bond_caps = [eff['max'] for eff in absorb if eff.get('count') == 'bond']
+    assert bond_caps == [2.0, 2.0]
+
+
 def test_cmc_plunges_with_xianyun():
     """Cryo Traveler plunges with Xianyun, and Bennett's C6 turns those plunges Pyro."""
     m_cmc = sorted([Member('CMC', 6), Member('Citlali', 0), Member('Xianyun', 0), Member('Bennett', 6)], key=lambda m: m.name)

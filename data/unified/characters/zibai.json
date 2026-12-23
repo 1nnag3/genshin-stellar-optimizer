@@ -64,6 +64,7 @@
  "talent_stat": {
   "e_lunar_phase_shift_1_hit_dmg": "def",
   "e_lunar_phase_shift_2_hit_dmg": "def",
+  "e_lunar_phase_shift_3_hit_dmga": "def",
   "e_lunar_phase_shift_3_hit_dmgb": "def",
   "e_lunar_phase_shift_4_hit_dmg": "def",
   "e_spirit_steed_s_stride_1_hit_dmg": "def",

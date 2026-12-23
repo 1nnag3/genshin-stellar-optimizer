@@ -66,7 +66,10 @@
   "q_skill_dmg": "Burst",
   "c2_blade": "C2 blade"
  },
- "constellations": {},
+ "constellations": {
+  "c3_target": "skill",
+  "c5_target": "burst"
+ },
  "passives": {},
  "script": {
   "role": "carry",
