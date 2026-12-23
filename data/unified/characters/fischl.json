@@ -140,7 +140,7 @@
     ],
     "do": [{"hit": "a4_retribution", "at": 0.083}]
    },
-   {"on": "normal", "cons": 6, "if": "oz", "icd": 0.1, "do": [{"hit": "c6_joint", "at": 0.167, "icd": "oz"}, {"open": "joint", "s": 10, "at": 0.167}]},
+   {"on": "normal", "pressed": true, "cons": 6, "if": "oz", "icd": 0.1, "do": [{"hit": "c6_joint", "at": 0.167, "icd": "oz"}, {"open": "joint", "s": 10, "at": 0.167}]},
    {"on": "reaction", "by": "party", "reactions": ["overloaded"], "if": ["oz", "hexerei"], "do": [{"open": "hexatk", "s": 10, "at": 0.0}]},
    {
     "on": "reaction",

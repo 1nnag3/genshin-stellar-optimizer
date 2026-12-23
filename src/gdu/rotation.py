@@ -1368,7 +1368,7 @@ class Simulator(ReactionEvents):
         if 'Yelan' in self.members:
             self.yelan_after_hit(t, name, kind, group, label, row)
         if self.script_triggers:
-            self.script_event('hit', name, group, row['attack_type'], element, label=label)
+            self.script_event('hit', name, group, row['attack_type'], element, label=label, normal_input=row.get('triggers_normal', False))
         if keqing_present:
             self.keqing_after_hit(t, name, kind, group, triggered, prior_aura, row.get('applied', False), reaction_name)
         if 'Pingmo' in self.members:

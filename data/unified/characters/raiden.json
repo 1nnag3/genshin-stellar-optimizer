@@ -112,9 +112,9 @@
    "sword": {
     "s": 2.083,
     "do": [
-     {"hit": "q_1_hit_dmg", "at": 0.2, "el": "electro", "icd": "na", "group": "burst", "plus": [["q_resolve_bonusb", "used"]], "if": "isshin"},
-     {"hit": "q_2_hit_dmg", "at": 0.533, "el": "electro", "icd": "na", "group": "burst", "plus": [["q_resolve_bonusb", "used"]], "if": "isshin"},
-     {"hit": "q_3_hit_dmg", "at": 0.767, "el": "electro", "icd": "na", "group": "burst", "plus": [["q_resolve_bonusb", "used"]], "if": "isshin"},
+     {"hit": "q_1_hit_dmg", "at": 0.2, "el": "electro", "icd": "na", "group": "burst", "input": "normal", "plus": [["q_resolve_bonusb", "used"]], "if": "isshin"},
+     {"hit": "q_2_hit_dmg", "at": 0.533, "el": "electro", "icd": "na", "group": "burst", "input": "normal", "plus": [["q_resolve_bonusb", "used"]], "if": "isshin"},
+     {"hit": "q_3_hit_dmg", "at": 0.767, "el": "electro", "icd": "na", "group": "burst", "input": "normal", "plus": [["q_resolve_bonusb", "used"]], "if": "isshin"},
      {
       "hit": "q_charged_attack_dmga",
       "at": 1.55,

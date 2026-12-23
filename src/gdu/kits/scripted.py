@@ -63,12 +63,13 @@ charged, plunge), group (na, skill, burst, none), el (element, "phys", "absorb" 
 to "phec3" for the element of the party's first to third Pyro, Hydro, Electro or Cryo member, "phec_top" for the first of
 those elements the party has, in that order), as ("active": the character on field deals the hit with their own stats and element), infuse
 ({"if": condition, "el": element}), x (multiplier), dmg (DMG Bonus of this hit alone), x_per and dmg_per ([counter, share]: grow with a counter), plus (rows of [key, counter, constellation]: adds
-key times the counter), lunar (charged, bloom or crystallize: the hit counts as damage of that Lunar reaction), n and gap (repeated hits), snap (true: keeps the character's stats from the first such hit of this cast), label.
+key times the counter), lunar (charged, bloom or crystallize: the hit counts as damage of that Lunar reaction), n and gap (repeated hits), snap (true: keeps the character's stats from the first such hit of this cast), input ("normal": the hit comes from pressing Normal
+Attack although it is not Normal Attack damage), label.
 
 A trigger has "on" (normal, charged, plunge, na, skill, burst, hit, reaction, particle, heal, skill_cast, burst_cast,
 nightsoul_burst, core_hit, burning_hit, lunar_hit, harmony), "by"
 (self, active, others, party; default active), "if", "icd" seconds ("icd_if": [{"if", "icd"}] changes it), "reactions" (prefixes), "els" (elements of the hit),
-"nightsoul": true (only Nightsoul-aligned hits),
+"nightsoul": true (only Nightsoul-aligned hits), "pressed": true (also Burst hits that come from pressing Normal Attack, see "input"),
 "pattern" (values used in turn), "cons", "below" and "do" (effects).
 """
 from __future__ import annotations
@@ -567,7 +568,7 @@ class ScriptedActions:
         return self.mavuika_in_nightsoul(t) if source == 'Mavuika' else self.script_true(source, 'nightsoul', t)
 
     # ---- triggers ------------------------------------------------------------
-    def script_event(self, on, source, group=None, attack_type=None, element=None, reaction=None, label=None):
+    def script_event(self, on, source, group=None, attack_type=None, element=None, reaction=None, label=None, normal_input=False):
         """Something happened that a scripted kit may answer to."""
         t = self.now
         for name, k, trigger in self.script_triggers:
@@ -575,7 +576,8 @@ class ScriptedActions:
             if on == 'hit':
                 if wanted not in ('hit', group, 'normal', 'charged', 'plunge'):
                     continue
-                if wanted in ATTACK_TYPE and (group != 'na' or attack_type != ATTACK_TYPE[wanted]):
+                pressed = 'pressed' in trigger and normal_input
+                if wanted in ATTACK_TYPE and not pressed and (group != 'na' or attack_type != ATTACK_TYPE[wanted]):
                     continue
                 if 'els' in trigger and element not in [ELEMENT_CODE[e] for e in trigger['els']]:
                     continue

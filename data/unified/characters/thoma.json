@@ -99,6 +99,7 @@
   "on": [
    {
     "on": "normal",
+    "pressed": true,
     "icd": 1.0,
     "if": "ooyoroi",
     "do": [{"hit": "q_fiery_collapse_dmg", "at": 0.183, "icd": "q"}, {"open": "shield", "s": 8, "at": 0.183}, {"open": "c6", "s": 6, "at": 0.183, "cons": 6}]

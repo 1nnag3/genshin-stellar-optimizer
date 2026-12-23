@@ -100,6 +100,7 @@
   "on": [
    {
     "on": "normal",
+    "pressed": true,
     "icd": 1.0,
     "if": "raincutter",
     "pattern": [2, 3],
@@ -111,13 +112,14 @@
    },
    {
     "on": "normal",
+    "pressed": true,
     "icd": 1.0,
     "if": "raincutter",
     "pattern": [2, 3, 5],
     "cons": 6,
     "do": [{"hit": "q_sword_rain_dmg", "at": 0.333, "times": "pattern", "every": 0.02, "icd": "rain"}, {"open": "c2", "s": 4, "at": 0.333}]
    },
-   {"on": "normal", "icd": 3.0, "if": "raincutter", "cons": 6, "do": [{"energy": 3, "at": 0.333}]}
+   {"on": "normal", "pressed": true, "icd": 3.0, "if": "raincutter", "cons": 6, "do": [{"energy": 3, "at": 0.333}]}
   ],
   "buffs": [
    {"stat": "dmg", "value": 0.2, "to": "self", "el": "hydro"},

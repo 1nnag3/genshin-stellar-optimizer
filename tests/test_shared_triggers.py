@@ -1,12 +1,13 @@
 """Rules that cross from one character's kit to another's: Cores, Favonius, cheap Bursts, Resolve and Normal Attack triggers."""
 
+import numpy as np
 import pytest
 
 from gdu.constants import BLOOM
 from gdu.energy import burst_summary, short_burst_er
 from gdu.kit_buffs import fixed_cr_buffs, live_cr, window_stacks
 from gdu.optimizer import FightContext, initial_gear, rotation_er
-from gdu.rotation import BASELINE, Member, Simulator, simulate, standard_plan
+from gdu.rotation import BASELINE, Member, Simulator, carry_plan, simulate, standard_plan
 
 
 def team(*names, **cons):
@@ -190,3 +191,11 @@ def test_ayato_triggers_yelan():
 ])
 def test_which_scripted_hits_are_normal_attack_inputs(effect, first, group, key, expected):
     assert bool(Simulator.script_normal_input(effect, first, group, key)) == expected
+
+
+def test_raiden_burst_swings_trigger_yelan_and_xingqiu():
+    members = team('Raiden', 'Yelan', 'Xingqiu', 'Bennett')
+    tl = simulate(members, carry_plan(members, 'Raiden'))
+    raiden = tl.arrays['active_owner'] == tl.names.index('Raiden')
+    assert ((tl.labels == 'Yelan: Exquisite Throw 1') & raiden).any()
+    assert (np.char.startswith(tl.labels.astype(str), 'Xingqiu: ') & raiden).any()
