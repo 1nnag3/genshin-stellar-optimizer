@@ -575,6 +575,21 @@
       "value": 0.6,
       "confidence": "community",
       "note": "KQM Aether CA table, CA to Burst"
+    },
+    "plunge_high": {
+      "value": 3.1603,
+      "confidence": "verified_live",
+      "note": "Traveler Sword High Plunge DMG Lv10 (316.03%)"
+    },
+    "plunge_s": {
+      "value": 1.2,
+      "confidence": "assumed",
+      "note": "Standard Sword High Plunge cadence (matches keqing.json)"
+    },
+    "plunge_hit_s": {
+      "value": 0.9,
+      "confidence": "assumed",
+      "note": "Standard Sword High Plunge impact delay (matches keqing.json)"
     }
   }
 }

@@ -462,6 +462,20 @@ class CarryActions:
                 t += .95 * self.ts
         nxt, hits = frame('cmc_field', 'na_next_s'), frame('cmc_field', 'na_hit_s')
         step = 0
+        has_xianyun = 'Xianyun' in self.members
+        if has_xianyun:
+            self.drive(t - 1e-9)
+        if has_xianyun and self.xianyun_assistance > 0 and t < self.xianyun_burst_until:
+            plunge_s = frame('cmc_field', 'plunge_s') * self.ts
+            plunge_hit_s = frame('cmc_field', 'plunge_hit_s') * self.ts
+            while t < end and t < self.tl.fight:
+                self.drive(t - 1e-9)
+                if not (self.xianyun_assistance > 0 and t < self.xianyun_burst_until):
+                    break
+                if t + plunge_hit_s >= end:
+                    break
+                self.push(t + plunge_hit_s, self.cmc_plunge_hit)
+                t += plunge_s
         if self.plan.cmc_combo == 'n1ca':
             # N1 > Charged Attack, repeated. Each Charged Attack hit also gets Ever-Keen Frost's flat damage and can fire a crystal.
             while t < end:
@@ -523,6 +537,19 @@ class CarryActions:
                 self.push(t + .05, self.cmc_coord_crystal)
         else:
             self.carry_hit(t, n, f'Charged Attack {k + 1} (physical)', TALENT, NEUTRAL, 'na', mv_atk=mv)
+
+    def cmc_plunge_hit(self):
+        n = 'CMC'
+        t = self.now
+        mv = frame('cmc_field', 'plunge_high')
+        if self.pole.active(t) and t <= self.cmc_star_until:
+            self.add_hit(t, n, 'High Plunge', TALENT, CRYO, 'na', mv_atk=mv + frame('cmc_field', 'a1_flat_atk'),
+                         extra={'attack_type': 'plunge'}, apply_tag='free')
+            if t - self.cmc_crystal_last >= frame('cmc_field', 'crystal_icd_s') - 1e-9:
+                self.cmc_crystal_last = t
+                self.push(t + .05, self.cmc_coord_crystal)
+        else:
+            self.add_hit(t, n, 'High Plunge', TALENT, NEUTRAL, 'na', mv_atk=mv, extra={'attack_type': 'plunge'})
 
     def cmc_coord_crystal(self):
         t = self.now

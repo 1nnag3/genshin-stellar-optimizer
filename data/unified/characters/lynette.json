@@ -31,6 +31,7 @@
   "na_3a": 0.5508,
   "na_3b": 0.426836,
   "na_4": 1.248395,
+  "plunge_high": 3.1603,
   "e_enigma_thrust_dmg": 4.824,
   "e_surging_blade_dmg": 0.5616,
   "q_skill_dmg": 1.4976,
@@ -43,6 +44,7 @@
   "na_3a": "na",
   "na_3b": "na",
   "na_4": "na",
+  "plunge_high": "na",
   "e_enigma_thrust_dmg": "skill",
   "e_surging_blade_dmg": "skill",
   "q_skill_dmg": "burst",
@@ -55,6 +57,7 @@
   "na_3a": "Normal 3 (a)",
   "na_3b": "Normal 3 (b)",
   "na_4": "Normal 4",
+  "plunge_high": "High Plunge",
   "e_enigma_thrust_dmg": "Skill: enigma thrust",
   "e_surging_blade_dmg": "Skill: surging blade",
   "q_skill_dmg": "Burst",
@@ -72,7 +75,12 @@
   "rank": 5,
   "heals": "self",
   "turn": ["burst", "skill"],
+  "loop": [{"do": "plunge", "if": "xianyun"}, "normal"],
   "actions": {
+   "plunge": {
+    "s": 1.2,
+    "do": [{"hit": "plunge_high", "at": 0.9, "el": "phys", "infuse": [{"if": "c6", "el": "anemo"}], "type": "plunge", "group": "na"}]
+   },
    "skill": {
     "ability": "skill",
     "s": 0.7,
@@ -101,11 +109,11 @@
    "normal": {
     "s": 2.25,
     "do": [
-     {"hit": "na_1", "at": 0.283, "el": "phys"},
-     {"hit": "na_2", "at": 0.617, "el": "phys"},
-     {"hit": "na_3a", "at": 1.05, "el": "phys"},
-     {"hit": "na_3b", "at": 1.183, "el": "phys"},
-     {"hit": "na_4", "at": 1.733, "el": "phys"}
+     {"hit": "na_1", "at": 0.283, "el": "phys", "infuse": [{"if": "c6", "el": "anemo"}], "icd": "na"},
+     {"hit": "na_2", "at": 0.617, "el": "phys", "infuse": [{"if": "c6", "el": "anemo"}], "icd": "na"},
+     {"hit": "na_3a", "at": 1.05, "el": "phys", "infuse": [{"if": "c6", "el": "anemo"}], "icd": "na"},
+     {"hit": "na_3b", "at": 1.183, "el": "phys", "infuse": [{"if": "c6", "el": "anemo"}], "icd": "na"},
+     {"hit": "na_4", "at": 1.733, "el": "phys", "infuse": [{"if": "c6", "el": "anemo"}], "icd": "na"}
     ]
    }
   },

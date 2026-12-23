@@ -5,9 +5,9 @@ import numpy as np
 import pytest
 
 from gdu import data, optimizer
-from gdu.constants import ELEMENT, HEXEREI
+from gdu.constants import ATTACK_TYPE, ELEMENT, HEXEREI, PYRO
 from gdu.optimizer import FightContext, HANDOFF_SETS, allowed_sets, initial_gear
-from gdu.rotation import BASELINE, Member, Simulator, burst_when_ready, carry_plan, standard_plan
+from gdu.rotation import BASELINE, Member, Simulator, burst_when_ready, carry_plan, simulate, standard_plan
 
 
 def test_all_support_team_rotation_trials_do_not_crash():
@@ -47,6 +47,36 @@ def test_hexerei_sets_rw_and_cg_apply_to_all_hexerei_members():
     assert varka_anemo.any()
     diff = st_cg['Varka']['talent'][varka_anemo] - st_base['Varka']['talent'][varka_anemo]
     assert np.max(diff) >= 0.39
+
+
+def test_cmc_plunges_with_xianyun():
+    """Cryo Traveler plunges with Xianyun, and Bennett's C6 turns those plunges Pyro."""
+    m_cmc = sorted([Member('CMC', 6), Member('Citlali', 0), Member('Xianyun', 0), Member('Bennett', 6)], key=lambda m: m.name)
+    tl_cmc = simulate(m_cmc, burst_when_ready(carry_plan(m_cmc, 'CMC')), BASELINE)
+    a = tl_cmc.arrays
+    cmc_i = tl_cmc.names.index('CMC')
+    plunges = (a['owner'] == cmc_i) & (a['attack_type'] == ATTACK_TYPE['plunge'])
+    assert plunges.sum() >= 5
+    assert (a['element'][plunges] == PYRO).any()
+
+
+def test_escoffier_c6():
+    """Escoffier C6 fires Special-Grade Frosty Parfaits on the active character's Normal Attacks."""
+    members = sorted([Member('Skirk', 0), Member('Furina', 0), Member('Escoffier', 6), Member('Mona', 0)], key=lambda m: m.name)
+    tl = simulate(members, burst_when_ready(carry_plan(members, 'Skirk')), BASELINE)
+    c6_hits = [lbl for lbl in tl.labels if lbl == 'Escoffier: Special-Grade Frosty Parfait']
+    assert len(c6_hits) >= 12
+
+
+def test_lynette_plunges_with_xianyun():
+    """Lynette plunges with Xianyun, as Anemo at C6."""
+    m_lyn = sorted([Member('Lynette', 6), Member('Nicole', 6), Member('Durin', 2), Member('Xianyun', 2)], key=lambda m: m.name)
+    tl_lyn = simulate(m_lyn, burst_when_ready(carry_plan(m_lyn, 'Lynette')), BASELINE)
+    al = tl_lyn.arrays
+    li = tl_lyn.names.index('Lynette')
+    plunges = (al['owner'] == li) & (al['attack_type'] == ATTACK_TYPE['plunge'])
+    assert plunges.sum() >= 5
+    assert (al['element'][plunges] == ELEMENT['Lynette']).any()
 
 
 def sucrose_turns(monkeypatch, cons):

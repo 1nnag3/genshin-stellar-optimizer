@@ -593,6 +593,7 @@ class Simulator(ReactionEvents):
         self.esc_c2_until = -1e9
         self.esc_parfait_token = 0
         self.esc_parfait_end = -1e9
+        self.esc_c6_procs = 0
         self.vody_quill_until = -1e9
         self.vody_anemo_until = -1e9
         self.lead = 0
@@ -1279,7 +1280,8 @@ class Simulator(ReactionEvents):
         if kind == TALENT and group == 'na' and (element == NEUTRAL or overridable_infusion or element == CRYO) and 'Bennett' in self.members:
             if name not in ('Hu Tao', 'Mavuika', 'Xiao', 'Cyno', 'Ganyu', 'Wriothesley', 'Chongyun') and self.bennett_infuses(name, t):
                 element = PYRO
-                apply_tag = apply_tag or f'{name}_bennett_infusion'
+                is_plunge = bool(extra and extra.get('attack_type') == 'plunge')
+                apply_tag = apply_tag or ('free' if is_plunge else f'{name}_bennett_infusion')
         self._cur = (name, label, kind)
         aura_left = self.aura.gauge - self.aura.rate * (t - self.aura.t)
         prior = self.aura.element if self.aura.element and aura_left > 0. else None
@@ -1335,6 +1337,7 @@ class Simulator(ReactionEvents):
             row['pingmo_quill'] = self.pingmo_quill_ratio(t, name, kind, group, state[0] == name)
         if 'Escoffier' in self.members:
             row['esc_c2'] = self.esc_c2_ratio(t, name, kind, element, group)
+            self.esc_on_hit(t, name, kind, group, row)
         if 'Shenhe' in self.members:
             self.shenhe_on_hit(t, name, kind, element, group, row)
         if 'Xianyun' in self.members:

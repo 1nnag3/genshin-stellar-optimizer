@@ -395,6 +395,8 @@ class ScriptedActions:
             return self.ascendant if condition == 'ascendant' else self.mixed and self.aura.burning
         if condition in ('onfield', 'offfield'):
             return self.owner_on_field(name, t) == (condition == 'onfield')
+        if condition == 'xianyun':
+            return 'Xianyun' in self.members and self.xianyun_assistance > 0 and t < self.xianyun_burst_until
         return t < self.script_until.get(place_of(name, condition), LONG_AGO) - 1e-9
 
     # ---- hits ----------------------------------------------------------------
@@ -433,8 +435,17 @@ class ScriptedActions:
         first = keys[0]
         lunar = effect.get('lunar')
         group = effect.get('group') or ('none' if lunar else cfg['talent_group'].get(first, 'none'))
+        bennett_infused = False
+        if element == NEUTRAL and group == 'na' and 'Bennett' in self.members and self.bennett_infuses(owner, t):
+            element = PYRO
+            bennett_infused = True
         units = effect.get('u', 0. if lunar else 1.) if element != NEUTRAL else 0.
-        tag = f"{name}_{effect['icd']}" if 'icd' in effect else 'free'
+        if 'icd' in effect:
+            tag = f"{name}_{effect['icd']}"
+        elif bennett_infused and effect.get('type', 'normal') != 'plunge':
+            tag = f'{owner}_bennett_infusion'
+        else:
+            tag = 'free'
         x = effect.get('x', 1.)
         scale = dict.fromkeys(('atk', 'em', 'hp', 'def'), 0.)
         for talent_key in keys:

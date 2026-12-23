@@ -44,6 +44,7 @@ class EscoffierActions:
         self.emit_particle(hit, 'Escoffier', CRYO, cfg['skill_particles'])
         self.esc_parfait_token += 1
         self.esc_parfait_end = hit + cfg['cold_storage_s']
+        self.esc_c6_procs = 0
         self.push(hit + cfg['parfait_interval_s'], self.esc_parfait, self.esc_parfait_token)
 
     def esc_parfait(self, token):
@@ -75,3 +76,24 @@ class EscoffierActions:
             return 0.
         self.esc_c2_stacks -= 1
         return self.cfg['Escoffier']['constellations']['c2_atk_ratio']
+
+    def esc_on_hit(self, t, name, kind, group, row):
+        """C6: active NA/CA/Plunge hits while Cold Storage Mode is active fire Special-Grade Frosty Parfaits (500% ATK, 0.5 s ICD, max 6)."""
+        if self.members['Escoffier'].cons < 6 or t >= self.esc_parfait_end - 1e-9:
+            return
+        if kind != TALENT or group != 'na' or not row['onfield']:
+            return
+        c = self.cfg['Escoffier']['constellations']
+        if self.esc_c6_procs >= c['c6_max_procs']:
+            return
+        if not self.proc_ready('Escoffier', 'esc_c6_parfait', c['c6_icd_s'] - 1e-9, t):
+            return
+        self.esc_c6_procs += 1
+        self.push(t + 0.05, self.esc_c6_hit)
+
+    def esc_c6_hit(self):
+        t = self.now
+        c = self.cfg['Escoffier']['constellations']
+        self.add_hit(t, 'Escoffier', 'Special-Grade Frosty Parfait', TALENT, CRYO, 'skill',
+                     mv_atk=c['c6_parfait_atk'], apply_tag='esc_parfait')
+        self.esc_shred(t)
