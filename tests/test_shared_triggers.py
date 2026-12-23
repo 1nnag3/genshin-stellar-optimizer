@@ -142,3 +142,29 @@ def test_er_requirement_of_a_real_flins_fight_is_enough():
     tl = ev.tl
     need = rotation_er(tl, 'Flins', tl.er_profile['Flins'], include_casts=True)
     assert 0. < need <= tl.er_profile['Flins'] + 1e-6
+
+
+# ---- Raiden's Resolve ---------------------------------------------------------
+def burst_events():
+    """A list that fills with (time, source) of the Bursts scripts hear about, and the method that fills it."""
+    seen = []
+    original = Simulator.script_event
+
+    def watched(self, on, source, *args, **kwargs):
+        if on == 'burst_cast':
+            seen.append((self.now, source))
+        return original(self, on, source, *args, **kwargs)
+
+    return seen, watched
+
+
+def test_raiden_gets_resolve_from_every_teammate(monkeypatch):
+    members = team('Raiden', 'Xiangling', 'Xingqiu', 'Bennett')
+    seen, watched = burst_events()
+    monkeypatch.setattr(Simulator, 'script_event', watched)
+    tl = simulate(members, standard_plan(members))
+    first = list(tl.labels).index('Raiden: Burst: musou no hitotachi base')
+    # 46 Resolve: 0.2 for each Energy that Bennett (60), Xingqiu (80) and Xiangling (80) spent, plus 2 from particles.
+    assert tl.arrays['mv_atk'][first] == pytest.approx(10.433664, abs=1e-6)
+    casts = [(t, name) for name, ability, t in tl.casts if ability == 'burst']
+    assert sorted(seen) == sorted(casts)

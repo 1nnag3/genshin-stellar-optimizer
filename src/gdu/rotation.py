@@ -686,6 +686,8 @@ class Simulator(ReactionEvents):
             self.tl.casts.append((name, ability, t))
             if self.ascendant:
                 self.push(t, self.mixed_cast, t, name, ability)
+            if self.script_triggers and ability in ('skill', 'burst'):
+                self.push(t, self.script_event, f'{ability}_cast', name)
             if self.enlightenment_partners.get(name) and ability in ('skill', 'burst'):
                 self.push(t, self.enlightenment_cast, name)
             if self.energy is not None and self.weapon.get(name) in ('Amenoma Kageuchi', 'Prototype Amber'):

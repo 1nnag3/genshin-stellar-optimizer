@@ -254,8 +254,6 @@ class ScriptedActions:
                 return t
             self.cast(name, ability, t)
             self.script_cooldown(name, cd_key, t, action)
-        if ability:
-            self.push(t, self.script_event, f'{ability}_cast', name)
         if 'resets' in action and self.members[name].cons >= action.get('resets_cons', 0):
             self.cooldown_ready[(name, action['resets'])] = t
             self.script_charges.pop((name, action['resets']), None)
@@ -366,7 +364,6 @@ class ScriptedActions:
                 self.remove_cores()
         elif 'cast' in effect:
             self.cast(name, effect['cast'], t)
-            self.script_event(f"{effect['cast']}_cast", name)
         elif 'hasten' in effect:
             place = name, effect['hasten']
             by = effect.get('by')
