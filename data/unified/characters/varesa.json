@@ -6,7 +6,7 @@
  "region": "Natlan",
  "source": "Stats, multipliers and passives: in-game text on https://gi.gachabase.net/characters/10000111 (read 2026-12-21). Frames, gauges, application sequences and particles: gcsim measurements, https://github.com/genshinsim/gcsim/tree/main/internal/characters/varesa",
  "confidence": "community",
- "confidence_note": "Burst, then Skill, Charged Attack and Plunge over and over, with the cheap 30-Energy Burst whenever a Fiery Passion plunge allows it. The time from a slow Charged Attack to its plunge is assumed.",
+ "confidence_note": "ECP loop (Skill -> fast Charged leap -> Plunge) with the 30-Energy Volcano Kablam after Fiery Passion plunges. Entering Fiery Passion grants one bonus Skill charge (hasten 9 s) and opens Nightsoul's Blessing on Skill/Plunge. Fast dash-leap timing (0.50 s) matches standard ECP cadence.",
  "base": {
   "hp": 12699,
   "atk": 356,
@@ -82,7 +82,8 @@
   "c4_add": "C4 add"
  },
  "constellations": {
-  "c3_target": "burst"
+  "c3_target": "burst",
+  "c5_target": "na"
  },
  "passives": {},
  "script": {
@@ -116,43 +117,47 @@
      {"clear": "crash", "at": 0.0},
      {"count": "crash", "at": 0.017},
      {"count": "fast", "at": 0.017, "max": 1},
-     {"count": "ns", "at": 0.117, "add": 20, "max": 40}
+     {"count": "ns", "at": 0.117, "add": 20, "max": 40},
+     {"open": "nightsoul", "s": 6, "at": 0.05}
     ]
    },
    "dash": {
-    "s": 0.95,
+    "s": 0.5,
     "do": [
      {"hit": "ca", "at": 0.183, "type": "charged", "icd": "cycle", "if": "ns<40"},
      {"hit": "fiery_passion_charged_attack_dmg", "at": 0.183, "type": "charged", "icd": "cycle", "if": "ns>=40"}
     ]
    },
    "slow": {
-    "s": 1.917,
+    "s": 1.35,
     "do": [
-     {"hit": "ca", "at": 1.15, "type": "charged", "icd": "cycle", "if": "ns<40"},
-     {"hit": "fiery_passion_charged_attack_dmg", "at": 1.15, "type": "charged", "icd": "cycle", "if": "ns>=40"}
+     {"hit": "ca", "at": 0.8, "type": "charged", "icd": "cycle", "if": "ns<40"},
+     {"hit": "fiery_passion_charged_attack_dmg", "at": 0.8, "type": "charged", "icd": "cycle", "if": "ns>=40"}
     ]
    },
    "mark": {"s": 0.017, "do": [{"open": "hot", "s": 0.5, "at": 0.0, "if": "ns>=40"}]},
    "fiery": {
-    "s": 0.783,
+    "s": 0.683,
     "do": [
-     {"hit": "fiery_passion_low_high_plunge_dmgb", "at": 0.683, "type": "plunge", "icd": "cycle", "plus": [["a1_fiery", "crash"]]},
-     {"clear": "crash", "at": 0.7},
-     {"clear": "ns", "at": 0.71},
-     {"open": "apex", "s": 2.34, "at": 0.7},
-     {"energy": 11.5, "at": 0.683, "cons": 2},
-     {"energy": 30, "at": 0.717, "cons": 6},
-     {"count": "crash", "at": 0.733, "cons": 1}
+     {"hit": "fiery_passion_low_high_plunge_dmgb", "at": 0.617, "type": "plunge", "icd": "cycle", "plus": [["a1_fiery", "crash"]]},
+     {"open": "nightsoul", "s": 6, "at": 0.05},
+     {"clear": "crash", "at": 0.63},
+     {"clear": "ns", "at": 0.64},
+     {"open": "apex", "s": 2.34, "at": 0.63},
+     {"energy": 11.5, "at": 0.617, "cons": 2},
+     {"energy": 30, "at": 0.65, "cons": 6},
+     {"count": "crash", "at": 0.66, "cons": 1}
     ]
    },
    "plain": {
     "s": 0.667,
     "do": [
      {"hit": "plungeb", "at": 0.617, "type": "plunge", "icd": "cycle", "plus": [["a1_plain", "crash"], ["c1_plain", "crash", 1], ["c4_add", "c4", 4]]},
+     {"open": "nightsoul", "s": 6, "at": 0.05},
      {"clear": "crash", "at": 0.63},
      {"clear": "c4", "at": 0.63},
      {"count": "ns", "at": 0.617, "add": 25, "max": 40},
+     {"hasten": "skill", "by": 9.0, "at": 0.625, "if": "ns>=40"},
      {"open": "apex", "s": 2.34, "at": 0.633, "cons": 2},
      {"energy": 11.5, "at": 0.617, "cons": 2},
      {"energy": 30, "at": 0.65, "cons": 6}

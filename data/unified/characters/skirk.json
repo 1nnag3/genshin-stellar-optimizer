@@ -142,6 +142,13 @@
     "icd": 2.5,
     "reactions": ["frozen", "freeze", "superconduct", "stellar_conduct", "swirl_cryo", "stellar_swirl", "crystallize_cryo"],
     "do": [{"count": "rift", "at": 0.0, "max": 3}]
+   },
+   {
+    "on": "na",
+    "by": "self",
+    "if": "flash",
+    "icd": 15.0,
+    "do": [{"particles": 4, "at": 0.0}]
    }
   ],
   "buffs": [

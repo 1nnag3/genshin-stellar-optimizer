@@ -6,7 +6,7 @@
  "region": "Mondstadt",
  "source": "Stats, multipliers and passives: in-game text on https://gi.gachabase.net/characters/10000123 (read 2026-12-21). Frames, gauges, application sequences and particles: gcsim measurements, https://github.com/genshinsim/gcsim/tree/main/internal/characters/durin",
  "confidence": "community",
- "confidence_note": "Uses Darkness in teams of Pyro with only Hydro or Cryo, otherwise Purity. His dragon's first ten attacks count 65% extra damage, which is about 2,170 ATK. C1 stacks are never saved by C4. Party members with an extra element get the RES loss of each reaction on its own.",
+ "confidence_note": "Uses Darkness in Melt or Vaporize teams (Cryo or Hydro present without Electro/Dendro), otherwise Purity. His dragon's first ten attacks count 65% extra damage, which is about 2,170 ATK. C1 stacks are never saved by C4. Party members with an extra element get the RES loss of each reaction on its own.",
  "base": {
   "hp": 12430,
   "atk": 347,
@@ -92,7 +92,12 @@
  "script": {
   "role": "support",
   "rank": 2,
-  "turn": [{"do": "skill", "if": ["phec_types>=2", "electro<1", "anemo<1", "geo<1", "dendro<1"]}, {"do": "purity"}, "burst"],
+  "turn": [
+   {"do": "skill", "if": ["cryo>=1", "electro<1", "dendro<1"]},
+   {"do": "skill", "if": ["hydro>=1", "electro<1", "dendro<1"]},
+   {"do": "purity"},
+   "burst"
+  ],
   "icds": {"qw": [2, 1.5], "qb": [2, 2.0], "dk": [3, 0.3]},
   "actions": {
    "skill": {

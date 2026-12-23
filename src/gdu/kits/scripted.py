@@ -199,9 +199,28 @@ class ScriptedActions:
             t = self.script_action(name, step['do'], t, cycle, wait)
         return t
 
+    def script_wait_aura(self, t, wanted, maximum=1.2):
+        """Wait briefly for an off-field teammate to apply one of the wanted auras before acting."""
+        targets = (wanted,) if isinstance(wanted, str) else tuple(wanted)
+        if not any(ELEMENT[n] in (ELEMENT_CODE[e] for e in targets) for n in self.names):
+            return t
+        end = min(self.tl.fight - 1e-6, t + maximum)
+        self.drive(t)
+        self.aura._decay(t)
+        has_it = (any(e in self.aura.gauges for e in targets) if self.mixed else self.aura.element in targets)
+        while not has_it and self.heap and self.heap[0][0] <= end:
+            nxt = self.heap[0][0]
+            self.drive(nxt + 1e-9)
+            t = max(t, nxt, self.now)
+            self.aura._decay(t)
+            has_it = (any(e in self.aura.gauges for e in targets) if self.mixed else self.aura.element in targets)
+        return max(t, self.now)
+
     def script_action(self, name, key, t, cycle, wait):
         """Perform one action at t if it is available. Returns when the character is free again."""
         action = self.script[name]['actions'][key]
+        if 'wait_aura' in action and t < self.tl.fight:
+            t = self.script_wait_aura(t, action['wait_aura'], action.get('wait_aura_max', 1.2))
         ability = action.get('ability')
         if ability == 'burst':
             if not self.q_this_cycle(name, cycle):

@@ -6,7 +6,7 @@
  "region": "Liyue",
  "source": "Stats, multipliers and passives: in-game text on https://gi.gachabase.net/characters/10000092 (read 2026-12-21). Frames, gauges, application sequences and particles: gcsim measurements, https://github.com/genshinsim/gcsim/tree/main/internal/characters/gaming",
  "confidence": "community",
- "confidence_note": "During his Burst, Man Chai returns about 1.5 s after each landing and resets the Skill. He is assumed to stay above half HP. C2 (overflow healing) is left out.",
+ "confidence_note": "During his Burst, Man Chai returns about 1.5 s after each landing and resets the Skill. Charmed Cloudstrider has no ICD (KQM TCL); beside Cryo or Hydro he waits for Man Chai and aura instead of swinging Bennett-infused normals. He is assumed to stay above half HP. C2 (overflow healing) is left out.",
  "base": {
   "hp": 11419,
   "atk": 302,
@@ -62,16 +62,24 @@
   "field_s": 13.0,
   "heals": "self",
   "turn": ["burst"],
-  "loop": ["skill", "n2"],
+  "loop": [
+   "skill",
+   {"do": "n2", "if": ["cryo<1", "hydro<1"]},
+   {"do": "wait", "if": "cryo>=1"},
+   {"do": "wait", "if": ["cryo<1", "hydro>=1"]}
+  ],
   "actions": {
    "n2": {"s": 1.033, "do": [{"hit": "na_1", "at": 0.417, "el": "phys"}, {"hit": "na_2", "at": 0.8, "el": "phys"}]},
+   "wait": {"s": 1.0, "do": []},
    "skill": {
     "ability": "skill",
     "s": 1.25,
     "cd": 6,
     "wait": 1.0,
+    "wait_aura": ["cryo", "hydro"],
+    "wait_aura_max": 1.0,
     "do": [
-     {"hit": "e_plunging_attack_charmed_cloudstrider_dmg", "at": 0.917, "type": "plunge", "group": "na", "icd": "plunge", "label": "Charmed Cloudstrider"},
+     {"hit": "e_plunging_attack_charmed_cloudstrider_dmg", "at": 0.917, "type": "plunge", "group": "na", "label": "Charmed Cloudstrider"},
      {"particles": 2, "at": 0.917},
      {"energy": 2, "at": 0.917, "cons": 4},
      {"hp": -0.15, "floor": 0.1, "at": 0.92},

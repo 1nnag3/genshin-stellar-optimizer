@@ -6,7 +6,7 @@
  "region": "Mondstadt",
  "source": "Stats, multipliers and passives: in-game text on https://gi.gachabase.net/characters/10000041 (read 2026-12-21). Frames, gauges, application sequences and particles: gcsim measurements, https://github.com/genshinsim/gcsim/tree/main/internal/characters/mona",
  "confidence": "community",
- "confidence_note": "The bubble bursts at once, so the Omen lasts its 5 s from the Burst. Her Hexerei bonus needs her own Normal Attacks and is left out, as is C2.",
+ "confidence_note": "The bubble bursts at once, so the Omen lasts its 5 s from the Burst. With Hexerei: Secret Rite active, she follows Burst with N4 to extend Omen (up to +8 s total) and build 3 Astral Glow of Mercury stacks (+15% Vaporize DMG on the next teammate Vaporize). C2 is left out.",
  "base": {
   "hp": 10409,
   "atk": 287,
@@ -62,7 +62,13 @@
   "free_cons": 0,
   "role": "support",
   "rank": 5,
-  "turn": ["skill", "burst"],
+  "turn": [
+   {"do": "skill", "if": "!hexerei"},
+   {"do": "skill", "if": ["hexerei", "pyro<1"]},
+   {"do": "skill", "if": ["hexerei", "pyro>=1", "hydro<2"]},
+   "burst",
+   {"do": "normal", "if": ["hexerei", "omen"]}
+  ],
   "actions": {
    "skill": {
     "ability": "skill",
@@ -77,7 +83,9 @@
      {"hit": "na_1", "at": 0.183, "icd": "na"},
      {"hit": "na_2", "at": 0.533, "icd": "na"},
      {"hit": "na_3", "at": 1.1, "icd": "na"},
-     {"hit": "na_4", "at": 1.783, "icd": "na"}
+     {"hit": "na_4", "at": 1.783, "icd": "na"},
+     {"open": "omen", "s": 10.5, "at": 1.8, "if": ["hexerei", "omen"]},
+     {"open": "mercury", "s": 8, "at": 1.8, "if": "hexerei"}
     ]
    }
   },
@@ -86,7 +94,8 @@
    {"stat": "dmg", "value": 0.6, "to": "party", "while": "omen", "group": "burst"},
    {"stat": "amp_dmg", "value": 0.15, "to": "party", "while": "omen", "cons": 1},
    {"stat": "swirl_dmg", "value": 0.15, "to": "party", "el": "hydro", "while": "omen", "cons": 1},
-   {"stat": "cr", "value": 0.15, "to": "party", "while": "omen", "cons": 4}
+   {"stat": "cr", "value": 0.15, "to": "party", "while": "omen", "cons": 4},
+   {"stat": "amp_dmg", "value": 0.15, "to": "others", "reactions": ["vaporize"], "while": "mercury", "uses": 1}
   ]
  }
 }

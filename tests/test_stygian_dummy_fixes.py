@@ -69,6 +69,24 @@ def test_mavuika_gains_fighting_spirit_from_natlan_teammates_and_melts_burst():
     assert (tl_c6.arrays['owner'] == tl_c6.names.index('Mavuika')).sum() > 20
 
 
+def test_varesa_opens_nightsoul_and_gets_fiery_passion_bonus_skill():
+    """Varesa opens nightsoul on Skill/Plunge, gains bonus Skill charge entering Fiery Passion, and scales NA at C5."""
+    assert data.character('Varesa')['constellations']['c5_target'] == 'na'
+    members = sorted([Member('Varesa', 0), Member('Iansan', 6), Member('Chevreuse', 6), Member('Mavuika', 0)], key=lambda m: m.name)
+    tl = simulate(members, burst_when_ready(carry_plan(members, 'Varesa')), BASELINE)
+    assert len(tl.nightsoul_windows.get('Varesa', ())) >= 5
+    skill_casts = [t for who, ab, t in tl.casts if who == 'Varesa' and ab == 'skill' and t < 30.0]
+    assert len(skill_casts) >= 4
+
+
+def test_durin_uses_darkness_mode_in_melt_with_xilonen():
+    """Durin beside Cryo + Geo (Xilonen) must enter Darkness mode instead of Purity mode."""
+    members = sorted([Member('Durin', 0), Member('Citlali', 0), Member('Xilonen', 0), Member('Bennett', 6)], key=lambda m: m.name)
+    tl = simulate(members, burst_when_ready(standard_plan(members)), BASELINE)
+    assert len(tl.windows.get(('Durin', 'dark'), ())) >= 2
+    assert len(tl.windows.get(('Durin', 'white'), ())) == 0
+
+
 def test_citlali_storm_icd_and_sacrificial_recast():
     """Citlali Frostfall Storm applies Cryo on 1.5 s ICD (~2 s cadence) and Sacrificial Fragments recasts her Skill."""
     members = sorted([Member('Arlecchino', 0), Member('Citlali', 0), Member('Bennett', 6), Member('Sucrose', 6)], key=lambda m: m.name)
@@ -97,6 +115,14 @@ def test_constellation_targets_zibai_def_and_arlecchino_bond_cap():
     assert bond_caps == [2.0, 2.0]
 
 
+def test_mona_hexerei_extends_omen():
+    """Mona with a Hexerei teammate extends Omen with her Normal Attacks."""
+    m_mona = sorted([Member('Mualani', 0), Member('Mona', 0), Member('Sucrose', 6), Member('Traveler Pyro', 6)], key=lambda m: m.name)
+    tl_mona = simulate(m_mona, burst_when_ready(carry_plan(m_mona, 'Mualani')), BASELINE)
+    omen_windows = tl_mona.windows.get(('Mona', 'omen'), ())
+    assert any(end - start >= 10.0 for start, end in omen_windows)
+
+
 def test_cmc_plunges_with_xianyun():
     """Cryo Traveler plunges with Xianyun, and Bennett's C6 turns those plunges Pyro."""
     m_cmc = sorted([Member('CMC', 6), Member('Citlali', 0), Member('Xianyun', 0), Member('Bennett', 6)], key=lambda m: m.name)
@@ -108,12 +134,35 @@ def test_cmc_plunges_with_xianyun():
     assert (a['element'][plunges] == PYRO).any()
 
 
+def test_skirk_particles():
+    """Skirk emits 4 Cryo particles in Seven-Phase Flash."""
+    members = sorted([Member('Skirk', 0), Member('Furina', 0), Member('Escoffier', 6), Member('Mona', 0)], key=lambda m: m.name)
+    tl = simulate(members, burst_when_ready(carry_plan(members, 'Skirk')), BASELINE)
+    skirk_particles = [p for p in tl.particles if p[1] == 'Skirk']
+    assert len(skirk_particles) >= 4
+    assert all(p[2] == 4.0 and p[3] == ELEMENT['Skirk'] for p in skirk_particles)
+
+
 def test_escoffier_c6():
     """Escoffier C6 fires Special-Grade Frosty Parfaits on the active character's Normal Attacks."""
     members = sorted([Member('Skirk', 0), Member('Furina', 0), Member('Escoffier', 6), Member('Mona', 0)], key=lambda m: m.name)
     tl = simulate(members, burst_when_ready(carry_plan(members, 'Skirk')), BASELINE)
     c6_hits = [lbl for lbl in tl.labels if lbl == 'Escoffier: Special-Grade Frosty Parfait']
     assert len(c6_hits) >= 12
+
+
+def test_gaming_no_icd_and_mualani_waits_for_an_aura():
+    """Gaming's Charmed Cloudstrider has no ICD, and Mualani waits for an aura to Vaporize."""
+    skill_do = data.character('Gaming')['script']['actions']['skill']['do']
+    plunge_eff = next(e for e in skill_do if e.get('hit') == 'e_plunging_attack_charmed_cloudstrider_dmg')
+    assert 'icd' not in plunge_eff
+
+    m_mua = sorted([Member('Mualani', 2), Member('Mona', 6), Member('Sucrose', 6), Member('Traveler Pyro', 6)], key=lambda m: m.name)
+    tl_mua = simulate(m_mua, burst_when_ready(carry_plan(m_mua, 'Mualani')), BASELINE)
+    a = tl_mua.arrays
+    mi = tl_mua.names.index('Mualani')
+    vapes = ((a['owner'] == mi) & (a['amplify'] == 2.0)).sum()
+    assert vapes >= 10
 
 
 def test_lynette_plunges_with_xianyun():
