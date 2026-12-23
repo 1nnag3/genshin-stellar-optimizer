@@ -199,3 +199,13 @@ def test_raiden_burst_swings_trigger_yelan_and_xingqiu():
     raiden = tl.arrays['active_owner'] == tl.names.index('Raiden')
     assert ((tl.labels == 'Yelan: Exquisite Throw 1') & raiden).any()
     assert (np.char.startswith(tl.labels.astype(str), 'Xingqiu: ') & raiden).any()
+
+
+# ---- Bennett ------------------------------------------------------------------
+def test_bennett_uses_his_skill_before_his_burst():
+    members = team('Bennett', 'Xiangling', 'Xingqiu', 'Raiden')
+    tl = simulate(members, standard_plan(members))
+    mine = [(ability, t) for name, ability, t in tl.casts if name == 'Bennett']
+    bursts = [i for i, (ability, _) in enumerate(mine) if ability == 'burst']
+    assert len(bursts) >= 5
+    assert all(i and mine[i - 1][0] == 'skill' and mine[i][1] - mine[i - 1][1] < 3. for i in bursts)

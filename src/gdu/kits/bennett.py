@@ -14,23 +14,14 @@ class BennettActions:
         self.bennett_field_until = -float('inf')
 
     def turn_bennett(self, t, cycle):
-        cfg = self.cfg[NAME]
-        tm = cfg['timings']
-        want_q = self.q_this_cycle(NAME, cycle)
-        can_q_now = want_q and self.can_afford(NAME)
-        if can_q_now:
+        """Skill, then Burst: the usual order, which also lets the Skill's particles help to pay for the Burst."""
+        tm = self.cfg[NAME]['timings']
+        t = self.bennett_schedule_skill(t)
+        if self.q_this_cycle(NAME, cycle):
             when = self.try_burst(NAME, t)
             if when is not None:
                 self.push(when + tm['burst_hit_s'] * self.ts, self.bennett_burst)
                 t = when + tm['burst_s'] * self.ts
-            t = self.bennett_schedule_skill(t)
-        else:
-            t = self.bennett_schedule_skill(t)
-            if want_q:
-                when = self.try_burst(NAME, t)
-                if when is not None:
-                    self.push(when + tm['burst_hit_s'] * self.ts, self.bennett_burst)
-                    t = when + tm['burst_s'] * self.ts
         return t
 
     def bennett_schedule_skill(self, t):

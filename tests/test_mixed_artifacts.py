@@ -198,7 +198,8 @@ def test_equipped_and_inventory_need_scroll_for_the_same_bennett_burst():
     selected = inv.gear_for('Favonius Sword', inv.inventory(snapshot))
     members = [Member('Bennett', 6), Member('Mavuika', 2)]
     plan = Plan(['Bennett', 'Mavuika'], [], dict(Bennett=3, Mavuika=0), carry_mode='Mavuika')
-    sc = replace(BASELINE, require_bursts=True, start_full_energy=True, fight_seconds=18.)
+    # He starts empty, so the Burst on his first turn is out of reach for any build and only the next one counts.
+    sc = replace(BASELINE, require_bursts=True, fight_seconds=18.)
     teammate = Gear('Prototype Archaic', 'OC')
 
     def replay(context, bennett):
@@ -208,7 +209,7 @@ def test_equipped_and_inventory_need_scroll_for_the_same_bennett_burst():
         assert ctx.er_cap(gear)['Bennett'] == pytest.approx(3.258)
         assert ev.tl.er_profile['Bennett'] == pytest.approx(2.708)
         assert [e['amount'] for e in ev.tl.energy_events if e['source'] == 'Scroll 2pc'] == [6.]
-        assert [t for t, n in ev.tl.energy_requests if n == 'Bennett'] == pytest.approx([0., 16.04])
+        assert [t for t, n in ev.tl.energy_requests if n == 'Bennett'] == pytest.approx([16.29])
         assert not ev.counted_misses()
         return ev.dps(gear)
 
@@ -219,5 +220,6 @@ def test_equipped_and_inventory_need_scroll_for_the_same_bennett_burst():
     # The particles alone grant 57.27 of the required 60 Energy. Keep Emblem and remove only Scroll.
     without_scroll = [replace(selected, mixed_pairs=()), teammate]
     failed = opt.FightContext(members, plan, sc).ev(without_scroll)
-    assert failed.burst_shortfall('Bennett') == 1
+    # Without a single Burst in the fight, both of his requests count as failed.
+    assert failed.burst_shortfall('Bennett') == 2
     assert failed.dps(without_scroll) == 0.

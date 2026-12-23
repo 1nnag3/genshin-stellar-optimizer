@@ -64,5 +64,5 @@
   "burst_s": 0.75,
   "burst_hit_s": 0.39
  },
- "notes": "Uses Tap Skill (2.25 Pyro particles average, 2U Pyro) and Fantastic Voyage (12s Inspiration Field, 2U Pyro). Casts Q before E when Q is ready so the next teammate can funnel E particles; casts E first if Energy is not yet full. C1 removes the >70% HP requirement and adds +20% Base ATK to the buff; C5 raises Burst to Lv13 (+119% + 20% = 139% Base ATK); C6 grants +15% Pyro DMG Bonus to the active character inside Inspiration Field (applies to all weapon types per KQM TCL) and infuses overridable melee Normal Attacks with Pyro."
+ "notes": "Uses Tap Skill (2.25 Pyro particles average, 2U Pyro) and Fantastic Voyage (12s Inspiration Field, 2U Pyro). Always casts E, then Q, the order that the KQM guide (https://keqingmains.com/q/bennett-quickguide/, read 2026-12-22) gives. C1 removes the >70% HP requirement and adds +20% Base ATK to the buff; C5 raises Burst to Lv13 (+119% + 20% = 139% Base ATK); C6 grants +15% Pyro DMG Bonus to the active character inside Inspiration Field (applies to all weapon types per KQM TCL) and infuses overridable melee Normal Attacks with Pyro."
 }
