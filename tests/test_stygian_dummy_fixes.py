@@ -2,11 +2,12 @@
 from dataclasses import replace
 
 import numpy as np
+import pytest
 
 from gdu import data, optimizer
 from gdu.constants import ELEMENT, HEXEREI
 from gdu.optimizer import FightContext, HANDOFF_SETS, allowed_sets, initial_gear
-from gdu.rotation import BASELINE, Member, burst_when_ready, carry_plan, standard_plan
+from gdu.rotation import BASELINE, Member, Simulator, burst_when_ready, carry_plan, standard_plan
 
 
 def test_all_support_team_rotation_trials_do_not_crash():
@@ -46,3 +47,34 @@ def test_hexerei_sets_rw_and_cg_apply_to_all_hexerei_members():
     assert varka_anemo.any()
     diff = st_cg['Varka']['talent'][varka_anemo] - st_base['Varka']['talent'][varka_anemo]
     assert np.max(diff) >= 0.39
+
+
+def sucrose_turns(monkeypatch, cons):
+    """(Skill casts, whether Sacrificial Fragments reset) for each Sucrose turn."""
+    turns = []
+    original = Simulator.turn_sucrose
+
+    def watched(self, t, cycle):
+        before = len(self.tl.casts)
+        out = original(self, t, cycle)
+        casts = [when for name, ability, when in self.tl.casts[before:] if (name, ability) == ('Sucrose', 'skill')]
+        turns.append((len(casts), self.proc_last.get(('Sucrose', 'sacrificial'), -1e9) >= t - 1e-9))
+        return out
+
+    monkeypatch.setattr(Simulator, 'turn_sucrose', watched)
+    members = sorted([Member('Mitya', 0), Member('Odette', 0), Member('Valeriy', 6), Member('Sucrose', cons)], key=lambda m: m.name)
+    ctx = FightContext(members, burst_when_ready(standard_plan(members)), BASELINE)
+    gear = initial_gear(ctx)
+    i = ctx.names.index('Sucrose')
+    gear[i] = replace(gear[i], weapon='Sacrificial Fragments')
+    assert ctx.ev(gear).tl.casts
+    return turns
+
+
+@pytest.mark.parametrize('cons', [0, 6])
+def test_sucrose_recasts_only_after_a_real_reset(monkeypatch, cons):
+    """Her second charge at C1+ must not count as a Sacrificial Fragments reset."""
+    turns = sucrose_turns(monkeypatch, cons)
+    assert any(casts == 2 for casts, _ in turns)
+    assert all(was_reset for casts, was_reset in turns if casts == 2)
+    assert any(casts == 1 for casts, was_reset in turns if not was_reset)

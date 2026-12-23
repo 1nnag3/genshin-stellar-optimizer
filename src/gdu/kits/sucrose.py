@@ -53,6 +53,7 @@ class SucroseActions:
         ready = min(self.suc_charges_ready)
         t = max(t, ready)
         i = self.suc_charges_ready.index(ready)
+        cast_t = t
         self.cast(n, 'skill', t)
         # Charges recharge one at a time, each taking the full cooldown after the previous one.
         cd = cfg['skill_cd']
@@ -63,7 +64,17 @@ class SucroseActions:
         self.push(t + .3 * self.ts, self.suc_skill_hit)
         t += tm['skill_cast_s'] * self.ts
         self.drive(t)
-        when = self.try_burst(n, t) if self.q_this_cycle(n, cycle) else None
+        # Recast Skill when Sacrificial Fragments reset it on this cast and Sucrose still needs Energy to Burst.
+        # A ready cooldown is not proof of a reset: from C1 on, it also means that her second charge is up.
+        want_q = self.q_this_cycle(n, cycle)
+        was_reset = self.proc_last.get((n, 'sacrificial'), -1e9) >= cast_t - 1e-9
+        if want_q and was_reset and not self.can_afford(n) and t < self.tl.fight:
+            self.cast(n, 'skill', t)
+            self.set_cd(n, 'skill', t, 0. if min(self.suc_charges_ready) <= t else min(self.suc_charges_ready) - t)
+            self.push(t + .3 * self.ts, self.suc_skill_hit)
+            t += tm['skill_cast_s'] * self.ts
+            self.drive(t)
+        when = self.try_burst(n, t) if want_q else None
         if when is not None:
             t = when
             self.push(t, self.suc_burst, t)

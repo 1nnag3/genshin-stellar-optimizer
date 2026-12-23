@@ -42,7 +42,7 @@ ENERGY_WEAPONS = {
 }
 
 # Cashflow Supervision is here because its ATK SPD changes Wriothesley's timeline.
-ENERGY_WEAPONS |= {'Cashflow Supervision', 'Beyond the Chrysalis', 'Exaiphanes Blade', 'Amenoma Kageuchi', 'Prototype Amber', 'Sacrificial Greatsword', 'Fleuve Cendre Ferryman'}
+ENERGY_WEAPONS |= {'Cashflow Supervision', 'Beyond the Chrysalis', 'Exaiphanes Blade', 'Amenoma Kageuchi', 'Prototype Amber', 'Sacrificial Greatsword', 'Sacrificial Sword', 'Sacrificial Fragments', 'Sacrificial Bow', 'Fleuve Cendre Ferryman'}
 
 # Weapons and sets whose data rules change Energy or ER, so the event queue has to know about them.
 ENERGY_WEAPONS |= {w['name'] for w in weapons()['alternatives'] if passives.simulated(w.get('rules', ()))}

@@ -217,7 +217,18 @@ class ScriptedActions:
             self.cooldown_ready[(name, action['resets'])] = t
             self.script_charges.pop((name, action['resets']), None)
         self.script_run(name, action['do'], t, key)
-        return t + action['s'] * self.ts
+        t_end = t + action['s'] * self.ts
+        if (ability == 'skill' and action.get('charges', 1) == 1
+                and not getattr(self, '_in_sac_recast', False)
+                and self.effects.get(self.weapon.get(name), {}).get('sacrificial')):
+            self.drive(t_end)
+            if t_end < self.tl.fight and self.cooldown_ready.get((name, cd_key), 1e9) <= t_end + 1e-9:
+                self._in_sac_recast = True
+                try:
+                    t_end = self.script_action(name, key, t_end, cycle, wait=False)
+                finally:
+                    self._in_sac_recast = False
+        return t_end
 
     def script_cooldown(self, name, ability, t, action):
         cons = self.members[name].cons

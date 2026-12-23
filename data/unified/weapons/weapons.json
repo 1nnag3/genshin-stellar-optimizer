@@ -804,7 +804,9 @@
     0.613
    ],
    "class": "standard",
-   "effect": {},
+   "effect": {
+    "sacrificial": true
+   },
    "source": "gachabase_beta weapon pages, retrieved 2026-11-05",
    "confidence": "verified_live"
   },
@@ -969,7 +971,9 @@
     221
    ],
    "class": "standard",
-   "effect": {},
+   "effect": {
+    "sacrificial": true
+   },
    "source": "gachabase_beta weapon pages, retrieved 2026-11-05",
    "confidence": "verified_live"
   },
@@ -1123,7 +1127,9 @@
     0.306
    ],
    "class": "standard",
-   "effect": {},
+   "effect": {
+    "sacrificial": true
+   },
    "source": "gachabase_beta weapon pages, retrieved 2026-11-05",
    "confidence": "verified_live"
   },
