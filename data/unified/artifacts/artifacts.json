@@ -234,12 +234,23 @@
     "duration_s": 6.0,
     "witch_cr": 0.2,
     "witch_characters": [
-     "Sucrose"
+     "Albedo",
+     "Durin",
+     "Fischl",
+     "Klee",
+     "Lohen",
+     "Mona",
+     "Nicole",
+     "Prune",
+     "Razor",
+     "Sucrose",
+     "Varka",
+     "Venti"
     ]
    },
    "source": "KQM TCL, https://library.keqingmains.com/equipment/artifacts#a-day-carved-from-rising-winds; KQM Sucrose Quick Guide, https://keqingmains.com/q/sucrose-quickguide/",
    "confidence": "verified_live",
-   "confidence_note": "Witch's Homework list includes characters in this simulator"
+   "confidence_note": "Witch's Homework list covers all twelve Hexerei characters in this simulator"
   },
   "MH": {
    "name": "Marechaussee Hunter",
@@ -816,10 +827,9 @@
    "piece2": {"er": 0.2},
    "piece4": {},
    "rules": [
-    {"stat": "talent", "value": 0.2, "on": "skill_cast", "duration": 20, "to": "party", "source": "Celestial Gift", "characters": ["Sucrose"]}
+    {"stat": "talent", "value": 0.2, "hexerei": 2.0, "active_element_on_hexerei": true, "on": "skill_cast", "duration": 20, "to": "party", "source": "Celestial Gift", "characters": ["Albedo", "Durin", "Fischl", "Klee", "Lohen", "Mona", "Nicole", "Prune", "Razor", "Sucrose", "Varka", "Venti"]}
    ],
-   "not_modelled": "Only characters who finished Witch's Homework get the four-piece bonus, the same list as A Day Carved From Rising Winds. The Hexerei upgrade is left out.",
-   "source": "Gachabase artifact page, retrieved 2026-12-21",
+   "source": "Gachabase artifact page, retrieved 2026-12-21; Prydwen Celestial Gift Hexerei Mortal Hymn description",
    "confidence": "verified_live"
   }
  },

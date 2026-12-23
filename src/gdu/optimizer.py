@@ -722,12 +722,12 @@ def _weapon_pool(sc, member):
 
 
 # Shared team buffs and Viridescent Venerer's resistance reduction.
-HANDOFF_SETS = frozenset(('HotF', 'ToM', 'NO', 'INS', 'ES', 'VV', 'DM', 'SMS'))
+HANDOFF_SETS = frozenset(('HotF', 'ToM', 'NO', 'INS', 'ES', 'VV', 'DM', 'SMS', 'CG'))
 
 
 def allowed_sets(name, scenario):
     """Artifact sets considered by both the theory and inventory searches."""
-    sets = list(SETS_BY_ELEMENT[ELEMENT[name]]) + (['RW'] if scenario.account else [])
+    sets = list(SETS_BY_ELEMENT[ELEMENT[name]]) + (['RW'] if scenario.account or name in HEXEREI else [])
     wtype = character(name)['weapon_type']
     for key, element in EXTRA_SETS.items():
         if key == 'CG' and name not in HEXEREI:

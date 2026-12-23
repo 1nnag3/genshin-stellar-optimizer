@@ -21,7 +21,7 @@ RULE_KEYS = {
     'stat', 'value', 'hits', 'element', 'aura', 'on', 'duration', 'icd', 'stacks', 'gain', 'timer', 'when', 'within', 'count',
     'max_count', 'at_least', 'per_1000_hp', 'cap', 'proc', 'cryo_proc', 'scale', 'chance', 'max_hits', 'every_hits', 'ends', 'every',
     'energy', 'reactions', 'to', 'delays', 'cost', 'needs', 'log', 'special', 'source', 'recipients', 'characters', 'full_only', 'weapons', 'each', 'icds',
-    'team', 'of', 'both', 'hexerei', 'elements', 'bond', 'offfield_hexerei',
+    'team', 'of', 'both', 'hexerei', 'elements', 'bond', 'offfield_hexerei', 'active_element_on_hexerei',
 }
 SPECIAL_KEYS = {'em', 'atk', 'talent', 'states', 'hp_share', 'chance_step', 'hold_s', 'fade_per_s', 'block_s', 'atk_by_stack', 'hydro_by_stack', 'levels', 'lasts', 'steps',
                 'starts', 'used_after', 'after_cast'}

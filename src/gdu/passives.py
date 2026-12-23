@@ -697,18 +697,43 @@ def apply_party_rules(tl, holders, stats) -> None:
 
     Copies of one passive don't stack, so the strongest wins for each source.
     """
-    t = tl.arrays['t']
+    a = tl.arrays
+    t = a['t']
+    active_el = np.array([ELEMENT[n] for n in tl.names])[a['active_owner'].astype(int)]
     best = {}
     same_element = {}
     for i, rules, r in holders:
         for rule in rules:
             if rule.get('to') != 'party' or 'stat' not in rule:
                 continue
+            hex_active = bool(condition(tl, i, 'hexerei').any())
+            val = at_refinement(rule['value'], r)
+            if 'hexerei' in rule and hex_active:
+                val = val * rule['hexerei']
+            if rule.get('active_element_on_hexerei') and hex_active:
+                wearer_el = ELEMENT_NAMES[ELEMENT[tl.names[i]]].lower()
+                events = [(x, 1) for x in _shared_times(tl, i, rule, wearer_el)]
+                inclusive = rule['on'] in INCLUSIVE
+                live = stack_counts(events, t, rule['duration'], 1, inclusive=inclusive)
+                for element, code in ELEMENT_CODE.items():
+                    if code == NEUTRAL:
+                        continue
+                    if element == wearer_el:
+                        mask = a['element'] == code
+                    else:
+                        mask = (a['element'] == code) & (active_el == code)
+                    if not mask.any():
+                        continue
+                    bonus = val * live * mask
+                    key = rule['source'], element
+                    best[key] = np.maximum(best.get(key, 0.), bonus)
+                    same_element[key] = rule.get('recipients') == 'same_element'
+                continue
             for element in _shared_elements(tl, i, rule):
                 events = [(x, 1) for x in _shared_times(tl, i, rule, element)]
                 inclusive = rule['on'] in INCLUSIVE
                 live = stack_counts(events, t, rule['duration'], 1, inclusive=inclusive)
-                bonus = at_refinement(rule['value'], r) * live * (tl.arrays['element'] == ELEMENT_CODE[element])
+                bonus = val * live * (a['element'] == ELEMENT_CODE[element])
                 key = rule['source'], element
                 best[key] = np.maximum(best.get(key, 0.), bonus)
                 same_element[key] = rule.get('recipients') == 'same_element'
