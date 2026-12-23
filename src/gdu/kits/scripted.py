@@ -86,6 +86,20 @@ LONG_AGO = -1e9
 # A skill that is this close to ready is worth waiting for in the character's turn (assumed).
 DEFAULT_WAIT_S = 3.
 IDLE_STEP_S = .2
+# Assumed Nightsoul points spent over each Nightsoul window, for Natlan scripts that do not decrement an "ns" counter.
+# Each entry is (points, number of steps, seconds between steps). None of these were measured.
+# Xilonen consumes 90 on her two Blade Roller hits (matching gdu.teams.supports); others spend their skill/burst Nightsoul pool.
+NIGHTSOUL_WINDOW_SPEND = {
+    ('Iansan', 'skill'): (10., 1, 0.),
+    ('Iansan', 'burst'): (54., 12, 1.),
+    ('Traveler Pyro', 'skill'): (42., 6, 1.),
+    ('Traveler Pyro', 'burst'): (28., 4, 1.),
+    ('Kachina', 'skill'): (60., 12, 1.),
+    ('Mualani', 'skill'): (60., 8, 1.),
+    ('Chasca', 'skill'): (80., 10, 1.),
+    ('Kinich', 'skill'): (60., 10, 1.),
+    ('Ifa', 'skill'): (80., 10, 1.),
+}
 
 
 def place_of(name, key):
@@ -275,18 +289,37 @@ class ScriptedActions:
         if 'hit' in effect:
             self.script_hit(name, effect, start, key)
         elif 'open' in effect:
-            self.script_open(name, effect['open'], t, effect['s'])
+            self.script_open(name, effect['open'], t, effect['s'], key)
         elif 'close' in effect:
-            self.script_close(name, effect['close'], t)
+            self.script_close(name, effect['close'], t, key)
         elif 'count' in effect:
             place = place_of(name, effect['count'])
+            before = self.script_counts.get(place, 0.)
             add = effect.get('add', 1)
             if 'add_per_cost' in effect:
                 add = effect['add_per_cost'] * self.cfg[source]['energy_cost']
-            value = self.script_counts.get(place, 0.) + add
-            self.script_counts[place] = max(0., min(effect.get('max', 1e9), value))
+            value = before + add
+            after = max(0., min(effect.get('max', 1e9), value))
+            self.script_counts[place] = after
+            if effect['count'] == 'ns':
+                if after < before - 1e-9:
+                    spent = before - after
+                    self.tl.nightsoul_consume.setdefault(name, []).append(t)
+                    if 'Mavuika' in self.members:
+                        self.mavuika_add_spirit(spent, t)
+                elif name == 'Citlali' and self.members[name].cons >= 6 and add > 0:
+                    # C6 Citlali immediately consumes gained Nightsoul points (matches gdu.teams.supports).
+                    self.tl.nightsoul_consume.setdefault(name, []).append(t)
+                    if 'Mavuika' in self.members:
+                        self.mavuika_add_spirit(add, t)
         elif 'clear' in effect:
-            self.script_counts[place_of(name, effect['clear'])] = 0.
+            place = place_of(name, effect['clear'])
+            before = self.script_counts.get(place, 0.)
+            self.script_counts[place] = 0.
+            if effect['clear'] == 'ns' and before > 1e-9:
+                self.tl.nightsoul_consume.setdefault(name, []).append(t)
+                if 'Mavuika' in self.members:
+                    self.mavuika_add_spirit(before, t)
         elif 'move' in effect:
             self.script_counts[name, effect['into']] = self.script_counts.pop(place_of(name, effect['move']), 0.)
         elif 'scale' in effect:
@@ -356,19 +389,30 @@ class ScriptedActions:
             if target is not None:
                 self.add_flat(t, target, amount, f'{name} kit')
 
-    def script_open(self, name, window, t, seconds):
+    def script_open(self, name, window, t, seconds, key=''):
         self.script_until[name, window] = t + seconds
         self.tl.windows.setdefault((name, window), []).append((t, t + seconds))
         if window == 'shield':
             self.passive_event(name, 'shield')
         if window == 'nightsoul':
             self.tl.nightsoul_windows[name] = self.tl.windows[name, window]
+            spec = NIGHTSOUL_WINDOW_SPEND.get((name, key))
+            if spec and 'Mavuika' in self.members:
+                total, ticks, gap = spec
+                per = total / ticks
+                for k in range(ticks):
+                    at = t + (k + 1) * gap if gap else t
+                    if at < self.tl.fight:
+                        self.push(at, self.mavuika_add_spirit, per, at)
 
-    def script_close(self, name, window, t):
+    def script_close(self, name, window, t, key=''):
         if self.script_until.get((name, window), LONG_AGO) > t:
             self.script_until[name, window] = t
             start, _ = self.tl.windows[name, window][-1]
             self.tl.windows[name, window][-1] = (start, t)
+            if window == 'nightsoul' and name == 'Xilonen' and key == 'rollers' and 'Mavuika' in self.members:
+                self.tl.nightsoul_consume.setdefault(name, []).append(t)
+                self.mavuika_add_spirit(90.0, t)
 
     def script_true(self, name, condition, t):
         if isinstance(condition, list):

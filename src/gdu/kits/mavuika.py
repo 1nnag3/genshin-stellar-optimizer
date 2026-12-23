@@ -1,7 +1,7 @@
 """Mavuika's Ring of Searing Radiance, Fighting Spirit, Sunfell Slice, Flamestrider C8F, and C1-C6."""
 from __future__ import annotations
 
-from ..constants import GROUP, PYRO, TALENT
+from ..constants import CRYO, ELEMENT, GROUP, PYRO, TALENT
 
 
 NAME = 'Mavuika'
@@ -62,6 +62,48 @@ class MavuikaActions:
         self.miss_burst_timing(NAME, t)
         return False
 
+    def mavuika_try_burst(self, t, max_wait=3.0):
+        """Wait briefly when Fighting Spirit or Burst CD is almost ready; returns (ready, new_t)."""
+        if t >= self.tl.fight:
+            return False, t
+        minimum = self.cfg[NAME]['burst']['min_spirit']
+        self.drive(t)
+        if self.mavuika_spirit >= minimum - 1e-9 and t >= self.mavuika_burst_ready - 1e-9:
+            return True, t
+        end = min(self.tl.fight - 1e-6, t + max_wait)
+        if self.mavuika_burst_ready > end + 1e-9 or self.mavuika_spirit < minimum - 24.0:
+            self.miss_burst_timing(NAME, t)
+            return False, t
+        cur = t
+        while cur < end - 1e-9:
+            nxt = end
+            if self.heap and self.heap[0][0] < nxt:
+                nxt = self.heap[0][0]
+            if cur < self.mavuika_burst_ready <= nxt:
+                nxt = self.mavuika_burst_ready
+            if nxt <= cur + 1e-9:
+                nxt = min(end, cur + 1e-6)
+            self.drive(nxt + 1e-9)
+            cur = max(cur, nxt, self.now)
+            if self.mavuika_spirit >= minimum - 1e-9 and cur >= self.mavuika_burst_ready - 1e-9:
+                return True, cur
+        self.miss_burst_timing(NAME, t)
+        return False, max(t, cur, self.now)
+
+    def mavuika_wait_cryo(self, t, maximum=1.0):
+        """Wait briefly for an off-field Cryo tick so Sunfell Slice or a Melt reset hits a Cryo aura."""
+        if not any(ELEMENT[n] == CRYO for n in self.names):
+            return t
+        end = min(self.tl.fight - 1e-6, t + maximum)
+        self.drive(t)
+        self.aura._decay(t)
+        while self.aura.element != 'cryo' and self.heap and self.heap[0][0] <= end:
+            nxt = self.heap[0][0]
+            self.drive(nxt + 1e-9)
+            t = max(t, nxt, self.now)
+            self.aura._decay(t)
+        return t
+
     def turn_mavuika(self, t, cycle):
         carrier = self.plan.carry_mode == NAME
         want_q = self.q_this_cycle(NAME, cycle)
@@ -74,22 +116,29 @@ class MavuikaActions:
                 t = self.mavuika_cast_ring(t)
             return t
 
-        # On-field carry mode: Tap E to trigger Nightsoul + particles, then Q -> Flamestrider C8F combo.
-        if t >= self.mavuika_skill_ready - 1e-9:
-            t = self.mavuika_cast_ring(t)
-        spirit_spent = 0.0
-        if want_q and self.mavuika_can_burst(t):
+        # On-field carry mode: Burst first if Fighting Spirit >= 100 (preserving Citlali/Cryo aura for Sunfell Slice),
+        # then Flamestrider combo, then Tap E before swapping out so Ring ticks during support setups.
+        has_cryo = any(ELEMENT[n] == CRYO for n in self.names)
+        ready, t = self.mavuika_try_burst(t, 2.5 if has_cryo else 0.5) if want_q else (False, t)
+        if ready:
+            t = self.mavuika_wait_cryo(t, 1.0)
+            self.mavuika_cancel_ring(t)
             spirit_spent = self.mavuika_spirit
             t = self.mavuika_cast_burst(t)
-            self.mavuika_cancel_ring(t)
-        else:
-            # Hold-E Flamestrider spins while Fighting Spirit builds.
-            self.mavuika_cancel_ring(t)
-            self.mavuika_add_nightsoul_window(t, t + 5.0)
-        t = self.mavuika_bike_combo(t, spirit_spent)
+            t = self.mavuika_bike_combo(t, spirit_spent)
+            if t < self.tl.fight and t >= self.mavuika_skill_ready - 1e-9:
+                t = self.mavuika_cast_ring(t)
+            return t
+
+        # Hold-E Flamestrider spins while Fighting Spirit builds.
+        if t >= self.mavuika_skill_ready - 1e-9:
+            t = self.mavuika_cast_ring(t, start_ring=False)
+        self.mavuika_cancel_ring(t)
+        self.mavuika_add_nightsoul_window(t, t + 5.0)
+        t = self.mavuika_bike_combo(t, 0.0)
         return t
 
-    def mavuika_cast_ring(self, t):
+    def mavuika_cast_ring(self, t, start_ring=True):
         cfg = self.cfg[NAME]
         sk = cfg['skill']
         tm = cfg['timings']
@@ -102,17 +151,19 @@ class MavuikaActions:
         self.cast(NAME, 'skill', t)
         self.mavuika_add_nightsoul_window(t, t + duration)
         self.tl.nightsoul_consume.setdefault(NAME, []).append(t + tm['skill_hit_s'] * self.ts)
-        self.push(t + tm['skill_hit_s'] * self.ts, self.mavuika_ring_start, duration)
+        self.mavuika_ring_token += 1
+        token = self.mavuika_ring_token
+        self.push(t + tm['skill_hit_s'] * self.ts, self.mavuika_ring_start, duration, token, start_ring)
         return t + tm['skill_s'] * self.ts
 
-    def mavuika_ring_start(self, duration):
+    def mavuika_ring_start(self, duration, token, start_ring=True):
         t = self.now
         sk = self.cfg[NAME]['skill']
         self.add_hit(t, NAME, 'The Named Moment', TALENT, PYRO, 'skill',
                      mv_atk=self.mv(NAME, 'skill_init'), apply_tag='free')
         self.emit_particle(t, NAME, PYRO, sk['particles'])
-        self.mavuika_ring_token += 1
-        token = self.mavuika_ring_token
+        if not start_ring or token != self.mavuika_ring_token:
+            return
         self.mavuika_ring_until = t + duration
         self.push(t + sk['ring_first_tick_s'], self.mavuika_ring_tick, token)
 
@@ -185,10 +236,18 @@ class MavuikaActions:
         tm = cfg['timings']
         c = cfg['constellations']
         cons = self.members[NAME].cons
+        has_cryo = any(ELEMENT[n] == CRYO for n in self.names)
         spins = 8 if spirit >= cfg['burst']['min_spirit'] - 1e-9 else 5
+        melt_jc = has_cryo and spirit >= cfg['burst']['min_spirit'] - 1e-9
         extra_fs = self.mv(NAME, 'ca_per_fs') * spirit
         extra_c2 = c['c2_ca_atk'] if cons >= 2 else 0.0
-        for _ in range(spins):
+        for idx in range(spins):
+            if melt_jc and idx == 0:
+                t = self.mavuika_wait_cryo(t, 1.2)
+            elif melt_jc and idx == 4:
+                # Jump-cancel reset (C4 J C4, matching gdu.teams.standard) to re-sync with Cryo ticks for extra Melts.
+                t = min(self.tl.fight, t + 0.43 * self.ts)
+                t = self.mavuika_wait_cryo(t, 1.2)
             dt = tm['ca_interval_s'] * self.ts
             if t + dt > self.tl.fight:
                 break
@@ -197,7 +256,7 @@ class MavuikaActions:
             self.push(hit_t, self.mavuika_bike_hit, 'Flamestrider Charged Spin',
                       self.mv(NAME, 'bike_ca') + extra_fs + extra_c2, spirit < 1e-9)
             t += dt
-        if t + tm['ca_final_s'] * self.ts <= self.tl.fight:
+        if not melt_jc and t + tm['ca_final_s'] * self.ts <= self.tl.fight:
             hit_t = t + 0.28 * self.ts
             self.tl.nightsoul_consume.setdefault(NAME, []).append(hit_t)
             self.push(hit_t, self.mavuika_bike_hit, 'Flamestrider Finisher',

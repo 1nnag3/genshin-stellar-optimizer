@@ -62,7 +62,7 @@
  "script": {
   "free_cons": 6,
   "role": "support",
-  "rank": 3,
+  "rank": 7,
   "nightsoul": true,
   "turn": ["skill", "burst"],
   "actions": {
@@ -73,8 +73,8 @@
     "do": [
      {"open": "nightsoul", "s": 6, "at": 0.317, "below": 2},
      {"open": "nightsoul", "s": 10, "at": 0.317, "cons": 2},
-     {"hit": "e_blazing_threshold", "at": 0.4, "every": 1.1, "times": 10, "icd": "e", "below": 2},
-     {"hit": "e_blazing_threshold", "at": 0.4, "every": 1.1, "times": 14, "icd": "e", "cons": 2},
+     {"hit": "e_blazing_threshold", "at": 0.4, "every": 1.0, "times": 11, "icd": "e", "below": 2},
+     {"hit": "e_blazing_threshold", "at": 0.4, "every": 1.0, "times": 15, "icd": "e", "cons": 2},
      {"particles": 1, "at": 0.4, "every": 2.2, "times": 5},
      {"open": "c1", "s": 11, "at": 0.4, "cons": 1, "below": 2},
      {"open": "c1", "s": 15, "at": 0.4, "cons": 2}

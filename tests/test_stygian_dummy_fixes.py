@@ -49,6 +49,41 @@ def test_hexerei_sets_rw_and_cg_apply_to_all_hexerei_members():
     assert np.max(diff) >= 0.39
 
 
+def test_mavuika_gains_fighting_spirit_from_natlan_teammates_and_melts_burst():
+    """Mavuika must receive Fighting Spirit from scripted Natlan teammates and Melt Sunfell Slice off Citlali."""
+    members = sorted([Member('Mavuika', 0), Member('Xilonen', 0), Member('Citlali', 0), Member('Bennett', 6)], key=lambda m: m.name)
+    plan = burst_when_ready(carry_plan(members, 'Mavuika'))
+    tl = simulate(members, plan, BASELINE)
+    a = tl.arrays
+    mav_i = tl.names.index('Mavuika')
+    sunfell = np.array([lbl == 'Mavuika: Sunfell Slice' for lbl in tl.labels])
+    assert sunfell.sum() >= 3
+    assert (a['amplify'][sunfell] == 2.0).any()
+    assert len(tl.nightsoul_consume.get('Xilonen', ())) >= 2
+    assert len(tl.nightsoul_consume.get('Citlali', ())) >= 2
+
+    # C6 Citlali also feeds Mavuika Fighting Spirit immediately on gaining Nightsoul points.
+    members_c6 = sorted([Member('Mavuika', 0), Member('Xilonen', 0), Member('Citlali', 6), Member('Bennett', 6)], key=lambda m: m.name)
+    tl_c6 = simulate(members_c6, burst_when_ready(carry_plan(members_c6, 'Mavuika')), BASELINE)
+    assert len(tl_c6.nightsoul_consume.get('Citlali', ())) >= 4
+    assert (tl_c6.arrays['owner'] == tl_c6.names.index('Mavuika')).sum() > 20
+
+
+def test_citlali_storm_icd_and_sacrificial_recast():
+    """Citlali Frostfall Storm applies Cryo on 1.5 s ICD (~2 s cadence) and Sacrificial Fragments recasts her Skill."""
+    members = sorted([Member('Arlecchino', 0), Member('Citlali', 0), Member('Bennett', 6), Member('Sucrose', 6)], key=lambda m: m.name)
+    plan = burst_when_ready(carry_plan(members, 'Arlecchino'))
+    ctx = FightContext(members, plan, BASELINE)
+    gear = initial_gear(ctx)
+    ci = ctx.names.index('Citlali')
+    gear[ci] = replace(gear[ci], weapon='Sacrificial Fragments', sands='er', rolls={'er': 8})
+    ev = ctx.ev(gear)
+    tl = ev.tl
+    casts = [t for who, ab, t in tl.casts if who == 'Citlali' and ab == 'skill']
+    assert any(b - a < 1.5 for a, b in zip(casts, casts[1:]))
+    assert data.character('Citlali')['script']['icds']['storm'] == [3, 1.5]
+
+
 def test_cmc_plunges_with_xianyun():
     """Cryo Traveler plunges with Xianyun, and Bennett's C6 turns those plunges Pyro."""
     m_cmc = sorted([Member('CMC', 6), Member('Citlali', 0), Member('Xianyun', 0), Member('Bennett', 6)], key=lambda m: m.name)
