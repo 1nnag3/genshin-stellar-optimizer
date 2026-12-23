@@ -248,6 +248,36 @@ def apply_fixed(tl):
                 a[COLUMN[stat]][i] += amount * receives(tl, name, buff, i)
 
 
+class OneHit:
+    """One hit of a fight that is still running, with just enough of a Timeline for the buff filters above."""
+
+    COLUMNS = ('t', 'owner', 'element', 'group', 'kind', 'attack_type', 'aura')
+
+    def __init__(self, tl, hit):
+        for key in ('names', 'members', 'scripted', 'windows', 'fight', 'scenario', 'ascendant'):
+            setattr(self, key, getattr(tl, key, None))
+        self.arrays = {key: np.array([float(hit.get(key, 0.))]) for key in self.COLUMNS}
+        self.arrays['active_owner'] = self.arrays['owner']
+        self.labels = np.array([hit['label']], dtype=object)
+
+
+def fixed_cr_buffs(tl):
+    """Buffs that add a plain amount of CRIT Rate. Those that scale with a stat are only known once the fight is over."""
+    return [(name, buff) for name, buff in active_buffs(tl) if buff['stat'] == 'cr' and not isinstance(buff['value'], dict)]
+
+
+def live_cr(tl, buffs, hit):
+    """CRIT Rate that the given buffs add to a hit its owner lands on field, by the same rules as apply_fixed."""
+    if not buffs:
+        return 0.
+    one = OneHit(tl, hit)
+    total = 0.
+    for name, buff in buffs:
+        got = buff['value'] * strength(one, name, buff) * receives(one, name, buff, int(hit['owner']))
+        total += float(got[0])
+    return total
+
+
 def _cached(tl, key, make):
     cache = tl.__dict__.setdefault('_kit_buffs', {})
     if key not in cache:

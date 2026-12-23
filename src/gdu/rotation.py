@@ -629,6 +629,7 @@ class Simulator(ReactionEvents):
         init_kits(self)
         self.tl.scripted = tuple(self.script)
         self.mixed_init()
+        self.fixed_cr_buffs = kit_buffs.fixed_cr_buffs(self.tl) if self.energy is not None else []
 
     # ---- helpers -------------------------------------------------------------
     def push(self, t: float, fn, *args):
@@ -1572,6 +1573,7 @@ class Simulator(ReactionEvents):
             if aset == 'Starspark' and starspark_normal(hit, hit['label']):
                 self.fav_starspark_normals.setdefault(name, []).append(t)
             cr += set_crit_bonus(self.tl, name, aset, hit=hit, normals=self.fav_starspark_normals.get(name, ()))
+            cr += kit_buffs.live_cr(self.tl, self.fixed_cr_buffs, hit)
             if hit['kind'] == TALENT:
                 cr += hit.get('shenhe_c4_crit', 0.) + hit.get('xianyun_plunge_cr', 0.)
                 if name == 'Yanfei' and hit['attack_type'] == ATTACK_TYPE['charged']:

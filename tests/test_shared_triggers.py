@@ -4,7 +4,7 @@ import pytest
 
 from gdu.constants import BLOOM
 from gdu.energy import burst_summary, short_burst_er
-from gdu.kit_buffs import window_stacks
+from gdu.kit_buffs import fixed_cr_buffs, live_cr, window_stacks
 from gdu.optimizer import FightContext, initial_gear, rotation_er
 from gdu.rotation import BASELINE, Member, Simulator, simulate, standard_plan
 
@@ -59,6 +59,28 @@ def test_seeds_take_over_cores_and_normal_cores_return_afterwards(monkeypatch):
 def test_nilou_cores_still_burst_without_nefer():
     tl = simulate(team('Nilou', 'Nahida', 'Kokomi', 'Lauma'))
     assert (tl.arrays['kind'] == BLOOM).sum() > 20
+
+
+# ---- Favonius -----------------------------------------------------------------
+def test_kokomi_cannot_proc_favonius():
+    ctx, gear, ev = fitted(team('Kokomi', 'Fischl', 'Xingqiu', 'Kazuha'))
+    assert gear[ctx.names.index('Kokomi')].weapon == 'Favonius Codex'
+    hits = [hit for hit in ev.tl.favonius_hits if hit.holder == 'Kokomi']
+    assert hits
+    assert all(hit.chance == 0. for hit in hits)
+    assert not [p for p in ev.tl.particles if p[1] == 'Favonius (Kokomi)']
+
+
+def test_favonius_uses_a_crit_buff_only_inside_its_window():
+    _, _, ev = fitted(team('Clorinde', 'Fischl', 'Nahida', 'Kazuha'))
+    tl = ev.tl
+    buffs = fixed_cr_buffs(tl)
+    start, end = tl.windows['Clorinde', 'vigil'][0]
+    hit = {'owner': tl.names.index('Clorinde'), 'label': 'Clorinde: test'}
+    assert live_cr(tl, buffs, {**hit, 't': (start + end) / 2.}) == pytest.approx(.2)
+    assert live_cr(tl, buffs, {**hit, 't': start - .1}) == 0.
+    other = {'owner': tl.names.index('Fischl'), 'label': 'Fischl: test'}
+    assert live_cr(tl, buffs, {**other, 't': (start + end) / 2.}) == 0.
 
 
 # ---- Flins's 30-Energy Burst --------------------------------------------------
