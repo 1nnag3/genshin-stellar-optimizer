@@ -5,6 +5,7 @@
  "rarity": 4,
  "region": "Mondstadt",
  "source": "Stats, multipliers and passives: in-game text on https://gi.gachabase.net/characters/10000020 (read 2026-12-21). Frames, gauges, application sequences and particles: gcsim measurements, https://github.com/genshinsim/gcsim/tree/main/internal/characters/razor",
+ "combo_source": "https://keqingmains.com/q/razor-quickguide/ (read 2026-12-22). Changed to match the guide: Skill, Burst, Skill.",
  "confidence": "community",
  "confidence_note": "Press Skill only. Its Sigils are turned into Energy by the next Burst. The 20% and 30% Energy Recharge of his Sigils and passive are left out. His Hexerei lightning needs overflowing Sigils and is counted on every Skill during the Burst, as measured by gcsim.",
  "base": {
@@ -66,7 +67,7 @@
   "role": "carry",
   "rank": 2,
   "field_s": 15.5,
-  "turn": ["burst", "skill"],
+  "turn": ["skill", "burst"],
   "loop": ["skill", {"do": "fang", "if": "wolf"}, {"do": "normal", "if": "!wolf"}],
   "actions": {
    "normal": {

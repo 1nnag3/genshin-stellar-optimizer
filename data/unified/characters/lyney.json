@@ -5,6 +5,7 @@
  "rarity": 5,
  "region": "Fontaine",
  "source": "Stats, multipliers and passives: in-game text on https://gi.gachabase.net/characters/10000084 (read 2026-12-21). Frames, gauges, application sequences and particles: gcsim measurements, https://github.com/genshinsim/gcsim/tree/main/internal/characters/lyney",
+ "combo_source": "https://keqingmains.com/q/lyney-quickguide/ (read 2026-12-22). Changed to match the guide: Charged Shots first, then the Burst and last the Skill. The guide asks for at least three or four shots, here he fits five.",
  "confidence": "community",
  "confidence_note": "Each Prop Arrow makes the previous Hat go off, so every arrow is followed by one Pyrotechnic Strike. He pays HP for every arrow, so his team needs a healer. The Burst is ended early with the Skill timing. C2 is counted in full while he is on field. Normal Attack timing is assumed (0.4 s per hit): no measurement was found in a readable form.",
  "base": {
@@ -83,10 +84,12 @@
  "script": {
   "role": "carry",
   "rank": 2,
-  "field_s": 12.0,
+  "field_s": 9.2,
   "heals": "self",
+  "carry_turn": [],
   "turn": ["burst"],
-  "loop": [{"do": "skill", "if": "surplus>=3"}, "prop"],
+  "loop": ["prop"],
+  "finish": ["burst", "skill"],
   "actions": {
    "prop": {
     "s": 1.85,

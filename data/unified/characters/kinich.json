@@ -5,8 +5,9 @@
  "rarity": 5,
  "region": "Natlan",
  "source": "Stats, multipliers and passives: in-game text on https://gi.gachabase.net/characters/10000101 (read 2026-12-21). Frames, gauges, application sequences and particles: gcsim measurements, https://github.com/genshinsim/gcsim/tree/main/internal/characters/kinich",
+ "combo_source": "https://keqingmains.com/q/kinich-quickguide/ (read 2026-12-22). Changed to match the guide: Skill, then the Burst, which extends his Nightsoul state.",
  "confidence": "community",
- "confidence_note": "Burst first, then the Skill: Loop Shots until 20 Nightsoul points, then the Cannon. Hunter's Experience never runs out here. It lasts 15 s in game.",
+ "confidence_note": "Skill first, then the Burst, which makes his Nightsoul state last 1.7 s longer. After that Loop Shots until 20 Nightsoul points, then the Cannon. Hunter's Experience never runs out here. It lasts 15 s in game.",
  "base": {
   "hp": 12858,
   "atk": 332,
@@ -71,7 +72,7 @@
   "nightsoul": true,
   "field_s": 12.0,
   "stay": "nightsoul",
-  "carry_turn": ["burst", "skill"],
+  "carry_turn": ["skill", "burst"],
   "turn": ["burst"],
   "loop": [{"do": "cannon", "if": "ns>=20"}, "shot"],
   "icds": {"loop": [4, 2.0], "cannon": [4, 1.2]},
@@ -111,7 +112,11 @@
    "burst": {
     "ability": "burst",
     "s": 2.083,
-    "do": [{"hit": "q_skill_dmg", "at": 2.683, "icd": "q"}, {"hit": "q_dragon_breath_dmg", "at": 4.217, "every": 2.46, "times": 6, "icd": "q"}]
+    "do": [
+     {"open": "nightsoul", "s": 11.4, "at": 0.0, "if": "nightsoul"},
+     {"hit": "q_skill_dmg", "at": 2.683, "icd": "q"},
+     {"hit": "q_dragon_breath_dmg", "at": 4.217, "every": 2.46, "times": 6, "icd": "q"}
+    ]
    },
    "normal": {
     "s": 2.433,

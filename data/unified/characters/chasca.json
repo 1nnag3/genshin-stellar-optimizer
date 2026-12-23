@@ -5,6 +5,7 @@
  "rarity": 5,
  "region": "Natlan",
  "source": "Stats, multipliers and passives: in-game text on https://gi.gachabase.net/characters/10000104 (read 2026-12-21). Frames, gauges, application sequences and particles: gcsim measurements, https://github.com/genshinsim/gcsim/tree/main/internal/characters/chasca",
+ "combo_source": "https://keqingmains.com/q/chasca-quickguide/ (read 2026-12-22). Changed to match the guide: Skill, four volleys, then the Burst last. At C6 the Burst is only used in spare time.",
  "confidence": "community",
  "confidence_note": "Full six-shell volleys for the ten seconds her Nightsoul points last. Chances to convert the second and third shell are counted as averages. At C6 every charged volley is followed by an instant one, once every 3 s.",
  "base": {
@@ -80,9 +81,10 @@
   "nightsoul": true,
   "field_s": 12.5,
   "stay": "nightsoul",
-  "carry_turn": ["burst", "skill"],
+  "carry_turn": ["skill", {"do": "volley", "times": 4, "below": 6}, {"do": "burst", "below": 6}],
   "turn": ["burst", "skill"],
   "loop": [{"do": "volley", "below": 6}, {"do": "volley6", "cons": 6}],
+  "finish": [{"do": "burst", "cons": 6}],
   "actions": {
    "skill": {
     "ability": "skill",

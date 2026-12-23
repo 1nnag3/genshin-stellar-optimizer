@@ -5,8 +5,9 @@
  "rarity": 5,
  "region": "Mondstadt",
  "source": "Stats, multipliers and passives: in-game text on https://gi.gachabase.net/characters/10000128 (read 2026-12-21). Frames, gauges, application sequences and particles: gcsim measurements, https://github.com/genshinsim/gcsim/tree/main/internal/characters/varka",
+ "combo_source": "https://keqingmains.com/q/varka-quickguide/ (read 2026-12-22). Changed to match the guide: no Burst, because it costs more time than it is worth.",
  "confidence": "community",
- "confidence_note": "Four Winds' Ascension starts on cooldown when he changes mode and is the version used. C6 follows it with one free Azure Devour. Swirls give one stack per second in all instead of one per character. C4 raises every element.",
+ "confidence_note": "He never uses his Burst. Four Winds' Ascension starts on cooldown when he changes mode and is the version used. C6 follows it with one free Azure Devour. Swirls give one stack per second in all instead of one per character. C4 raises every element.",
  "base": {
   "hp": 12613,
   "atk": 353,
@@ -121,8 +122,8 @@
   "rank": 2,
   "field_s": 14.5,
   "stay": "sturm",
-  "carry_turn": ["skill", "burst"],
-  "turn": ["skill", "burst"],
+  "carry_turn": ["skill"],
+  "turn": ["skill"],
   "loop": [{"do": "devour", "if": "prog>=11", "cons": 6}, {"do": "winds", "if": "prog>=11", "below": 6}, "n5"],
   "actions": {
    "n5": {

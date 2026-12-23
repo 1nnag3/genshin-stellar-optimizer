@@ -6,8 +6,9 @@
  "region": "Inazuma",
  "good_key": "AratakiItto",
  "source": "Stats, multipliers and passives: in-game text on https://gi.gachabase.net/characters/10000057 (read 2026-12-21). Frames, gauges, application sequences and particles: gcsim measurements, https://github.com/genshinsim/gcsim/tree/main/internal/characters/itto",
+ "combo_source": "https://keqingmains.com/q/itto-quickguide/ (read 2026-12-22). Changed to match the guide: Burst first, two Skills and about 15 s on field.",
  "confidence": "community",
- "confidence_note": "Skill and Burst, then four Normals into a full run of Charged slashes. His Attack Speed bonuses are left out and Ushi is assumed not to be hit. C6 slashes cost half a stack on average. Normal Attack timing is assumed (0.4 s per hit): no measurement was found in a readable form.",
+ "confidence_note": "Burst first, then a Skill whenever it is ready and runs of four Normals into Charged slashes for 15 s. His Attack Speed bonuses are left out and Ushi is assumed not to be hit. C6 slashes cost half a stack on average. Normal Attack timing is assumed (0.4 s per hit): no measurement was found in a readable form.",
  "base": {
   "hp": 12858,
   "atk": 227,
@@ -69,10 +70,11 @@
  "script": {
   "role": "carry",
   "rank": 1,
-  "field_s": 12.5,
-  "carry_turn": ["skill", "burst"],
+  "field_s": 15.0,
+  "carry_turn": ["burst"],
   "turn": ["skill"],
   "loop": [
+   "skill",
    {"do": "normal", "if": "stack<4"},
    {"do": "left", "if": "stack>=2"},
    {"do": "right", "if": "stack>=2"},
