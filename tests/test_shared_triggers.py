@@ -168,3 +168,25 @@ def test_raiden_gets_resolve_from_every_teammate(monkeypatch):
     assert tl.arrays['mv_atk'][first] == pytest.approx(10.433664, abs=1e-6)
     casts = [(t, name) for name, ability, t in tl.casts if ability == 'burst']
     assert sorted(seen) == sorted(casts)
+
+
+# ---- Yelan and Xingqiu --------------------------------------------------------
+def test_ayato_triggers_yelan():
+    members = team('Ayato', 'Yelan', 'Xingqiu', 'Bennett')
+    tl = simulate(members, standard_plan(members))
+    waves = (tl.labels == 'Yelan: Exquisite Throw 1') & (tl.arrays['t'] < 14.)
+    assert waves.sum() == 7
+
+
+@pytest.mark.parametrize('effect, first, group, key, expected', [
+    ({}, 'e_shunsuiken_1_hit_dmg', 'na', 'slash', True),
+    ({'type': 'charged'}, 'ca', 'na', 'charge', False),
+    ({'type': 'plunge'}, 'plunge_high', 'na', 'plunge', False),
+    ({}, 'c6_shunsuiken', 'na', 'slash', False),
+    ({'lunar': 'bloom'}, 'c6_na', 'na', 'normal_c6', False),
+    ({}, 'na_1', 'na', 'trigger 2', False),
+    ({}, 'e_skill_dmg', 'skill', 'skill', False),
+    ({'input': 'normal'}, 'q_1_hit_dmg', 'burst', 'sword', True),
+])
+def test_which_scripted_hits_are_normal_attack_inputs(effect, first, group, key, expected):
+    assert bool(Simulator.script_normal_input(effect, first, group, key)) == expected

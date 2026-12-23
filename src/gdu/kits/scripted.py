@@ -83,6 +83,8 @@ from ..reactions import ICD
 
 ELEMENT_CODE = {label.lower(): code for code, label in ELEMENT_NAMES.items()} | {'phys': NEUTRAL}
 ABSORBABLE = ('pyro', 'hydro', 'electro', 'cryo')
+# Damage added by a constellation has a key such as c6_shade.
+EXTRA_HIT = re.compile(r'c\d_')
 COUNTER = re.compile(r'((?:team:)?\w+)(>=|<)([\d.]+)$')
 LONG_AGO = -1e9
 # A skill that is this close to ready is worth waiting for in the character's turn (assumed).
@@ -539,9 +541,22 @@ class ScriptedActions:
         if effect.get('snap'):
             extra['snap'] = start + 1.
         label = effect.get('label') or cfg['labels'].get(first, first)
+        if self.script_normal_input(effect, first, group, key):
+            extra['triggers_normal'] = True
         for k in range(effect.get('n', 1)):
             self.add_hit(t + k * effect.get('gap', .02), owner, label, LUNAR if lunar else TALENT, element, group, mv_atk=scale['atk'], mv_em=scale['em'],
                          mult=x, extra=extra, apply_tag=tag if units else None)
+
+    @staticmethod
+    def script_normal_input(effect, first, group, key):
+        """Whether a hit comes from pressing Normal Attack, which is what Yelan's Burst answers to.
+
+        Extra hits that only count as Normal Attack damage do not: Lunar hits, answers to a trigger and constellation hits.
+        """
+        if 'input' in effect:
+            return effect['input'] == 'normal'
+        extra_hit = 'lunar' in effect or key.startswith('trigger') or EXTRA_HIT.match(first)
+        return group == 'na' and effect.get('type', 'normal') == 'normal' and not extra_hit
 
     def script_nightsoul_hit(self, source, group, t):
         """Whether a hit is Nightsoul-aligned: Skill and Burst hits of Natlan characters, and everything they do in their own state."""

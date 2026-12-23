@@ -126,7 +126,7 @@ class YelanActions:
     def yelan_after_hit(self, t, name, kind, group, label, row):
         """Weave a coordinated wave when the active character lands a Normal Attack."""
         normal = row.get('triggers_normal') or (row['attack_type'] == ATTACK_TYPE['normal'] and NORMAL_HIT.search(label))
-        if (group == 'na' and kind in (TALENT, STELLAR) and normal
+        if (normal and (group == 'na' or row.get('triggers_normal')) and kind in (TALENT, STELLAR)
                 and self.yelan_q_from <= t < self.yelan_q_until and self.owner_on_field(name, t)
                 and self.proc_ready(NAME, 'Exquisite Throw', self.cfg[NAME]['coord_icd_s'] - 1e-9, t)):
             self.yelan_wave(t)
