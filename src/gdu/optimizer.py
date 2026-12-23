@@ -659,7 +659,14 @@ def _rotation_trials(members, plan, openings, free_beams, honor_grid):
         return
     honor = plan.tsaritsa_mode == 'honor'
     overload = plan.mitya_mode == 'overload'
-    target = 'Mitya' if overload else 'Tsaritsa' if honor else 'Vesna' if any(m.name == 'Vesna' for m in members) else 'Sandrone'
+    member_names = {m.name for m in members}
+    target = (
+        'Mitya' if overload else
+        'Tsaritsa' if honor else
+        'Vesna' if 'Vesna' in member_names else
+        'Sandrone' if 'Sandrone' in member_names else
+        plan.order[-1]
+    )
     support = [n for n in plan.order if n != target]
     for order in permutations(support):
         yield replace(plan, order=list(order) + [target])
@@ -684,7 +691,7 @@ def _rotation_trials(members, plan, openings, free_beams, honor_grid):
             for pre in HONOR_STEPS:
                 for tail in HONOR_STEPS:
                     yield replace(plan, honor_pre=pre, honor_tail=tail)
-    elif target == 'Sandrone':
+    elif target == 'Sandrone' and 'Sandrone' in member_names:
         cons = next(m.cons for m in members if m.name == target)
         for beams in (C1_FREE_BEAM_PLANS if free_beams else C1_BEAM_PLANS) if cons else ([3, 3], [3, 3, 3], [3, 3, 3, 3]):
             yield replace(plan, ca_beams=beams)

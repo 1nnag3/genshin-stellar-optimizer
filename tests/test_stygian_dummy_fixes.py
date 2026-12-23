@@ -3,10 +3,22 @@ from dataclasses import replace
 
 import numpy as np
 
-from gdu import data
+from gdu import data, optimizer
 from gdu.constants import ELEMENT, HEXEREI
 from gdu.optimizer import FightContext, HANDOFF_SETS, allowed_sets, initial_gear
-from gdu.rotation import BASELINE, Member, carry_plan
+from gdu.rotation import BASELINE, Member, burst_when_ready, carry_plan, standard_plan
+
+
+def test_all_support_team_rotation_trials_do_not_crash():
+    """All-support teams with carry_mode == '' must produce valid rotation trials without StopIteration."""
+    members = sorted([Member('Columbina', 0), Member('Ineffa', 0), Member('Sucrose', 6), Member('Fischl', 6)], key=lambda m: m.name)
+    plan = burst_when_ready(standard_plan(members))
+    assert plan.carry_mode == ''
+    ctx = FightContext(members, plan, BASELINE)
+    gear = initial_gear(ctx)
+    best = optimizer._result({}, ctx, gear, 'S0')
+    trials = list(optimizer.rotation_trials(members, best.plan))
+    assert len(trials) >= 1
 
 
 def test_hexerei_sets_rw_and_cg_apply_to_all_hexerei_members():
