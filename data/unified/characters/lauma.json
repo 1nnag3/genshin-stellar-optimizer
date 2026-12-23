@@ -6,7 +6,7 @@
  "region": "Nod-Krai",
  "source": "Stats, multipliers and passives: in-game text on https://gi.gachabase.net/characters/10000119 (read 2026-12-21). Frames, gauges, application sequences and particles: gcsim measurements, https://github.com/genshinsim/gcsim/tree/main/internal/characters/lauma",
  "confidence": "community",
- "confidence_note": "Holds the Skill whenever the party has Verdant Dew. One or two Dew count as 27 Pale Hymn uses. The extra Pale Hymn stacks of C6 and its Normal Attacks are left out.",
+ "confidence_note": "Holds the Skill whenever the party has Verdant Dew. One or two Dew count as 27 Pale Hymn uses (plus +16 extra stacks at C6 from Frostgrove Sanctuary). At C6 on-field Normal Attacks consume Pale Hymn stacks to deal 150% EM Lunar-Bloom DMG.",
  "base": {
   "hp": 10654,
   "atk": 255,
@@ -37,7 +37,8 @@
   "e_2_hit_hold_dmg": 2.736,
   "e_frostgrove_sanctuary_attack_dmga": 1.728,
   "e_frostgrove_sanctuary_attack_dmgb": 3.456,
-  "c6_grove": 1.85
+  "c6_grove": 1.85,
+  "c6_na": 1.5
  },
  "talent_group": {
   "na_1": "na",
@@ -48,12 +49,14 @@
   "e_2_hit_hold_dmg": "skill",
   "e_frostgrove_sanctuary_attack_dmga": "skill",
   "e_frostgrove_sanctuary_attack_dmgb": "skill",
-  "c6_grove": "none"
+  "c6_grove": "none",
+  "c6_na": "none"
  },
  "talent_stat": {
   "e_2_hit_hold_dmg": "em",
   "e_frostgrove_sanctuary_attack_dmgb": "em",
-  "c6_grove": "em"
+  "c6_grove": "em",
+  "c6_na": "em"
  },
  "labels": {
   "na_1": "Normal 1",
@@ -64,7 +67,8 @@
   "e_2_hit_hold_dmg": "Skill: 2 hit hold",
   "e_frostgrove_sanctuary_attack_dmga": "Skill: frostgrove sanctuary attack (a)",
   "e_frostgrove_sanctuary_attack_dmgb": "Skill: frostgrove sanctuary attack (b)",
-  "c6_grove": "C6 grove"
+  "c6_grove": "C6 grove",
+  "c6_na": "C6 normal"
  },
  "constellations": {
   "c3_target": "burst",
@@ -77,6 +81,7 @@
   "lunar": ["bloom"],
   "moonsign": true,
   "turn": [{"do": "hold", "if": "team:dew>=1"}, "skill", "burst"],
+  "loop": [{"do": "normal_c6", "cons": 6}, {"do": "normal", "below": 6}],
   "actions": {
    "grove": {
     "s": 0.0,
@@ -87,7 +92,8 @@
      {"particles": 0.65, "at": 0.767, "every": 3.9, "times": 4, "renew": true},
      {"open": "shred", "s": 10, "at": 0.767, "every": 1.95, "times": 7, "renew": true},
      {"energy": 4, "at": 0.767, "every": 5.85, "times": 3, "cons": 4, "renew": true},
-     {"hit": "c6_grove", "at": 0.817, "every": 1.95, "times": 7, "lunar": "bloom", "cons": 6, "renew": true}
+     {"hit": "c6_grove", "at": 0.817, "every": 1.95, "times": 7, "lunar": "bloom", "cons": 6, "renew": true},
+     {"open": "hymn", "s": 15, "at": 0.817, "every": 1.95, "times": 7, "cons": 6, "renew": true}
     ]
    },
    "skill": {"ability": "skill", "s": 0.633, "cd": 12, "do": [{"hit": "e_dmg", "at": 0.267}, {"do": "grove", "at": 0.267}]},
@@ -108,10 +114,22 @@
     "ability": "burst",
     "s": 1.817,
     "do": [
+     {"open": "hymn", "s": 15, "at": 1.6},
      {"open": "hymn1", "s": 15, "at": 1.6, "if": "song<1"},
      {"open": "hymn2", "s": 15, "at": 1.6, "if": ["song>=1", "song<3"]},
      {"open": "hymn3", "s": 15, "at": 1.6, "if": "song>=3"},
      {"clear": "song", "at": 1.62}
+    ]
+   },
+   "normal_c6": {
+    "s": 1.667,
+    "do": [
+     {"hit": "c6_na", "at": 0.233, "lunar": "bloom", "group": "na", "if": "hymn"},
+     {"hit": "na_1", "at": 0.233, "icd": "na", "if": "!hymn"},
+     {"hit": "c6_na", "at": 0.667, "lunar": "bloom", "group": "na", "if": "hymn"},
+     {"hit": "na_2", "at": 0.667, "icd": "na", "if": "!hymn"},
+     {"hit": "c6_na", "at": 1.3, "lunar": "bloom", "group": "na", "if": "hymn"},
+     {"hit": "na_3", "at": 1.3, "icd": "na", "if": "!hymn"}
     ]
    },
    "normal": {"s": 1.667, "do": [{"hit": "na_1", "at": 0.233, "icd": "na"}, {"hit": "na_2", "at": 0.667, "icd": "na"}, {"hit": "na_3", "at": 1.3, "icd": "na"}]}
@@ -131,7 +149,8 @@
     "reactions": ["bloom", "hyperbloom", "burgeon"],
     "while": "hymn1",
     "uses": 18,
-    "group": "burst"
+    "group": "burst",
+    "below": 6
    },
    {
     "stat": "reaction_add",
@@ -140,7 +159,8 @@
     "reactions": ["lunar_bloom"],
     "while": "hymn1",
     "uses": 18,
-    "group": "burst"
+    "group": "burst",
+    "below": 6
    },
    {
     "stat": "reaction_add",
@@ -149,9 +169,10 @@
     "reactions": ["bloom", "hyperbloom", "burgeon"],
     "while": "hymn1",
     "uses": 18,
-    "cons": 2
+    "cons": 2,
+    "below": 6
    },
-   {"stat": "reaction_add", "value": {"of": "em", "x": 4.0}, "to": "party", "reactions": ["lunar_bloom"], "while": "hymn1", "uses": 18, "cons": 2},
+   {"stat": "reaction_add", "value": {"of": "em", "x": 4.0}, "to": "party", "reactions": ["lunar_bloom"], "while": "hymn1", "uses": 18, "cons": 2, "below": 6},
    {
     "stat": "reaction_add",
     "value": {"of": "em", "x": 4.99968},
@@ -159,7 +180,8 @@
     "reactions": ["bloom", "hyperbloom", "burgeon"],
     "while": "hymn2",
     "uses": 27,
-    "group": "burst"
+    "group": "burst",
+    "below": 6
    },
    {
     "stat": "reaction_add",
@@ -168,7 +190,8 @@
     "reactions": ["lunar_bloom"],
     "while": "hymn2",
     "uses": 27,
-    "group": "burst"
+    "group": "burst",
+    "below": 6
    },
    {
     "stat": "reaction_add",
@@ -177,9 +200,10 @@
     "reactions": ["bloom", "hyperbloom", "burgeon"],
     "while": "hymn2",
     "uses": 27,
-    "cons": 2
+    "cons": 2,
+    "below": 6
    },
-   {"stat": "reaction_add", "value": {"of": "em", "x": 4.0}, "to": "party", "reactions": ["lunar_bloom"], "while": "hymn2", "uses": 27, "cons": 2},
+   {"stat": "reaction_add", "value": {"of": "em", "x": 4.0}, "to": "party", "reactions": ["lunar_bloom"], "while": "hymn2", "uses": 27, "cons": 2, "below": 6},
    {
     "stat": "reaction_add",
     "value": {"of": "em", "x": 4.99968},
@@ -187,7 +211,8 @@
     "reactions": ["bloom", "hyperbloom", "burgeon"],
     "while": "hymn3",
     "uses": 36,
-    "group": "burst"
+    "group": "burst",
+    "below": 6
    },
    {
     "stat": "reaction_add",
@@ -196,7 +221,8 @@
     "reactions": ["lunar_bloom"],
     "while": "hymn3",
     "uses": 36,
-    "group": "burst"
+    "group": "burst",
+    "below": 6
    },
    {
     "stat": "reaction_add",
@@ -205,9 +231,100 @@
     "reactions": ["bloom", "hyperbloom", "burgeon"],
     "while": "hymn3",
     "uses": 36,
-    "cons": 2
+    "cons": 2,
+    "below": 6
    },
-   {"stat": "reaction_add", "value": {"of": "em", "x": 4.0}, "to": "party", "reactions": ["lunar_bloom"], "while": "hymn3", "uses": 36, "cons": 2},
+   {"stat": "reaction_add", "value": {"of": "em", "x": 4.0}, "to": "party", "reactions": ["lunar_bloom"], "while": "hymn3", "uses": 36, "cons": 2, "below": 6},
+   {
+    "stat": "reaction_add",
+    "value": {"of": "em", "x": 4.99968},
+    "to": "party",
+    "reactions": ["bloom", "hyperbloom", "burgeon"],
+    "while": "hymn1",
+    "uses": 34,
+    "group": "burst",
+    "cons": 6
+   },
+   {
+    "stat": "reaction_add",
+    "value": {"of": "em", "x": 4.00032},
+    "to": "party",
+    "reactions": ["lunar_bloom"],
+    "while": "hymn1",
+    "uses": 34,
+    "group": "burst",
+    "cons": 6
+   },
+   {
+    "stat": "reaction_add",
+    "value": {"of": "em", "x": 5.0},
+    "to": "party",
+    "reactions": ["bloom", "hyperbloom", "burgeon"],
+    "while": "hymn1",
+    "uses": 34,
+    "cons": 6
+   },
+   {"stat": "reaction_add", "value": {"of": "em", "x": 4.0}, "to": "party", "reactions": ["lunar_bloom"], "while": "hymn1", "uses": 34, "cons": 6},
+   {
+    "stat": "reaction_add",
+    "value": {"of": "em", "x": 4.99968},
+    "to": "party",
+    "reactions": ["bloom", "hyperbloom", "burgeon"],
+    "while": "hymn2",
+    "uses": 43,
+    "group": "burst",
+    "cons": 6
+   },
+   {
+    "stat": "reaction_add",
+    "value": {"of": "em", "x": 4.00032},
+    "to": "party",
+    "reactions": ["lunar_bloom"],
+    "while": "hymn2",
+    "uses": 43,
+    "group": "burst",
+    "cons": 6
+   },
+   {
+    "stat": "reaction_add",
+    "value": {"of": "em", "x": 5.0},
+    "to": "party",
+    "reactions": ["bloom", "hyperbloom", "burgeon"],
+    "while": "hymn2",
+    "uses": 43,
+    "cons": 6
+   },
+   {"stat": "reaction_add", "value": {"of": "em", "x": 4.0}, "to": "party", "reactions": ["lunar_bloom"], "while": "hymn2", "uses": 43, "cons": 6},
+   {
+    "stat": "reaction_add",
+    "value": {"of": "em", "x": 4.99968},
+    "to": "party",
+    "reactions": ["bloom", "hyperbloom", "burgeon"],
+    "while": "hymn3",
+    "uses": 52,
+    "group": "burst",
+    "cons": 6
+   },
+   {
+    "stat": "reaction_add",
+    "value": {"of": "em", "x": 4.00032},
+    "to": "party",
+    "reactions": ["lunar_bloom"],
+    "while": "hymn3",
+    "uses": 52,
+    "group": "burst",
+    "cons": 6
+   },
+   {
+    "stat": "reaction_add",
+    "value": {"of": "em", "x": 5.0},
+    "to": "party",
+    "reactions": ["bloom", "hyperbloom", "burgeon"],
+    "while": "hymn3",
+    "uses": 52,
+    "cons": 6
+   },
+   {"stat": "reaction_add", "value": {"of": "em", "x": 4.0}, "to": "party", "reactions": ["lunar_bloom"], "while": "hymn3", "uses": 52, "cons": 6},
    {"stat": "reaction_dmg", "value": 0.4, "to": "party", "reactions": ["lunar_bloom"], "while": "ascendant", "cons": 2},
    {"stat": "lunar_elev", "value": 0.25, "to": "party", "reactions": ["lunar_bloom"], "while": "ascendant", "cons": 6}
   ]

@@ -10,7 +10,7 @@ A buff has
            lunar_base (Lunar base damage), lunar_elev (Lunar elevation).
   value    A number, or {"of": stat, "x": share, "over": threshold, "cap": most, "times": another stat to multiply the result by}.
            Stats: atk, base_atk, em, hp, def, er, cr.
-           Scaled values cannot be used for res, def_shred, def_ignore, mult, hp_pct, def_pct or def_flat.
+           Scaled values cannot be used for res, def_shred, def_ignore, mult, hp_pct or def_pct.
   to       self, active, party, others, hexerei, moonsign, or a list of elements. Default self. Ignored for res and def_shred.
   while    The window it needs (or a list). "onfield", "offfield", "shielded" (someone is behind a shield) and "ascendant" are always
            known, and so are "hexerei" and party counts such as "anemo>=2" (see party_count). Team windows start with "team:".
@@ -294,6 +294,6 @@ def add_scaled(tl, out, sources):
         gains.append((buff['stat'], amount, share))
     # Added together at the end, so one character's bonus never feeds another's.
     for stat, amount, share in gains:
-        key = {'dmg': 'common', 'add': 'kit_add'}.get(stat, stat)
+        key = {'dmg': 'common', 'add': 'kit_add', 'def_flat': 'def'}.get(stat, stat)
         for n, live in zip(tl.names, share):
             out[n][key] = out[n].get(key, 0.) + amount * live

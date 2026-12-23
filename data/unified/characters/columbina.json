@@ -6,7 +6,7 @@
  "region": "Nod-Krai",
  "source": "Stats, multipliers and passives: in-game text on https://gi.gachabase.net/characters/10000125 (read 2026-12-21). Frames, gauges, application sequences and particles: gcsim measurements, https://github.com/genshinsim/gcsim/tree/main/internal/characters/columbina",
  "confidence": "community",
- "confidence_note": "Gravity builds at 10 per second for two seconds after each Lunar reaction. Her special Charged Attack is left out, so all Verdant Dew stays with the other characters. The C2 DEF bonus is left out.",
+ "confidence_note": "Gravity builds at 10 per second for two seconds after each Lunar reaction. When held on field as carry, she spends Verdant Dew on Moondew Cleanse (Lv10 2.72% Max HP x3 Lunar-Bloom DMG; 0.9 s animation assumed); off-field support visits leave Verdant Dew for teammates.",
  "base": {
   "hp": 14695,
   "atk": 96,
@@ -31,6 +31,7 @@
   "na_1": 0.842256,
   "na_2": 0.659261,
   "na_3": 1.052712,
+  "ca_moondew_cleanse_dmg": 0.0272,
   "e_skill_dmg": 0.30096,
   "e_gravity_ripple_continuous_dmg": 0.16848,
   "e_gravity_interference_lunar_charged_dmg": 0.084672,
@@ -42,6 +43,7 @@
   "na_1": "na",
   "na_2": "na",
   "na_3": "na",
+  "ca_moondew_cleanse_dmg": "na",
   "e_skill_dmg": "skill",
   "e_gravity_ripple_continuous_dmg": "skill",
   "e_gravity_interference_lunar_charged_dmg": "skill",
@@ -50,6 +52,7 @@
   "q_skill_dmg": "burst"
  },
  "talent_stat": {
+  "ca_moondew_cleanse_dmg": "hp",
   "e_skill_dmg": "hp",
   "e_gravity_ripple_continuous_dmg": "hp",
   "e_gravity_interference_lunar_charged_dmg": "hp",
@@ -61,6 +64,7 @@
   "na_1": "Normal 1",
   "na_2": "Normal 2",
   "na_3": "Normal 3",
+  "ca_moondew_cleanse_dmg": "Charged Attack: Moondew Cleanse",
   "e_skill_dmg": "Skill",
   "e_gravity_ripple_continuous_dmg": "Skill: gravity ripple continuous",
   "e_gravity_interference_lunar_charged_dmg": "Skill: gravity interference lunar charged",
@@ -79,7 +83,15 @@
   "lunar": ["charged", "bloom", "crystallize"],
   "moonsign": true,
   "turn": ["skill", "burst"],
+  "loop": [{"do": "moondew", "if": "team:dew>=1"}, "normal"],
   "actions": {
+   "moondew": {
+    "s": 0.9,
+    "do": [
+     {"count": "team:dew", "add": -1, "at": 0.0},
+     {"hit": "ca_moondew_cleanse_dmg", "at": 0.55, "n": 3, "gap": 0.1, "el": "dendro", "type": "charged", "group": "na", "lunar": "bloom"}
+    ]
+   },
    "fire": {
     "s": 0.0,
     "do": [
@@ -157,6 +169,7 @@
    {"stat": "hp_pct", "value": 0.4, "to": "self", "while": "c2", "cons": 2},
    {"stat": "flat", "value": {"of": "hp", "x": 0.01}, "to": "active", "while": ["c2", "kc", "ascendant"], "cons": 2},
    {"stat": "em", "value": {"of": "hp", "x": 0.0035}, "to": "active", "while": ["c2", "kb", "ascendant"], "cons": 2},
+   {"stat": "def_flat", "value": {"of": "hp", "x": 0.01}, "to": "active", "while": ["c2", "kx", "ascendant"], "cons": 2},
    {
     "stat": "reaction_add",
     "value": {"of": "hp", "x": 0.125},

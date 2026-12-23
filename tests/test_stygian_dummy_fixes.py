@@ -151,6 +151,25 @@ def test_escoffier_c6():
     assert len(c6_hits) >= 12
 
 
+def test_columbina_moondew_cleanse_c2_def_and_lauma_c6():
+    """On-field Columbina casts Moondew Cleanse, C2 Columbina buffs active DEF, and C6 Lauma converts NAs to Lunar-Bloom."""
+    m_col = sorted([Member('Columbina', 2), Member('Nahida', 0), Member('Lauma', 6), Member('Sucrose', 6)], key=lambda m: m.name)
+    tl_col = simulate(m_col, burst_when_ready(carry_plan(m_col, 'Columbina')), BASELINE)
+    assert any(lbl == 'Columbina: Charged Attack: Moondew Cleanse' for lbl in tl_col.labels)
+
+    tl_lau = simulate(m_col, burst_when_ready(carry_plan(m_col, 'Lauma')), BASELINE)
+    assert any(lbl == 'Lauma: C6 normal' for lbl in tl_lau.labels)
+
+    m_zib0 = sorted([Member('Zibai', 0), Member('Columbina', 0), Member('Linnea', 0), Member('Illuga', 6)], key=lambda m: m.name)
+    m_zib2 = sorted([Member('Zibai', 0), Member('Columbina', 2), Member('Linnea', 0), Member('Illuga', 6)], key=lambda m: m.name)
+    ctx0 = FightContext(m_zib0, burst_when_ready(carry_plan(m_zib0, 'Zibai')), BASELINE)
+    ctx2 = FightContext(m_zib2, burst_when_ready(carry_plan(m_zib2, 'Zibai')), BASELINE)
+    g0, g2 = initial_gear(ctx0), initial_gear(ctx2)
+    def0 = ctx0.ev(g0).stat_arrays(g0)[0]['Zibai']['def'].max()
+    def2 = ctx2.ev(g2).stat_arrays(g2)[0]['Zibai']['def'].max()
+    assert def2 > def0 + 250.0
+
+
 def test_gaming_no_icd_and_mualani_waits_for_an_aura():
     """Gaming's Charmed Cloudstrider has no ICD, and Mualani waits for an aura to Vaporize."""
     skill_do = data.character('Gaming')['script']['actions']['skill']['do']
