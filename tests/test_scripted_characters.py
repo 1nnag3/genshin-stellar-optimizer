@@ -11,8 +11,8 @@ from gdu.rotation import BASELINE, Member, simulate, standard_plan
 FILLERS = ('Bennett', 'Xiangling', 'Zhongli', 'Furina')
 LUNAR_TEAM = ('Flins', 'Ineffa', 'Columbina', 'Aino')
 STEP_KEYS = {'do', 'if', 'times', 'cons', 'below'}
-EFFECTS = {'hit', 'open', 'close', 'count', 'clear', 'move', 'scale', 'cast', 'hasten', 'spend', 'particles', 'energy', 'heal', 'hp',
-           'bond', 'do', 'burst_cores', 'harmony'}
+EFFECTS = {'hit', 'open', 'close', 'count', 'clear', 'move', 'scale', 'cast', 'hasten', 'particles', 'energy', 'heal', 'hp',
+           'bond', 'do', 'burst_cores', 'remove_cores', 'harmony'}
 
 
 def _team(name, cons=0):

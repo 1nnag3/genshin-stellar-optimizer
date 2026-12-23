@@ -47,9 +47,52 @@ class EnergyLedger:
         success = before + 1e-8 >= cost
         if success:
             self.state[name] = max(0., before - cost)
-        self.events.append(dict(t=t, character=name, event='burst' if success else 'missed_burst', source='Burst request',
-                                before=before, amount=-cost if success else 0., after=self.state[name], wasted=0.))
+        event = dict(t=t, character=name, event='burst' if success else 'missed_burst', source='Burst request',
+                     before=before, amount=-cost if success else 0., after=self.state[name], wasted=0.)
+        if cost != self.capacity[name]:
+            event['cost'] = cost
+        self.events.append(event)
         return success
+
+
+def short_burst_er(events, name, capacity, full=False, counted=None, highest=5.):
+    """Smallest ER that pays for Bursts which leave Energy over, or infinity when highest is not enough.
+
+    What is left after one Burst helps to pay for the next, so the intervals cannot be looked at one by one.
+    counted: also pay for these missed requests, as (time, name).
+    """
+    rows = []
+    for event in events:
+        if event['character'] != name:
+            continue
+        if event['event'] in ('particle', 'refund'):
+            rows.append(('gain', event['base'] if event['event'] == 'particle' else 0.,
+                         event.get('er_bonus_energy', 0.) if event['event'] == 'particle' else event['amount']))
+        elif event['event'] == 'burst' or (event['t'], name) in (counted or ()):
+            rows.append(('pay', event.get('cost', capacity), 0.))
+
+    def enough(er):
+        held = capacity if full else 0.
+        for kind, amount, flat in rows:
+            if kind == 'gain':
+                held = min(capacity, held + amount * er + flat)
+            elif held + 1e-8 < amount:
+                return False
+            else:
+                held -= amount
+        return True
+
+    if not enough(highest):
+        return float('inf')
+    low = 0.
+    high = highest
+    while high - low > 1e-6:
+        middle = (low + high) / 2.
+        if enough(middle):
+            high = middle
+        else:
+            low = middle
+    return high
 
 
 def burst_income(events, name, start, stop, er, *, exclude_favonius=False):

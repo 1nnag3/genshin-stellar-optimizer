@@ -27,7 +27,8 @@ script keys
 
 An action has "s" (seconds until the next action) and "do" (effects). "ability" is "skill" or "burst" when it is a cast with a
 cooldown. "cd" is its cooldown ("cd_if": [{"if", "cd"}] and "cd_cons" change it), "charges" the number of uses, and "wait" how long a
-turn waits for it. "resets" clears a cooldown. "cd_key" keeps a separate cooldown, for a Hold version.
+turn waits for it. "burst_cost" makes the action a cheaper Burst: it is cast only while the window "needs" is open and that much
+Energy is there, and keeps the rest. "resets" clears a cooldown. "cd_key" keeps a separate cooldown, for a Hold version.
 
 An effect has exactly one of
   hit        Talent multiplier key, or a list of keys that all land together. See below.
@@ -38,7 +39,7 @@ An effect has exactly one of
   hasten     Shortens a cooldown "by" seconds. Without "by" the cooldown ends.
   harmony    One Moondrift Harmony shared by the party's Hydro and Geo characters.
   burst_cores  Every Dendro Core on the ground bursts.
-  spend      Uses up to this much Energy.
+  remove_cores  Every Dendro Core on the ground disappears without damage.
   particles  Elemental particles made.
   energy     Flat Energy for "to": self, party, others, active or a list of elements. "er_x" adds that share per 100% ER above 100%.
   heal       The character heals (for gear that reacts to healing).
@@ -108,7 +109,7 @@ def place_of(name, key):
 
 
 def _uses_energy_state(kit) -> bool:
-    """Whether this script reads Energy directly, spends partial Energy, or scales flat Energy by ER."""
+    """Whether this script reads Energy directly, has a cheaper Burst, or scales flat Energy by ER."""
     if kit.get('er_sensitive'):
         return True
 
@@ -117,16 +118,18 @@ def _uses_energy_state(kit) -> bool:
         return any(part.lstrip('!').startswith(('energy>=', 'energy<')) for part in parts)
 
     for action in kit.get('actions', {}).values():
+        if 'burst_cost' in action:
+            return True
         if any(cond_reads_energy(ch['if']) for ch in action.get('cd_if', ())):
             return True
         for effect in action.get('do', ()):
-            if 'spend' in effect or 'er_x' in effect or ('if' in effect and cond_reads_energy(effect['if'])):
+            if 'er_x' in effect or ('if' in effect and cond_reads_energy(effect['if'])):
                 return True
     for trigger in kit.get('on', ()):
         if 'if' in trigger and cond_reads_energy(trigger['if']):
             return True
         for effect in trigger.get('do', ()):
-            if 'spend' in effect or 'er_x' in effect or ('if' in effect and cond_reads_energy(effect['if'])):
+            if 'er_x' in effect or ('if' in effect and cond_reads_energy(effect['if'])):
                 return True
     return False
 
@@ -222,7 +225,13 @@ class ScriptedActions:
         if 'wait_aura' in action and t < self.tl.fight:
             t = self.script_wait_aura(t, action['wait_aura'], action.get('wait_aura_max', 1.2))
         ability = action.get('ability')
-        if ability == 'burst':
+        if 'burst_cost' in action:
+            self.drive(t)
+            if not self.q_this_cycle(name, cycle) or not self.script_true(name, action['needs'], t):
+                return t
+            if not self.short_burst(name, t, action['burst_cost']):
+                return t
+        elif ability == 'burst':
             if not self.q_this_cycle(name, cycle):
                 return t
             if not wait:
@@ -367,9 +376,6 @@ class ScriptedActions:
                     self.cooldown_ready[place] = min(self.script_charges[place])
             elif place in self.cooldown_ready:
                 self.cooldown_ready[place] -= 1e3 if by is None else by
-        elif 'spend' in effect:
-            if self.ledger:
-                self.ledger.spend(t, name, min(effect['spend'], self.energy[name]))
         elif 'particles' in effect:
             element = ELEMENT_CODE[effect['el']] if 'el' in effect else ELEMENT[name]
             self.emit_particle(t, name, element, effect['particles'])

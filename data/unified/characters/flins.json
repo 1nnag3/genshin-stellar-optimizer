@@ -119,11 +119,11 @@
     ]
    },
    "symphony": {
+    "burst_cost": 30,
+    "needs": "ready",
     "s": 0.883,
     "do": [
-     {"spend": 30, "at": 0.05},
      {"close": "ready", "at": 0.02},
-     {"cast": "burst", "at": 0.0},
      {"hit": "q_thunderous_symphony_dmg", "at": 0.733, "lunar": "charged", "group": "burst"},
      {"hit": "q_thunderous_symphony_additional_dmg", "at": 1.033, "lunar": "charged", "group": "burst", "if": ["team:cloud", "ascendant"]}
     ]

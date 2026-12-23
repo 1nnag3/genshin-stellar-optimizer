@@ -21,7 +21,7 @@ def check_timeline(result):
         last = e['t']
         assert -1e-8 <= e['after'] <= caps[e['character']] + 1e-8
         if e['event'] == 'burst':
-            assert e['before'] + 1e-8 >= caps[e['character']]
+            assert e['before'] + 1e-8 >= e.get('cost', caps[e['character']])
     previous_end = 0.
     previous_start = -1e9
     for start, end, name in tl.on_field:
@@ -30,8 +30,11 @@ def check_timeline(result):
         previous_end = end
         previous_start = start
     cast_times = {}
+    short = {(e['t'], e['character']) for e in tl.energy_events if 'cost' in e}
     for n, ability, t in tl.casts:
         assert 0 <= t < 120
+        if ability == 'burst' and (t, n) in short:
+            continue   # a cheaper Burst has no cooldown
         cd = character(n)['burst_cd'] if ability == 'burst' else character(n)['skill_cd'] if ability == 'skill' else None
         if cd is not None:
             if n == 'Yae' and ability == 'skill':

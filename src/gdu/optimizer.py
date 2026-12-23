@@ -14,7 +14,7 @@ from .data import artifacts, character, has_nightsoul, scripted_names
 from .evaluate import Gear, TeamEval, base_stats, optimize_char_rolls, optimize_rolls
 from .artifacts import CRIT_SETS, budget, four_star_scales, roll_value
 from .weapons import weapons_for, account_weapons, signature_of
-from .energy import burst_income, burst_summary
+from .energy import burst_income, burst_summary, short_burst_er
 from .owned import search_cache
 from .replay import FightMemory, with_er
 
@@ -1225,6 +1225,11 @@ def rotation_er(tl, name, er_now, counted=None, *, include_casts=False):
         # No amount of ER can make the fixed schedule meet this deadline.
         return inf
     events = getattr(tl, 'energy_events', ())
+    if any(e['character'] == name and 'cost' in e for e in events):
+        misses = counted & {(t, n) for t, n in tl.burst_missed}
+        if not misses and not include_casts:
+            return None
+        return short_burst_er(events, name, character(name)['energy_cost'], full, misses)
     start = 0
     cost = None
     need = None

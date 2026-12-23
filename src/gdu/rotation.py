@@ -1722,6 +1722,20 @@ class Simulator(ReactionEvents):
         self.tl.energy_requests.append((when, name))
         return when
 
+    def short_burst(self, name: str, t: float, cost: float) -> bool:
+        """Cast a cheaper Burst that has its own readiness rule and no cooldown, such as Flins's Thunderous Symphony.
+
+        It costs less than the Energy the character can hold, so whatever is left over stays.
+        """
+        if t >= self.tl.fight:
+            return False
+        if self.ledger and not self.ledger.spend(t, name, cost):
+            self.tl.burst_missed.append((t, name))
+            return False
+        self.cast(name, 'burst', t)
+        self.tl.energy_requests.append((t, name))
+        return True
+
     def apply_element(self, t, name, element, tag, row):
         if tag == "free":
             ok = True

@@ -796,13 +796,13 @@ class TeamEval:
                 flat[n] = flat.get(n, 0.) + e['amount']
             elif e['event'] == 'burst':
                 cast.add(n)
-                flat[n] = 0.
+                flat[n] = e['after']   # only a cheaper Burst leaves any
                 raw[n] = 0.
                 extra_er[n] = 0.
             elif e['event'] == 'missed_burst':
                 if n in getattr(self.tl, 'when_available', ()):
                     continue   # Bursts whenever the Energy is there: a Burst it can't afford isn't a failure
-                need = character(n)['energy_cost'] - flat.get(n, 0.) - extra_er.get(n, 0.)
+                need = e.get('cost', character(n)['energy_cost']) - flat.get(n, 0.) - extra_er.get(n, 0.)
                 cap = er_cap.get(n, self.OPENING_ER_CAP)
                 if n not in cast and need > raw.get(n, 0.) * cap:
                     continue   # an opening Burst no build could have had the Energy for

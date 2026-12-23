@@ -72,7 +72,8 @@ def diagnostics(rec, rank):
         cast = [e['t'] for e in named if e['event'] == 'burst']
         gained = sum(e['amount'] for e in named if e['amount'] > 0)
         wasted = sum(e['wasted'] for e in named)
-        assert abs(gained - wasted - len(cast) * character(name)['energy_cost'] - tl.end_energy[name]) < 1e-5
+        spent = -sum(e['amount'] for e in named if e['event'] == 'burst')
+        assert abs(gained - wasted - spent - tl.end_energy[name]) < 1e-5
         energy.append(dict(target=rec['target'], rank=rank, character=name, starting_energy=0., capacity=character(name)['energy_cost'],
             er_built=b['er'], minimum_er_for_recorded_successful_casts=conditional_er(tl, name, b['er']),
             burst_count=len(cast), missed_energy_requests=sum(e['event'] == 'missed_burst' for e in named), first_burst=cast[0] if cast else None,
@@ -82,6 +83,7 @@ def diagnostics(rec, rank):
         event = dict(target=rec['target'], rank=rank, **e)
         event.setdefault('check_index', None)
         event.setdefault('pickup_count', None)
+        event.setdefault('cost', None)
         event.setdefault('er_bonus_energy', 0.)
         events.append(event)
         if e['event'] in ('burst', 'missed_burst'):

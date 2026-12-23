@@ -164,9 +164,10 @@
     ]
    },
    "kablam": {
+    "burst_cost": 30,
+    "needs": "apex",
     "s": 0.767,
     "do": [
-     {"spend": 30, "at": 0.0},
      {"close": "apex", "at": 0.02},
      {"hit": "q_volcano_kablam_dmg", "at": 0.7, "type": "plunge", "group": "na", "icd": "cycle", "plus": [["a1_plain", "crash"], ["c1_plain", "crash", 1]]},
      {"clear": "crash", "at": 0.72},

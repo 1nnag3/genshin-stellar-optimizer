@@ -85,8 +85,8 @@ def _window(sources, name, start, stop, time, deficit, er_without_fav):
 def windows(tl):
     """Check the realized Burst schedule, including flexible casts that actually occurred.
 
-    Sum uncapped income since each full-cost spend. Excess Energy from an
-    earlier interval is lost. Exclude all Favonius packets together so that
+    Sum uncapped income since each spend, plus the Energy that a cheaper
+    Burst left over. Excess Energy above the cap is lost. Exclude all Favonius packets together so that
     two weapons that can substitute for one another are assessed jointly.
     """
     if not getattr(tl, 'favonius_hits', None):
@@ -94,6 +94,7 @@ def windows(tl):
     sources = defaultdict(list)
     collected = 0
     starts = {}
+    left = {}
     result = []
     for index, event in enumerate(tl.energy_events):
         if event['event'] != 'burst':
@@ -101,13 +102,15 @@ def windows(tl):
         name = event['character']
         start = starts.get(name, -1)
         starts[name] = index
+        carried = left.get(name, 0.)
+        left[name] = event['after']
         if start < 0 and tl.scenario.start_full_energy:
             continue
         # A ready check can precede the cast when the character waits for cooldown.
         stop = event.get('check_index', index)
         raw, flat = burst_income(tl.energy_events, name, start + 1, stop, tl.er_profile[name],
                                  exclude_favonius=True)
-        need = -event['amount'] - flat
+        need = -event['amount'] - flat - carried
         deficit = need - raw * tl.er_profile[name]
         if deficit > 1e-8:
             # A potential drop produces no ledger entry. Limit the list to
