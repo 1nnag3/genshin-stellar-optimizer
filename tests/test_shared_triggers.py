@@ -2,7 +2,9 @@
 
 import pytest
 
+from gdu.constants import BLOOM
 from gdu.energy import burst_summary, short_burst_er
+from gdu.kit_buffs import window_stacks
 from gdu.optimizer import FightContext, initial_gear, rotation_er
 from gdu.rotation import BASELINE, Member, Simulator, simulate, standard_plan
 
@@ -15,6 +17,48 @@ def fitted(members, plan=None):
     ctx = FightContext(members, plan or standard_plan(members), BASELINE)
     gear = initial_gear(ctx)
     return ctx, gear, ctx.ev(gear)
+
+
+# ---- Nefer's Seeds of Deceit --------------------------------------------------
+def test_no_core_bursts_while_nefer_holds_seeds():
+    _, _, ev = fitted(team('Nefer', 'Lauma', 'Columbina', 'Nilou'))
+    tl = ev.tl
+    t = tl.arrays['t']
+    bloom = tl.arrays['kind'] == BLOOM
+    seeds = window_stacks(tl, 'Nefer', 'seeds', t) > 0
+    assert seeds.any()
+    assert not (bloom & seeds).any()
+    # Lunar-Bloom reactions still happen inside the window, so Verdant Dew and Veils keep coming.
+    start, end = tl.windows['Nefer', 'seeds'][0]
+    assert any(start < when < end and reaction == 'lunar_bloom' for when, _, reaction in tl.mixed_reactions)
+
+
+def core_fight(monkeypatch, seeds):
+    """Times of ordinary Bloom hits when Cores appear at 1, 4 and 9 s and Seeds are held during the given window."""
+    hits = []
+    monkeypatch.setattr(Simulator, 'run', lambda self: self)
+    sim = simulate(team('Nefer', 'Lauma', 'Columbina', 'Nilou'))
+    monkeypatch.setattr(sim, 'core_hit', lambda reaction, name: hits.append(round(sim.now, 2)))
+    monkeypatch.setattr(sim, 'bountiful', lambda t: False)
+    for when in (1., 4., 9.):
+        sim.push(when, sim.new_core, when, 'Lauma')
+    if seeds:
+        start, end = seeds
+        sim.push(start, sim.script_open, 'Nefer', 'seeds', start, end - start)
+        sim.push(start, sim.remove_cores)
+    sim.drive(20.)
+    return hits
+
+
+def test_seeds_take_over_cores_and_normal_cores_return_afterwards(monkeypatch):
+    assert core_fight(monkeypatch, None) == [7., 10., 15.]
+    # The Core from 1 s is taken away at 3 s, the one at 4 s never forms, and 9 s is after the window.
+    assert core_fight(monkeypatch, (3., 8.)) == [15.]
+
+
+def test_nilou_cores_still_burst_without_nefer():
+    tl = simulate(team('Nilou', 'Nahida', 'Kokomi', 'Lauma'))
+    assert (tl.arrays['kind'] == BLOOM).sum() > 20
 
 
 # ---- Flins's 30-Energy Burst --------------------------------------------------

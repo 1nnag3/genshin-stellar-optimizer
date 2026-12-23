@@ -23,6 +23,7 @@ script keys
   lunar     Which reactions the character turns into Lunar ones: charged, bloom, crystallize.
   moonsign  true for a character with a Moonsign.
   bountiful The window during which Bloom makes Nilou's Bountiful Cores.
+  withholds_cores  The window during which Bloom makes no Dendro Cores (Nefer's Seeds of Deceit).
   icds      tag -> [hits, seconds] for elemental application sequences other than 3 hits / 2.5 s.
 
 An action has "s" (seconds until the next action) and "do" (effects). "ability" is "skill" or "burst" when it is a cast with a
@@ -360,6 +361,9 @@ class ScriptedActions:
         elif 'burst_cores' in effect:
             if self.mixed:
                 self.burst_cores()
+        elif 'remove_cores' in effect:
+            if self.mixed:
+                self.remove_cores()
         elif 'cast' in effect:
             self.cast(name, effect['cast'], t)
             self.script_event(f"{effect['cast']}_cast", name)

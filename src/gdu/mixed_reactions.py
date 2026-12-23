@@ -392,6 +392,8 @@ class MixedReactionEvents:
 
     # ---- Dendro Cores ----------------------------------------------------------
     def new_core(self, t, name):
+        if self.cores_withheld(t):
+            return
         self.core_serial += 1
         bountiful = self.bountiful(t)
         self.cores.append((self.core_serial, t, name))
@@ -404,6 +406,14 @@ class MixedReactionEvents:
         if any(ELEMENT[n] not in (HYDRO, DENDRO) for n in self.names):
             return False
         return any('bountiful' in kit and self.script_true(n, kit['bountiful'], t) for n, kit in self.script.items())
+
+    def cores_withheld(self, t):
+        """Nefer's Seeds of Deceit: Dendro Cores become Seeds, which never burst, Hyperbloom or Burgeon."""
+        return any('withholds_cores' in kit and self.script_true(n, kit['withholds_cores'], t) for n, kit in self.script.items())
+
+    def remove_cores(self):
+        """Take every Core away without damage. Their pending expiries then find nothing."""
+        self.cores = []
 
     def core_expires(self, serial):
         core = next((c for c in self.cores if c[0] == serial), None)
