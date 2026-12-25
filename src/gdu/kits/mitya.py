@@ -10,21 +10,30 @@ class MityaActions:
     def overload(self):
         return self.plan.mitya_mode == "overload"
 
-    def turn_mitya_overload(self, t, cycle):
+    def turn_mitya_overload(self, t, cycle, *, split_after=None):
         """Hold Skill and Burst when ready, spending Beacons beforehand so neither overcaps."""
         n = "Mitya"
         cfg = self.cfg[n]
         cap = self.mitya_cap()
         c1_b = cfg["constellations"]["c1_e_beacons"] if self.members[n].cons >= 1 else 0
         q_b = cfg["talents_lv10"]["beacons_on_q"]
-        end = t + self.plan.mitya_field_s
+        field_s = self.plan.mitya_field_s
+        if cycle == 0 and self.plan.opening_actions.get(n) == "short_field":
+            field_s = min(field_s, 6.0)
+        end = t + field_s
         q_wanted = self.q_this_cycle(n, cycle)
         q_done = False
+        detonations = 0
+
+        def do_detonation(cur_t):
+            nonlocal detonations
+            detonations += 1
+            return self.gradient_detonation(cur_t)
 
         def spend_for(space, cur_t):
             self.drive(cur_t)
             if space > 0 and cur_t <= self.mitya_core_until and self.live_beacons(cur_t) > max(0, cap - space):
-                return self.gradient_detonation(cur_t)
+                return do_detonation(cur_t)
             return cur_t
 
         def can_burst(cur_t):
@@ -79,8 +88,10 @@ class MityaActions:
                 step = 0
                 continue
             if t <= self.mitya_core_until and self.live_beacons(t) >= self.plan.mitya_min_beacons:
-                t = self.gradient_detonation(t)
+                t = do_detonation(t)
                 step = 0
+                if split_after is not None and detonations >= split_after and t < self.tl.fight:
+                    return t, dict(end=end, q_done=q_done, q_wanted=q_wanted, detonations=detonations)
             else:
                 self.push(t, self.mitya_normal, t, step)
                 t += steps[step] * self.ts
@@ -89,6 +100,83 @@ class MityaActions:
         if q_wanted and not q_done and t < self.tl.fight:
             if can_burst(t):
                 t = cast_burst(t)
+            else:
+                self.try_burst(n, t, max_wait=0.0)
+        if split_after is not None:
+            return t, None
+        return t
+
+    def turn_mitya_overload_resume(self, t, cycle, state):
+        """Return to Mitya after a mid-rotation support revisit.
+
+        Respects Mitya's Overloaded core and Beacon expiry timers, prevents duplicate
+        Burst requests, and attempts a detonation if the required state is still active.
+        """
+        n = "Mitya"
+        cfg = self.cfg[n]
+        cap = self.mitya_cap()
+        c1_b = cfg["constellations"]["c1_e_beacons"] if self.members[n].cons >= 1 else 0
+        end = state["end"]
+        q_done = state["q_done"] or (cycle, n) in self._cycle_burst_attempted
+        q_wanted = state["q_wanted"] and not q_done
+        steps = frame("mitya", "na_s")
+        step = 0
+        detonated_on_return = False
+
+        def can_burst(cur_t):
+            if self.cooldown_ready.get((n, "burst"), -1e9) > cur_t or cur_t >= self.tl.fight:
+                return False
+            return self.can_afford(n)
+
+        while t < end and t < self.tl.fight:
+            self.drive(t)
+            if self.cooldown_ready.get((n, "skill"), -1e9) <= t and t + 10.0 > self.mitya_core_until:
+                if c1_b > 0 and t <= self.mitya_core_until and self.live_beacons(t) > max(0, cap - c1_b):
+                    t = self.gradient_detonation(t)
+                    detonated_on_return = True
+                if t >= self.tl.fight:
+                    break
+                self.cast(n, "skill", t)
+                self.set_cd(n, "skill", t, cfg["skill_cd"])
+                self.push(t, self.mitya_hold, t)
+                t += frame("mitya", "hold_s") * self.ts
+                self.drive(t)
+                step = 0
+                continue
+            if q_wanted and not q_done and can_burst(t):
+                q_b = cfg["talents_lv10"]["beacons_on_q"]
+                if q_b > 0 and t <= self.mitya_core_until and self.live_beacons(t) > max(0, cap - q_b):
+                    t = self.gradient_detonation(t)
+                    detonated_on_return = True
+                when = self.try_burst(n, t, max_wait=0.0)
+                if when is not None:
+                    t = when
+                    self.push(t, self.mitya_burst, t)
+                    t += frame("mitya", "burst_s") * self.ts
+                    self.drive(t)
+                    q_done = True
+                step = 0
+                continue
+            if t <= self.mitya_core_until and self.live_beacons(t) >= self.plan.mitya_min_beacons:
+                t = self.gradient_detonation(t)
+                detonated_on_return = True
+                step = 0
+            else:
+                self.push(t, self.mitya_normal, t, step)
+                t += steps[step] * self.ts
+                step = (step + 1) % len(steps)
+
+        self.drive(t)
+        if not detonated_on_return and t < self.tl.fight and t <= self.mitya_core_until and self.live_beacons(t) > 0:
+            t = self.gradient_detonation(t)
+        if q_wanted and not q_done and t < self.tl.fight:
+            if can_burst(t):
+                when = self.try_burst(n, t, max_wait=0.0)
+                if when is not None:
+                    t = when
+                    self.push(t, self.mitya_burst, t)
+                    t += frame("mitya", "burst_s") * self.ts
+                    self.drive(t)
             else:
                 self.try_burst(n, t, max_wait=0.0)
         return t

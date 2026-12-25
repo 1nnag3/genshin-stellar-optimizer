@@ -16,11 +16,13 @@ class ValeriyActions:
     def turn_valeriy(self, t, cycle):
         n = "Valeriy"
         cfg = self.cfg[n]
-        when = self.try_burst(n, t, max_wait=0.0) if self.q_this_cycle(n, cycle) else None
-        if when is not None:
-            t = when
-            self.push(t, self.val_burst, t)
-            t += frame("valeriy", "burst_s") * self.ts
+        burst_last = bool(self.plan.valeriy_burst_last)
+        if not burst_last:
+            when = self.try_burst(n, t, max_wait=0.0) if self.q_this_cycle(n, cycle) else None
+            if when is not None:
+                t = when
+                self.push(t, self.val_burst, t)
+                t += frame("valeriy", "burst_s") * self.ts
         t = self.wait_ready(n, "skill", t)
         self.cast(n, "skill", t)
         self.set_cd(n, "skill", t, cfg["skill_cd"])
@@ -31,6 +33,14 @@ class ValeriyActions:
             self.push(t, self.val_mortar, t)
             self.cast(n, "mortar", t)
             t += frame("valeriy", "mortar_s") * self.ts
+            if burst_last:
+                self.drive(t)
+        if burst_last:
+            when = self.try_burst(n, t, max_wait=0.0) if self.q_this_cycle(n, cycle) else None
+            if when is not None:
+                t = when
+                self.push(t, self.val_burst, t)
+                t += frame("valeriy", "burst_s") * self.ts
         return t
 
     def val_skill(self, t):

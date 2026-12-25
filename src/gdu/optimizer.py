@@ -34,8 +34,9 @@ class Result:
 # === Plan Key & Timeline Cache ================================================
 
 _PLAN_FIELDS = tuple(fields(Plan))
-_PLAN_SEQ_FIELDS = frozenset(('order', 'ca_beams', 'opening_order', 'catch_wait'))
+_PLAN_SEQ_FIELDS = frozenset(('order', 'ca_beams', 'opening_order', 'catch_wait', 'revisit', 'vesna_combo', 'sandrone_combo'))
 _PLAN_LIST_FIELDS = frozenset(('order', 'ca_beams', 'opening_order'))
+_PLAN_DICT_FIELDS = frozenset(('q_every', 'opening_actions'))
 
 # Burst cadences the rotation search tries: never, every rotation, every other, whenever the Energy is there.
 CADENCES = (0, 1, 2, WHEN_AVAILABLE)
@@ -60,7 +61,7 @@ def cadences_for(name):
 
 
 def _freeze_plan_value(name, value):
-    if name == 'q_every':
+    if name in _PLAN_DICT_FIELDS:
         return tuple(sorted(value.items()))
     if name in _PLAN_SEQ_FIELDS:
         return tuple(value)
@@ -68,7 +69,7 @@ def _freeze_plan_value(name, value):
 
 
 def _thaw_plan_value(name, value):
-    if name == 'q_every':
+    if name in _PLAN_DICT_FIELDS:
         return dict(value)
     if name in _PLAN_LIST_FIELDS:
         return list(value)
@@ -616,10 +617,149 @@ MITYA_MIN_BEACONS = (1, 2, 3, 4, 5)
 CARRY_FIELD_S = (6., 8., 10., 12., 14., 16., 18.)
 
 
-def rotation_trials(members, plan, openings=True, free_beams=False, *, honor_grid=True):
+VALID_OPENING_ACTIONS = frozenset((
+    'setup_then_burst', 'defer_burst', 'short_tail_0', 'short_tail_3', 'short_tail_5', 'short_field',
+))
+
+
+def validate_opening(members, plan) -> None:
+    """Validate opening_order and opening_actions, rejecting dropped required cycle-0 Bursts and illegal swaps."""
+    names = {m.name for m in members}
+    cycle0 = list(plan.opening_order) if plan.opening_order else list(plan.order)
+    if plan.opening_prime:
+        if plan.opening_prime not in names:
+            raise ValueError(f'Unknown opening_prime character: {plan.opening_prime}')
+        cycle0 = [plan.opening_prime] + cycle0
+    for name in cycle0:
+        if name not in names:
+            raise ValueError(f'Unknown character in opening_order: {name}')
+    for a, b in zip(cycle0, cycle0[1:]):
+        if a == b:
+            raise ValueError(f'Adjacent duplicate visit in opening_order: {a}')
+    for name, action in plan.opening_actions.items():
+        if name not in names:
+            raise ValueError(f'Unknown character in opening_actions: {name}')
+        if action not in VALID_OPENING_ACTIONS:
+            raise ValueError(f'Unknown opening action for {name}: {action}')
+        if action in ('setup_then_burst', 'defer_burst') and cycle0.count(name) < 2:
+            raise ValueError(f'Opening action {action} for {name} requires two visits in cycle 0')
+    if plan.opening_order or plan.opening_actions:
+        visited = set(cycle0)
+        for name in sorted(names):
+            every = plan.q_every.get(name, 1)
+            if every > 0 and name not in visited:
+                raise ValueError(f'Opener silently drops required cycle-0 Burst for {name}')
+
+
+def opening_trials(members, plan):
+    """Generate distinct legal opener-only variants (#12) holding the repeating plan fixed."""
+    names = [m.name for m in members]
+    order = list(plan.order)
+    target = (
+        plan.carry_mode if plan.carry_mode else
+        'Mitya' if plan.mitya_mode == 'overload' else
+        'Tsaritsa' if plan.tsaritsa_mode == 'honor' else
+        'Vesna' if 'Vesna' in names else
+        'Sandrone' if 'Sandrone' in names else
+        order[-1]
+    )
+    supports = [n for n in order if n != target]
+    raw = [replace(plan, opening_order=[], opening_actions={})]
+    # Split Danica opener: Danica sets anchor, another support acts, Danica returns for Entry+Burst.
+    if 'Danica' in supports:
+        other_sups = [n for n in supports if n != 'Danica']
+        for mid in other_sups:
+            rest = [n for n in other_sups if n != mid]
+            split_order = ['Danica', mid, 'Danica', *rest, target]
+            raw.append(replace(plan, opening_order=split_order, opening_actions={'Danica': 'setup_then_burst'}))
+            if plan.tsaritsa_mode == 'honor' and plan.honor_tail > 0:
+                for tail_tag in ('short_tail_0', 'short_tail_3'):
+                    raw.append(replace(
+                        plan, opening_order=split_order,
+                        opening_actions={'Danica': 'setup_then_burst', 'Tsaritsa': tail_tag},
+                    ))
+            if len(rest) >= 1:
+                split_late = ['Danica', *other_sups, 'Danica', target]
+                raw.append(replace(plan, opening_order=split_late, opening_actions={'Danica': 'setup_then_burst'}))
+    # Shorter opener: cap opening carry tail/field or omit a zero-Burst support from cycle 0.
+    if plan.tsaritsa_mode == 'honor' and plan.honor_tail > 0:
+        for tail_tag, cap in (('short_tail_0', 0), ('short_tail_3', 3), ('short_tail_5', 5)):
+            if cap < plan.honor_tail:
+                raw.append(replace(plan, opening_order=list(order), opening_actions={'Tsaritsa': tail_tag}))
+    if plan.mitya_mode == 'overload' and plan.mitya_field_s > 6.0:
+        raw.append(replace(plan, opening_order=list(order), opening_actions={'Mitya': 'short_field'}))
+    for sup in supports:
+        if plan.q_every.get(sup, 1) == 0:
+            shorter = [n for n in order if n != sup]
+            raw.append(replace(plan, opening_order=shorter, opening_actions={}))
+
+    seen = set()
+    for cand in raw:
+        try:
+            validate_opening(members, cand)
+        except ValueError:
+            continue
+        key = plan_key(cand)
+        if key not in seen:
+            seen.add(key)
+            yield cand
+
+
+def revisit_trials(members, plan):
+    """Generate bounded mid-rotation support revisit plans (#13), keeping the uninterrupted turn."""
+    names = {m.name for m in members}
+    raw = [replace(plan, revisit=())]
+    if plan.mitya_mode == 'overload' and 'Mitya' in names:
+        supports = [n for n in plan.order if n != 'Mitya']
+        for sup in supports:
+            actions = ('skill_or_n1', 'skill_if_ready', 'n1', 'skill') if sup == 'Sucrose' else ('skill_if_ready',)
+            boundaries = (1, 2) if sup == 'Sucrose' else (1,)
+            for action in actions:
+                for boundary in boundaries:
+                    raw.append(replace(plan, revisit=('Mitya', sup, action, boundary)))
+    seen = set()
+    for cand in raw:
+        key = plan_key(cand)
+        if key not in seen:
+            seen.add(key)
+            yield cand
+
+
+def carry_combo_trials(members, plan, *, free_beams=False):
+    """Generate legal carry combo variants (#14) for Vesna and Sandrone, keeping the default combo."""
+    from .kits.sandrone import sandrone_combo_variants
+    from .kits.vesna import vesna_combo_variants
+
+    names = {m.name for m in members}
+    raw = []
+    if 'Vesna' in names and not plan.carry_mode:
+        cons = next(m.cons for m in members if m.name == 'Vesna')
+        use_q = bool(plan.q_every.get('Vesna', 1))
+        raw.append(replace(plan, vesna_combo=()))
+        for combo in vesna_combo_variants(cons, use_q=use_q):
+            raw.append(replace(plan, vesna_combo=combo))
+    elif 'Sandrone' in names and not plan.carry_mode:
+        use_q = bool(plan.q_every.get('Sandrone', 1))
+        raw.append(replace(plan, sandrone_combo=()))
+        for combo in sandrone_combo_variants(plan.ca_beams, use_q=use_q):
+            raw.append(replace(plan, sandrone_combo=combo))
+    seen = set()
+    for cand in raw:
+        if 'Sandrone' in cand.order and cand.q_every.get('Sandrone', 1) and not cand.has_sandrone_burst_slot():
+            continue
+        key = plan_key(cand)
+        if key not in seen:
+            seen.add(key)
+            yield cand
+
+
+def rotation_trials(members, plan, openings=True, free_beams=False, *, honor_grid=True,
+                    valeriy_orders=True, opener_search=False, revisit_search=False, combo_search=False):
     """Try each distinct rotation once. Fast refinement searches Honor timing separately."""
     seen = set()
-    for trial in _rotation_trials(members, plan, openings, free_beams, honor_grid):
+    for trial in _rotation_trials(members, plan, openings, free_beams, honor_grid,
+                                  valeriy_orders=valeriy_orders, opener_search=opener_search,
+                                  revisit_search=revisit_search, combo_search=combo_search):
         if 'Sandrone' in trial.order and trial.q_every.get('Sandrone', 1) and not trial.has_sandrone_burst_slot():
             continue
         key = plan_key(trial)
@@ -628,7 +768,8 @@ def rotation_trials(members, plan, openings=True, free_beams=False, *, honor_gri
             yield trial
 
 
-def _rotation_trials(members, plan, openings, free_beams, honor_grid):
+def _rotation_trials(members, plan, openings, free_beams, honor_grid, *,
+                     valeriy_orders=True, opener_search=False, revisit_search=False, combo_search=False):
     if plan.carry_mode:
         support = [n for n in plan.order if n != plan.carry_mode]
         for order in permutations(support):
@@ -639,6 +780,8 @@ def _rotation_trials(members, plan, openings, free_beams, honor_grid):
             for cadence in cadences_for(n):
                 if cadence != plan.q_every[n]:
                     yield replace(plan, q_every={**plan.q_every, n: cadence})
+        if valeriy_orders and 'Valeriy' in plan.order:
+            yield replace(plan, valeriy_burst_last=not plan.valeriy_burst_last)
         # Mizuki and Pingmo use fixed Dreamdrifter and C6 attack strings.
         if plan.carry_mode not in ('Mizuki', 'Pingmo'):
             for field_s in CARRY_FIELD_S:
@@ -656,6 +799,8 @@ def _rotation_trials(members, plan, openings, free_beams, honor_grid):
         if openings:
             for order in permutations(support):
                 yield replace(plan, opening_order=list(order) + [plan.carry_mode])
+        if opener_search:
+            yield from opening_trials(members, plan)
         return
     honor = plan.tsaritsa_mode == 'honor'
     overload = plan.mitya_mode == 'overload'
@@ -676,6 +821,8 @@ def _rotation_trials(members, plan, openings, free_beams, honor_grid):
         for cadence in cadences_for(n):
             if cadence != plan.q_every[n]:
                 yield replace(plan, q_every={**plan.q_every, n: cadence})
+    if valeriy_orders and 'Valeriy' in plan.order:
+        yield replace(plan, valeriy_burst_last=not plan.valeriy_burst_last)
     if 'CMC' in plan.order:
         # Freezing Ice adds a Charged Attack to the support Traveler's turn, so trying without it is a rotation choice.
         yield replace(plan, cmc_freezing_ice=not plan.cmc_freezing_ice)
@@ -716,6 +863,12 @@ def _rotation_trials(members, plan, openings, free_beams, honor_grid):
             for prime in ('CMC', 'Faruzan'):
                 if prime in support:
                     yield replace(plan, opening_prime=prime)
+    if opener_search:
+        yield from opening_trials(members, plan)
+    if revisit_search:
+        yield from revisit_trials(members, plan)
+    if combo_search:
+        yield from carry_combo_trials(members, plan, free_beams=free_beams)
 
 
 # === Gear Search & Refinement Pipeline ========================================

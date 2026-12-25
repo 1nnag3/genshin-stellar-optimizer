@@ -67,11 +67,38 @@ class TsaritsaActions:
             self.ts_c6h_until = min(self.ts_c6h_until, t)
             blessing_end = t + remaining
             step = 0
-        for _ in range(self.plan.honor_tail):
+        tail_limit = self.plan.honor_tail
+        if cycle == 0:
+            op = self.plan.opening_actions.get(n, "")
+            if op.startswith("short_tail_"):
+                tail_limit = min(tail_limit, int(op.split("_")[-1]))
+        for _ in range(tail_limit):
             if t + steps[step] * self.ts > blessing_end:
                 break
             normal()
         return t
+
+    def turn_tsaritsa_honor_split(self, t, cycle, support, action, boundary, swap, swap_delay):
+        """Enforce Tsaritsa's Honor Seal: swapping to a teammate while the Seal is active is illegal."""
+        n = "Tsaritsa"
+        cfg = self.cfg[n]
+        honor = cfg["honor"]
+        t = self.wait_ready(n, "skill", t)
+        self.cast(n, "skill", t)
+        self.set_cd(n, "skill", t, cfg["skill_cd"])
+        self.push(t, self.ts_hold, t)
+        blessing_end = t + honor["blessing_duration_s"]
+        t += frame("tsaritsa", "hold_s") * self.ts
+        when = self.try_burst(n, t, max_wait=0.0) if self.q_this_cycle(n, cycle) else None
+        if when is not None:
+            t = when
+            self.push(t, self.ts_evernight, t)
+            self.ts_honor_from = t
+            self.ts_honor_until = t + honor["seal_duration_s"]
+            t += frame("tsaritsa", "evernight_s") * self.ts
+            # Attempting to swap out before the Seal ends triggers the simulator's Seal guard.
+            self._enter_field(support, t, t, swap, swap_delay)
+        raise ValueError('Cannot split Tsaritsa Honor turn while Seal is active')
 
     def ts_honor_mult(self, t):
         honor = self.cfg["Tsaritsa"]["honor"]
