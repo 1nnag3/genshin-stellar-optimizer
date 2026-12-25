@@ -208,15 +208,46 @@ class Plan:
     cmc_freezing_ice: bool = True
     # Optional (character, frames) to stay for particles after that character's actions at 60 fps.
     catch_wait: Tuple[str, int] | Tuple[()] = ()
+    # Issue #11: Valeriy Skill -> Mortar -> Burst instead of Burst -> Skill -> Mortar.
+    valeriy_burst_last: bool = False
+    # Issue #12: Opener-only action overrides for cycle 0 (e.g. {'Danica': 'setup_then_burst'}, {'Tsaritsa': 'short_tail_0'}).
+    opening_actions: Dict[str, str] = field(default_factory=dict)
+    # Issue #13: Optional mid-rotation support revisit splitting a carry's field turn:
+    # (carry, support, action, boundary), where action in ('skill', 'skill_if_ready', 'skill_or_n1', 'n1').
+    revisit: Tuple[str, str, str, int] | Tuple[()] = ()
+    # Issue #14: Explicit legal carry combo token sequences (empty tuple = exact legacy default combo).
+    vesna_combo: Tuple[str, ...] = ()
+    sandrone_combo: Tuple[str, ...] = ()
 
     def __post_init__(self):
         self.catch_wait = tuple(self.catch_wait)
         if self.catch_wait and (len(self.catch_wait) != 2 or not isinstance(self.catch_wait[0], str)
                                 or type(self.catch_wait[1]) is not int or self.catch_wait[1] < 0):
             raise ValueError('catch_wait must specify a character and a nonnegative integer frame count')
+        self.opening_actions = dict(self.opening_actions)
+        for name, action in self.opening_actions.items():
+            if not isinstance(name, str) or not isinstance(action, str):
+                raise ValueError('opening_actions must map character names to action strings')
+        self.revisit = tuple(self.revisit)
+        if self.revisit:
+            if (len(self.revisit) != 4 or not all(isinstance(x, str) for x in self.revisit[:3])
+                    or type(self.revisit[3]) is not int or self.revisit[3] < 1):
+                raise ValueError('revisit must be (carry, support, action, positive_boundary)')
+            if self.revisit[0] == self.revisit[1]:
+                raise ValueError('revisit carry and support must be distinct characters')
+            if self.revisit[2] not in ('skill', 'skill_if_ready', 'skill_or_n1', 'n1'):
+                raise ValueError(f'Unknown revisit action: {self.revisit[2]}')
+        self.vesna_combo = tuple(self.vesna_combo)
+        if any(not isinstance(tok, str) for tok in self.vesna_combo):
+            raise ValueError('vesna_combo entries must be strings')
+        self.sandrone_combo = tuple(self.sandrone_combo)
+        if any(not isinstance(tok, str) for tok in self.sandrone_combo):
+            raise ValueError('sandrone_combo entries must be strings')
 
     def has_sandrone_burst_slot(self):
         """Whether the selected Burst timing exists in Sandrone's attack sequence."""
+        if self.sandrone_combo:
+            return any(tok in ('q', 'eq') for tok in self.sandrone_combo)
         return self.sandrone_q_mode == 'start' or (
             self.sandrone_q_mode in ('ca', 'skill') and 0 <= self.sandrone_q_after < len(self.ca_beams)
         )
@@ -612,6 +643,13 @@ class Simulator(ReactionEvents):
         self.qiqi_glimpse_until = -1e9
         self.diona_treasure_until = -1e9
         self.diona_field_until = -1e9
+        self._current_cycle = 0
+        self._cycle_burst_attempted = set()
+        self._visit_burst_tried = False
+        self._defer_burst = None
+        self._visit_index = 0
+        self._visit_total = 1
+        self._in_revisit = False
         self.enlightenment_alignments = {n: enlightenment_alignments(n) for n in self.names}
         self.enlightenment_partners = {
             name: tuple(other for other, alignment in self.enlightenment_alignments.items()
@@ -1696,6 +1734,7 @@ class Simulator(ReactionEvents):
         """
         if t >= self.tl.fight:
             return None
+        self._visit_burst_tried = True
         ready = self.cooldown_ready.get((name, "burst"), -1e9)
         if ready > t + max_wait + 1e-9 or ready >= self.tl.fight:
             self.miss_burst_timing(name, t)
@@ -1950,6 +1989,117 @@ class Simulator(ReactionEvents):
             self.tl.particles.append((arrival, source, count, element))
             self.push(arrival, self.receive_particle, source, count, element)
 
+    def _enter_field(self, name, t, last_swap, swap, swap_delay):
+        """Advance to the legal swap-in time, check Tsaritsa's Seal, end swapped-off stances, and open segment."""
+        start = max(t, last_swap + swap)
+        if name == "Tsaritsa":
+            start = max(start, self.ts_seal_plan if hasattr(self, "ts_seal_plan") else start)
+        if swap_delay and self.onfield_segments and self.onfield_segments[-1][2] != name:
+            start += swap_delay
+        if start > t and self.onfield_segments:
+            # The outgoing member still catches particles if the fight ends during the wait.
+            a, _, who = self.onfield_segments[-1]
+            self.onfield_segments[-1] = (a, min(start, self.tl.fight), who)
+            self.tl.on_field[-1] = self.onfield_segments[-1]
+        if start >= self.tl.fight:
+            return None
+        self.drive(start - 1e-9)
+        if name != "Tsaritsa" and self.ts_honor_from <= start < self.ts_honor_until - 1e-9:
+            raise ValueError('Cannot swap out during Tsaritsa Honor Seal')
+        self.onfield_segments.append((start, float("inf"), name))
+        self.tl.on_field.append((start, float("inf"), name))
+        if name != "Tsaritsa" and self.ts_c6l_pending and start <= self.ts_c6l_until:
+            self.ts_c6l_pending = False
+            self.push(start, self.ts_c6_triumph, start)
+        if name != 'Vesna':
+            if start < self.vesna_stance_until:
+                self.vesna_end_stance(start)
+            self.chrysalis_stage = 0
+            self.vesna_a1 = 0
+        if name != 'Sandrone' and start < self.san_decoding_until:
+            self.san_decoding_until = start
+        return start
+
+    def _finish_segment(self, name, start, end, cycle, wait_for, wait_frames, *, apply_wait=True):
+        if apply_wait and name == wait_for:
+            end += wait_frames / 60.
+        self.tl.actions.append(dict(character=name, start=start, end=min(end, self.tl.fight), cycle=cycle))
+        self.onfield_segments[-1] = (start, end, name)
+        self.tl.on_field[-1] = (start, end, name)
+        if self._visit_burst_tried:
+            self._cycle_burst_attempted.add((cycle, name))
+        return start, end
+
+    def _run_revisit_turn(self, carry, support, action, boundary, start, cycle, swap, swap_delay, wait_for, wait_frames):
+        """Split a carry visit at a legal action boundary, run a support revisit, then return to carry."""
+        if carry == 'Tsaritsa' and self.plan.tsaritsa_mode == 'honor':
+            # Check Tsaritsa's Seal: attempting to split while Seal is active is illegal.
+            return self.turn_tsaritsa_honor_split(start, cycle, support, action, boundary, swap, swap_delay)
+        if carry == 'Mitya' and self.plan.mitya_mode == 'overload':
+            mid_end, state = self.turn_mitya_overload(start, cycle, split_after=boundary)
+            last_swap, t = self._finish_segment(carry, start, mid_end, cycle, wait_for, wait_frames,
+                                                apply_wait=(state is None))
+            if state is None or t >= self.tl.fight:
+                return last_swap, t
+            s_start = self._enter_field(support, t, last_swap, swap, swap_delay)
+            if s_start is None:
+                return last_swap, self.tl.fight
+            self._visit_burst_tried = False
+            self._in_revisit = True
+            try:
+                s_end = self.plan_revisit_action(support, s_start, cycle, action)
+                last_swap, t = self._finish_segment(support, s_start, s_end, cycle, wait_for, wait_frames)
+                if t >= self.tl.fight:
+                    return last_swap, t
+                r_start = self._enter_field(carry, t, last_swap, swap, swap_delay)
+                if r_start is None:
+                    return last_swap, self.tl.fight
+                self._visit_burst_tried = False
+                r_end = self.turn_mitya_overload_resume(r_start, cycle, state)
+                return self._finish_segment(carry, r_start, r_end, cycle, wait_for, wait_frames)
+            finally:
+                self._in_revisit = False
+        if carry == 'Vesna':
+            mid_end, state = self.turn_vesna_split(start, cycle, boundary)
+            last_swap, t = self._finish_segment(carry, start, mid_end, cycle, wait_for, wait_frames,
+                                                apply_wait=(state is None))
+            if state is None or t >= self.tl.fight:
+                return last_swap, t
+            s_start = self._enter_field(support, t, last_swap, swap, swap_delay)
+            if s_start is None:
+                return last_swap, self.tl.fight
+            self._visit_burst_tried = False
+            s_end = self.plan_revisit_action(support, s_start, cycle, action)
+            last_swap, t = self._finish_segment(support, s_start, s_end, cycle, wait_for, wait_frames)
+            if t >= self.tl.fight:
+                return last_swap, t
+            r_start = self._enter_field(carry, t, last_swap, swap, swap_delay)
+            if r_start is None:
+                return last_swap, self.tl.fight
+            self._visit_burst_tried = False
+            # Swapping off Vesna ended her stance; on return she cannot continue Windborne Swords.
+            return self._finish_segment(carry, r_start, r_start, cycle, wait_for, wait_frames)
+        end = self.plan_turn(carry, start, cycle)
+        return self._finish_segment(carry, start, end, cycle, wait_for, wait_frames)
+
+    def plan_revisit_action(self, name, t, cycle, action):
+        """Execute a bounded support revisit action without duplicating a Burst already requested this cycle."""
+        if name == 'Sucrose':
+            return self.suc_revisit_action(t, cycle, action)
+        if action == 'n1':
+            return t
+        if action in ('skill', 'skill_if_ready', 'skill_or_n1'):
+            ready = self.cooldown_ready.get((name, 'skill'), -1e9)
+            if ready > t + 1e-9 and action in ('skill_if_ready', 'skill_or_n1'):
+                return t
+            prev_defer = self._defer_burst
+            self._defer_burst = name
+            try:
+                return self.plan_turn(name, t, cycle)
+            finally:
+                self._defer_burst = prev_defer
+        raise ValueError(f'Unknown revisit action: {action}')
+
     # ---- rotation --------------------------------------------------------------
     def run(self) -> Timeline:
         order = list(self.plan.order)
@@ -1957,45 +2107,48 @@ class Simulator(ReactionEvents):
         swap = frame("swap_cooldown_s")
         swap_delay = self.sc.swap_delay_frames / 60.
         wait_for, wait_frames = self.plan.catch_wait or (None, 0)
+        revisit = self.plan.revisit or ()
         last_swap = -1e9
         cycle = 0
         while t < self.sc.fight_seconds:
+            self._current_cycle = cycle
             self.tl.cycle_starts.append(t)
             cycle_order = list(self.plan.opening_order) if cycle == 0 and self.plan.opening_order else order
             if cycle == 0 and self.plan.opening_prime:
                 cycle_order = [self.plan.opening_prime] + cycle_order
-            for name in cycle_order:
-                start = max(t, last_swap + swap)
-                if name == "Tsaritsa":
-                    start = max(start, self.ts_seal_plan if hasattr(self, "ts_seal_plan") else start)
-                if swap_delay and self.onfield_segments and self.onfield_segments[-1][2] != name:
-                    start += swap_delay
-                if start > t and self.onfield_segments:
-                    # The outgoing member still catches particles if the fight ends during the wait.
-                    a, _, who = self.onfield_segments[-1]
-                    self.onfield_segments[-1] = (a, min(start, self.tl.fight), who)
-                    self.tl.on_field[-1] = self.onfield_segments[-1]
-                if start >= self.tl.fight:
+            visit_counts = {}
+            for member_name in cycle_order:
+                visit_counts[member_name] = visit_counts.get(member_name, 0) + 1
+            seen_visits = {}
+            for pos, name in enumerate(cycle_order):
+                seen_visits[name] = seen_visits.get(name, 0) + 1
+                self._visit_index = seen_visits[name] - 1
+                self._visit_total = visit_counts[name]
+                has_later_visit = seen_visits[name] < visit_counts[name]
+                op_act = self.plan.opening_actions.get(name, '') if cycle == 0 else ''
+                defer = has_later_visit and (op_act in ('setup_then_burst', 'defer_burst') or name == 'Danica')
+                self._defer_burst = name if defer else None
+                self._visit_burst_tried = False
+                start = self._enter_field(name, t, last_swap, swap, swap_delay)
+                if start is None:
                     t = self.tl.fight
                     break
-                self.drive(start - 1e-9)
-                # The turn stays open while it is planned, because a Burst decision mid-turn
-                # runs the simulation forward and needs to see who is on field.
-                self.onfield_segments.append((start, float("inf"), name))
-                self.tl.on_field.append((start, float("inf"), name))
-                if name != "Tsaritsa" and self.ts_c6l_pending and start <= self.ts_c6l_until:
-                    self.ts_c6l_pending = False
-                    self.push(start, self.ts_c6_triumph, start)
-                if name != 'Vesna':
-                    self.chrysalis_stage = 0
-                    self.vesna_a1 = 0
-                end = self.plan_turn(name, start, cycle)
-                if name == wait_for:
-                    end += wait_frames / 60.
-                self.tl.actions.append(dict(character=name, start=start, end=min(end, self.tl.fight), cycle=cycle))
-                self.onfield_segments[-1] = (start, end, name)
-                self.tl.on_field[-1] = (start, end, name)
-                last_swap, t = start, end
+                if revisit and name == revisit[0] and revisit[1] in self.members:
+                    last_swap, t = self._run_revisit_turn(
+                        revisit[0], revisit[1], revisit[2], revisit[3],
+                        start, cycle, swap, swap_delay, wait_for, wait_frames,
+                    )
+                else:
+                    end = self.plan_turn(name, start, cycle)
+                    last_swap, t = self._finish_segment(name, start, end, cycle, wait_for, wait_frames)
+                self._defer_burst = None
+            if cycle == 0 and (self.plan.opening_order or self.plan.opening_actions):
+                # Reject/penalize any opener that silently omitted a character with a required cycle-0 Burst.
+                visited_opening = set(cycle_order)
+                for member_name in self.names:
+                    every = self.plan.q_every.get(member_name, 1)
+                    if every > 0 and member_name not in visited_opening:
+                        self.miss_burst_timing(member_name, t)
             cycle += 1
         self.tl.cycle_starts.append(t)
         self.tl.t_end = t
@@ -2022,9 +2175,14 @@ class Simulator(ReactionEvents):
         every = self.plan.q_every.get(name, 1)
         if every == 0:
             return False
-        if every in (1, WHEN_AVAILABLE):
-            return True
-        return cycle % every == 0
+        scheduled = True if every in (1, WHEN_AVAILABLE) else (cycle % every == 0)
+        if not scheduled:
+            return False
+        if (self._visit_index > 0 or self._in_revisit) and (cycle, name) in self._cycle_burst_attempted:
+            return False
+        if self._defer_burst == name:
+            return False
+        return True
 
     def plan_turn(self, name, t, cycle):
         if name in self.script:

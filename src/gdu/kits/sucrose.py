@@ -101,6 +101,49 @@ class SucroseActions:
                 self.drive(t)
         return t
 
+    def suc_revisit_action(self, t, cycle, action):
+        """Second mid-rotation visit for Sucrose: refresh Swirl/A4/particles without duplicate Burst."""
+        n = 'Sucrose'
+        cfg = self.cfg[n]
+        tm = cfg['timings_assumed']
+        self.suc_swirled_this_turn = set()
+
+        def cast_skill(cur_t):
+            ready = min(self.suc_charges_ready)
+            cur_t = max(cur_t, ready)
+            if cur_t >= self.tl.fight:
+                return cur_t
+            i = self.suc_charges_ready.index(ready)
+            self.cast(n, 'skill', cur_t)
+            cd = cfg['skill_cd']
+            if 'Chongyun' in self.members:
+                cd = self.chongyun_recovery(n, 'skill', cur_t, cd)
+            self.suc_charges_ready[i] = max(cur_t, max(self.suc_charges_ready)) + cd if len(self.suc_charges_ready) > 1 else cur_t + cd
+            self.set_cd(n, 'skill', cur_t, 0. if min(self.suc_charges_ready) <= cur_t else min(self.suc_charges_ready) - cur_t)
+            self.push(cur_t + .3 * self.ts, self.suc_skill_hit)
+            cur_t += tm['skill_cast_s'] * self.ts
+            self.drive(cur_t)
+            return cur_t
+
+        def cast_n1(cur_t):
+            if cur_t >= self.tl.fight:
+                return cur_t
+            self.push(cur_t + tm['na1_hit_s'] * self.ts, self.suc_n1_hit)
+            cur_t += tm['na1_cast_s'] * self.ts
+            self.drive(cur_t)
+            return cur_t
+
+        skill_ready = min(self.suc_charges_ready) <= t + 1e-9
+        if action == 'n1':
+            return cast_n1(t)
+        if action == 'skill':
+            return cast_skill(t)
+        if action == 'skill_if_ready':
+            return cast_skill(t) if skill_ready else t
+        if action == 'skill_or_n1':
+            return cast_skill(t) if skill_ready else cast_n1(t)
+        raise ValueError(f'Unknown Sucrose revisit action: {action}')
+
     def suc_n1_hit(self):
         t = self.now
         n = 'Sucrose'

@@ -35,12 +35,20 @@ class DanicaActions:
                     self.miss_burst_timing("Danica", t)
                 return t
         else:
-            t = self.wait_ready("Danica", "entry", t)
-            self.cast("Danica", "entry", t)
-            self.set_cd("Danica", "entry", t, cfg["entry_cd"])
-            self.push(t, self.dan_entry, t)
-            self.dan_plan_anchor = t + cfg["anchor_duration_s"]
-            t += frame("danica", "entry_e2_s") * self.ts
+            # C2 split opener: visit 1 already spent the once-per-fight entry and kept Attendant Form,
+            # so visit 2 in cycle 0 proceeds straight to the deferred Burst instead of waiting 16 s for entry CD.
+            c2_revisit = (
+                cycle == 0
+                and self.danica_in_maid
+                and self.cooldown_ready.get(("Danica", "entry"), -1e9) > t + 1e-9
+            )
+            if not c2_revisit:
+                t = self.wait_ready("Danica", "entry", t)
+                self.cast("Danica", "entry", t)
+                self.set_cd("Danica", "entry", t, cfg["entry_cd"])
+                self.push(t, self.dan_entry, t)
+                self.dan_plan_anchor = t + cfg["anchor_duration_s"]
+                t += frame("danica", "entry_e2_s") * self.ts
         when = self.try_burst("Danica", t) if self.q_this_cycle("Danica", cycle) else None
         if when is not None:
             t = when
