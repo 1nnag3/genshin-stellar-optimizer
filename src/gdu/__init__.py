@@ -12,6 +12,7 @@ Primary entry points for Python and coding agents:
 """
 from . import (
     account,
+    action_sequence,
     artifact_dp,
     artifact_gap,
     audit,
@@ -36,6 +37,7 @@ from . import (
 
 __all__ = [
     'account',
+    'action_sequence',
     'artifact_dp',
     'artifact_gap',
     'audit',
