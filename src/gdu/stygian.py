@@ -314,6 +314,8 @@ def guardian(ev, gear, b=Guardian(), limit=120.):
 class Shellspinner:
     """Dire HP, Rage, RES and backlash from https://alioth.wiki/en/gi/stygian (2026-12-20).
 
+    Spin timing and the pause at 80 Rage from https://stygian.moe/boss/starfish (2026-12-24).
+
     The December card specifies Cryo Stellar Glimmer DMG. We interpret this as including
     Stellar Swirl's Cryo hits and Vortex. Use rage_reading='superconduct' to reproduce the
     narrower November reading. Still unverified in the Dec 23 season.
@@ -331,8 +333,10 @@ class Shellspinner:
     res_vuln_other: float = .10
     vuln_s: float = 30.
     interrupt_loss: float = .05  # Stellar Glimmer during the spin: -5% Max HP and Extreme Rage at once
-    spin_start_s: float = 1.  # assumed: the spin begins 1 s after 320 Rage
-    spin_s: float = 6.  # assumed: unassisted spin length (not published)
+    spin_start_s: float = 6.  # stygian.moe: the spin begins 6 s after 320 Rage
+    spin_s: float = 6.  # stygian.moe: unassisted spin length
+    interrupt_s: float = 2.1  # stygian.moe: how long the spin lasts under Radiance
+    rage_pause_s: float = .5  # stygian.moe: no Rage for this long after reaching rage_mid
     reset_after: bool = True  # assumed: Rage resets to 0 when it returns to its shell
     rage_reading: str = 'all_cryo_stellar'
 
@@ -385,6 +389,7 @@ def shellspinner(ev, gear, b=Shellspinner(), limit=120.):
     interrupt = None
     exposed = 0.
     recover = 0.
+    paused = 0.
     kill = None
     dealt = 0.
     cycles = 0
@@ -409,12 +414,18 @@ def shellspinner(ev, gear, b=Shellspinner(), limit=120.):
             v = d_vul[i]
         else:
             v = d_mid[i] if rage >= b.rage_mid else d_shell[i]
-            if v > 0:
+            if v > 0 and x >= paused:
+                before = rage
                 rage += int(gain[i])
+                if before < b.rage_mid <= rage:
+                    rage = b.rage_mid  # assumed: the hit that reaches 80 carries nothing over
+                    paused = x + b.rage_pause_s
             if rage >= b.rage_spin:
                 start = x + b.spin_start_s
                 end = start + b.spin_s
                 interrupt = _spin_interrupt(ev, start, end)
+                if interrupt is not None:
+                    interrupt = min(end, interrupt + b.interrupt_s)
                 exposed = end if interrupt is None else interrupt
                 recover = exposed + b.vuln_s
                 if b.reset_after:

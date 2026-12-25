@@ -10,6 +10,10 @@ from gdu.damage import res_multiplier
 from gdu.rotation import BASELINE, Member, Plan, Simulator
 
 
+# A spin that starts one second after full Rage and stops at once, for tests of the Rage and Radiance rules alone.
+QUICK_SPIN = dict(spin_start_s=1., interrupt_s=0.)
+
+
 def fight(times, *, kind=STELLAR, element=CRYO, raw=None, conduct=(), swirl=(), reaction=0):
     """Unit raw damage unless supplied. Radiance starts are independent of damaging hits."""
     times = np.array(times)
@@ -33,18 +37,18 @@ def test_rage_only_upgrades_cryo_stellar_damage(kind, element, reaction, gain):
     ev = fight([0., 1.], kind=kind, element=element, reaction=reaction, conduct=[0.])
     ev.tl.arrays['in_field'][1] = 1
     for threshold, cycles in [(gain, 1), (gain + 1, 0)]:
-        boss = stygian.Shellspinner(rage_spin=threshold, rage_mid=1)
+        boss = stygian.Shellspinner(rage_spin=threshold, rage_mid=0, **QUICK_SPIN)
         assert stygian.shellspinner(ev, None, boss, limit=1.5)['cycles'] == cycles
 
 
 def test_no_rage_from_zero_damage():
     ev = fight([0., 1., 2., 3.], raw=[0., 1., 1., 0.], conduct=[0.])
     ev.tl.arrays['in_field'][:] = 1
-    assert stygian.shellspinner(ev, None, stygian.Shellspinner(rage_spin=30))['cycles'] == 0
+    assert stygian.shellspinner(ev, None, stygian.Shellspinner(rage_spin=30, **QUICK_SPIN))['cycles'] == 0
 
 
 def test_interrupt_when_radiance_appears_late_and_between_hits():
-    boss = stygian.Shellspinner(hp=1000., rage_spin=10)
+    boss = stygian.Shellspinner(hp=1000., rage_spin=10, **QUICK_SPIN)
     # The fill leaves just under 5% HP. The next hit is in the spin, before Radiance starts.
     raw = 951. / res_multiplier(boss.res_shell)
     ev = fight([0., 1.25], raw=[raw, 1.], conduct=[3.])
@@ -80,7 +84,7 @@ def test_swirl_respects_simulated_vody_extension(vody_active, expected):
         sim.drive(t)
     ev = fight([8.], swirl=sim.tl.swirl_events)
     # Spin starts at 9 s, exactly when an ordinary Swirl expires.
-    assert stygian.shellspinner(ev, None, stygian.Shellspinner(rage_spin=10))['cycles'] == expected
+    assert stygian.shellspinner(ev, None, stygian.Shellspinner(rage_spin=10, **QUICK_SPIN))['cycles'] == expected
 
 
 def test_mitya_keeps_radiance_alive_without_new_conduct_trigger():
@@ -94,16 +98,32 @@ def test_mitya_keeps_radiance_alive_without_new_conduct_trigger():
     ev = fight([9.])
     sim.tl.arrays = ev.tl.arrays
     ev.tl = sim.tl
-    assert stygian.shellspinner(ev, None, stygian.Shellspinner(rage_spin=10))['cycles'] == 1
+    assert stygian.shellspinner(ev, None, stygian.Shellspinner(rage_spin=10, **QUICK_SPIN))['cycles'] == 1
 
 
 def test_pending_backlash_cannot_outlive_a_short_timeline():
     ev = fight([59.5], conduct=[57.])
     ev.tl.fight = 60.
-    assert stygian.shellspinner(ev, None, stygian.Shellspinner(rage_spin=10))['cycles'] == 0
+    assert stygian.shellspinner(ev, None, stygian.Shellspinner(rage_spin=10, **QUICK_SPIN))['cycles'] == 0
 
 
 def test_older_swirl_trace_uses_observed_radiance_inside_the_spin():
     ev = fight([0., 1., 2.], swirl=[dict(t=0., event='trigger')])
     ev.tl.arrays['in_field'][2] = 1
-    assert stygian.shellspinner(ev, None, stygian.Shellspinner(rage_spin=10))['cycles'] == 1
+    assert stygian.shellspinner(ev, None, stygian.Shellspinner(rage_spin=10, **QUICK_SPIN))['cycles'] == 1
+
+
+@pytest.mark.parametrize('conduct,weak_from', [([6.], 8.1), ([], 12.)])
+def test_weak_window_starts_when_the_published_spin_ends(conduct, weak_from):
+    boss = stygian.Shellspinner(rage_spin=10, interrupt_loss=0.)
+    ev = fight([0., weak_from - .05, weak_from + .05], conduct=conduct)
+    expected = sum(res_multiplier(res) for res in (boss.res_shell, boss.res_mid, boss.res_vuln_cryo))
+    assert stygian.shellspinner(ev, None, boss)['damage'] == pytest.approx(expected)
+
+
+def test_no_rage_for_half_a_second_after_reaching_the_second_shell():
+    boss = stygian.Shellspinner(rage_mid=10, rage_spin=20, **QUICK_SPIN)
+    during_pause = fight([0., .4], conduct=[1.])
+    after_pause = fight([0., .5], conduct=[1.])
+    assert stygian.shellspinner(during_pause, None, boss)['cycles'] == 0
+    assert stygian.shellspinner(after_pause, None, boss)['cycles'] == 1
