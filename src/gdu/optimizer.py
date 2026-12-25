@@ -1506,16 +1506,30 @@ def _evaluate_rotation_candidates(alloc, start, plans, scenario, quality, *,
 
 
 def _rotation_pass(alloc, start, scenario, quality, deep, *, screen_only=False,
-                   rotation_screen='full', shortlist=8, probe_misses=False):
+                   rotation_screen='full', shortlist=8, probe_misses=False,
+                   beam_mode='greedy', beam_width=4, beam_rounds=6, beam_patience=2):
     """Compare rotations from one immutable gear snapshot, paying for the new ER requirements."""
     members = alloc.as_members()
     local_honor = not deep and _on_field_honor(start.plan)
-    plans = list(rotation_trials(members, start.plan, openings=deep, free_beams=scenario.free_beams,
-                                 honor_grid=not local_honor))
-    best = _evaluate_rotation_candidates(
-        alloc, start, plans, scenario, quality,
-        rotation_screen=rotation_screen, shortlist=shortlist, probe_misses=probe_misses,
-    )
+    if beam_mode in ('score', 'diverse'):
+        from .beam_search import beam_search_rotations
+
+        outcome = beam_search_rotations(
+            alloc, start, scenario, quality,
+            mode=beam_mode, beam_width=beam_width, max_rounds=beam_rounds,
+            patience=beam_patience, deep=deep, include_energy=True,
+            rotation_screen=rotation_screen, shortlist=shortlist, probe_misses=probe_misses,
+        )
+        best = outcome.best
+    elif beam_mode == 'greedy':
+        plans = list(rotation_trials(members, start.plan, openings=deep, free_beams=scenario.free_beams,
+                                     honor_grid=not local_honor))
+        best = _evaluate_rotation_candidates(
+            alloc, start, plans, scenario, quality,
+            rotation_screen=rotation_screen, shortlist=shortlist, probe_misses=probe_misses,
+        )
+    else:
+        raise ValueError(f'Unknown beam_mode: {beam_mode}')
     if local_honor:
         best = _refine_honor_timing(alloc, members, start, best, scenario, quality)
     if screen_only:
@@ -1527,7 +1541,8 @@ def _rotation_pass(alloc, start, scenario, quality, deep, *, screen_only=False,
 @search_cache()
 def refine(alloc, seed, scenario=replace(BASELINE, require_bursts=True), quality='high', deep=False, *,
            fixed_weapons=None, set_options=None, max_rounds=6, sweeps=6,
-           energy_search=None, set_handoffs=None, rotation_screen='full', shortlist=8):
+           energy_search=None, set_handoffs=None, rotation_screen='full', shortlist=8,
+           beam_mode='greedy', beam_width=4, beam_rounds=6, beam_patience=2):
     """Alternate fixed-rotation gear sweeps and fixed-weapon rotation passes.
 
     Each block starts from the last accepted build. Bounds limit search time even
@@ -1535,6 +1550,7 @@ def refine(alloc, seed, scenario=replace(BASELINE, require_bursts=True), quality
     set_options maps selected names to nonempty sequences of permitted artifact set keys.
     energy_search and set_handoffs add bounded final passes (default on deep searches).
     rotation_screen ('full', 'raw', or 'er') selects candidate refit shortlisting (#8).
+    beam_mode ('greedy', 'score', or 'diverse') selects bounded rotation beam exploration (#9).
     """
     members = alloc.as_members()
     plan = lock_beams(copy.deepcopy(seed.plan), members, scenario)
@@ -1550,8 +1566,17 @@ def refine(alloc, seed, scenario=replace(BASELINE, require_bursts=True), quality
     if rotation_screen != 'full':
         rot_kwargs['rotation_screen'] = rotation_screen
         rot_kwargs['shortlist'] = shortlist
+    if beam_mode != 'greedy':
+        rot_kwargs['beam_mode'] = beam_mode
+        rot_kwargs['beam_width'] = beam_width
+        rot_kwargs['beam_rounds'] = beam_rounds
+        rot_kwargs['beam_patience'] = beam_patience
     if not scenario.require_bursts or best.dps == 0.:
-        best = _rotation_pass(alloc, best, scenario, quality, deep, screen_only=True, **rot_kwargs)
+        init_kwargs = {'screen_only': True}
+        if rotation_screen != 'full':
+            init_kwargs['rotation_screen'] = rotation_screen
+            init_kwargs['shortlist'] = shortlist
+        best = _rotation_pass(alloc, best, scenario, quality, deep, **init_kwargs)
     for round_no in range(max_rounds):
         ctx = FightContext(members, best.plan, scenario, quality)
         starts = [list(best.gear)]
