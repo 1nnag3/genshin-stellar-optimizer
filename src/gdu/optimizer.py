@@ -1468,18 +1468,54 @@ def _refine_honor_timing(alloc, members, seed, best, scenario, quality):
     return max((timed_seed, timed_best), key=lambda r: r.dps)
 
 
-def _rotation_pass(alloc, start, scenario, quality, deep, *, screen_only=False):
-    """Compare rotations from one immutable gear snapshot, paying for the new ER requirements."""
+def _evaluate_rotation_candidates(alloc, start, plans, scenario, quality, *,
+                                  rotation_screen='full', shortlist=8, probe_misses=False):
+    """Evaluate candidate plans from start.gear using full refit, raw shortlist, or ER-priced shortlist.
+
+    Always retains the incumbent and lets the existing ER/Favonius refit and full replay decide the winner.
+    """
+    from .rotation_search import estimate_er_prices, shortlist_rotations
+
     members = alloc.as_members()
-    local_honor = not deep and _on_field_honor(start.plan)
     best = start
-    for plan in rotation_trials(members, start.plan, openings=deep, free_beams=scenario.free_beams,
-                                honor_grid=not local_honor):
+    plans = list(plans)
+    if not plans:
+        return best
+    if rotation_screen == 'full' or not scenario.require_bursts or start.dps <= 0. or len(plans) <= shortlist:
+        finalists = plans
+    elif rotation_screen in ('raw', 'er'):
+        prices = None
+        if rotation_screen == 'er':
+            base_ctx = FightContext(members, start.plan, scenario, quality)
+            prices = estimate_er_prices(base_ctx, start.gear)
+        screened = shortlist_rotations(
+            members, plans, start.gear, scenario, quality,
+            mode=rotation_screen, shortlist=shortlist, prices=prices,
+            probe_misses=probe_misses,
+        )
+        finalists = [entry.plan for entry in screened]
+    else:
+        raise ValueError(f'Unknown rotation_screen policy: {rotation_screen}')
+    for plan in finalists:
         ctx = FightContext(members, plan, scenario, quality)
         gear = _rebalance(ctx, start.gear)
         trial = _result(alloc, ctx, gear, start.stage)
         if trial.dps > best.dps:
             best = trial
+    return best
+
+
+def _rotation_pass(alloc, start, scenario, quality, deep, *, screen_only=False,
+                   rotation_screen='full', shortlist=8, probe_misses=False):
+    """Compare rotations from one immutable gear snapshot, paying for the new ER requirements."""
+    members = alloc.as_members()
+    local_honor = not deep and _on_field_honor(start.plan)
+    plans = list(rotation_trials(members, start.plan, openings=deep, free_beams=scenario.free_beams,
+                                 honor_grid=not local_honor))
+    best = _evaluate_rotation_candidates(
+        alloc, start, plans, scenario, quality,
+        rotation_screen=rotation_screen, shortlist=shortlist, probe_misses=probe_misses,
+    )
     if local_honor:
         best = _refine_honor_timing(alloc, members, start, best, scenario, quality)
     if screen_only:
@@ -1491,13 +1527,14 @@ def _rotation_pass(alloc, start, scenario, quality, deep, *, screen_only=False):
 @search_cache()
 def refine(alloc, seed, scenario=replace(BASELINE, require_bursts=True), quality='high', deep=False, *,
            fixed_weapons=None, set_options=None, max_rounds=6, sweeps=6,
-           energy_search=None, set_handoffs=None):
+           energy_search=None, set_handoffs=None, rotation_screen='full', shortlist=8):
     """Alternate fixed-rotation gear sweeps and fixed-weapon rotation passes.
 
     Each block starts from the last accepted build. Bounds limit search time even
     for very small gains. fixed_weapons optionally pins selected character names.
     set_options maps selected names to nonempty sequences of permitted artifact set keys.
     energy_search and set_handoffs add bounded final passes (default on deep searches).
+    rotation_screen ('full', 'raw', or 'er') selects candidate refit shortlisting (#8).
     """
     members = alloc.as_members()
     plan = lock_beams(copy.deepcopy(seed.plan), members, scenario)
@@ -1509,8 +1546,12 @@ def refine(alloc, seed, scenario=replace(BASELINE, require_bursts=True), quality
     best = _result(alloc, ctx, _rebalance(ctx, gear), 'B+' if deep else 'B')
     # A paid rotation is already a usable starting point. Otherwise first establish
     # a rotation, so a poor opening order doesn't lock in the first gear choices.
+    rot_kwargs = {}
+    if rotation_screen != 'full':
+        rot_kwargs['rotation_screen'] = rotation_screen
+        rot_kwargs['shortlist'] = shortlist
     if not scenario.require_bursts or best.dps == 0.:
-        best = _rotation_pass(alloc, best, scenario, quality, deep, screen_only=True)
+        best = _rotation_pass(alloc, best, scenario, quality, deep, screen_only=True, **rot_kwargs)
     for round_no in range(max_rounds):
         ctx = FightContext(members, best.plan, scenario, quality)
         starts = [list(best.gear)]
@@ -1527,7 +1568,7 @@ def refine(alloc, seed, scenario=replace(BASELINE, require_bursts=True), quality
             if candidate.dps > best.dps or (candidate.dps == best.dps and trial != best.gear
                     and _score_build(ctx, trial) > _score_build(ctx, best.gear)):
                 best = candidate
-        rotated = _rotation_pass(alloc, best, scenario, quality, deep)
+        rotated = _rotation_pass(alloc, best, scenario, quality, deep, **rot_kwargs)
         if rotated.dps <= best.dps + 1e-6:
             break
         best = rotated
