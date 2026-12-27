@@ -2178,7 +2178,9 @@ class Simulator(ReactionEvents):
         scheduled = True if every in (1, WHEN_AVAILABLE) else (cycle % every == 0)
         if not scheduled:
             return False
-        if (self._visit_index > 0 or self._in_revisit) and (cycle, name) in self._cycle_burst_attempted:
+        # Only split visits share one Burst attempt per rotation. Older openers that visit twice may try again.
+        split_visit = self._in_revisit or (self._visit_index > 0 and bool(self.plan.opening_actions))
+        if split_visit and (cycle, name) in self._cycle_burst_attempted:
             return False
         if self._defer_burst == name:
             return False
