@@ -7,7 +7,7 @@ import pytest
 
 from gdu import optimizer as opt
 from gdu.characters import Allocation
-from gdu.rotation import BASELINE, Plan, honor_plan, simulate
+from gdu.rotation import BASELINE, Plan, default_plan, honor_plan, simulate
 
 
 def _honor_danica_team(danica_cons=0, fourth=('Alyosha', 6, False)):
@@ -139,3 +139,19 @@ def test_payable_vs_unreachable_opening_burst_and_reject_dropped_required_cast()
     assert all(t.order == base_yae.order and t.honor_tail == base_yae.honor_tail for t in trials)
     assert any(t.opening_actions.get('Danica') == 'setup_then_burst' for t in trials)
     assert any(t.opening_actions.get('Tsaritsa', '').startswith('short_tail_') for t in trials)
+
+
+def test_older_double_visit_opener_can_retry_a_burst_it_could_not_afford():
+    """opening_prime sends the Traveler in twice. The second visit may Burst when the first one lacked Energy."""
+    alloc = Allocation((('Alyosha', 6, False), ('CMC', 6, False), ('Odette', 0, False), ('Vesna', 0, True)))
+    members = alloc.as_members()
+    plan = replace(default_plan(members), opening_prime='CMC')
+    ctx = opt.FightContext(members, plan, replace(BASELINE, require_bursts=True))
+    tl = ctx.ev(opt._rebalance(ctx, opt.initial_gear(ctx))).tl
+
+    first_cycle_end = tl.cycle_starts[1]
+    first_visit_end = next(a['end'] for a in tl.actions if a['character'] == 'CMC')
+    missed = [t for t, who in tl.burst_missed if who == 'CMC' and t < first_cycle_end]
+    cast = [t for who, kind, t in tl.casts if (who, kind) == ('CMC', 'burst') and t < first_cycle_end]
+    assert len(missed) == 1 and missed[0] <= first_visit_end
+    assert len(cast) == 1 and cast[0] > first_visit_end
