@@ -390,15 +390,19 @@ class VesnaActions:
         return t, {'split': True}
 
     def vesna_start(self, t):
+        self.vesna_stance_id = getattr(self, 'vesna_stance_id', 0) + 1
+        sid = self.vesna_stance_id
         self.vesna_essence = 2.
         self.vesna_free = self.members['Vesna'].cons >= 1
         self.vesna_a1 = 6 if self.members['Vesna'].cons >= 2 else 0
         self.vesna_stance_until = t + 15.
-        self.push(self.vesna_stance_until, self.vesna_end_stance, self.vesna_stance_until)
+        self.push(self.vesna_stance_until, self.vesna_end_stance, self.vesna_stance_until, sid)
         self.add_hit(t + .15, 'Vesna', 'Stance E', TALENT, ANEMO, 'skill', mv_atk=self.mv('Vesna', 'skill_initial'), apply_tag='free')
         self.vesna_particle(t + .15)
 
-    def vesna_end_stance(self, t):
+    def vesna_end_stance(self, t, sid=None):
+        if sid is not None and sid != getattr(self, 'vesna_stance_id', None):
+            return
         if t <= self.vesna_stance_until:
             self.vesna_stance_until = t
             self.vesna_essence = 0.
