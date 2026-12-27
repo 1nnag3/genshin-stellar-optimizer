@@ -46,11 +46,12 @@ Open this folder in Codex, Claude Code, or Gemini CLI. `AGENTS.md` documents the
 | Command | What it does |
 | --- | --- |
 | `gdu import <export.json>` | Imports characters, weapons (refinements + copies), and equipped gear snapshot into `data/account/`. Supports `--keep-existing`, `--no-equipped`, `--json`. |
-| `gdu check <Team>` | Scores a 4-character team (`Name` or `Name:cons:sig`) in `account`, `generic`, or `equipped` mode: dummy DPS, per-character breakdown, Stygian boss clear times, energy/buff diagnostics, and optional `--timing` swap-delay check (`--standard`, `--all-bosses`, `--json`). |
+| `gdu check <Team>` | Scores a 4-character team (`Name` or `Name:cons:sig`) in `account`, `generic`, or `equipped` mode: dummy DPS, per-character breakdown, Stygian boss clear times, energy/buff diagnostics, optional `--timing` swap-delay check, and optional `--bench` display-only `stygian.moe` reference lookup (`--standard`, `--all-bosses`, `--json`). |
 | `gdu fit <export.json> <Team1> [Team2 ...]` | Forwards to `scripts/fit_artifacts.py`: theory-first real artifact fitting across one or more simultaneous teams on `standard_plan` (`--reserve`, `--lock Char=Weapon`, `--full`, `--out`). |
 | `gdu upgrades <Team1> [Team2 ...]` | Ranks unlevelled 5★ GOOD pieces at expected +20 (`gdu.upgrades`), optional talent-to-10 gains (`--talents`), and greedy Sanctifying Elixir crafts (`--elixirs N`, `--json`). |
 | `gdu split <Team1=Boss1> [Team2=Boss2 ...]` | Evaluates or fits (`--fit`) a disjoint multi-team Stygian Dire split across any mix of Stellar teams and `gdu.teams` archetypes (`flins`, `mavuika`, `nefer`, `zibai`, `skirk`, `neuvillette`). |
 | `gdu audit [--team ...] [--beta] [--assumed]` | Audits canonical `confidence` tags (`verified_live`, `beta_datamine`, `community`, `inferred`, `assumed`, `reference`) across `data/unified/` (`--json`). |
+| `gdu bench [--target dummy\|clears] [--smoke] [--clean] [--slice ...] [--carry ...] [--boss ...] [--diff BASELINE.json]` | Benchmarks the simulator against the pinned `stygian.moe` snapshots (`data/benchmarks/stygian_moe_dummy.jsonl` or `stygian_moe_clears.jsonl`), printing summaries and optional regression diffs (`--out`, `--resume`, `--workers`, `--json`). |
 | `gdu best ...` | Forwards to `scripts/best_team_by_gold.py`: best protected team per carry at a gold budget. |
 | `gdu team ...` | Forwards to `scripts/team_check.py`: score and refine fixed team lists. |
 | `gdu test [--all]` | Runs the fast unit test suite (`-m "not slow"`), or the full suite with `--all`. |
@@ -132,8 +133,9 @@ For each wearer, a bounded dynamic program (`gdu.artifact_dp`) combines five slo
 ## Folder map
 
 ```
-├── src/gdu/             the simulator, optimizer, planner facade, CLI, audit tools, and specialized teams (src/gdu/kits/ has one module per character + registry)
+├── src/gdu/             the simulator, optimizer, planner facade, CLI, audit tools, public benchmarks, and specialized teams (src/gdu/kits/ has one module per character + registry)
 ├── data/unified/        kit, weapon, artifact, and mechanics data, each labelled with source and canonical confidence level
+├── data/benchmarks/     pinned offline public DPS snapshots (stygian.moe DPS Dummy + Dire Clears) for regression benchmarking and display-only reference lookups
 ├── data/account/        your imported account, GOOD exports, and saved builds (git-ignored; *.sample.json are tracked)
 ├── scripts/             general CLI tools: searches, artifact fitting, data re-scoring, benchmarks; see scripts/README.md
 ├── tests/               the test suite

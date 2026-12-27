@@ -34,6 +34,7 @@ Studies of one particular account or pull plan don't belong here. Keep them in `
 | `verify_unified_outputs.py` | Consistency checks on the unified engine and its outputs |
 | `benchmark_c0_sandrone.py` | Compare Generic C0 Sandrone starting scores and runtime across revisions. Add `--refine` to include gear and rotation refinement |
 | `replicate_gs_sandrone.py` | Reproduces a community calculation sheet (The Genshin Scientist's C0 Sandrone) as a cross-check |
+| `import_benchmark_snapshot.py` | Opt-in validator and importer for pinned `stygian.moe` snapshots (`dummy` or `clears`) from a local JSON/JSONL file or explicit `--url`; dry-run by default, atomic update with `--write` |
 
 ## The original ranking pipeline
 

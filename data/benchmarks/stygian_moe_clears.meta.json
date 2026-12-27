@@ -1,0 +1,22 @@
+{
+  "name": "stygian_moe_clears",
+  "source": "https://www.stygian.moe/clears",
+  "retrieved": "2026-11-13",
+  "confidence": "community",
+  "confidence_note": "Verified Stygian Onslaught Dire clear groups from stygian.moe grouped by boss, 4-character lineup, constellations, and signatures (non-signature weapons omitted). Subject to survivor/selection bias because only successful clears are submitted and leaderboard accounts carry stronger artifacts than KQM 'high'.",
+  "total_runs": 40,
+  "bosses": {
+    "Wavebinder": "Wavebinder: Stormfang (stygian.moe slug: shark)",
+    "Domovoy": "Domovoy (stygian.moe slug: grandpa)",
+    "Lion": "Chimeric Winged Lion (stygian.moe slug: chimera)",
+    "Guardian": "Guardian Blade (stygian.moe slug: maiden)",
+    "Pioneer": "Pioneer Secret Source Control Array (stygian.moe slug: pokeball)"
+  },
+  "smoke_ids": [
+    "wavebinder-alyosha-c6-odette-c2-sandrone-c0-yae-c1",
+    "domovoy-faruzan-c6-odette-c0-vesna-c0-vody-c0r1",
+    "lion-alyosha-c6-diona-c6-odette-c0-sandrone-c0",
+    "guardian-diona-c6-faruzan-c6-odette-c0-vesna-c0",
+    "pioneer-qiqi-c0-sandrone-c0-sucrose-c6-yae-c1"
+  ]
+}

@@ -8,6 +8,7 @@ Primary entry points for Python and coding agents:
 - High-level build lookup, boss times & diagnostics: gdu.planner, gdu.diagnostics, gdu.equipped_score, gdu.robustness
 - Artifact leveling, Elixir crafting & stop policy: gdu.upgrades
 - Mixed multi-team Stygian Dire splits: gdu.splits
+- Public DPS benchmarks & display-only reference lookups: gdu.benchmarks
 - Specialized non-Stellar archetypes: gdu.teams (TEAMS, simulate, optimize, optimize_good, build_from_good)
 """
 from . import (
@@ -16,6 +17,7 @@ from . import (
     artifact_gap,
     audit,
     beam_search,
+    benchmarks,
     calibration,
     diagnostics,
     equipped,
@@ -40,6 +42,7 @@ __all__ = [
     'artifact_gap',
     'audit',
     'beam_search',
+    'benchmarks',
     'calibration',
     'diagnostics',
     'equipped',

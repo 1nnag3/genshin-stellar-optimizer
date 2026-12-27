@@ -1,0 +1,22 @@
+{
+  "name": "stygian_moe_dummy",
+  "source": "https://www.stygian.moe/dps-dummy",
+  "retrieved": "2026-12-22",
+  "confidence": "community",
+  "confidence_note": "Verified real-gameplay DPS Test Dummy++ submissions from stygian.moe (120 s from 0 Energy, no enemy particles, Dire Lv.110 enemy). Artifact quality is higher than KQM 'high' (typically 25-34 useful substat rolls); Red runs permit macros/FPS unlockers; Overlevel runs have Lv.95/100 characters.",
+  "total_runs": 146,
+  "slices": {
+    "c0": "All 92 verified runs with max 5-star constellation = 0 (Green and Red)",
+    "best_c2": "All 29 best-per-Main-DPS verified runs with max 5-star constellation <= 2",
+    "best_all": "All 37 best-per-Main-DPS verified runs overall"
+  },
+  "smoke_ids": [
+    "fb9af139-2f6f-4637-be7d-054431bd7660",
+    "9f9529cb-fb01-49c6-9d7f-858d630967b7",
+    "9bf71554-4f7f-43d6-8b73-f93f9cbed26e",
+    "2c7e9128-e813-42c4-a83f-f4a6bdc92ab0",
+    "50c270f9-3f09-477d-a07b-ad3e9c29c5a4",
+    "a5c0c9da-6314-4b87-b7a4-6cd9d02ec7d1",
+    "003263a4-3f0d-4d2e-824d-08dab245ad05"
+  ]
+}

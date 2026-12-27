@@ -149,3 +149,43 @@ SUCROSE_TEAM_SCALE = 1.3
 # Post-fix median Chart / Model ratios across 21 exact chart teams (budgets 2-13, free_beams=True; Instructor omitted):
 CHART_2026_11_19_OVER_MODEL_0E = {'Tsaritsa': 1.40, 'Sandrone': 1.49, 'Vesna': 1.57, 'Tsaritsa + Sucrose': 1.67, 'Sandrone + Sucrose': 1.56, 'Mitya + Sucrose': 1.70}
 CHART_2026_11_19_OVER_MODEL_FE = {'Tsaritsa': 1.40, 'Sandrone': 1.32, 'Vesna': 1.59, 'Tsaritsa + Sucrose': 1.48, 'Sandrone + Sucrose': 1.36, 'Mitya + Sucrose': 1.68}
+
+# Pinned stygian.moe DPS Dummy snapshot (data/benchmarks/stygian_moe_dummy.jsonl, 146 deduplicated verified runs,
+# retrieved 2026-12-22; post-fix benchmark, KQM 'high' 20 liquid rolls vs top leaderboard artifacts ~25-34 rolls).
+# Display-only reference ratios; never applied inside searches or boss kill times.
+STYGIAN_DUMMY_2026_12_22_DATE = '2026-12-22'
+STYGIAN_DUMMY_2026_12_22_COHORTS = {
+    'all': {'n': 146, 'median': 1.39, 'iqr': (1.15, 1.68)},
+    'clean_lv90_green': {'n': 70, 'median': 1.29, 'iqr': (1.08, 1.46)},
+    'c0_clean_green': {'n': 55, 'median': 1.27, 'iqr': (1.07, 1.44)},
+    'hand_only_clean': {'n': 36, 'median': 1.10, 'iqr': (1.03, 1.30)},
+    'mixed_clean': {'n': 22, 'median': 1.42, 'iqr': (1.32, 1.57)},
+    'scripted_only_clean': {'n': 12, 'median': 1.38, 'iqr': (1.21, 1.49)},
+    'red_or_overlevel': {'n': 76, 'median': 1.51, 'iqr': (1.24, 1.76)},
+}
+STYGIAN_DUMMY_2026_12_22_CLEAN_BY_ARCHETYPE = {
+    'Stellar-Swirl': {'n': 21, 'median': 1.08},
+    'Stellar-Conduct': {'n': 15, 'median': 1.31},
+    'Lunar-Crystallize': {'n': 8, 'median': 1.38},
+    'Overload': {'n': 8, 'median': 1.43},
+    'Lunar-Bloom': {'n': 6, 'median': 1.40},
+    'Freeze': {'n': 4, 'median': 1.30},
+    'Lunar-Charged': {'n': 3, 'median': 1.27},
+    'Hexerei/Other': {'n': 3, 'median': 1.45},
+    'Vaporize': {'n': 1, 'median': 2.25},
+    'Burning': {'n': 1, 'median': 1.35},
+}
+
+
+def stygian_dummy_reference(archetype: str) -> dict | None:
+    """Display-only clean Lv.90 Green stygian.moe real/model reference for an archetype, or None."""
+    entry = STYGIAN_DUMMY_2026_12_22_CLEAN_BY_ARCHETYPE.get(archetype)
+    if entry is None:
+        return None
+    return {
+        'archetype': archetype,
+        'median_real_over_model': entry['median'],
+        'clean_runs': entry['n'],
+        'snapshot_date': STYGIAN_DUMMY_2026_12_22_DATE,
+        'source': 'https://www.stygian.moe/dps-dummy',
+    }

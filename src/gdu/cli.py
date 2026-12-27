@@ -142,6 +142,17 @@ def _cmd_check(ns):
             ],
         }
 
+    if ns.bench:
+        from . import benchmarks as B
+
+        if build and build.get('members'):
+            bench_members = build['members']
+        elif payload.get('builds') and all('cons' in row for row in payload['builds']):
+            bench_members = [(row['character'], row['cons'], False) for row in payload['builds']]
+        else:
+            bench_members = [spec.split(':', 1)[0] for spec in specs]
+        payload['benchmark'] = B.lookup_team(bench_members, model_dps=payload['dps'])
+
     if ns.json:
         print(json.dumps(payload, indent=2, default=str))
         return
@@ -165,6 +176,57 @@ def _cmd_check(ns):
     if payload.get('timing'):
         t = payload['timing']
         print(f"Swap timing ({t['target']}): reliable={t['reliable']}, mean={t['mean_score']:,.0f}, worst={t['worst_score']:,.0f}")
+    if payload.get('benchmark'):
+        _print_check_benchmark(payload['benchmark'])
+
+
+def _print_check_benchmark(bench: dict) -> None:
+    snap = bench['snapshot']
+    print(f"Public reference ({snap['name']}, {snap['retrieved']}, display-only):")
+    ref = bench.get('archetype_reference')
+    if ref:
+        print(
+            f"  Archetype: {bench['archetype']} "
+            f"(clean Lv90 Green ref median {ref['median_real_over_model']:.2f}x across {ref['clean_runs']} runs)"
+        )
+    else:
+        print(f"  Archetype: {bench['archetype']}")
+    n_same = bench['same_team_count']
+    if n_same > 0:
+        parts = [f"{n_same} run{'s' if n_same != 1 else ''}"]
+        parts.append(f"{bench['clean_same_team_count']} clean Lv90 Green")
+        if bench['exact_cons_count']:
+            parts.append(f"{bench['exact_cons_count']} exact cons")
+        summary = ', '.join(parts)
+        if bench['clean_dps_median'] is not None:
+            lo, hi = bench['clean_dps_range']
+            ratio_txt = f", {bench['clean_real_over_model']:.2f}x model" if bench['clean_real_over_model'] is not None else ''
+            print(f"  Same 4-char comp: {summary} | clean median {bench['clean_dps_median']:,.0f} DPS ({lo:,}-{hi:,}{ratio_txt})")
+        else:
+            lo, hi = bench['all_dps_range']
+            ratio_txt = f", {bench['all_real_over_model']:.2f}x model" if bench['all_real_over_model'] is not None else ''
+            print(f"  Same 4-char comp: {summary} | median {bench['all_dps_median']:,.0f} DPS ({lo:,}-{hi:,}{ratio_txt})")
+        for m in bench['matches'][:5]:
+            flags = ('R' if m['red'] else 'G') + ('O' if m['overlevel'] else '.')
+            cons_tag = '[=]' if m['exact_cons'] else '   '
+            ratio = f" ({m['real_over_model']:.2f}x)" if m['real_over_model'] is not None else ''
+            print(f"    [{flags}]{cons_tag} {m['real_dps']:>9,} DPS{ratio}  {m['team_label']}")
+    else:
+        print('  Same 4-char comp: 0 runs in pinned snapshot')
+        if bench['carry_peers']:
+            print(f"  Clean {bench['carry']} peers:")
+            for m in bench['carry_peers'][:3]:
+                ratio = f" ({m['real_over_model']:.2f}x)" if m['real_over_model'] is not None else ''
+                print(f"    [G.] {m['real_dps']:>9,} DPS{ratio}  {m['team_label']}")
+    if bench.get('dire_clears'):
+        n_cl = bench['dire_clear_count']
+        print(f"  Dire clears (stygian.moe): {n_cl} matching 4-char group{'s' if n_cl != 1 else ''}")
+        for cl in bench['dire_clears'][:5]:
+            tag = '[=]' if cl['exact_cons'] and cl['exact_sig'] else '[c]' if cl['exact_cons'] else '   '
+            print(
+                f"    {tag} {cl['boss']:11s} best={cl['best_s']:4.0f}s med={cl['median_s']:4.0f}s "
+                f"(n={cl['clears']:<2d})  {cl['team_label']}"
+            )
 
 
 def _cmd_upgrades(ns):
@@ -260,6 +322,263 @@ def _cmd_audit(ns):
         print(f"  [{row['confidence']:13s}] {row['file']}::{row['path']}{note}")
 
 
+def _fmt_ratio(val) -> str:
+    return '-' if val is None else f'{val:.2f}x'
+
+
+def _fmt_iqr(iqr) -> str:
+    return '-' if not iqr else f'[{iqr[0]:.2f}, {iqr[1]:.2f}]'
+
+
+def _fmt_rho(rho) -> str:
+    return '-' if rho is None else f'{rho:.3f}'
+
+
+def _cmd_bench_clears(ns):
+    from . import benchmarks as B
+
+    groups = B.load_clear_runs(
+        ns.data,
+        bosses=ns.boss or None,
+        carries=ns.carry or None,
+        families=ns.family or None,
+        ids=ns.id or None,
+        smoke=ns.smoke,
+    )
+    if ns.limit > 0:
+        groups = groups[:ns.limit]
+    if not groups:
+        raise SystemExit('No Dire clear benchmark groups matched the given filters.')
+
+    progress_file = (Path(ns.out) / 'comparison_progress.jsonl') if ns.out is not None else None
+    show_progress = not ns.json and not ns.quiet
+
+    def _on_result(res, done, total):
+        if not show_progress:
+            return
+        if res.get('error'):
+            err = str(res['error']).splitlines()[0]
+            print(f"[{done:3d}/{total}] ERROR {res['boss']:10s} {res['id']} {err}", flush=True)
+            return
+        if res['cleared']:
+            mod_txt = f"{res['model_s']:5.1f}s (best/mod={res['best_over_model']:.2f}x)"
+        else:
+            mod_txt = f"fails ({res['hp_share'] * 100:4.0f}% HP)"
+        print(
+            f"[{done:3d}/{total}] {res['boss']:10s} best={res['best_s']:4.0f}s med={res['median_s']:4.0f}s "
+            f"(n={res['clears']:<2d})  model={mod_txt}  ({res['elapsed_s']:4.1f}s)  {res['team_label']}",
+            flush=True,
+        )
+
+    rows = B.run_clears_benchmark(
+        groups,
+        workers=ns.workers,
+        progress_file=progress_file,
+        resume=ns.resume,
+        on_result=_on_result,
+    )
+    summary = B.summarize_clears(rows)
+    diff = None
+    if ns.diff is not None:
+        baseline = B.load_comparison(ns.diff)
+        diff = B.diff_clears(rows, baseline)
+    written = None
+    if ns.out is not None:
+        out_json, out_csv = B.write_clear_results(rows, ns.out)
+        written = {'json': str(out_json), 'csv': str(out_csv)}
+
+    meta_path = ns.data.with_name(f'{ns.data.stem}.meta.json') if ns.data is not None else None
+    payload = {
+        'target': 'clears',
+        'meta': B.load_clear_meta(meta_path),
+        'count': len(rows),
+        'summary': summary,
+        'diff': diff,
+        'written': written,
+        'rows': rows,
+    }
+    if ns.json:
+        print(json.dumps(payload, indent=2))
+        return
+
+    ov = summary['overall']
+    print('Benchmark summary (stygian.moe Dire Clears):')
+    print(
+        f"  Overall           cleared={ov['cleared']:2d}/{ov['succeeded']:<2d} ({ov['clear_rate_pct']:4.1f}%) "
+        f"failed={ov['model_failed']:2d}  med best/mod={_fmt_ratio(ov['median_best_over_model'])} "
+        f"med/mod={_fmt_ratio(ov['median_median_over_model'])} iqr={_fmt_iqr(ov['iqr_best_over_model'])}"
+    )
+    if summary['by_boss']:
+        print('By boss:')
+        for boss, st in summary['by_boss'].items():
+            print(
+                f"  {boss:12s} cleared={st['cleared']:2d}/{st['succeeded']:<2d} "
+                f"med best/mod={_fmt_ratio(st['median_best_over_model']):>6s} "
+                f"med/mod={_fmt_ratio(st['median_median_over_model']):>6s}"
+            )
+    if summary['by_family']:
+        print('By family:')
+        for fam, st in summary['by_family'].items():
+            print(
+                f"  {fam:20s} cleared={st['cleared']:2d}/{st['succeeded']:<2d} "
+                f"med best/mod={_fmt_ratio(st['median_best_over_model']):>6s}"
+            )
+    if diff is not None:
+        bo = diff['before_overall']
+        ao = diff['after_overall']
+        print(
+            f"Diff vs {ns.diff} ({diff['shared_runs']} shared groups): "
+            f"cleared {bo['cleared']}/{bo['succeeded']} -> {ao['cleared']}/{ao['succeeded']}, "
+            f"newly_cleared={len(diff['newly_cleared'])}, newly_failed={len(diff['newly_failed_clear'])}, "
+            f"faster={diff['faster_count']}, slower={diff['slower_count']}"
+        )
+        if diff['top_faster']:
+            print('  Top faster clears:')
+            for item in diff['top_faster'][:5]:
+                print(
+                    f"    {item['boss']:10s} {item['before_s']:5.1f}s -> {item['after_s']:5.1f}s "
+                    f"({item['delta_s']:+5.1f}s)  {item['team_label']}"
+                )
+        if diff['top_slower']:
+            print('  Top slower clears:')
+            for item in diff['top_slower'][:5]:
+                print(
+                    f"    {item['boss']:10s} {item['before_s']:5.1f}s -> {item['after_s']:5.1f}s "
+                    f"({item['delta_s']:+5.1f}s)  {item['team_label']}"
+                )
+    if written:
+        print(f"Saved: {written['json']} and {written['csv']}")
+
+
+def _cmd_bench(ns):
+    from . import benchmarks as B
+
+    if ns.resume and ns.out is None:
+        raise SystemExit('--resume requires --out DIR.')
+    if ns.target == 'clears':
+        _cmd_bench_clears(ns)
+        return
+    runs = B.load_dummy_runs(
+        ns.data,
+        slices=ns.slice or None,
+        carries=ns.carry or None,
+        archetypes=ns.archetype or None,
+        ids=ns.id or None,
+        clean_only=ns.clean,
+        green_only=ns.green,
+        lv90_only=ns.lv90,
+        smoke=ns.smoke,
+    )
+    if ns.limit > 0:
+        runs = runs[:ns.limit]
+    if not runs:
+        raise SystemExit('No benchmark runs matched the given filters.')
+
+    progress_file = (Path(ns.out) / 'comparison_progress.jsonl') if ns.out is not None else None
+    show_progress = not ns.json and not ns.quiet
+
+    def _on_result(res, done, total):
+        if not show_progress:
+            return
+        if res.get('error'):
+            err = str(res['error']).splitlines()[0]
+            print(f"[{done:3d}/{total}] ERROR {res['id'][:8]} {res['slot1']:12s} {err}", flush=True)
+            return
+        flags = ('R' if res['red'] else 'G') + ('O' if res['overlevel'] else '.')
+        rm = f"{res['real_over_model']:.2f}x" if res['real_over_model'] is not None else '-'
+        ts = f" teams={res['teams_sim']['dps']:,.0f}" if res.get('teams_sim') and res['teams_sim'].get('dps') else ''
+        print(
+            f"[{done:3d}/{total}] {res['slice']:8s} {flags} {res['slot1']:12s} "
+            f"real={res['real_dps']:>9,} mod={res['model_dps']:>9,.0f} "
+            f"r/m={rm} ({res['elapsed_s']:4.1f}s){ts}",
+            flush=True,
+        )
+
+    rows = B.run_benchmark(
+        runs,
+        workers=ns.workers,
+        include_teams_sim=not ns.no_teams_sim,
+        progress_file=progress_file,
+        resume=ns.resume,
+        on_result=_on_result,
+    )
+    summary = B.summarize(rows)
+    diff = None
+    if ns.diff is not None:
+        baseline = B.load_comparison(ns.diff)
+        diff = B.diff_results(rows, baseline)
+    written = None
+    if ns.out is not None:
+        out_json, out_csv = B.write_results(rows, ns.out)
+        written = {'json': str(out_json), 'csv': str(out_csv)}
+
+    meta_path = ns.data.with_name(f'{ns.data.stem}.meta.json') if ns.data is not None else None
+    payload = {
+        'meta': B.load_dummy_meta(meta_path),
+        'count': len(rows),
+        'summary': summary,
+        'diff': diff,
+        'written': written,
+        'rows': rows,
+    }
+    if ns.json:
+        print(json.dumps(payload, indent=2))
+        return
+
+    print('Benchmark summary (stygian.moe DPS Dummy):')
+    for label, key in (
+        ('All runs', 'all'),
+        ('Clean Lv90 Green', 'clean_lv90_green'),
+        ('C0 Clean Green', 'c0_clean_green'),
+        ('Best <=C2', 'best_c2'),
+        ('Best Overall', 'best_all'),
+    ):
+        c = summary['cohorts'][key]
+        if c['total'] == 0:
+            continue
+        print(
+            f"  {label:18s} {c['succeeded']:3d}/{c['total']:<3d} "
+            f"med={_fmt_ratio(c['median_ratio']):>6s} "
+            f"lv110={_fmt_ratio(c['median_ratio_lv110']):>6s} "
+            f"iqr={_fmt_iqr(c['iqr']):12s} "
+            f"0.8-1.25x={c['within_080_125']:2d} ({c['within_080_125_pct']:4.1f}%) "
+            f"rho={_fmt_rho(c['spearman_rho'])}"
+        )
+    if summary['by_archetype']:
+        print('By archetype (all | clean Lv90 Green):')
+        for arch, group in summary['by_archetype'].items():
+            ca = group['all']
+            cc = group['clean_lv90_green']
+            clean_txt = f"clean {cc['succeeded']:2d} med={_fmt_ratio(cc['median_ratio'])}" if cc['succeeded'] else 'clean  0'
+            print(f"  {arch:18s} all {ca['succeeded']:2d}/{ca['total']:<2d} med={_fmt_ratio(ca['median_ratio']):>6s} | {clean_txt}")
+    if diff is not None:
+        ba = diff['before_all']
+        aa = diff['after_all']
+        print(
+            f"Diff vs {ns.diff} ({diff['shared_runs']} shared runs): "
+            f"med r/m {_fmt_ratio(ba['median_ratio'])} -> {_fmt_ratio(aa['median_ratio'])}, "
+            f"rho {_fmt_rho(ba['spearman_rho'])} -> {_fmt_rho(aa['spearman_rho'])}, "
+            f"improved={diff['improved_count']}, regressed={diff['regressed_count']}, "
+            f"unblocked={len(diff['unblocked'])}, newly_failed={len(diff['newly_failed'])}"
+        )
+        if diff['top_gains']:
+            print('  Top gains:')
+            for g in diff['top_gains'][:5]:
+                print(
+                    f"    {g['id'][:8]} {g['slot1']:12s} {g['before_dps']:>9,.0f} -> {g['after_dps']:>9,.0f} "
+                    f"({g['delta_pct'] * 100:+6.1f}%)  r/m {_fmt_ratio(g['before_ratio'])} -> {_fmt_ratio(g['after_ratio'])}"
+                )
+        if diff['top_drops']:
+            print('  Top drops:')
+            for d in diff['top_drops'][:5]:
+                print(
+                    f"    {d['id'][:8]} {d['slot1']:12s} {d['before_dps']:>9,.0f} -> {d['after_dps']:>9,.0f} "
+                    f"({d['delta_pct'] * 100:+6.1f}%)  r/m {_fmt_ratio(d['before_ratio'])} -> {_fmt_ratio(d['after_ratio'])}"
+                )
+    if written:
+        print(f"Saved: {written['json']} and {written['csv']}")
+
+
 def main(argv=None):
     raw = list(sys.argv[1:] if argv is None else argv)
     ap = argparse.ArgumentParser(prog='gdu', description='Genshin Stellar-team simulator and optimizer CLI')
@@ -286,6 +605,7 @@ def main(argv=None):
     chk.add_argument('--timing', action='store_true', help='Also run gdu.robustness.verify_timing (0, 2, 4 frame swap delays)')
     chk.add_argument('--boss', default='', help='Boss key for --timing (default: dummy)')
     chk.add_argument('--all-bosses', action='store_true', help='Also score the older Stygian bosses, 5.7 to 7.2')
+    chk.add_argument('--bench', action='store_true', help='Include display-only public stygian.moe DPS Dummy reference matches')
     chk.add_argument('--json', action='store_true', help='Print structured JSON output')
 
     upg = sub.add_parser('upgrades', help='Rank unlevelled artifacts, talents, and Sanctifying Elixir crafts')
@@ -312,6 +632,28 @@ def main(argv=None):
     aud.add_argument('--level', action='append', default=[], help='Filter by confidence level (repeatable)')
     aud.add_argument('--all', action='store_true', help='Include verified_live and reference entries')
     aud.add_argument('--json', action='store_true', help='Print structured JSON output')
+
+    bnc = sub.add_parser('bench', help='Benchmark simulator against pinned stygian.moe snapshots (dummy or clears)')
+    bnc.add_argument('--target', choices=('dummy', 'clears'), default='dummy', help='Pinned snapshot to run: dummy (default) or clears (Dire bosses)')
+    bnc.add_argument('--data', type=Path, default=None, help='Alternate JSONL snapshot path')
+    bnc.add_argument('--slice', action='append', default=[], help='[dummy] Filter by slice tag (c0, best_c2, best_all; repeatable or comma-separated)')
+    bnc.add_argument('--carry', action='append', default=[], help='Filter by carry name (repeatable or comma-separated)')
+    bnc.add_argument('--archetype', action='append', default=[], help='[dummy] Filter by team archetype (repeatable or comma-separated)')
+    bnc.add_argument('--boss', action='append', default=[], help='[clears] Filter by Stygian boss key (repeatable or comma-separated)')
+    bnc.add_argument('--family', action='append', default=[], help='[clears] Filter by team family (repeatable or comma-separated)')
+    bnc.add_argument('--id', action='append', default=[], help='Filter by run/group ID or prefix (repeatable or comma-separated)')
+    bnc.add_argument('--clean', action='store_true', help='[dummy] Only clean Lv.90 Green runs (no Red flags, no overlevel)')
+    bnc.add_argument('--green', action='store_true', help='[dummy] Only Green runs (exclude Red/macro runs)')
+    bnc.add_argument('--lv90', action='store_true', help='[dummy] Only Lv.90 runs (exclude Lv.95/100 overlevel)')
+    bnc.add_argument('--smoke', action='store_true', help='Run the curated smoke subset (7 dummy runs or 5 Dire clear groups)')
+    bnc.add_argument('--limit', type=int, default=0, help='Maximum number of runs to evaluate (0 = all matching)')
+    bnc.add_argument('--workers', type=int, default=8, help='Worker process count (default: 8; 1 = in-process)')
+    bnc.add_argument('--no-teams-sim', action='store_true', help='Skip gdu.teams cross-checks')
+    bnc.add_argument('--diff', type=Path, default=None, help='Baseline comparison.json to diff against')
+    bnc.add_argument('--out', type=Path, default=None, help='Directory to write comparison.json and comparison.csv')
+    bnc.add_argument('--resume', action='store_true', help='Resume from <out>/comparison_progress.jsonl')
+    bnc.add_argument('--quiet', action='store_true', help='Suppress per-run progress lines')
+    bnc.add_argument('--json', action='store_true', help='Print structured JSON output')
 
     passthrough = {'best': 'best_team_by_gold.py', 'team': 'team_check.py', 'fit': 'fit_artifacts.py'}
     if raw and raw[0] in passthrough:
@@ -346,6 +688,8 @@ def main(argv=None):
         _cmd_split(ns)
     elif ns.cmd == 'audit':
         _cmd_audit(ns)
+    elif ns.cmd == 'bench':
+        _cmd_bench(ns)
 
 
 if __name__ == '__main__':

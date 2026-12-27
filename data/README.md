@@ -9,6 +9,7 @@
 | `unified/mechanics/stellar_conduct.json`, `enlightenment.json`, `carry_start_gear.json` | `src/gdu` | Stellar reaction constants, 7.4 beta Liyue Enlightenment alignments, and carry starting-gear rankings |
 | `unified/*_sources.json`, `vesna_*.json` | reference | Historical source notes carried over from the original engines |
 | `account/` (git-ignored except `*.sample.json`) | `src/gdu/owned.py`, `planner.py`, `calibration.py` | Imported GOOD exports, `account.json`, `owned_weapons.json`, `equipped_good.json`, `calibration.json`, and local saved builds |
+| `benchmarks/` | `src/gdu/benchmarks.py`, `gdu bench`, `gdu check --bench` | Pinned offline public DPS snapshots (`stygian_moe_dummy.jsonl`, `stygian_moe_clears.jsonl`, plus `.meta.json`) for simulator validation, regression diffs, and display-only reference lookups |
 | `teams/kit_data.json` | `src/gdu/teams/` | Kit data for the six specialized non-Stellar archetypes (Flins, Nefer, Zibai, Mavuika, Skirk, Neuvillette) |
 | `lunar/flins_team.json`, `hydro/` | `src/gdu/lunar.py`, `hydro.py`, `mavuika.py`, `teams/` | Base tables and boss data for Lunar, Hydro, and Mavuika team models |
 

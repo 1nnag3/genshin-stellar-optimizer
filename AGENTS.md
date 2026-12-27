@@ -21,11 +21,12 @@ python -m pytest -n 8 -q                 # full suite including slow optimizatio
 - **Tests:** should all pass. A few are skipped when locally generated `results/` or `data/account/library.json` are absent. Run `python tools/split_statements.py --check src/gdu tests` before committing.
 - **CLI (`src/gdu/cli.py`):**
   - `gdu import <export.json> [--keep-existing] [--no-equipped] [--json]`
-  - `gdu check <Char1,Char2,Char3,Char4> [--mode account|generic|equipped] [--fight stygian|full120|full60] [--standard] [--timing] [--boss KEY] [--all-bosses] [--json]`
+  - `gdu check <Char1,Char2,Char3,Char4> [--mode account|generic|equipped] [--fight stygian|full120|full60] [--standard] [--timing] [--bench] [--boss KEY] [--all-bosses] [--json]`
   - `gdu fit <export.json> <Team1> [Team2 ...] [--reserve ...] [--lock Char=Weapon] [--full] [--out FILE]`
   - `gdu upgrades <Team1> [Team2 ...] [--export PATH] [--elixirs N] [--talents] [--top K] [--json]`
   - `gdu split <Team1=Boss1> [Team2=Boss2 ...] [--export PATH] [--fit] [--lock Char=Weapon] [--json]`
   - `gdu audit [--team Char1,Char2,...] [--beta] [--assumed] [--level LEVEL] [--all] [--json]`
+  - `gdu bench [--target dummy|clears] [--smoke] [--clean] [--slice ...] [--carry ...] [--archetype ...] [--boss ...] [--diff BASELINE.json] [--out DIR] [--workers N] [--json]`
   - `gdu best ...` (`scripts/best_team_by_gold.py`), `gdu team ...` (`scripts/team_check.py`), `gdu test [--all]`
 
 **The user's account.** Ask for their Genshin Optimizer export (GOOD format, `.json`) and import it with `gdu import export.json` or in Python via `gdu.owned.import_good('export.json')`.
@@ -40,7 +41,7 @@ python -m pytest -n 8 -q                 # full suite including slow optimizatio
 
 | Path | What |
 | --- | --- |
-| `src/gdu/__init__.py` | Top-level package re-exporting core modules (`owned`, `rotation`, `optimizer`, `planner`, `diagnostics`, `equipped_score`, `translation`, `inventory`, `artifact_gap`, `upgrades`, `splits`, `robustness`, `stygian`, `teams`, `calibration`) |
+| `src/gdu/__init__.py` | Top-level package re-exporting core modules (`owned`, `rotation`, `optimizer`, `planner`, `diagnostics`, `equipped_score`, `translation`, `inventory`, `artifact_gap`, `upgrades`, `splits`, `robustness`, `stygian`, `teams`, `calibration`, `benchmarks`) |
 | `src/gdu/rotation.py` | 120 s event-queue simulator (`Simulator`, `Timeline`, `Scenario`, `Plan`, `Member`, `BASELINE`, `WHEN_AVAILABLE`, `default_plan`, `standard_plan`, `burst_when_ready`, `simulate`). Kits are attached via `gdu.kits.bind_kits` (no manual 31-class inheritance list) |
 | `src/gdu/evaluate.py`, `damage.py`, `reactions.py`, `energy.py`, `favonius.py` | Stat evaluation (`Gear`, `TeamEval`, `base_stats`), damage math, Stellar reactions, Energy ledger, and Favonius CRIT-rate proc reliability |
 | `src/gdu/optimizer.py` | Bounded theorycrafted gear & rotation search (`FightContext`, `screen`, `refine`, `search_gear`, `fit_er`, `energy_requirements`), particle-catch timing (`catch_wait`, `energy_search`), and coordinated set transfers (`set_handoffs`) |
@@ -62,6 +63,8 @@ python -m pytest -n 8 -q                 # full suite including slow optimizatio
 | `src/gdu/lunar.py`, `mavuika.py`, `hydro.py` | Legacy standalone simulators kept for older research scripts and 7.2 calibration |
 | `src/gdu/audit.py` | Data provenance auditor & normalizer (`CONFIDENCE_LEVELS`, `audit_data`, `normalize_provenance_data`) backing `gdu audit` and `test_data_integrity.py` |
 | `src/gdu/calibration.py` | Community benchmarks and personal real-play overhead (`data/account/calibration.json`, 1.0× default) |
+| `src/gdu/benchmarks.py` | Offline-first `stygian.moe` DPS Dummy & Dire Clears benchmark runner, regression differ (`diff_results`, `diff_clears`), and display-only reference lookup (`lookup_team`), backed by `data/benchmarks/` |
+| `data/benchmarks/` | Pinned public DPS benchmark snapshots (`stygian_moe_dummy.jsonl`, `stygian_moe_clears.jsonl`, plus `.meta.json`) used by `gdu bench` and `gdu check --bench` (never fed into optimizer math) |
 | `data/unified/` | Kit, weapon (`weapons.json`, `five_stars.json`, `four_stars.json`, `low_stars.json`), artifact, and mechanics JSONs, each carrying `source`, `combo_source` (on-field characters: the guide their combo was checked against), canonical `confidence` (`verified_live`, `beta_datamine`, `community`, `inferred`, `assumed`, `reference`), and optional `confidence_note` |
 | `data/account/` | Personal git-ignored account files (`*.sample.json` are tracked) |
 | `scripts/` | Reusable CLI tools (`fit_artifacts.py`, `best_team_by_gold.py`, `build_library.py`, `carry_ladder.py`, `generic_ladder.py`, `rescore_data_change.py`, `rank_carry_weapons.py`, benchmarks). See `scripts/README.md` |
