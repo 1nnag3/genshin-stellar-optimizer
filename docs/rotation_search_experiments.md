@@ -4,6 +4,8 @@ All measurements below were run in **Generic mode** on the shared 120-second zer
 
 All character action timings reuse the existing labeled values in `data/unified/mechanics/frames.json`, `data/unified/vesna_assumptions.json`, and `data/unified/characters/*.json`; no new unlabelled timing assumptions were invented.
 
+The action sequence prototype (`src/gdu/action_sequence.py`) and the script behind experiments #11–#15 (`scripts/benchmark_rotation_experiments.py`) are not part of the repository. Commit `187fc77` in pull request #41 has both. To rerun one of those experiments, check out that commit first. The scripts for #8 and #9 are in `scripts/`.
+
 ---
 
 ## Issue #8 — ER-Cost Rotation Screening (`src/gdu/rotation_search.py`)
@@ -46,13 +48,24 @@ Key results across the eight Generic benchmark teams (`beam_width=4`, `max_round
 | Mizuki | Guardian boss | 48,965 | 53,022 | **157,102** (3 rounds, 142 screened) | **+196.3%** |
 | Other 6 teams | 120 s dummy & Guardian | — | Tied across greedy/score/diverse (0 regressions) | Tied (0 regressions) | 0.00% |
 
-**Decision:** Keep greedy (`beam_mode='greedy'`) as the fast default (already-converged teams finish in 14–23 evals instead of 36), and expose `beam_mode='diverse'` (recommended with `rotation_screen='er'`) for deeper exploration where multi-round diverse search unlocked large gains on Mitya and Mizuki with zero regressions.
+The table does not separate diversity from the ER shortlist, because its greedy column refits every candidate. A follow-up gave all three modes the same ER shortlist (8) and the same 36 refits:
+
+| Team | Scenario | Greedy + ER | Score + ER | Diverse + ER |
+|---|---|---:|---:|---:|
+| Mitya | 120 s dummy | 341,317 | 341,317 | 341,317 |
+| Mizuki | 120 s dummy | 131,541 | 153,705 | 153,705 |
+| Mizuki | Guardian boss | 51,572 | 157,102 | 157,102 |
+| VesnaCMC | Guardian boss | 177,263 | 177,263 | 176,585 |
+
+Mitya's gain comes from the ER shortlist. Mizuki's comes from keeping several rotations in the beam. Preferring different strategies never beat keeping the highest scores on any benchmark team.
+
+**Decision:** Keep greedy (`beam_mode='greedy'`) as the fast default (already-converged teams finish in 14–23 evals instead of 36), and keep `beam_mode='score'` and `beam_mode='diverse'` as options for deeper searches, best used with `rotation_screen='er'`.
 
 ---
 
 ## Issue #11 — Support Action Order: Valeriy (`Plan.valeriy_burst_last`)
 
-**Reproduce:** `python scripts/benchmark_rotation_experiments.py --exp 11`
+**Reproduce (at commit `187fc77`):** `python scripts/benchmark_rotation_experiments.py --exp 11`
 
 Team: `Mitya C2R1, Valeriy C6, Odette C2` + fourth member (120 s dummy, `require_bursts=True`):
 
@@ -75,7 +88,7 @@ Issue #11's exact fixed-build regression case is also covered as a self-containe
 
 ## Issue #12 — Independent Opening Actions: Danica (`Plan.opening_actions`)
 
-**Reproduce:** `python scripts/benchmark_rotation_experiments.py --exp 12`
+**Reproduce (at commit `187fc77`):** `python scripts/benchmark_rotation_experiments.py --exp 12`
 
 Tsaritsa C2R1 Honor + Odette C2 + Danica + fourth support (repeating plan held fixed):
 
@@ -98,7 +111,7 @@ Tsaritsa C2R1 Honor + Odette C2 + Danica + fourth support (repeating plan held f
 
 ## Issue #13 — Mid-Rotation Support Revisit: Mitya & Sucrose (`Plan.revisit`)
 
-**Reproduce:** `python scripts/benchmark_rotation_experiments.py --exp 13`
+**Reproduce (at commit `187fc77`):** `python scripts/benchmark_rotation_experiments.py --exp 13`
 
 Team: `Mitya C2R1, Odette C2, Valeriy C6, Sucrose C6` (120 s dummy):
 
@@ -116,7 +129,7 @@ Team: `Mitya C2R1, Odette C2, Valeriy C6, Sucrose C6` (120 s dummy):
 
 ## Issue #14 — Legal Carry Combo Variants (`Plan.vesna_combo`, `Plan.sandrone_combo`)
 
-**Reproduce:** `python scripts/benchmark_rotation_experiments.py --exp 14`
+**Reproduce (at commit `187fc77`):** `python scripts/benchmark_rotation_experiments.py --exp 14`
 
 | Carry | Scenario | Method | Trials | Winner Combo | 0 f Score | Rel (0/2/4) | `timing_scale=1.05` | Search s |
 |---|---|---|---:|---|---:|---|---:|---:|
@@ -138,9 +151,9 @@ Team: `Mitya C2R1, Odette C2, Valeriy C6, Sucrose C6` (120 s dummy):
 
 ---
 
-## Issue #15 & Issue #10 — General Action Sequence Prototype vs. Targeted Edits (`src/gdu/action_sequence.py`)
+## Issue #15 & Issue #10 — General Action Sequence Prototype vs. Targeted Edits
 
-**Reproduce:** `python scripts/benchmark_rotation_experiments.py --exp 15`
+**Reproduce (at commit `187fc77`):** `python scripts/benchmark_rotation_experiments.py --exp 15`
 
 Equal evaluation budget (`max_evals=30`, `beam_width=4`, `max_rounds=3`) comparing targeted edits (#11–#14) against the general `ActionSequence` edit search (with ER screening #8 and diverse beam #9 evaluated separately):
 
@@ -163,8 +176,8 @@ Equal evaluation budget (`max_evals=30`, `beam_width=4`, `max_rounds=3`) compari
 
 ### Final Engineering Decision (Issues #10 & #15)
 
-**Narrow / retain as an isolated research prototype; do NOT replace `Plan` or targeted edits in production.**
+**Retire the prototype. Keep `Plan` and the targeted edits.**
 
 1. At equal evaluation and runtime budgets (~5–7 s), **targeted edits (#11–#14) outperform or match the general action sequence search on 3 of 5 benchmarks** (Sandrone dummy, reliable HonorDanica dummy `PPP` vs `PFF`, and MityaSucrose Guardian +4.5%), with only minor +0.45–0.53% nominal edges for general search on MityaSucrose/Vesna dummy.
 2. Adding ER screening to the general search (`seq_diverse_er`) recovers score on MityaSucrose (+2.75%) and HonorDanica (+0.50% nominal, `PFF`), but costs **2.5–3x more wall-clock time** (14–22 s vs 5–7 s) because the general edit space is much larger and less structured.
-3. Maintaining a parallel general action interpreter across 31+ custom kits and 96 scripted characters is not justified by these numbers. Keeping `src/gdu/action_sequence.py` scoped to the 16 modeled benchmark kits as a verified research/prototyping tool — while keeping the simpler targeted `Plan` search + opt-in ER screening (#8), diverse beam (#9), Valeriy order (#11), Danica opener (#12), Mitya/Sucrose revisit (#13), and Vesna combos (#14) — captures the real reliable gains without duplicating kit logic.
+3. Maintaining a parallel general action interpreter across 31+ custom kits and 96 scripted characters is not justified by these numbers. The simpler targeted `Plan` search, with the opt-in ER screening (#8), beam search (#9), Valeriy order (#11), Danica opener (#12), Mitya/Sucrose revisit (#13) and Vesna combos (#14), captures the reliable gains without duplicating kit logic.
