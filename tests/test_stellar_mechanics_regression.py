@@ -1,4 +1,4 @@
-"""Regression coverage for Linchpin routing, Vesna's stance, and Mitya's Core."""
+"""Regression coverage for Linchpin routing, Polestar, Vesna's stance, and Mitya's Core."""
 
 from dataclasses import replace
 
@@ -10,9 +10,9 @@ from gdu.optimizer import FightContext, initial_gear
 from gdu.rotation import BASELINE, Member, Plan, Simulator, default_plan
 
 
-def simulator(*characters):
+def simulator(*characters, scenario=BASELINE):
     members = [Member(*member) for member in sorted(characters)]
-    return Simulator(members, Plan([member.name for member in members], []))
+    return Simulator(members, Plan([member.name for member in members], []), scenario)
 
 
 def apply(sim, t, name, element):
@@ -58,6 +58,60 @@ def test_linchpins_are_reaction_specific():
     assert sim.pole.active(2.)
     assert sim.tl.conduct_triggers_by_owner == {'Mitya': [2.]}
     assert sim.tl.conduct_triggers == [2.]
+
+
+def test_tsaritsa_polestar_grants_one_stack_before_first_window_ends():
+    sim = simulator(('Tsaritsa', 0), ('Yae', 0), ('Odette', 2), ('Qiqi', 0))
+    apply(sim, 0., 'Tsaritsa', CRYO)
+    apply(sim, 1., 'Yae', ELECTRO)
+    assert sim.tl.rows[-1]['in_field'] == 0.
+    assert sim.pole.state(1.) == (1.45, .29, True)
+    sim.push(2., sim.ts_evernight, 2.)
+    sim.drive(2.5)
+    burst = next(row for row in sim.tl.rows if 'Evernight' in row['label'])
+    assert burst['react'] == 1.45
+    # Neither the creating hit nor Lament's initial stack is a recorded application.
+    assert sim.pole.state(5.) == (1.45, .29, True)
+
+
+def test_tsaritsa_polestar_refresh_preserves_window_and_expiry_restarts_it():
+    sim = simulator(('Tsaritsa', 0), ('Yae', 0), ('Odette', 2), ('Qiqi', 0))
+    pole = sim.pole
+    pole.trigger(0.)
+    pole.record(1.)
+    pole.trigger(2.)
+    pole.record(3.)
+    assert pole.state(3.99) == (1.45, .29, True)
+    assert pole.state(4.) == (1.55, .31, True)
+    pole.record(5.)
+    assert pole.state(8.) == (1.5, .30, True)
+    pole.trigger(9.5)  # The field ended at 9s, but Radiance still holds.
+    assert pole.state(9.5) == (1.5, .30, True)
+    assert pole.state(12.) == (1.45, .29, True)
+    assert pole.state(18.) == (1., 0., False)
+    pole.trigger(18.)
+    assert pole.state(18.) == (1.45, .29, True)
+
+
+@pytest.mark.parametrize('cryo, electro, lament, after_window', [
+    ('Tsaritsa', 'Mitya', 'plus_one', (1.45, .29, True)),
+    ('Tsaritsa', 'Yae', 'off', (1., .2, True)),
+    ('Qiqi', 'Yae', 'plus_one', (1., .2, True)),
+])
+def test_polestar_waits_for_first_window_without_tsaritsa_prism_buff(cryo, electro, lament, after_window):
+    sim = simulator((cryo, 0), (electro, 0), ('Odette', 2), ('Diona', 0), scenario=replace(BASELINE, lament=lament))
+    sim.pole.trigger(0.)
+    assert sim.pole.state(0.) == (1., 0., True)
+    assert sim.pole.state(4.) == after_window
+
+
+def test_cumulative_lament_counts_the_initial_polestar_grant_once():
+    sim = simulator(('Tsaritsa', 0), ('Yae', 0), ('Odette', 2), ('Qiqi', 0),
+                    scenario=replace(BASELINE, lament='cumulative'))
+    sim.pole.trigger(0.)
+    sim.pole.trigger(1.)
+    assert sim.pole.state(1.) == (1.45, .29, True)
+    assert sim.pole.state(4.) == (1.5, .30, True)
 
 
 def test_vesna_blades_need_swirl_and_keep_its_type_in_polestar():

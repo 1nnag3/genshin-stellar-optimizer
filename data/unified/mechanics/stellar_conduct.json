@@ -39,8 +39,9 @@
     "lament_for_the_lost": {
       "options": ["plus_one", "cumulative", "off"],
       "default": "plus_one",
-      "text": "Tsaritsa A4 'The Polestar Field will be further enhanced each time it grants a buff' with raw param 1. plus_one: effective hits +1 per window. cumulative: +1 per grant accumulating while the field lasts. off: no effect.",
-      "confidence": "assumed",
+      "text": "Tsaritsa A4 adds one effective stack to each Polestar buff, including the immediate grant when a Starlight Prism creates a fresh field. This stack does not count as an elemental application in the first four-second window. The simulator skips the immediate grant with Mitya's Beacons. The cumulative sensitivity mode assumes the bonus grows by one per grant. The off mode disables the Polestar enhancement.",
+      "confidence": "community",
+      "sources": ["https://mobalytics.gg/genshin-impact/characters/anastasya-build-guide", "https://www.hoyolab.com/article/47815648"],
       "raw_params": {"p1": 1, "p2": 0.15}
     },
     "danica_toast": {

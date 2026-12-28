@@ -293,8 +293,8 @@ class ReactionEvents(MixedReactionEvents):
 class Polestar:
     """Records element applications in fixed windows.
 
-    The buff during a window comes from the hits recorded in the previous one. The Field
-    needs a Stellar-Conduct trigger to exist and to refresh.
+    Each window uses the previous window's applications. Tsaritsa's Starlight
+    Prism grants the first buff immediately, before any applications are recorded.
     """
 
     def __init__(self, duration: float, lament: str = "off", instant_on_prism: bool = False, grace: float = 0.0):
@@ -319,20 +319,23 @@ class Polestar:
         """The Field itself exists, so applications on enemies inside it are counted."""
         return t <= self.expiry
 
+    def _grant_buff(self):
+        hits = self.recording
+        if self.lament == "plus_one":
+            hits += 1
+        elif self.lament == "cumulative":
+            self.bonus_grants += 1
+            hits += self.bonus_grants
+        self.current = min(hits, 12)
+        self.has_buff = True
+        self.recording = 0
+
     def _roll(self, t):
         if self.window_start is None:
             return
         while t - self.window_start >= WINDOW:
             self.window_start += WINDOW
-            hits = self.recording
-            if self.lament == "plus_one":
-                hits += 1
-            elif self.lament == "cumulative":
-                self.bonus_grants += 1
-                hits += self.bonus_grants
-            self.current = min(hits, 12)
-            self.has_buff = True
-            self.recording = 0
+            self._grant_buff()
             if not self.active(self.window_start):
                 self.window_start = None
                 self.has_buff = False
@@ -350,7 +353,9 @@ class Polestar:
         self.recording = 0
         self.current = 0
         self.bonus_grants = 0
-        self.has_buff = self.instant_on_prism
+        self.has_buff = False
+        if self.instant_on_prism:
+            self._grant_buff()
 
     def record(self, t: float):
         self._roll(t)
