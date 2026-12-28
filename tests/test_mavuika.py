@@ -3,6 +3,11 @@ import pytest
 from gdu.mavuika import Fight,Plan,M
 
 
+def test_bennett_opens_with_skill_then_uses_skill_before_burst():
+    hits = [hit.tag for hit in Fight().hits if hit.owner == 'Bennett']
+    assert hits[:3] == ['ben_e', 'ben_e', 'ben_q']
+
+
 def test_burst_every_18s_and_crucible_bonus_only_inside():
     f = Fight(Plan(combo='na'))
     q = f.win['mav_q']

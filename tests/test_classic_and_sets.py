@@ -11,7 +11,7 @@ from gdu.account import has_protection
 from gdu.characters import char_gold
 from gdu.constants import CRYO, GROUP, HYDRO, PYRO, TALENT
 from gdu.evaluate import Gear, TeamEval, base_stats
-from gdu.rotation import BASELINE, Member, carry_plan, simulate
+from gdu.rotation import BASELINE, Member, carry_plan, simulate, standard_plan
 
 
 def test_wanderers_troupe_and_blizzard_strayer():
@@ -46,6 +46,16 @@ def test_wanderers_troupe_and_blizzard_strayer():
     g_idx_f = tl_frz.names.index('Ganyu')
     bs_frz = A.set_effects(tl_frz, g_idx_f, 'Ganyu', 'BS', True)['cr']
     assert np.max(bs_frz) == pytest.approx(0.40)
+
+
+@pytest.mark.parametrize('full, expected', [(True, ['skill', 'burst']), (False, ['skill'])])
+def test_bennett_uses_skill_first_and_only_bursts_when_funded(full, expected):
+    team = [Member('Bennett', 6), Member('Xiangling', 6)]
+    sc = replace(BASELINE, fight_seconds=1.2, start_full_energy=full)
+    profile = {m.name: (1., None) for m in team}
+    tl = simulate(team, standard_plan(team), sc, profile)
+    assert [ability for name, ability, _ in tl.casts if name == 'Bennett'] == expected
+    assert tl.actions[0]['end'] == pytest.approx(1.17 if full else .42)
 
 
 def test_bennett_base_atk_buff_c6_and_xiangling_pyronado_snapshot():

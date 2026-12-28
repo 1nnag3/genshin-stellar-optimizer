@@ -223,3 +223,44 @@ def test_equipped_and_inventory_need_scroll_for_the_same_bennett_burst():
     # Without a single Burst in the fight, both of his requests count as failed.
     assert failed.burst_shortfall('Bennett') == 2
     assert failed.dps(without_scroll) == 0.
+
+
+def test_scroll_refund_at_full_energy_does_not_fund_bennetts_second_burst():
+    from gdu import equipped
+
+    pieces = _row('Bennett', ['EoSF', 'EoSF', 'Scroll', 'Scroll', 'NO'])
+    pieces[0]['substats'] = [dict(key='enerRech_', value=5.8)]
+    snapshot = dict(characters=[dict(key='Bennett', level=90, ascension=6, constellation=6)],
+                    weapons=[dict(key='TheFlute', location='Bennett', level=90, ascension=6, refinement=5)],
+                    artifacts=pieces)
+    direct = equipped.stellar_gear(equipped.loadout(snapshot, 'Bennett'), {'theflute': 'The Flute'})
+    selected = inv.gear_for('The Flute', inv.inventory(snapshot))
+    members = [Member('Bennett', 6), Member('Mavuika', 2)]
+    # The opening Skill triggers Scroll at full Energy. Allow time for the next refund to fund the second Burst.
+    plan = Plan(['Bennett', 'Mavuika'], [], dict(Bennett=4, Mavuika=0), carry_mode='Mavuika')
+    sc = replace(BASELINE, require_bursts=True, start_full_energy=True, fight_seconds=24.)
+    teammate = Gear('Prototype Archaic', 'OC')
+
+    def replay(context, bennett):
+        ctx = context(members, plan, sc)
+        gear = [bennett, teammate]
+        ev = ctx.ev(gear)
+        assert ctx.er_cap(gear)['Bennett'] == pytest.approx(2.645)
+        assert ev.tl.er_profile['Bennett'] == pytest.approx(1.635)
+        refunds = [e for e in ev.tl.energy_events if e['source'] == 'Scroll 2pc']
+        assert [e['amount'] for e in refunds] == [6., 6.]
+        assert [e['before'] for e in refunds] == pytest.approx([60., 55.917])
+        assert [t for t, n in ev.tl.energy_requests if n == 'Bennett'] == pytest.approx([.42, 22.03])
+        assert not ev.counted_misses()
+        return ev.dps(gear)
+
+    score = replay(opt.FightContext, direct)
+    assert score > 0.
+    assert replay(inv._InventoryContext, selected) == pytest.approx(score)
+
+    # Keep Emblem and remove only Scroll. The particles alone leave Bennett short of 60 Energy.
+    without_scroll = [replace(selected, mixed_pairs=()), teammate]
+    failed = opt.FightContext(members, plan, sc).ev(without_scroll)
+    assert [e['before'] for e in failed.tl.energy_events if e['event'] == 'missed_burst'] == pytest.approx([55.917])
+    assert failed.burst_shortfall('Bennett') == 1
+    assert failed.dps(without_scroll) == 0.

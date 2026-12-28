@@ -4,7 +4,7 @@ Kit numbers: Gachabase v7.2.50 (Mavuika 10000106, Bennett 10000032, A Thousand B
 Citlali and Xilonen from data/hydro/neuvillette_team.json. Talents 10/10/10; Bennett's C3/C5 raise Skill and Burst
 to 13, approximated as x1.18 on their talent values.
 
-The rotation uses Citlali E (Q), Xilonen E N2 (Q), Bennett Q E, Mavuika hold-E Q, then cyclic Flamestrider Charged
+The rotation uses Citlali E (Q), Xilonen E N2 (Q), Bennett E (Q), Mavuika hold-E Q, then cyclic Flamestrider Charged
 Attacks and a finisher through Crucible of Death and Life (KQM's C8F combo). The old NA sequence is selectable.
 Animation lengths, Fighting Spirit at each Burst, and the share of Mavuika's hits that Melt are assumptions.
 Zero starting Energy: no support Bursts in the first rotation, and her first Burst has 100 Fighting Spirit.
@@ -115,12 +115,12 @@ class Fight:
                 t += 1.0
             t += .1
             self.active.append((t, 'Bennett'))
+            self.hits.append(Hit(t + .2, 'Bennett', 'pyro', BEN['e'], 'atk', 'ben_e'))
+            t += .4
             if bursts:
                 self.hits.append(Hit(t + .4, 'Bennett', 'pyro', BEN['q'], 'atk', 'ben_q'))
                 self.w('ben_field', t + .4)
                 t += 1.0
-            self.hits.append(Hit(t + .2, 'Bennett', 'pyro', BEN['e'], 'atk', 'ben_e'))
-            t += .4
             if self.fourth == 'Kazuha':
                 t += .1
                 self.active.append((t, 'Kazuha'))
