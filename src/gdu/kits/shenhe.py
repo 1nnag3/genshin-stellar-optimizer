@@ -1,4 +1,4 @@
-"""Shenhe's support turn and Icy Quills for the shared engine, from the released and v7.3.50 kit data."""
+"""Shenhe's support turn and Icy Quills for the shared engine, from the released and 7.4 beta (v7.3.52) kit data."""
 from ..constants import ATTACK_TYPE, CRYO, HYDRO, NEUTRAL, TALENT
 
 
@@ -113,10 +113,11 @@ class ShenheActions:
                        and not is_plunge)
         if element != CRYO and not hydro_quill:
             return
-        if self.shenhe_quills[name] <= 0:
-            return
+        # C6 (Formless Grace): Normal and Charged Attacks trigger Icy Quill without holding or spending one.
         free = cons >= 6 and group == 'na' and not is_plunge
         if not free:
+            if self.shenhe_quills[name] <= 0:
+                return
             self.shenhe_quills[name] -= 1
         row['shenhe_quill'] = self.mv('Shenhe', 'quill')
         if cons >= 6 and self.enlightenment_accord:

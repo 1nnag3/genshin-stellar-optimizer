@@ -6,7 +6,7 @@
  "region": "Liyue",
  "source": "Gachabase 7.3.50 D49994921: https://gi.gachabase.net/characters/10000042/keqing/beta?lang=en; live particle/animation context: https://library.keqingmains.com/characters/electro/keqing",
  "confidence": "beta_datamine",
- "confidence_note": "Pre-release beta kit; combat timing assumptions and ambiguous mark terminology are labelled below.",
+ "confidence_note": "Pre-release beta kit; combat timing assumptions and ambiguous mark terminology are labelled below. Beta values updated to v7.3.52 (revision 50224778, read 2026-12-28) from the Chinese text at https://gi.gachabase.net/characters/10000042/keqing/beta?lang=chs; the English text there still shows older numbers.",
  "base": {
   "hp": 13103,
   "atk": 323,
@@ -84,12 +84,12 @@
   "a4_s": 8.0,
   "accord_mark_s": 10.0,
   "accord_starslash_atk": 2.8,
-  "grand_accord_na_multiplier": 1.15,
+  "grand_accord_na_multiplier": 1.5,
   "grand_accord_skill_burst_multiplier": 1.25
  },
  "constellations": {
   "c1_blink_atk": 0.5,
-  "c1_electro_dmg": 0.15,
+  "c1_electro_dmg": 0.3,
   "c1_dmg_s": 10.0,
   "c2_particles": 1,
   "c2_particles_icd_s": 5.0,
@@ -101,7 +101,7 @@
   "c4_accord_team_skill_burst_dmg": 0.2,
   "c5_target": "skill",
   "c6_electro_dmg": 0.06,
-  "c6_crit_dmg": 0.06,
+  "c6_crit_dmg": 0.12,
   "c6_s": 8.0
  },
  "notes": "The English beta names the Charged Attack mark Stormscar and the passive Skill/Burst mark Thunderbrand. The shared single-target model assumes these refer to the same mark. Blink endpoints are assumed to both hit the one target at melee range. Physical/hold Skill alternatives are outside the standard Electro carry rotation. Electro on a Hydro aura activates C4; the shared engine does not score Electro-Charged ticks."

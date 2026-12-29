@@ -69,7 +69,7 @@ class PyroLiyueActions:
         t += tm['skill_cast_s'] * self.ts
         cons = self.members[name].cons
         combo_s = tm['n2c_dash_cycle_s'] if cons >= 1 else tm['n2c_jump_cycle_s']
-        n4c_left = cfg['constellations']['c1_enhanced_charged_attacks'] if (cons >= 1 and self.enlightenment_accord) else 0
+        n3c_left = cfg['constellations']['c1_enhanced_charged_attacks'] if (cons >= 1 and self.enlightenment_accord) else 0
         has_xianyun = 'Xianyun' in self.members
         # Queue only complete chains. The Burst can be started immediately after the last hit.
         while carry:
@@ -88,15 +88,14 @@ class PyroLiyueActions:
                     break
                 t += step_s * self.ts
                 continue
-            if n4c_left > 0 and t + tm['ca_after_na4_hit_s'] * self.ts < limit:
+            if n3c_left > 0 and t + tm['ca_after_na3_hit_s'] * self.ts < limit:
                 self.push(t + tm['na1_hit_s'] * self.ts, self._hu_tao_attack, 'na_1')
                 self.push(t + tm['na2_hit_s'] * self.ts, self._hu_tao_attack, 'na_2')
                 self.push(t + tm['na3_hit_s'] * self.ts, self._hu_tao_attack, 'na_3')
-                self.push(t + tm['na4_hit_s'] * self.ts, self._hu_tao_attack, 'na_4')
-                self.push(t + tm['ca_after_na4_hit_s'] * self.ts, self._hu_tao_attack, 'ca')
-                n4c_left -= 1
-                step_s = tm['n4c_dash_cycle_s']
-                next_hit = tm['ca_after_na4_hit_s'] if n4c_left > 0 else tm['ca_after_na2_hit_s']
+                self.push(t + tm['ca_after_na3_hit_s'] * self.ts, self._hu_tao_attack, 'ca')
+                n3c_left -= 1
+                step_s = tm['n3c_dash_cycle_s']
+                next_hit = tm['ca_after_na3_hit_s'] if n3c_left > 0 else tm['ca_after_na2_hit_s']
                 if t + (step_s + next_hit) * self.ts >= limit:
                     t = min(t + step_s * self.ts, self.ht_stance_until - 1e-6)
                     break
@@ -360,7 +359,7 @@ class PyroLiyueActions:
         mult = cfg['passives']['accord_ca_multiplier'] if self.enlightenment_accord else 1.0
         level = self._pyro_talent_level(name, 'burst', 5)
         brilliance = cfg['burst']['brilliance_dmg_by_level'][level - 1] if t < self.yf_brilliance_until else 0.0
-        verdict = cfg['passives']['accord_sealed_verdict_pyro'] if sealed_verdict else 0.0
+        verdict = cfg['passives']['accord_sealed_verdict_dmg'] if sealed_verdict else 0.0
         c6_cr = seals * cfg['constellations']['c6_ca_cr_per_seal'] if self.members[name].cons >= 6 else 0.0
         ca_extra = {'attack_type': 'charged', 'common': brilliance + verdict, 'yanfei_c6_cr': c6_cr}
         self.add_hit(t, name, f'Charged Attack ({seals} seals)', TALENT, PYRO, 'na',

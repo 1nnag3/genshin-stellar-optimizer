@@ -17,14 +17,14 @@ def test_ganyu_single_cryo_consumes_lotus_and_boosts_same_bloom():
     assert 'Ganyu: Ice Shard' not in fight.labels
     assert 'Ganyu: Sagefrost Codex' not in fight.labels
     blooms = fight.arrays['mult'][fight.labels == 'Ganyu: Frostflake Bloom']
-    assert 3. in blooms and 1. in blooms
+    assert 4. in blooms and 1. in blooms
 
 
 def test_ganyu_multiple_cryo_adds_codex_bloom_and_ramps_shards():
     members = [Member('Ganyu', 4), Member('Pingmo'), Member('Shenhe'), Member('Yae')]
     fight = simulate(members, carry_plan(members, 'Ganyu'), replace(BASELINE, fight_seconds=25.))
     codex = fight.labels == 'Ganyu: Sagefrost Codex'
-    assert codex.any() and all(fight.arrays['mult'][codex] == 2.)
+    assert codex.any() and all(fight.arrays['mult'][codex] == 3.)
     assert 'Ganyu: Giant Ice Shard' not in fight.labels
     shards = fight.labels == 'Ganyu: Ice Shard'
     assert max(fight.arrays['ganyu_burst_ramp'][shards]) == pytest.approx(.4)

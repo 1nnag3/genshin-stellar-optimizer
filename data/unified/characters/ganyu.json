@@ -6,7 +6,7 @@
  "game_id": 10000037,
  "source": "Gachabase 7.3.50 diff (https://gi.gachabase.net/diff/characters/10000037/ganyu?prev=beta_7.2.54_49700932&cur=beta_7.3.50_49994921&lang=en); KQM Talent Library (https://library.keqingmains.com/ganyu/); translated beta notes (https://gamesandchill.com/en/leaks/genshin-impact-7-4-leak-details-ganyu-s-burst-and-charged-attack-buffs/)",
  "confidence": "beta_datamine",
- "confidence_note": "live_base_and_provisional_7_4_beta",
+ "confidence_note": "live_base_and_provisional_7_4_beta Beta values updated to v7.3.52 (revision 50224778, read 2026-12-28) from the Chinese text at https://gi.gachabase.net/characters/10000037/ganyu/beta?lang=chs; the English text there still shows older numbers.",
  "base": {
   "atk": 335,
   "hp": 9797,
@@ -52,8 +52,8 @@
   "a4_enlightened_elemental_dmg": 0.2,
   "accord_charges": 1,
   "codex_cap": 2,
-  "codex_bloom_mult": 2.0,
-  "lotus_bloom_mult": 3.0,
+  "codex_bloom_mult": 3.0,
+  "lotus_bloom_mult": 4.0,
   "grand_accord_cd": 0.4,
   "accord_note": "Uses the Chinese beta reading where one nearby Ice Lotus is consumed by a solo-Cryo enhanced shot. Only the two-Cryo branch adds a separate damage instance; its application and short delay are assumed."
  },
@@ -74,7 +74,7 @@
   "c4_linger_s": 3.0,
   "c5_target": "skill",
   "c6_instant_shot_s": 30.0,
-  "c6_bloom_cd": 0.6
+  "c6_bloom_cd": 1.0
  },
  "timings": {
   "skill_s": 0.47,

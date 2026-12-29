@@ -180,8 +180,9 @@ class KeqingActions:
         if cons >= 4 and t < self.keqing_mark_until and not self.owner_on_field(name, t):
             self.keqing_c4_na_until = t + cfg['c4_na_dmg_s']
 
-    def keqing_team_talent_bonus(self, name, kind, group):
-        if (self.members[NAME].cons >= 4 and self.enlightenment_accord and self.enlightenment_alignments.get(name)
+    def keqing_team_talent_bonus(self, t, name, kind, group):
+        """C4 with Accord: Enlightened members' Skill and Burst DMG for 10 s after an off-field hit on a marked enemy."""
+        if (t < self.keqing_c4_na_until and self.members[NAME].cons >= 4 and self.enlightenment_accord and self.enlightenment_alignments.get(name)
                 and kind == TALENT and group in ('skill', 'burst')):
             return self.cfg[NAME]['constellations']['c4_accord_team_skill_burst_dmg']
         return 0.

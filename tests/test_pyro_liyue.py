@@ -19,17 +19,17 @@ def test_hu_tao_blood_blossom_never_duplicates_tick_chains():
     assert np.all(np.diff(blossoms) >= 4.0 - 1e-6)
 
 
-def test_hu_tao_c1_n4c_umbra_and_c2_do_not_multiply_by_accord_mult():
+def test_hu_tao_c1_n3c_umbra_and_c2_do_not_multiply_by_accord_mult():
     members = [Member('Hu Tao', 2), Member('Pingmo', 0), Member('Yelan', 0), Member('Diona', 6)]
     tl = simulate(members, carry_plan(members, 'Hu Tao'), replace(BASELINE, fight_seconds=20.))
     a = tl.arrays
     ca_idx = np.flatnonzero(tl.labels == 'Hu Tao: Charged Attack')
     na_idx = np.flatnonzero(np.char.startswith(tl.labels.astype(str), 'Hu Tao: Normal '))
     assert len(ca_idx) >= 3
-    # First 3 CAs in Accord C1 use N4C and earn 4*0.30 + 3.80 = 5.0 ATK additive bonus (not in mv_atk).
-    assert np.allclose(a['hu_tao_add_atk'][ca_idx[:3]], 5.0)
+    # First 3 CAs in Accord C1 use N3C and earn 3*0.30 + 3.10 = 4.0 ATK additive bonus (not in mv_atk).
+    assert np.allclose(a['hu_tao_add_atk'][ca_idx[:3]], 4.0)
     assert np.allclose(a['mv_atk'][ca_idx[:3]], 2.426)
-    assert np.allclose(a['mult'][ca_idx[:3]], 1.10)
+    assert np.allclose(a['mult'][ca_idx[:3]], 1.05)
     assert np.any(np.isclose(a['hu_tao_add_hp'][na_idx], 0.0333))
     assert np.any(np.isclose(a['hu_tao_add_hp'][ca_idx], 0.03))
     # Verify exact damage formula puts hu_tao_add_atk/hp into ordinary_add (unmultiplied by mult).
@@ -118,7 +118,7 @@ def test_yanfei_sealed_verdict_c6_seals_at_zero_and_blazing_eye_c2_crit():
     solo._yanfei_brilliance()
     assert solo.yf_seals == 2  # Brilliance from 0 -> +2
 
-    # Accord Sealed Verdict gives +20% Pyro DMG on next CA after hitting max seals; C6 gives 5% CR per seal.
+    # Accord Sealed Verdict gives +20% DMG on next CA after hitting max seals; C6 gives 5% CR per seal.
     accord = Simulator([Member('Yanfei', 6), Member('Pingmo', 0)],
                        Plan(order=['Pingmo', 'Yanfei'], ca_beams=[], carry_mode='Yanfei'))
     accord.now = 1.0

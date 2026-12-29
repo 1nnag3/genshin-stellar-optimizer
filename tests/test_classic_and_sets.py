@@ -140,7 +140,7 @@ def test_furina_fanfare_drain_golden_troupe_splendor_mh_and_c6():
 
 def test_mavuika_subdps_melt_scroll_and_onfield_carry_obsidian_blazing_suns():
     assert char_gold('Mavuika', 0, True) == 2 and char_gold('Mavuika', 2, True) == 4
-    # Off-field Pyro sub-DPS in Solo-Cryo Ganyu Melt: Ganyu Melts 300% Lotus Blooms + 759% Giant Ice Shards,
+    # Off-field Pyro sub-DPS in Solo-Cryo Ganyu Melt: Ganyu Melts 400% Lotus Blooms + 759% Giant Ice Shards,
     # Mavuika procs 4pc Scroll (+40% Pyro & Cryo DMG) and C2 -20% DEF shred.
     melt_team = sorted([Member('Ganyu', 0), Member('Bennett', 6), Member('Mavuika', 2, True), Member('Zhongli', 0)],
                        key=lambda m: m.name)
@@ -150,7 +150,7 @@ def test_mavuika_subdps_melt_scroll_and_onfield_carry_obsidian_blazing_suns():
     assert 'Mavuika: Sunfell Slice' in tl_melt.labels
     assert 'Ganyu: Giant Ice Shard' in tl_melt.labels
     bloom_rows = tl_melt.labels == 'Ganyu: Frostflake Bloom'
-    assert np.any(np.isclose(tl_melt.arrays['mult'][bloom_rows], 3.0))
+    assert np.any(np.isclose(tl_melt.arrays['mult'][bloom_rows], 4.0))
     assert np.any(tl_melt.arrays['amplify'][bloom_rows] == 1.5)  # Ganyu Reverse Melt!
     assert np.any(np.isclose(tl_melt.arrays['mavuika_def_shred'], 0.20))
 
