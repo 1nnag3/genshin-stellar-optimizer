@@ -19,7 +19,7 @@ from typing import Dict, List, Optional, Sequence, Tuple
 import numpy as np
 
 from . import kit_buffs, passives
-from .data import character, enlightenment, enlightenment_alignments, frame, frames, has_nightsoul, mechanics, talent, HOLDERS, scripted_names, talent_ratio, weapons
+from .data import character, enlightenment, enlightenment_alignments, frame, frames, has_nightsoul, is_liyue, mechanics, talent, HOLDERS, scripted_names, talent_ratio, weapons
 from .reactions import Aura, ICD, Polestar, StellarVortex, ReactionEvents
 from .energy import EnergyLedger
 from .favonius import Opportunity
@@ -38,6 +38,7 @@ ENERGY_WEAPONS = {
     "Silverdawn", "Whitelake Frostfeather", "Song of the Vigil", "Frostbreath",
     "Favonius Greatsword", "Favonius Sword", "Favonius Codex", "Favonius Warbow", "Favonius Lance",
     PINGMO_SIGNATURE,
+    ZHONGLI_SIGNATURE,
     CRANE_ECHOING_CALL,
 }
 
@@ -403,6 +404,8 @@ class Timeline:
             pkeys += ('hu_tao_atk_ratio', 'hu_tao_c6', 'hu_tao_low_hp')
         if 'Bennett' in self.names:
             pkeys += ('bennett_field',)
+        if 'Zhongli' in self.names:
+            pkeys += ('accord_hp',)
         n = len(self.names)
         defaults = dict.fromkeys(pkeys, 0.)
         pick = operator.itemgetter(*pkeys)
@@ -728,7 +731,7 @@ class Simulator(ReactionEvents):
                 self.push(t, self.script_event, f'{ability}_cast', name)
             if self.enlightenment_partners.get(name) and ability in ('skill', 'burst'):
                 self.push(t, self.enlightenment_cast, name)
-            if self.energy is not None and self.weapon.get(name) in ('Amenoma Kageuchi', 'Prototype Amber'):
+            if self.energy is not None and self.weapon.get(name) in ('Amenoma Kageuchi', 'Prototype Amber', ZHONGLI_SIGNATURE):
                 self.push(t, self.weapon_cast_hook, name, ability)
             if self.passive_rules:
                 if ability in ('skill', 'coda', 'windborne'):
@@ -786,6 +789,10 @@ class Simulator(ReactionEvents):
             per_tick = 4. + 0.5 * (ref - 1)
             for delay in (2., 4., 6.):
                 self.push(t + delay, self.add_flat, t + delay, name, per_tick, weapon)
+        if weapon == ZHONGLI_SIGNATURE and ability == 'shield' and is_liyue(name):
+            effect = self.effects[weapon]
+            if self.proc_ready(name, weapon, effect['liyue_shield_energy_cd_s'] - 1e-9, t):
+                self.add_flat(t, name, effect['liyue_shield_energy'], weapon)
         if weapon == 'Amenoma Kageuchi':
             seeds = [x for x in self.weapon_stacks[name] if t - x < 30.]
             if ability in ('skill', 'windborne', 'coda') and self.proc_ready(name, 'seed', 5., t):
@@ -1225,8 +1232,9 @@ class Simulator(ReactionEvents):
             cd += ping_cd
             s.update(pingmo_panorama=float(panorama), pingmo_def_shred=defense)
         if 'Zhongli' in self.members:
-            zl_dmg, zl_res, zl_emp_res = self.zhongli_buffs(t)
+            zl_dmg, zl_cd, zl_res, zl_emp_res, s['accord_hp'] = self.zhongli_buffs(t, name, on_field)
             common += zl_dmg
+            cd += zl_cd
             res += zl_res
             s['zhongli_empyrean_res'] = zl_emp_res
         if 'Bennett' in self.members:

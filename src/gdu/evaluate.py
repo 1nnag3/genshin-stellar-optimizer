@@ -267,6 +267,8 @@ class TeamEval:
             if n == 'Zhongli' and tl.members[n].cons >= 4:
                 c4 = character(n)['constellations']
                 x['hp_pct'] += window_mask(t, casts(tl, n, 'burst'), c4['c4_hp_duration_s']) * c4['c4_hp_pct']
+            if 'p_accord_hp' in a:
+                x['hp_pct'] += a['p_accord_hp'][i]
             if n == 'Furina' and 'furina_c2_hp' in a:
                 x['hp_pct'] += a['furina_c2_hp']
             x['def_pct'] = b['def_pct'] + fx['def_pct']
