@@ -4,6 +4,7 @@ Encounter data comes from the December 3 Stygian leak summarized by GamesAndChil
 (gamesandchill.com/es/leaks/genshin-impact-74-una-filtracion-detalla-tres-combates-de-la-conflagracion/).
 No files are read or written. The timeline adapters supply RES-aware damage,
 grouped-target coverage, shield availability and Geo ward depletion.
+UndyingDerivative and Devourer name their own, later sources.
 """
 from dataclasses import dataclass
 
@@ -171,90 +172,108 @@ def ancient_tree_outcome(times, damage_at_res, shield_units, *, near=True, boss=
 
 @dataclass(frozen=True)
 class UndyingDerivative:
-    """7.4 V1 beta Stellar Dire boss (Bahamut screenshot 2026-12-19, assumed overflow/layer rules)."""
+    """7.4 beta 2 Stellar Dire boss, also translated as Immortal Construct: Petrified Delusion.
+
+    Rules from public research notes on the beta 2 game files (s-naveen/stellar-optimizer,
+    tools/stygian/research/1015062.md, 2026-12-28); not confirmed by a second source. They replace
+    the V1 leak card, which gave a 15 s stun at -50% RES when the shield broke.
+    """
     name: str = 'Undying Derivative'
     hp: float = 38_414_388.
     pyro_res: float = .50
     other_res: float = .10
     shield_res_bonus: float = .50
-    stun_res_drop: float = .50
-    first_shield_s: float = 9.
-    shield_windup_s: float = 2.
+    first_shield_s: float = 5.
+    next_shield_s: float = 20.  # After the previous shield ends.
+    shield_pay_s: float = 2.5  # Into the shield's entry: it pays HP and the layers appear.
+    stellar_until_s: float = 4.6  # Into the entry: Radiance counts until then.
+    entry_s: float = 6.
+    shield_window_s: float = 35.  # After the entry.
     shield_pay_hp: float = .09
     layers: int = 9
     layer_hp: float = .04
     stellar_drop_layers: int = 2
-    stellar_drop_hp: float = .02
     layer_break_hp: float = .01
-    hit_heal_hp: float = .02
-    stun_s: float = 15.
-    rearm_after_stun_s: float = 25.
+    hit_heal_hp: float = .03
+    stellar_hit_heal_hp: float = .01
     max_shields: int = 2
-    fail_after_s: float = 43.
-    fail_heal_hp: float = .15
+    finisher_s: float = 4.  # Estimated in the notes: from one layer left, or the window's end, to the heal.
+    finisher_heal_hp: float = .15
 
 
 def derivative_outcome(times, damage_at_res, in_stellar_field, *, hits_taken=0,
                        boss=UndyingDerivative(), limit=120.):
     """Score Undying Derivative on any simulator's timeline.
 
-    Assumed: shield damage never reaches HP, breaking a layer passes no overflow to HP,
-    and the 2 Stellar-dropped layers do not also trigger the 1% per-layer break damage.
+    hits_taken counts the damaging boss hits on an unshielded character per shield.
+    Assumed: those hits are evenly spread over the shield window, shield damage never
+    reaches HP, and breaking the last layer passes no overflow to HP.
     """
+    times = np.asarray(times, dtype=float)
+    in_field = np.asarray(in_stellar_field, dtype=bool)
     normal = damage_at_res({'pyro': boss.pyro_res, 'other': boss.other_res})
     shielded = damage_at_res({'pyro': boss.pyro_res + boss.shield_res_bonus,
                               'other': boss.other_res + boss.shield_res_bonus})
-    stunned = damage_at_res({'pyro': boss.pyro_res - boss.stun_res_drop,
-                             'other': boss.other_res - boss.stun_res_drop})
+
+    def radiant(start, end):
+        """Radiance on any hit in [start, end], or on the latest earlier hit when none lands then."""
+        first = np.searchsorted(times, start, side='left')
+        last = np.searchsorted(times, end, side='right')
+        if first == last:
+            first = max(0, first - 1)
+        return bool(in_field[first:last].any())
+
     hp = boss.hp
-    phase = 'normal'
-    until = boss.first_shield_s
+    before = boss.hp
+    entered = boss.first_shield_s
     shields = 0
     layers = 0
     layer = 0.
-    before = boss.hp
-    opened = 0.
-    dropped = False
+    finish_at = None
+    boss_hits = []
     log = []
     for i, t in enumerate(times):
         if t >= limit:
             break
-        if phase == 'normal' and shields < boss.max_shields and t >= until:
-            before = hp
-            hp = max(1., hp - boss.shield_pay_hp * boss.hp)
-            layers = boss.layers
-            layer = boss.layer_hp * boss.hp
+        if not layers and shields < boss.max_shields and t >= entered + boss.shield_pay_s:
             shields += 1
-            opened = until
-            dropped = False
-            phase = 'shield'
-        if phase == 'shield' and not dropped and t >= opened + boss.shield_windup_s and in_stellar_field[i]:
-            layers -= boss.stellar_drop_layers
-            hp -= boss.stellar_drop_hp * boss.hp
-            dropped = True
-        if phase == 'stun' and t >= until:
-            phase = 'normal'
-            until = until + boss.rearm_after_stun_s
-        if phase == 'shield' and t >= opened + boss.fail_after_s:
-            hp = min(boss.hp, hp + boss.fail_heal_hp * boss.hp)
-            phase = 'normal'
-            until = t + boss.rearm_after_stun_s
-            log.append(f'shield_timeout@{t:.1f}')
-        if phase == 'shield':
+            before = hp
+            layers = boss.layers
+            if hp > boss.shield_pay_hp * boss.hp:
+                hp -= boss.shield_pay_hp * boss.hp
+            else:
+                # Too little HP left to pay: it only puts up the layers that HP covers.
+                layers = max(1, int(hp / (boss.layer_hp * boss.hp)))
+            if radiant(entered + boss.shield_pay_s, entered + boss.stellar_until_s):
+                dropped = min(boss.stellar_drop_layers, layers - 1)
+                layers -= dropped
+                hp -= dropped * boss.layer_break_hp * boss.hp
+            layer = boss.layer_hp * boss.hp
+            active = entered + boss.entry_s
+            finish_at = active + boss.shield_window_s + boss.finisher_s
+            boss_hits = [active + boss.shield_window_s * (k + .5) / hits_taken for k in range(hits_taken)]
+        while layers and boss_hits and boss_hits[0] <= min(t, finish_at):
+            hit_at = boss_hits.pop(0)
+            heal = boss.stellar_hit_heal_hp if radiant(hit_at, hit_at) else boss.hit_heal_hp
+            hp = min(before, hp + heal * boss.hp)
+        if layers and t >= finish_at:
+            hp = min(before, hp + boss.finisher_heal_hp * boss.hp)
+            log.append(f'finisher_heal@{finish_at:.1f}')
+            layers = 0
+            entered = finish_at + boss.next_shield_s
+        if layers:
             layer -= shielded[i]
             while layer <= 0. and layers > 0:
                 layers -= 1
                 hp -= boss.layer_break_hp * boss.hp
                 layer += boss.layer_hp * boss.hp
-            if layers <= 0:
-                heal = hits_taken * boss.hit_heal_hp * boss.hp
-                if heal:
-                    hp = min(before, hp + heal)
-                phase = 'stun'
-                until = t + boss.stun_s
-                log.append(f'break@{opened:.1f}-{t:.1f}')
+            if layers == 1:
+                finish_at = min(finish_at, max(t, entered + boss.entry_s) + boss.finisher_s)
+            elif not layers:
+                log.append(f'break@{entered:.1f}-{t:.1f}')
+                entered = t + boss.next_shield_s
         else:
-            hp -= stunned[i] if phase == 'stun' else normal[i]
+            hp -= normal[i]
         if hp <= 0.:
             return dict(kill=float(t), damage=boss.hp, log=tuple(log))
     return dict(kill=None, damage=max(0., boss.hp - hp), log=tuple(log))

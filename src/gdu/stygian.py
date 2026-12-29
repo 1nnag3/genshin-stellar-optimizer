@@ -572,7 +572,7 @@ def ancient_tree(ev, gear, b=AncientTree(), limit=120., *, near=True):
 
 
 def derivative(ev, gear, b=UndyingDerivative(), limit=120., *, hits_taken=0):
-    """Score the 7.4 V1 beta Undying Derivative on a Stellar timeline."""
+    """Score the 7.4 beta 2 Undying Derivative on a Stellar timeline."""
     a = ev.tl.arrays
     return derivative_outcome(a['t'], lambda res: _damage_at_res(ev, gear, res), a['in_field'] > 0,
                               hits_taken=hits_taken, boss=b, limit=limit)

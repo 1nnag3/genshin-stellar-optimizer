@@ -517,7 +517,7 @@ BOSS_LIST = [  # (version, name, short key)
 ]
 BOSS_NOTES = {
     'Devourer': ('Unconfirmed 7.5 leak (predicted 45.3M HP). Assumes 15 s reaction paralyze per summon cycle.'),
-    'Derivative': ('7.4 V1 beta leak (38.4M HP). Assumes 0 hits taken per shield and no overflow across layers.'),
+    'Derivative': ('7.4 beta 2 research notes (38.4M HP), one source. Assumes 0 hits taken per shield and a 4 s finisher.'),
     'Shellspinner': ('Pre-release 7.3. Assumes all Cryo Stellar hits grant 10 Rage, a 1 s windup '
                      'and a 6 s spin that Radiance can interrupt.'),
     'Glacial Wolf': ('7.3 Dire (20.2M HP). Shield break calibrated to Electro/Pyro Swirl guide (~40 s).'),
