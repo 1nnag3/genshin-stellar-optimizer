@@ -19,14 +19,14 @@ def test_shenhe_hydro_quills_require_distinct_alignments_and_enlightened_recipie
     assert np.any(tl.arrays['shenhe_quill'][landed & pingmo] > 0.)
     assert np.any(landed & vody)
     assert not np.any(tl.arrays['shenhe_quill'][landed & vody])
-    assert np.any(tl.arrays['shenhe_dmg'][landed & vody] == .60)
+    assert np.any(tl.arrays['shenhe_dmg'][landed & vody] == .80)
 
     names = ('Shenhe', 'Vody', 'Escoffier', 'Qiqi')
     tl = simulate([Member('Shenhe', 2), *(Member(n) for n in names[1:])], Plan(names, []), sc)
     hydro = tl.arrays['element'] == HYDRO
     assert np.any(hydro)
     assert not np.any(tl.arrays['shenhe_quill'][hydro])
-    assert np.any(tl.arrays['shenhe_dmg'][hydro] == .15)
+    assert np.any(tl.arrays['shenhe_dmg'][hydro] == .35)
 
 
 def test_xiao_grand_accord_opens_burst_once_and_xianyun_buffs_plunges():
@@ -49,7 +49,7 @@ def test_xiao_grand_accord_opens_burst_once_and_xianyun_buffs_plunges():
     assert TeamEval(tl).damage([Gear(weapon, 'ATK2') for weapon in weapons]).sum() > 0.
 
 
-def test_shenhe_c6_requires_nonzero_quill_quota_and_respects_recast_token():
+def test_shenhe_c6_triggers_quills_without_holding_or_spending_them():
     from gdu.rotation import Simulator
 
     members = [Member('Shenhe', 6), Member('Ganyu', 0), Member('Pingmo', 0), Member('Xianyun', 0)]
@@ -57,7 +57,7 @@ def test_shenhe_c6_requires_nonzero_quill_quota_and_respects_recast_token():
     sim.onfield_segments = [(0., 40., 'Ganyu')]
     sim.now = 0.0
     sim.shenhe_skill('tap')
-    # When quota is > 0, C6 NA/CA does not decrement quota; when quota reaches 0, quills stop.
+    # C6 Normal and Charged Attacks neither spend a quill nor need one; an Elemental Skill still needs one.
     sim.shenhe_quills['Ganyu'] = 1
     sim.now = 1.0
     r1 = sim.add_hit(1.0, 'Ganyu', 'Frostflake Arrow', TALENT, 0, 'na', mv_atk=1., extra={'attack_type': 'charged'})
@@ -65,7 +65,13 @@ def test_shenhe_c6_requires_nonzero_quill_quota_and_respects_recast_token():
     sim.shenhe_quills['Ganyu'] = 0
     sim.now = 2.0
     r2 = sim.add_hit(2.0, 'Ganyu', 'Frostflake Arrow', TALENT, 0, 'na', mv_atk=1., extra={'attack_type': 'charged'})
-    assert r2.get('shenhe_quill', 0.) == 0. and r2.get('shenhe_quill_cd', 0.) == 0.
+    assert r2['shenhe_quill'] > 0. and r2['shenhe_quill_cd'] == .80
+    sim.now = 2.5
+    skill = sim.add_hit(2.5, 'Ganyu', 'Trail of the Qilin', TALENT, 0, 'skill', mv_atk=1.)
+    assert skill.get('shenhe_quill', 0.) == 0.
+    sim.now = 11.0
+    late = sim.add_hit(11.0, 'Ganyu', 'Frostflake Arrow', TALENT, 0, 'na', mv_atk=1., extra={'attack_type': 'charged'})
+    assert late.get('shenhe_quill', 0.) == 0.
 
 
 def test_xiao_zero_energy_prefunnel_c6_no_burst_particles_and_carry_mode():

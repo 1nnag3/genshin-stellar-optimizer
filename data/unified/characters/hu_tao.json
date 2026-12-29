@@ -6,7 +6,7 @@
  "game_id": 10000046,
  "source": "https://gi.nanoka.cc/character/10000046",
  "confidence": "beta_datamine",
- "confidence_note": "7.3.50 beta, baseline frame and particle data from KQM",
+ "confidence_note": "7.3.50 beta, baseline frame and particle data from KQM Beta values updated to v7.3.52 (revision 50224778, read 2026-12-28) from the Chinese text at https://gi.gachabase.net/characters/10000046/hu_tao/beta?lang=chs; the English text there still shows older numbers.",
  "base": {
   "hp": 15552,
   "atk": 106,
@@ -105,17 +105,17 @@
   "rouge_upper_hp_threshold": 0.75,
   "rouge_upper_hp_pyro": 0.33,
   "rouge_persist_s": 8.0,
-  "accord_na_multiplier": 1.75,
-  "accord_ca_multiplier": 1.1,
+  "accord_na_multiplier": 1.5,
+  "accord_ca_multiplier": 1.05,
   "grand_accord_cd": 0.4
  },
  "constellations": {
   "c3_target": "skill",
   "c5_target": "burst",
-  "c1_accord_na_ca_dmg": 0.33,
+  "c1_accord_na_ca_dmg": 0.2,
   "c1_umbra_per_stack": 0.3,
-  "c1_umbra_max_bonus": 3.8,
-  "c1_umbra_max_stacks": 4,
+  "c1_umbra_max_bonus": 3.1,
+  "c1_umbra_max_stacks": 3,
   "c1_enhanced_charged_attacks": 3,
   "c2_blossom_hp": 0.1,
   "c2_accord_na_hp": 0.0333,
@@ -140,14 +140,14 @@
   "na3_hit_s": 0.7833333333,
   "na4_hit_s": 1.15,
   "ca_after_na2_hit_s": 0.7166666667,
-  "ca_after_na4_hit_s": 1.4,
+  "ca_after_na3_hit_s": 1.0333333333,
   "n2c_dash_cycle_s": 1.0,
   "n2c_jump_cycle_s": 1.25,
-  "n4c_dash_cycle_s": 1.65,
+  "n3c_dash_cycle_s": 1.3,
   "ca_after_na1_hit_s": 0.5,
   "plunge_after_n1c_hit_s": 1.15,
   "n1cjp_cycle_s": 1.35
  },
  "signature": "Staff of Homa",
- "notes": "Beta 7.3.50 rev. 49994921. KQM TCL: https://library.keqingmains.com/characters/pyro/hu-tao. Uses N2C jump cancels at C0 and dash cancels at C1+, with modeled delays including recovery. One target, no incoming damage, and no generic ally-heal amounts; the sole Burst heal doubles when the Liyue Passive Contract is active. Blood Blossom tick cadence excludes hitlag. Enemy-defeat-only C4 has no assumed trigger. Dynamic stat effects use the shared stat timeline."
+ "notes": "Beta 7.3.50 rev. 49994921. KQM TCL: https://library.keqingmains.com/characters/pyro/hu-tao. Uses N2C jump cancels at C0 and dash cancels at C1+, with modeled delays including recovery. With C1 and Accord the first three Charged Attacks follow three Normal Attacks, for the full three Umbra Papilionis stacks; that string is timed from the N2C and N4C spacing. One target, no incoming damage, and no generic ally-heal amounts; the sole Burst heal doubles when the Liyue Passive Contract is active. Blood Blossom tick cadence excludes hitlag. Enemy-defeat-only C4 has no assumed trigger. Dynamic stat effects use the shared stat timeline."
 }

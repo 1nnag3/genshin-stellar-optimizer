@@ -152,6 +152,6 @@ class ChongyunActions:
         return cd, res
 
     def chongyun_grand_accord_damage(self, t, name, group):
-        if name != 'Chongyun' or group != 'skill' or t >= min(self.chongyun_field_until, self.grand_accord_until):
+        if name != 'Chongyun' or group != 'skill' or t >= self.grand_accord_until:
             return 0.
         return self.cfg[name]['passives']['grand_accord_skill_dmg']

@@ -7,7 +7,7 @@
  "signature": "Aqua Simulacra",
  "source": "Gachabase 7.3.50 D49994921: https://gi.gachabase.net/characters/10000060/yelan/beta; particles, ICD and live combat timing: https://library.keqingmains.com/characters/hydro/yelan",
  "confidence": "beta_datamine",
- "confidence_note": "Pre-release beta kit; combat event timing estimates are labelled below.",
+ "confidence_note": "Pre-release beta kit; combat event timing estimates are labelled below. Beta values updated to v7.3.52 (revision 50224778, read 2026-12-28) from the Chinese text at https://gi.gachabase.net/characters/10000060/yelan/beta?lang=chs; the English text there still shows older numbers.",
  "base": {
   "hp": 14450,
   "atk": 244,

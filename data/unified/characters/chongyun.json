@@ -6,7 +6,7 @@
  "game_id": 10000036,
  "source": "KQM Talent Library (https://library.keqingmains.com/characters/cryo/chongyun); Honey Hunter live table (https://gensh.honeyhunterworld.com/chongyun_036/?lang=EN); Gachabase 7.3.50 leak (https://www.reddit.com/r/Genshin_Impact_Leaks/comments/1yjqiz1/chongyun_buffs_via_gachabase_74_v0/); HXG roster and Grand Accord (https://www.reddit.com/r/Genshin_Impact_Leaks/comments/1yjqw79/yin_and_yang_characters_via_hxg/)",
  "confidence": "beta_datamine",
- "confidence_note": "live_base_and_partially_verified_7_4_beta",
+ "confidence_note": "live_base_and_partially_verified_7_4_beta Beta values updated to v7.3.52 (revision 50224778, read 2026-12-28) from the Chinese text at https://gi.gachabase.net/characters/10000036/chongyun/beta?lang=chs; the English text there still shows older numbers.",
  "base": {
   "hp": 10984,
   "atk": 223,
@@ -104,5 +104,5 @@
   "c1_blade_gap_s": 0.025,
   "note": "KQM frame data at 60 fps. C6 fourth blade and C1 blade gap are assumptions. The 8% attack speed bonus affects Chongyun's own Normal timings."
  },
- "beta_note": "The Grand Accord Skill DMG bonus uses the active Frost Field as the provisional condensed-field window. The 3s follow-up on Chongyun's on-field Normal/Charged hits uses one existing Cloud-Parting Star blade's damage and Burst tag pending raw beta values. The revised C2 final Normal Attack magnitude remains unverified."
+ "beta_note": "The Grand Accord Skill DMG bonus no longer needs the Frost Field. The 3s follow-up on Chongyun's on-field Normal/Charged hits uses one existing Cloud-Parting Star blade's damage and Burst tag pending raw beta values. The revised C2 final Normal Attack magnitude remains unverified."
 }

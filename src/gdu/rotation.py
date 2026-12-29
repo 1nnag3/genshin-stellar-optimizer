@@ -1170,6 +1170,10 @@ class Simulator(ReactionEvents):
                 if element in (CRYO, HYDRO):
                     common += .60
 
+        if 'Xiao' in self.members:
+            xiao_atk, xiao_cd = self.xiao_buffs(t, name)
+            atk += xiao_atk
+            cd += xiao_cd
         if 'Shenhe' in self.members:
             shenhe_atk, shenhe_dmg, shenhe_cd, shenhe_res = self.shenhe_buffs(t, name, element, on_field)
             atk += shenhe_atk
@@ -1347,7 +1351,7 @@ class Simulator(ReactionEvents):
         snap = states[owner_idx]
         keqing_present = 'Keqing' in self.members
         if keqing_present:
-            snap['common'] += self.keqing_team_talent_bonus(name, kind, group)
+            snap['common'] += self.keqing_team_talent_bonus(t, name, kind, group)
             prior_aura = self.aura.element if self.aura.gauge > self.aura.rate * (t - self.aura.t) else None
         if extra and 'crit_dmg_bonus' in extra:
             snap['cd'] += extra['crit_dmg_bonus']

@@ -5,7 +5,7 @@
  "rarity": 5,
  "source": "KQM TCL (https://library.keqingmains.com/shenhe/); level-10 character data (https://genshindb.com/characters/shenhe); 7.3.50 Gachabase transcription (https://www.reddit.com/r/Genshin_Impact_Leaks/comments/1yjqhsm/shenhe_buffs_via_gachabase/; https://gamesandchill.com/en/leaks/genshin-impact-7-4-leak-adds-hydro-icy-quills-to-shenhe-s-accord/)",
  "confidence": "beta_datamine",
- "confidence_note": "Released stats, coefficients, particles and application rules verified; Enlightenment, Spirit Communion Seal and constellation revisions are beta; cast offsets and spacing within each Burst tick pair are assumed.",
+ "confidence_note": "Released stats, coefficients, particles and application rules verified; Enlightenment, Spirit Communion Seal and constellation revisions are beta; cast offsets and spacing within each Burst tick pair are assumed. Beta values updated to v7.3.52 (revision 50224778, read 2026-12-28) from the Chinese text at https://gi.gachabase.net/characters/10000063/shenhe/beta?lang=chs; the English text there still shows older numbers.",
  "base": {
   "hp": 12993,
   "atk": 304,
@@ -79,13 +79,13 @@
  },
  "passives": {
   "a1_cryo_dmg": 0.15,
-  "a4_damage": 0.15,
-  "grand_accord_atk": 0.3
+  "a4_damage": 0.35,
+  "grand_accord_atk": 0.5
  },
  "constellations": {
   "c2_burst_extension_s": 6.0,
   "c2_cryo_cd": 0.15,
-  "c2_accord_damage": 0.6,
+  "c2_accord_damage": 0.8,
   "c3_target": "skill",
   "c4_damage_per_stack": 0.05,
   "c4_stack_cap": 50,
@@ -93,7 +93,7 @@
   "c4_crit_threshold": 10,
   "c4_crit_rate": 1.0,
   "c5_target": "burst",
-  "c6_quill_cd": 0.7
+  "c6_quill_cd": 0.8
  },
- "notes": "Shared-engine support rotation uses hold Skill, or tap Skill followed by Burst and hold Skill when C1 has two charges. Models hold Skill 2U, single-target quill quota, both hits per Burst tick pair, ATK snapshot for Burst periodic damage, and current source ATK for each quill. The 7.3.50 beta Spirit Communion Seal applies to all five damage categories from either use. Accord allows Hydro NA/CA/E/Q from Enlightened characters to consume the ordinary Icy Quill quota. The newly listed C2 60% is modeled as the total damage bonus during Accord. The provisional C6 Minor Rite +70% CRIT DMG applies to Icy Quill hits under Accord. Specialized-team Shenhe retains its existing released implementation."
+ "notes": "Shared-engine support rotation uses hold Skill, or tap Skill followed by Burst and hold Skill when C1 has two charges. Models hold Skill 2U, single-target quill quota, both hits per Burst tick pair, ATK snapshot for Burst periodic damage, and current source ATK for each quill. The 7.3.50 beta Spirit Communion Seal applies to all five damage categories from either use. Accord allows Hydro NA/CA/E/Q from Enlightened characters to consume the ordinary Icy Quill quota. C2 replaces the bonus with 80% during Accord. C6 lets Normal and Charged Attacks trigger Icy Quill even with no quills left, and adds 80% CRIT DMG to Icy Quill hits under Accord. Specialized-team Shenhe retains its existing released implementation."
 }

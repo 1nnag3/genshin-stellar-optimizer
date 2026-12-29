@@ -1,4 +1,4 @@
-"""Xiao's Skill prefunnel, high plunge rotation and leaked Enlightenment mechanics."""
+"""Xiao's Skill prefunnel, high plunge rotation and 7.4 beta Enlightenment mechanics."""
 from ..constants import ANEMO, NEUTRAL, TALENT
 
 
@@ -13,6 +13,7 @@ class XiaoActions:
         self.xiao_a4_until = -float('inf')
         self.xiao_grand_paid = False
         self.xiao_c6_until = -float('inf')
+        self.xiao_c1_until = -float('inf')
 
     def xiao_grand_accord(self, t):
         if not self.xiao_grand_paid:
@@ -23,6 +24,19 @@ class XiaoActions:
         if name == 'Xiao' and self.members[name].cons >= 2 and not self.owner_on_field(name, t):
             return self.cfg[name]['constellations']['c2_offfield_er']
         return 0.
+
+    def xiao_buffs(self, t, name):
+        """C1 ATK after a Feathered Fight stack and C2 CRIT DMG from on-field HP loss."""
+        if name != 'Xiao':
+            return 0., 0.
+        c = self.cfg[name]['constellations']
+        cons = self.members[name].cons
+        atk = c['c1_atk'] if t < self.xiao_c1_until else 0.
+        if cons < 2 or not self.owner_on_field(name, t):
+            return atk, 0.
+        losses = [lost for lost in self.tl.hp_losses.get(name, ())
+                  if t - c['c2_crit_dmg_s'] < lost <= t and self.owner_on_field(name, lost)]
+        return atk, min(c['c2_max_stacks'], len(losses)) * c['c2_crit_dmg']
 
     def turn_xiao(self, t, cycle):
         n = 'Xiao'
@@ -101,6 +115,8 @@ class XiaoActions:
         self.xiao_feathers = [end for end in self.xiao_feathers if self.now < end]
         self.xiao_feathers.append(self.now + p['feather_duration_s'])
         self.xiao_feathers = self.xiao_feathers[-p['feather_max']:]
+        if self.members['Xiao'].cons >= 1:
+            self.xiao_c1_until = self.now + self.cfg['Xiao']['constellations']['c1_atk_s']
 
     def xiao_in_burst(self, t):
         return self.xiao_burst_start <= t < self.xiao_burst_end

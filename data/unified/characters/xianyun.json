@@ -6,7 +6,7 @@
  "signature": "Crane's Echoing Call",
  "source": "KQM TCL (https://library.keqingmains.com/characters/anemo/xianyun); level-10 Gachabase (https://gi.gachabase.net/characters/10000093/xianyun/release/7.1.0/48533839); beta changes (https://gamesandchill.com/en/leaks/genshin-impact-7-4-leak-adds-xianyun-plunge-crit-dmg-and-resistance-shred/)",
  "confidence": "beta_datamine",
- "confidence_note": "Released talent values, particles and application data verified; new passive and constellation values from the v7.3.50 leak; support animation timing and exact particle/Starwicker offsets assumed.",
+ "confidence_note": "Released talent values, particles and application data verified; new passive and constellation values from the v7.3.50 leak; support animation timing and exact particle/Starwicker offsets assumed. Beta values updated to v7.3.52 (revision 50224778, read 2026-12-28) from the Chinese text at https://gi.gachabase.net/characters/10000093/xianyun/beta?lang=chs; the English text there still shows older numbers.",
  "base": {
   "hp": 10409,
   "atk": 335,
