@@ -1,4 +1,4 @@
-"""Tests for Empyrean Sojourn (ID 15050), Zhongli's beta signature (ID 13519), Geo/Crystallize, and Zhongli (v7.3.50)."""
+"""Tests for Empyrean Sojourn (ID 15050), Zhongli's beta signature (ID 13519), Geo/Crystallize, and Zhongli (v7.3.52)."""
 import sys
 from dataclasses import replace
 from pathlib import Path
@@ -58,13 +58,14 @@ def test_empyrean_sojourn_2pc_4pc_enlightened_only_and_non_stacking():
 
 
 def test_zhongli_signature_13519_stats_refinement_geo_contract_and_non_stacking(monkeypatch):
-    # Static stats: 476 Base ATK, 110.3% CD, 16% HP at R1; scales linearly to 32% HP / 1.4% per 1k HP / 56% cap at R5.
+    # Static stats: 476 Base ATK, 110.3% CD, 16% HP at R1; scales linearly to 32% HP / 1.5% per 1k HP / 60% cap at R5.
     w = weapons.weapon_data(ZHONGLI_SIGNATURE)
     assert w['base'] == 476 and w['sub'] == ['cd', 1.103]
     r5 = weapons.account_refined({ZHONGLI_SIGNATURE: 5})[ZHONGLI_SIGNATURE]
     assert r5['hp_pct'] == pytest.approx(0.32)
-    assert r5['dmg_per_1000_hp'] == pytest.approx(0.014)
-    assert r5['dmg_cap'] == pytest.approx(0.56)
+    assert r5['dmg_per_1000_hp'] == pytest.approx(0.015)
+    assert r5['dmg_cap'] == pytest.approx(0.60)
+    assert r5['liyue_shield_energy'] == pytest.approx(18.)
 
     # Geo Contract: 20s after Shield, buffs wearer (even off-field) and active ally (not off-field ally), x1.5 if Liyue.
     t = np.array([0., 1., 5., 25.])
@@ -135,20 +136,20 @@ def test_zhongli_c0_to_c6_accord_empyrean_res_shred_c2_c4_c6_and_boss_ward():
     without_emp_res = ev_c0.damage(gear_c0).sum()
     assert with_emp_res > without_emp_res
 
-    # C6 Zhongli: 2 steles (1.30x Empyrean Resonance), C2 +50% shielded DMG, C4 +200% Burst DMG & +50% HP, C6 Splendorous Heavens.
+    # C6 Zhongli: 2 steles (1.39x Empyrean Resonance), C2 +50% Lithic Unity DMG, C4 +200% Burst DMG & +50% HP, C6 Splendorous Heavens.
     team_c6 = sorted([Member('Zhongli', 6, True), Member('Hu Tao', 0), Member('Yelan', 0), Member('Pingmo', 0)],
                      key=lambda m: m.name)
     tl_c6 = simulate(team_c6, carry_plan(team_c6, 'Hu Tao'), replace(BASELINE, fight_seconds=25., start_full_energy=True))
     a6 = tl_c6.arrays
     emp_mask = tl_c6.labels == 'Zhongli: Empyrean Resonance'
-    assert np.any(emp_mask) and np.any(np.isclose(a6['mult'][emp_mask], 1.30))
+    assert np.any(emp_mask) and np.any(np.isclose(a6['mult'][emp_mask], 1.39))
     assert 'Zhongli: Splendorous Heavens' in tl_c6.labels
     spear_mask = tl_c6.labels == 'Zhongli: Splendorous Heavens'
     assert np.allclose(a6['mv_hp'][spear_mask], 0.59)
     burst_mask = tl_c6.labels == 'Zhongli: Planet Befall'
     assert np.any(burst_mask)
     zi6 = tl_c6.names.index('Zhongli')
-    # Planet Befall gets C4 +200% Burst DMG + C2 Accord +50% Shield DMG = 2.50 in p_common.
+    # Planet Befall gets C4 +200% Burst DMG + C2 Accord +50% Lithic Unity DMG = 2.50 in p_common.
     assert np.any(a6['p_common'][zi6, burst_mask] >= 2.50 - 1e-9)
     # C4 +50% HP raises Zhongli's HP after Burst cast in TeamEval.
     ev_c6 = TeamEval(tl_c6)

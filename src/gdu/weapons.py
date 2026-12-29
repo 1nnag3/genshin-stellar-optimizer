@@ -105,6 +105,9 @@ def _build_refined(own: Dict[str, int]) -> Dict[str, dict]:
         if w == PINGMO_SIGNATURE:
             step = effect_src['cadence_elemental_refine_step']
             scaled['cadence_elemental'] = effect_src['cadence_elemental'] + (r - data_r) * step
+        if w == ZHONGLI_SIGNATURE:
+            for key in ('dmg_per_1000_hp', 'dmg_cap', 'liyue_shield_energy'):
+                scaled[key] = effect_src[key] + (r - data_r) * effect_src[key + '_step']
         if w == "Crane's Echoing Call":
             for key in ('plunge_dmg', 'plunge_energy'):
                 scaled[key] = effect_src[key] + (r - data_r) * effect_src[key + '_step']
@@ -1002,7 +1005,7 @@ def apply_team_weapon_effects(tl: Timeline, gear, out: dict, scenario, t: np.nda
                     continue
                 mask = party_mask | (wielder_mask & (a['active_owner'] == mi))
                 out[m]['atk_pct'] = out[m]['atk_pct'] + fx['heal_atk_pct'] * mask
-        if g.weapon == PINGMO_SIGNATURE:  # pingmo_sig: the beta's unnamed polearm (ID 13518)
+        if g.weapon == PINGMO_SIGNATURE:  # pingmo_sig: A Reed to Sing the Seasons, the beta polearm with ID 13518
             fx = account_effect(g.weapon, weapon_data(g.weapon)['effect'], scenario)
             melody = window_mask(t, casts(tl, n, *SKILL_ABILITIES, 'burst'), fx['melody_duration_s'])
             if cadence_mask is None:
@@ -1013,7 +1016,7 @@ def apply_team_weapon_effects(tl: Timeline, gear, out: dict, scenario, t: np.nda
             for m in recipients:
                 pingmo_atk[m] = atk_bonus if m not in pingmo_atk else np.maximum(pingmo_atk[m], atk_bonus)
                 pingmo_dmg[m] = dmg_bonus if m not in pingmo_dmg else np.maximum(pingmo_dmg[m], dmg_bonus)
-        if g.weapon == ZHONGLI_SIGNATURE:  # zhongli_sig: the beta's unnamed Geo Contract polearm (ID 13519)
+        if g.weapon == ZHONGLI_SIGNATURE:  # zhongli_sig: Goldbound Pact, the beta polearm with ID 13519
             fx = account_effect(g.weapon, weapon_data(g.weapon)['effect'], scenario)
             active = window_mask(t, casts(tl, n, 'shield'), fx['duration_s'])
             mult = fx['liyue_multiplier'] if is_liyue(n) else 1.0
