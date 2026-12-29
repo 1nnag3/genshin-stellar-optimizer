@@ -65,7 +65,7 @@ def test_library_lookup_and_bosses_synthetic(monkeypatch):
         row = leaked_rows[name]
         assert 'unconfirmed 7.4 leak' in row['note']
         assert (row['model'], row['share']) == E.boss_time(b, boss_key)
-    assert '7.4 V1 beta' in leaked_rows['Undying Derivative']['note']
+    assert '7.4 beta 2' in leaked_rows['Undying Derivative']['note']
     assert (leaked_rows['Undying Derivative']['model'], leaked_rows['Undying Derivative']['share']) == E.boss_time(b, 'Derivative')
     assert {r['boss'] for r in rows} >= {'Devourer', 'Glacial Wolf'}
 
