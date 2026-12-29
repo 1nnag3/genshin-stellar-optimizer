@@ -75,7 +75,7 @@ These teams use a single-target simulator with per-hit reactions, Energy, and a 
 
 ### 7.4 beta Liyue teams
 
-The general simulator supports Pingmo, Zhongli, Hu Tao, Xiao, Ganyu, Keqing, Yanfei, Chongyun, Yelan, Shenhe, Xianyun, and Qingping from the December 13 7.4 datamine (internal build v7.3.50, revision 49994921), along with the Empyrean Sojourn artifact set (`ES`) and the beta signature polearms (`pingmo_sig`, `zhongli_sig`). The simulator assumes their Enlightenment quests are complete. Include an on-field carry to run a full rotation, such as Xiao with Xianyun, Pingmo, and Qingping; Pingmo can lead a team at C6.
+The general simulator supports Pingmo, Zhongli, Hu Tao, Xiao, Ganyu, Keqing, Yanfei, Chongyun, Yelan, Shenhe, Xianyun, and Qingping from the third 7.4 beta (internal build v7.3.52, revision 50224778, read December 28), along with the Empyrean Sojourn artifact set (`ES`) and the beta signature polearms (`pingmo_sig`, A Reed to Sing the Seasons; `zhongli_sig`, Goldbound Pact). The simulator assumes their Enlightenment quests are complete. Include an on-field carry to run a full rotation, such as Xiao with Xianyun, Pingmo, and Qingping; Pingmo can lead a team at C6.
 
 ## Two modes: Generic and Account
 

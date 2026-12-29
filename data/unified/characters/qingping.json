@@ -6,7 +6,7 @@
  "signature": null,
  "source": "7.3.50 beta data (rev 49994921, 2026-12-13): https://gi.gachabase.net/characters/10000144/qingping/beta?lang=en and https://gi.nanoka.cc/character/10000144",
  "confidence": "beta_datamine",
- "confidence_note": "Datamined level-90 stats, level-10 multipliers, rule terms and effects. Cast timings, particles, gauge, ICD and unshown interactions remain assumptions.",
+ "confidence_note": "Datamined level-90 stats, level-10 multipliers, rule terms and effects. Cast timings, particles, gauge, ICD and unshown interactions remain assumptions. Beta values updated to v7.3.52 (revision 50224778, read 2026-12-28) from the Chinese text at https://gi.gachabase.net/characters/10000144/qingping/beta?lang=chs; the English text there still shows older numbers.",
  "base": {
   "hp": 9081,
   "atk": 268,
@@ -54,11 +54,11 @@
   "skill_particles": 3.0
  },
  "passives": {
-  "a1_bonus_per_stack": 0.04,
+  "a1_bonus_per_stack": 0.05,
   "a1_stack_cap": 4,
-  "a4_atk_ratio": 4.44,
+  "a4_atk_ratio": 6.0,
   "accord_stack_cap": 6,
-  "grand_accord_share": 0.75
+  "grand_accord_share": 0.6
  },
  "constellations": {
   "c1_board_extension_s": 6.0,

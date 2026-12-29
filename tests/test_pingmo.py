@@ -44,13 +44,13 @@ def test_cleansing_is_independent_and_only_applies_to_eligible_hit_types():
     assert c0.pingmo_quill_ratio(1, 'Qingping', TALENT, 'skill', True) == 0
     assert c0.pingmo_quill_ratio(1, 'Qingping', TALENT, 'na', False) == 0
     assert c0.pingmo_quill_ratio(1, 'Qingping', STELLAR, 'na', True) == 0
-    assert c0.pingmo_quill_ratio(1, 'Qingping', TALENT, 'burst', False) == pytest.approx(.583)
+    assert c0.pingmo_quill_ratio(1, 'Qingping', TALENT, 'burst', False) == pytest.approx(.876)
     assert c0.pingmo_quill_ratio(1, 'Pingmo', TALENT, 'na', True) == pytest.approx(1.313)
     assert c0.pingmo_stacks == {'Pingmo': 4, 'Qingping': 4, 'Qiqi': 0}
     assert c0.pingmo_quill_ratio(20, 'Qingping', TALENT, 'burst', False) == 0
     c2 = simulator(Member('Pingmo', 2), *team)
     c2.pingmo_gain_cleansing(3)
-    assert c2.pingmo_quill_ratio(1, 'Qiqi', TALENT, 'na', True) == pytest.approx(1.5 * 1.313)
+    assert c2.pingmo_quill_ratio(1, 'Qiqi', TALENT, 'na', True) == pytest.approx(1.6 * 1.313)
     assert c2.snapshot('Qiqi', 1, CRYO)['atk'] == 0
 
 
@@ -112,7 +112,7 @@ def test_c6_turn_has_seven_infused_hits_and_shred_changes_ordinary_damage():
     normals = np.char.startswith(tl.labels.astype(str), 'Pingmo: Infused N')
     assert np.count_nonzero(normals) == 7
     assert np.all(a['element'][normals] == HYDRO)
-    assert np.all(a['pingmo_c6'][normals] == 3.6)
+    assert np.all(a['pingmo_c6'][normals] == 5.)
     assert np.any(a['pingmo_def_shred'][normals] == .30)
     ev = TeamEval(tl)
     gear = [Gear(w, 'ATK2') for w in ('pingmo_sig', 'Favonius Codex', 'Favonius Warbow', 'Favonius Codex')]
