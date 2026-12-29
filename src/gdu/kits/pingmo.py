@@ -178,7 +178,9 @@ class PingmoActions:
     def pingmo_buffs(self, name, t):
         p = self.pingmo_cfg['passives']
         c = self.pingmo_cfg['constellations']
-        atk = p['grand_accord_atk'] if t < self.grand_accord_until and self.enlightenment_alignments[name] else 0.
+        # C2 extends every effect meant for Enlightened members to the whole party.
+        shared = self.pingmo_cons >= 2 or self.enlightenment_alignments[name]
+        atk = p['grand_accord_atk'] if t < self.grand_accord_until and shared else 0.
         panorama = t < self.pingmo_panorama_until
         if name == 'Pingmo' and self.pingmo_cons >= 1:
             scenery = sum(t - start < c['c1_type_atk_duration_s'] for start in self.pingmo_manifest_times.values())

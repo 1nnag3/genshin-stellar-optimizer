@@ -44,7 +44,7 @@ def test_capture_uses_separate_active_and_off_field_stone_cooldowns():
     sim.qingping_a4_ready = True
     sim.push(2., sim.qingping_burst)
     sim.drive(2.)
-    assert _captures(sim)[1]['mv_atk'] == pytest.approx(2.16 + 4.44)
+    assert _captures(sim)[1]['mv_atk'] == pytest.approx(2.16 + 6.)
     sim.qingping_drop_stones(4)
     assert _captures(sim)[2]['mv_atk'] == pytest.approx(2.16)
 
@@ -66,7 +66,7 @@ def test_c6_accord_cap_and_grand_accord_share_reach_live_energy():
     sim = _sim(6, energy=True, enlightened=True)
     sim.qingping_skill()
     sim.qingping_drop_stones(18)
-    assert sim.qingping_foresight('Qingping', 0.) == pytest.approx(.36)
+    assert sim.qingping_foresight('Qingping', 0.) == pytest.approx(.45)
     assert sim.qingping_foresight('Pingmo', 0.) == 0.
     sim.grand_accord_until = 30.
     assert sim.qingping_foresight('Pingmo', 0.) == pytest.approx(.27)

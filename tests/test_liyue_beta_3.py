@@ -4,7 +4,7 @@ from dataclasses import replace
 import numpy as np
 import pytest
 
-from gdu.constants import NEUTRAL, TALENT
+from gdu.constants import CRYO, NEUTRAL, TALENT
 from gdu.data import character
 from gdu.evaluate import Gear, TeamEval
 from gdu.rotation import BASELINE, ZHONGLI_SIGNATURE, Member, Plan, Simulator, carry_plan, simulate
@@ -111,6 +111,14 @@ def test_keqing_c4_team_bonus_needs_an_off_field_hit_on_a_marked_enemy():
     assert sim.keqing_team_talent_bonus(10.9, 'Yelan', TALENT, 'burst') == pytest.approx(.20)
     assert sim.keqing_team_talent_bonus(11., 'Yelan', TALENT, 'burst') == 0.
     assert sim.keqing_team_talent_bonus(2., 'Yelan', TALENT, 'na') == 0.
+
+
+def test_pingmo_c2_shares_grand_accord_attack_with_everyone():
+    for cons, expected in ((0, 0.), (2, .30)):
+        sim = simulator(Member('Pingmo', cons), Member('Qingping'), Member('Qiqi'))
+        sim.grand_accord_until = 30.
+        assert sim.snapshot('Qiqi', 1., CRYO)['atk'] == pytest.approx(expected)
+        assert sim.snapshot('Qingping', 1., CRYO)['atk'] == pytest.approx(.30)
 
 
 def test_chongyun_grand_accord_bonus_no_longer_needs_his_field():

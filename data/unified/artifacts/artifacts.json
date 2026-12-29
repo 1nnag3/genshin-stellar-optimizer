@@ -301,7 +301,7 @@
     "enlightened_elemental_dmg": 0.3,
     "duration_s": 10.0
    },
-   "source": "Gachabase v7.3.50 D49994921 (https://gi.gachabase.net/artifacts/15050/beta?lang=en)",
+   "source": "Gachabase v7.3.52 revision 50224778, read 2026-12-28 (https://gi.gachabase.net/artifacts/15050/beta?lang=chs)",
    "confidence": "beta_datamine",
    "confidence_note": "beta_datamine: 2pc ER +20%; 4pc Skill & Burst DMG +25%, and Skill/Burst hits grant nearby Enlightened party members +30% All Elemental DMG Bonus for 10s (works off-field, non-stacking)."
   },

@@ -32,7 +32,7 @@ def classify_confidence(raw: str) -> tuple[str, str | None]:
     low = text.lower()
     if low == 'no data used':
         return 'reference', text
-    if 'beta' in low or '7.3.50' in low or '7_4' in low or 'datamined' in low or 'pre-release' in low or 'leak' in low:
+    if 'beta' in low or '7.3.5' in low or '7_4' in low or 'datamined' in low or 'pre-release' in low or 'leak' in low:
         return 'beta_datamine', text
     if low.startswith('assumed') or 'assumed:' in low or 'assumption' in low or 'timings assumed' in low or 'position assumed' in low or 'partly assumed' in low:
         return 'assumed', text
