@@ -42,7 +42,8 @@ def test_er_prices_bound_savings_handle_sands_optional_deadlines_and_fixed_gear(
 
     # Savings cannot exceed movable ER rolls (and worn ER sands if any).
     max_saving = (san.sands_cost if san.worn_er_sands else 0.) + san.movable_rolls * san.roll_cost
-    assert er_delta_cost(san, 1.0, cadence=0) == pytest.approx(-max_saving)
+    # Dropping to 100% ER frees what the cheapest way to her current ER costs, which can be ER sands she does not wear.
+    assert er_delta_cost(san, 1.0, cadence=0) == pytest.approx(-min(max_saving, er_need_cost(san, san.current_er)))
     assert er_delta_cost(san, 0.5, cadence=1) >= -max_saving - 1e-9
 
     # Optional Burst (WHEN_AVAILABLE) assigns zero speculative ER delta.

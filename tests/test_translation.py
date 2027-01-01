@@ -282,7 +282,9 @@ def test_theory_first_shares_pieces_between_teams_and_keeps_good_worn_sets(monke
     # Skip the theory step's improvements, so only the worn sets and weapons can fit these pieces.
     monkeypatch.setattr(opt, 'search_gear', lambda ctx, gear, **kwargs: gear)
     plans = [(ctx.members, burst_when_ready(ctx.plan)), (members, standard_plan(members))]
-    results = tr.optimise_from_theory(plans, replace(ctx.scenario, boss=''), export, worn_weapons=held)
+    # Attack Energy lets Qiqi try one more Burst that her Favonius rarely pays for. The skipped search would fix her gear.
+    scenario = replace(ctx.scenario, boss='', attack_energy=False)
+    results = tr.optimise_from_theory(plans, scenario, export, worn_weapons=held)
     ids = [p['id'] for r in results for p in r['pieces']]
     assert len(set(ids)) == 40
     assert [g.weapon for r in results for g in r['gear']] == list(held.values())
