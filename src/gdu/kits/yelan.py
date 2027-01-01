@@ -6,7 +6,7 @@ import re
 import numpy as np
 
 from ..constants import ATTACK_TYPE, HYDRO, NEUTRAL, STELLAR, TALENT
-from ..data import character
+from ..data import character, frame
 from ..reactions import ICD
 
 
@@ -57,7 +57,10 @@ class YelanActions:
         start = t
         c = self.members[NAME].cons
         t = self.yelan_start_skill(max(t, self.yelan_skill_ready[0]))
-        when = self.try_burst(NAME, t) if self.q_this_cycle(NAME, cycle) else None
+        when = None
+        if self.q_this_cycle(NAME, cycle):
+            t = self.yelan_collect_energy(t)
+            when = self.try_burst(NAME, t, max_wait=tm['burst_cd_wait_s'])
         if when is not None:
             self.push(when, self.yelan_start_burst)
             t = when + tm['burst_s'] * self.ts
@@ -73,6 +76,26 @@ class YelanActions:
             duration = count * tm['mastermind_attack_interval_s'] * self.ts
             return self.yelan_fire_normals(t, t + duration)
         return t
+
+    def yelan_collect_energy(self, t):
+        """When the Burst is not paid for yet, use a second Skill charge first, then stay for the particles if they can pay."""
+        cfg = self.cfg[NAME]
+        tm = cfg['timings']
+        if self.cooldown_ready.get((NAME, 'burst'), -float('inf')) > t + tm['burst_cd_wait_s']:
+            return t
+        self.drive(t)
+        if self.can_afford(NAME):
+            return t
+        skills = 1
+        if self.members[NAME].cons >= 1 and self.yelan_skill_ready[0] <= t:
+            t = self.yelan_start_skill(t)
+            self.drive(t)
+            skills = 2
+        # A player judges this by eye, so the expected Energy per Skill does not follow the build's exact ER.
+        if not self.can_afford(NAME, slack=skills * cfg['skill_energy_expected']):
+            return t
+        landing = (tm['skill_hit_s'] - tm['skill_s']) * self.ts + frame('particle_delay_s')
+        return t + max(0., landing) + 1e-3
 
     def yelan_start_skill(self, t):
         cfg = self.cfg[NAME]
