@@ -100,6 +100,8 @@ class Scenario:
     swirl_reapply: bool = False
     # Every character starts with a full Burst (Spiral Abyss). Off by default: Stygian and dummy fights start at 0 Energy.
     start_full_energy: bool = False
+    # On-field Normal and Charged Attack hits give a little flat Energy, at its average (mechanics: general.attack_energy).
+    attack_energy: bool = True
     owned_talents: bool = True   # account mode: owned characters use their imported talent levels (False: all level 10)
     swirl_reapply_units: float = 1.0
     quill_reactions: bool = True
@@ -612,6 +614,9 @@ class Simulator(ReactionEvents):
         self.far_shred_until = -1e9
         self.far_c6_last = -1e9
         self.far_particle_last = -1e9
+        self.attack_visit = None
+        self.attack_misses = [1.]
+        self.attack_waiting = []
         self.cmc_star_until = -1e9
         self.cmc_frost = 0
         self.cmc_em_until = -1e9
@@ -1412,6 +1417,8 @@ class Simulator(ReactionEvents):
         if kind == STELLAR and 'CMC' in self.members:
             self.cmc_blade_gain(t)
         self.after_hit(t, name, element, kind, group, triggered, row['attack_type'])
+        if group == 'na' and kind == TALENT:
+            self.attack_hit_energy(t, name, row['attack_type'])
         self.energy_hooks(t, name, kind, triggered, group, hit=row)
         if 'Qingping' in self.members:
             self.qingping_on_hit(t, name, label, kind)
@@ -1659,6 +1666,33 @@ class Simulator(ReactionEvents):
             self.proc_last[(name, 'favonius')] = t
             self.fav_credit[name] = 0.
             self.emit_particle(t, f'Favonius ({name})', NEUTRAL, 3.)
+
+    def attack_hit_energy(self, t, name, attack_type):
+        """Give the on-field attacker the average flat Energy of this Normal or Charged Attack hit.
+
+        The real roll is random: each miss raises the next chance, and a success starts it over. attack_misses[k] is the
+        probability of being k misses in, and attack_waiting holds the probability of still being on cooldown after a success.
+        """
+        if self.energy is None or not self.sc.attack_energy or attack_type not in (ATTACK_TYPE['normal'], ATTACK_TYPE['charged']):
+            return
+        visit = next(((a, who) for a, b, who in reversed(self.onfield_segments) if a <= t < b), None)
+        if visit is None or visit[1] != name:
+            return
+        if visit != self.attack_visit:
+            self.attack_visit = visit
+            self.attack_misses = [1.]
+            self.attack_waiting = []
+        rule = mechanics()['general']['attack_energy']
+        weapon = self.cfg[name]['weapon_type']
+        first, step = rule['first_chance'][weapon], rule['chance_per_miss'][weapon]
+        self.attack_misses[0] += sum(p for until, p in self.attack_waiting if until <= t + 1e-9)
+        self.attack_waiting = [(until, p) for until, p in self.attack_waiting if until > t + 1e-9]
+        hits = [p * min(1., first + step * k) for k, p in enumerate(self.attack_misses)]
+        self.attack_misses = [0.] + [p - hit for p, hit in zip(self.attack_misses, hits)]
+        success = sum(hits)
+        self.attack_waiting.append((t + rule['cooldown_s'], success))
+        if success:
+            self.add_flat(t, name, success * rule['energy'], 'Attack hits')
 
     def energy_hooks(self, t, name, kind, triggered, group='na', *, hit=None):
         """At R5, Favonius generates three neutral particles on an on-field CRIT hit, with a six-second cooldown."""

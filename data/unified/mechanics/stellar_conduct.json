@@ -67,6 +67,15 @@
     "level_multiplier_90": 1446.85,
     "off_field_particle_multiplier_4p": 0.6,
     "particle_energy": {"same": 3.0, "other": 1.0, "neutral": 2.0},
+    "attack_energy": {
+      "first_chance": {"sword": 0.10, "claymore": 0.0, "polearm": 0.0, "bow": 0.0, "catalyst": 0.0},
+      "chance_per_miss": {"sword": 0.05, "claymore": 0.10, "polearm": 0.04, "bow": 0.05, "catalyst": 0.10},
+      "energy": 1.0,
+      "cooldown_s": 0.2,
+      "confidence": "community",
+      "sources": ["https://genshin-impact.fandom.com/wiki/Energy", "https://library.keqingmains.com/combat-mechanics/energy"],
+      "note": "On-field Normal and Charged Attack hits have a chance to give 1 flat Energy; each miss raises the chance (wiki). Flat, rolled per hit, on-field only (KQM). Assumed: 0.2 s without rolls after a success and the chance starting over on a swap (gcsim makes the same two guesses). Hits dealt as Stellar or Lunar reaction DMG give none (assumed)."
+    },
     "enemy_default": {"level": 100, "res": 0.10},
     "cryo_resonance_cr": 0.15,
     "electro_resonance_period_s": 5.0,
