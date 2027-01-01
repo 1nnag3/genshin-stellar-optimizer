@@ -21,6 +21,7 @@
  "skill_cd": 10.0,
  "burst_cd": 18.0,
  "skill_particles": 4,
+ "skill_energy_expected": 24.0,
  "breakthrough_recovery_s": 4.0,
  "skill_breakthrough_chance": 0.34,
  "burst_duration_s": 15.0,
@@ -51,6 +52,7 @@
   "skill_cd_start_s": 0.55,
   "burst_s": 1.55,
   "burst_hit_s": 1.2666666667,
+  "burst_cd_wait_s": 4.0,
   "burst_effect_s": 1.2166666667,
   "coord_hit_delays_s": [
    0.1,
@@ -94,5 +96,5 @@
   "c6_barb_crit_dmg": 1.0,
   "c6_mastermind_s": 20.0
  },
- "notes": "C1 gives a second Skill charge with serial charge recovery. Lifeline marks one target in the shared single-enemy model. C4 grants one stack per successful Skill and refreshes all stacks' duration, consistent with the live kit. The A4 increase ticks each completed second; the C2 extension resets per Burst."
+ "notes": "C1 gives a second Skill charge with serial charge recovery. Lifeline marks one target in the shared single-enemy model. C4 grants one stack per successful Skill and refreshes all stacks' duration, consistent with the live kit. The A4 increase ticks each completed second; the C2 extension resets per Burst. When her Burst is not paid for, she uses a second Skill charge first and stays about 0.9 s for the particles, but only if about 24 Energy per Skill would pay for it (assumed: 4 particles caught on field at 200% ER). She holds the field up to 4 s for the Burst cooldown (assumed)."
 }
