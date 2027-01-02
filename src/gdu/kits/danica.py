@@ -42,7 +42,11 @@ class DanicaActions:
                 and self.danica_in_maid
                 and self.cooldown_ready.get(("Danica", "entry"), -1e9) > t + 1e-9
             )
-            if not c2_revisit:
+            # Swapping in only sets off Will to Protect once teammates have filled Will to Cleanse. Without it she goes
+            # straight to her Burst, and the anchor keeps its old end time.
+            charged = self.danica_cleanse >= cfg["battle"]["excitement_max"]
+            if charged and not c2_revisit:
+                self.danica_cleanse = 0.
                 t = self.wait_ready("Danica", "entry", t)
                 self.cast("Danica", "entry", t)
                 self.set_cd("Danica", "entry", t, cfg["entry_cd"])
@@ -56,6 +60,14 @@ class DanicaActions:
             t += frame("danica", "burst_s") * self.ts
         return t
 
+    def dan_gain_cleanse(self, t):
+        """Will to Cleanse from an Electro or Cryo hit by the active teammate while the Storm Anchor is out."""
+        rule = frames()["danica"]["excitement_per_hit"]
+        if t - self.danica_cleanse_last < rule["icd_s"] - 1e-9:
+            return
+        self.danica_cleanse_last = t
+        self.danica_cleanse = min(self.cfg["Danica"]["battle"]["excitement_max"], self.danica_cleanse + rule["value"])
+
     def dan_reset_toast(self):
         if self.members["Danica"].cons >= 2:
             stacks = self.cfg["Danica"]["constellations"]["c2_toast_stacks"]
@@ -64,6 +76,8 @@ class DanicaActions:
 
     def dan_skill(self, t, keep_form=False):
         self.danica_anchor_until = t + self.cfg["Danica"]["anchor_duration_s"]
+        # Will to Cleanse only builds while an anchor is out, so a new one starts empty (assumed for any leftover).
+        self.danica_cleanse = 0.
         # A new anchor means the old one (and the Attendant Form tied to it) has ended. The C2 opener's form came with
         # no anchor, so it carries over to the first one (an assumption: the text doesn't say).
         if not keep_form:

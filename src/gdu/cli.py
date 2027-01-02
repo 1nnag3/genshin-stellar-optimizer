@@ -65,7 +65,8 @@ def _cmd_check(ns):
     from dataclasses import asdict
 
     from . import diagnostics as D, equipped as EQ, equipped_score as ES, planner as P
-    from .rotation import Member, standard_plan
+    from .optimizer import standard_rotation
+    from .rotation import BASELINE, Member
 
     specs = [item.strip() for item in ns.team.split(',') if item.strip()]
     if len(specs) != 4:
@@ -81,7 +82,7 @@ def _cmd_check(ns):
         if ns.standard:
             loadouts = {n: EQ.loadout(export, n) for n in names}
             members = sorted((Member(r.name, r.constellation, False) for r in loadouts.values()), key=lambda m: m.name)
-            plan = standard_plan(members)
+            plan = standard_rotation(members, BASELINE)
         scored = ES.score(export, names, plan=plan)
         build = scored.get('build')
         diag = D.rotation_diagnostics(build) if build else None
@@ -102,10 +103,10 @@ def _cmd_check(ns):
         build, source = P.find_build_generic(members) if generic else P.find_build(members, ns.fight)
         if ns.standard:
             mem, _, gear = P._ctx_gear(build)
-            plan = standard_plan(mem)
             sc = P.scenario_of(build)
+            plan = standard_rotation(mem, sc, gear)
             build = dict(build, plan=asdict(plan), dps=P.FightContext(mem, plan, sc).dps(gear))
-            source = f'{source} (standard_plan)'
+            source = f'{source} (standard rotation)'
         diag = D.rotation_diagnostics(build)
         payload = {
             'mode': ns.mode,
@@ -601,7 +602,7 @@ def main(argv=None):
     chk.add_argument('--mode', choices=('account', 'generic', 'equipped'), default='account')
     chk.add_argument('--fight', choices=('stygian', 'full120', 'full60'), default='stygian')
     chk.add_argument('--export', type=Path, help='GOOD export path for --mode equipped')
-    chk.add_argument('--standard', action='store_true', help='Score on rotation.standard_plan (Bursts when ready)')
+    chk.add_argument('--standard', action='store_true', help='Score on optimizer.standard_rotation (Bursts when ready)')
     chk.add_argument('--timing', action='store_true', help='Also run gdu.robustness.verify_timing (0, 2, 4 frame swap delays)')
     chk.add_argument('--boss', default='', help='Boss key for --timing (default: dummy)')
     chk.add_argument('--all-bosses', action='store_true', help='Also score the older Stygian bosses, 5.7 to 7.2')
@@ -615,7 +616,7 @@ def main(argv=None):
     upg.add_argument('--talents', action='store_true', help='Also score raising each character to 10/10/10')
     upg.add_argument('--top', type=int, default=20, help='Maximum leveling candidates to report')
     upg.add_argument('--min-gain', type=float, default=0.0005, help='Minimum fractional team DPS gain to include')
-    upg.add_argument('--default-plan', action='store_true', help='Use default_plan instead of standard_plan')
+    upg.add_argument('--default-plan', action='store_true', help='Use default_plan instead of the standard rotation')
     upg.add_argument('--json', action='store_true', help='Print structured JSON output')
 
     spl = sub.add_parser('split', help='Evaluate or fit a disjoint multi-team Stygian Dire split (Stellar + gdu.teams)')

@@ -2,7 +2,7 @@
 
     python scripts/fit_artifacts.py export.json Danica,Qiqi,Sandrone,Yae Odette,Tsaritsa,Vesna,Vody --reserve Flins,Ineffa
 
-For each team a theory build on rotation.standard_plan picks weapons and artifact sets, using only sets with real pieces.
+For each team a theory build on optimizer.standard_rotation picks weapons and artifact sets, using only sets with real pieces.
 Real pieces are then fitted to all teams together, each piece once, favoring the weakest team. The weapons and sets worn
 now compete with the theory picks (gdu.translation.optimise_from_theory).
 
@@ -25,7 +25,8 @@ sys.path.insert(0, str(ROOT / 'src'))
 from gdu import equipped, inventory, owned, translation
 from gdu.account import weapon_copies_available
 from gdu.data import weapons as weapon_table
-from gdu.rotation import BASELINE, Member, standard_plan
+from gdu.optimizer import standard_rotation
+from gdu.rotation import BASELINE, Member
 from gdu.unified_pipeline import lower_priority
 from gdu.weapons import account_weapons
 
@@ -63,7 +64,7 @@ def joint(members, export, held, scenario):
     """The slower search over weapons, sets and pieces together for one team."""
     now = [held.get(m.name) for m in members]
     seed = now if all(now) else None
-    return inventory.optimise_joint(members, standard_plan(members), scenario, export, weapons=seed, fixed_rotation=True)
+    return inventory.optimise_joint(members, standard_rotation(members, scenario), scenario, export, weapons=seed, fixed_rotation=True)
 
 
 def show(members, result, held):
@@ -125,7 +126,7 @@ def main(argv=None):
     if args.full:
         results = [joint(teams[0], stock, held, scenario)]
     else:
-        plans = [(team, standard_plan(team)) for team in teams]
+        plans = [(team, standard_rotation(team, scenario)) for team in teams]
         extra = {'fixed_weapons': locks} if locks else {}
         results = translation.optimise_from_theory(plans, scenario, stock, worn_weapons=held, **extra)
     for team, result in zip(teams, results):

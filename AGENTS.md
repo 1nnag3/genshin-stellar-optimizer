@@ -73,7 +73,7 @@ python -m pytest -n 8 -q                 # full suite including slow optimizatio
 
 ## Core workflows & engine rules
 
-- **Standard rotation vs. tuned rotation:** Use `rotation.standard_plan(members)` (default turn order and combos, Bursts cast when ready via `burst_when_ready`) when comparing gear, teams, or pulls on a fair playable rotation. Use `optimizer.refine` when searching optimal rotations.
+- **Standard rotation vs. tuned rotation:** Use `rotation.standard_plan(members)` (default turn order and combos, Bursts cast when ready via `burst_when_ready`) when comparing gear, teams, or pulls on a fair playable rotation. `optimizer.standard_rotation(members, scenario, gear)` is the same plan, plus Danica swapping back early in the first rotation when that scores higher. Use `optimizer.refine` when searching optimal rotations.
 - **Fitting real GOOD artifacts (one or more teams):** Prefer `gdu fit` (`scripts/fit_artifacts.py`) or `gdu.translation.optimise_from_theory`: theory gear picks legal weapons and stocked sets on a fixed rotation, then `translate_artifacts` assigns distinct GOOD pieces across all teams together (favoring the weakest team), competing against currently worn weapons/sets. Use `--reserve Char1,Char2` to keep another team's gear off limits, `--lock Char=Weapon` (`fixed_weapons={...}`) to pin specific weapons, or `--full` (`inventory.optimise_joint`) for a slower single-team joint search.
   - GOOD exports sometimes omit artifact `id`; synthesize unique string IDs (`artifact_{i}`) before passing an export to `ArtifactInventory` if absent.
 - **Burst funding & Favonius reliability:**
