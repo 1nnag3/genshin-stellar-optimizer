@@ -50,7 +50,7 @@ def test_c0_c1_danica_split_opener_sets_anchor_then_enters_and_attempts_single_b
     plan = replace(
         base,
         order=['Alyosha', 'Danica', 'Odette', 'Tsaritsa'],
-        opening_order=['Danica', 'Alyosha', 'Danica', 'Odette', 'Tsaritsa'],
+        opening_order=['Danica', 'Alyosha', 'Odette', 'Danica', 'Tsaritsa'],
         opening_actions={'Danica': 'setup_then_burst'},
     )
     opt.validate_opening(members, plan)
@@ -59,9 +59,9 @@ def test_c0_c1_danica_split_opener_sets_anchor_then_enters_and_attempts_single_b
     gear = opt._rebalance(ctx, opt.initial_gear(ctx))
     tl = ctx.ev(gear).tl
 
-    # Cycle 0 visits: Danica (skill) -> Alyosha -> Danica (entry + burst) -> Odette -> Tsaritsa.
+    # Cycle 0 visits: Danica (skill) -> Alyosha -> Odette -> Danica (entry + burst) -> Tsaritsa.
     c0_actions = [a for a in tl.actions if a['cycle'] == 0]
-    assert [a['character'] for a in c0_actions] == ['Danica', 'Alyosha', 'Danica', 'Odette', 'Tsaritsa']
+    assert [a['character'] for a in c0_actions] == ['Danica', 'Alyosha', 'Odette', 'Danica', 'Tsaritsa']
     # Cycle 1 uses the ordinary repeating order (Danica only once).
     c1_actions = [a for a in tl.actions if a['cycle'] == 1]
     assert [a['character'] for a in c1_actions] == ['Alyosha', 'Danica', 'Odette', 'Tsaritsa']

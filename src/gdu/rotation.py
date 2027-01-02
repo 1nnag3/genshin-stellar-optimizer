@@ -548,6 +548,8 @@ class Simulator(ReactionEvents):
         self.danica_c2_opener_used = False
         self.danica_c4_last = -1e9
         self.danica_c1_last = -1e9
+        self.danica_cleanse = 0.
+        self.danica_cleanse_last = -1e9
         self.toast: Dict[str, int] = {n: 0 for n in self.names}
         self.toast_consumed = 0
         self.ts_accolade_until = -1e9
@@ -2020,6 +2022,7 @@ class Simulator(ReactionEvents):
             and self.owner_on_field(name, t)
             and name != "Danica"
         ):
+            self.dan_gain_cleanse(t)
             if t - self.danica_coord_last >= frame("danica", "coord_icd_s"):
                 self.danica_coord_last = t
                 self.push(t + 0.1, self.hit_simple, "Danica", "Anchor coordinated attack", TALENT, ELECTRO, "skill", self.mv("Danica", "coord"), "danica_coord")
@@ -2333,7 +2336,8 @@ def mizuki_plan(members: Sequence[Member]) -> Plan:
 def standard_plan(members: Sequence[Member]) -> Plan:
     """One simple rotation per team: the default turn order and combos, with each Burst cast when it is ready.
 
-    Use it to compare gear, teams and pulls without tuning a rotation to each of them.
+    Use it to compare gear, teams and pulls without tuning a rotation to each of them. optimizer.standard_rotation also
+    picks Danica's first rotation, which needs a team's gear to compare.
     """
     names = sorted(m.name for m in members)
     dedicated = ('Wriothesley', 'Cyno', 'Ayaka', *LIYUE_CARRIES)

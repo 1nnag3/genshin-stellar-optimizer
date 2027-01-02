@@ -7,7 +7,7 @@ from itertools import combinations, permutations
 from math import floor, inf, isfinite
 from types import SimpleNamespace
 import numpy as np
-from .rotation import Member, Plan, Scenario, BASELINE, LOCKED_C1_BEAMS, default_plan, default_order, simulate, ENERGY_WEAPONS, PASSIVE_SETS, WHEN_AVAILABLE
+from .rotation import Member, Plan, Scenario, BASELINE, LOCKED_C1_BEAMS, default_plan, default_order, simulate, standard_plan, ENERGY_WEAPONS, PASSIVE_SETS, WHEN_AVAILABLE
 from .characters import Allocation
 from .constants import *
 from .data import artifacts, character, has_nightsoul, scripted_names
@@ -703,6 +703,26 @@ def opening_trials(members, plan):
         if key not in seen:
             seen.add(key)
             yield cand
+
+
+def standard_rotation(members, scenario, gear=None):
+    """rotation.standard_plan, with Danica swapping back early in the first rotation when that deals more damage.
+
+    Her Skill only sets up the anchor. Swapping back to her after a teammate's hits sets off Will to Protect, so players do it
+    right away instead of a rotation later. Each such opener is compared with the plain order on gear, or on starting gear with
+    its Energy Recharge fitted when gear is None. Teams without Danica as a support get standard_plan unchanged.
+    """
+    plan = standard_plan(members)
+    early = [p for p in opening_trials(members, plan) if p.opening_actions == {'Danica': 'setup_then_burst'}]
+    if not early:
+        return plan
+    scenario = replace(scenario, require_bursts=False)
+
+    def score(trial):
+        ctx = FightContext(members, trial, scenario)
+        return ctx.dps(gear if gear is not None else _rebalance(ctx, initial_gear(ctx)))
+
+    return max([plan, *early], key=score)
 
 
 def revisit_trials(members, plan):

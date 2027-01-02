@@ -13,8 +13,8 @@ from typing import Sequence
 from . import calibration, equipped as EQ, inventory as INV, moongecko as MG, owned, stygian as ST, teams as TM, translation as TR
 from .account import weapon_copies_available
 from .data import weapons as weapon_table
-from .optimizer import FightContext
-from .rotation import BASELINE, Member, standard_plan
+from .optimizer import FightContext, standard_rotation
+from .rotation import BASELINE, Member
 from .teams.stygian import dire_estimates
 from .upgrades import ensure_artifact_ids
 from .weapons import account_weapons
@@ -174,7 +174,7 @@ def evaluate_split(specs: Sequence[TeamSpec], export: dict, *, fit: bool = False
                     ld = EQ.loadout(clean, n)
                     cons, sig = ld.constellation, False
                 members.append(Member(n, cons, sig))
-            stellar_teams.append((idx, members, standard_plan(members)))
+            stellar_teams.append((idx, members, standard_rotation(members, sc)))
 
         if fit:
             stock = {

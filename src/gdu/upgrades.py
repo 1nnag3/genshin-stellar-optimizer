@@ -15,8 +15,8 @@ from typing import Sequence
 from . import equipped as EQ, inventory as INV, owned
 from .constants import ELEMENT, ELEMENT_NAMES
 from .data import artifacts as _artifacts
-from .optimizer import FightContext
-from .rotation import BASELINE, Member, Plan, standard_plan
+from .optimizer import FightContext, standard_rotation
+from .rotation import BASELINE, Member, Plan
 
 # Substat pool weights in Genshin Impact (flower/plume/sands/goblet/circlet drop tables).
 SUBSTAT_WEIGHTS = {
@@ -242,7 +242,7 @@ def team_states_from_equipped(team_names: Sequence[Sequence[str]], export: dict,
             gear.append(g)
             homes = {INV.location_key(n)} | ({'traveler'} if n == 'CMC' else set())
             worn.append([p for p in pool if INV.norm(p.location) in homes])
-        plan = standard_plan(members) if standard else None
+        plan = standard_rotation(members, sc, gear) if standard else None
         if plan is None:
             from .planner import carry_start_plan
             from .rotation import default_plan
